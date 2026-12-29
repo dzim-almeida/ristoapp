@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { http } from '@/shared/api/client'
 import { configureSession } from '@/shared/api/session'
 
-import { importResult, ITEM_CHOPP, linkOf, manualLine, OVERLAP, pairingProduct, postingDetail, postingsPage, POSTINGS, preview, PRODUCT_OPTIONS, shortfall } from './fixtures'
+import { importResult, ITEM_CHOPP, linkOf, manualLine, OVERLAP, pairingProduct, postingDetail, postingsPage, POSTINGS, preview, PRODUCT_OPTIONS } from './fixtures'
 import { salesService, toListParams } from './service'
 import { toManualLines } from './utils'
 
@@ -115,7 +115,7 @@ describe('salesService', () => {
   it('posts the review and the confirmation with the same body', async () => {
     // Sales 14 · case 08
     const body = { source: 'manual' as const, period_start: '2026-11-08', period_end: '2026-11-17', lines: toManualLines([manualLine()]) }
-    const { reversal: _reversal, resolutions: _resolutions, ...created } = postingDetail()
+    const { reversal: _reversal, ...created } = postingDetail()
     mock.onPost('/sales/postings/preview').reply(200, { success: true, data: preview() })
     mock.onPost('/sales/postings').reply(201, { success: true, data: created })
 
@@ -128,35 +128,17 @@ describe('salesService', () => {
   it('reads a posting', async () => {
     // Sales 14 · case 09
     mock.onGet(`/sales/postings/${postingDetail().id}`).reply(200, { success: true, data: postingDetail() })
-    expect((await salesService.getPosting(postingDetail().id)).shortfalls_pending).toBe(3)
+    expect((await salesService.getPosting(postingDetail().id)).consumption_value).toBe('18432.50')
   })
 
-  it('lists the shortfalls with the filters and resolves one item', async () => {
-    // Sales 15 · case 06
-    mock.onGet('/sales/shortfalls').reply(200, { success: true, data: [shortfall()], meta: { page: 2, page_size: 20, total_items: 21, total_pages: 2 } })
-    mock.onPost('/sales/shortfalls/resolve').reply(200, {
-      success: true,
-      data: { item_id: shortfall().item_id, name: 'Frango (peito)', unit: 'kg', resolved: '2.300', total_value: '71.76', still_pending: '0.000', postings: [] },
-    })
-
-    const page = await salesService.listShortfalls({ search: ' farinha ', reason: 'ONLY_EXPIRED', page: 2 })
-    await salesService.resolveShortfall(shortfall().item_id)
-
-    expect(mock.history.get[0]!.params).toEqual({ page: 2, page_size: 20, search: 'farinha', reason: 'ONLY_EXPIRED' })
-    expect(page.data).toHaveLength(1)
-    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ item_id: shortfall().item_id })
-  })
-
-  it('reverses a posting with the password and the justification, without logging the password', async () => {
-    // Sales 15 · case 07
-    const log = vi.spyOn(console, 'log')
-    const info = vi.spyOn(console, 'info')
+  it('cancels a posting with only the justification', async () => {
+    // Sales 21 · case 12
     mock.onPost(`/sales/postings/${postingDetail().id}/reversal`).reply(200, { success: true, data: postingDetail({ status: 'reversed' }) })
 
-    const reversed = await salesService.reversePosting(postingDetail().id, { password: ' s3nha ', reason: 'Arquivo do período errado' })
+    const reversed = await salesService.reversePosting(postingDetail().id, { reason: 'Arquivo do período errado' })
 
-    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ password: ' s3nha ', reason: 'Arquivo do período errado' })
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ reason: 'Arquivo do período errado' })
     expect(reversed.status).toBe('reversed')
-    expect([...log.mock.calls, ...info.mock.calls].flat().join(' ')).not.toContain('s3nha')
+    expect('listShortfalls' in salesService).toBe(false)
   })
 })

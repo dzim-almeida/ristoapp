@@ -90,7 +90,7 @@ describe('MovementQuantityField', () => {
     // Transactions 09 · case 06
     const { wrapper, optionLabels } = mountField({})
 
-    expect(wrapper.text()).toContain('Tipo de embalagem / unidade')
+    expect(wrapper.text()).toContain('Fardo / unidade')
     expect(optionLabels()).toEqual(['Quilograma (kg) • Padrão do estoque', 'Grama (g)', 'Caixa 12 kg (12 kg)'])
   })
 
@@ -102,7 +102,7 @@ describe('MovementQuantityField', () => {
     await wrapper.vm.$nextTick()
     expect([packageId.value, unit.value, quantity.value]).toEqual([BOX.id, null, null])
     expect(wrapper.get('[data-part="equivalence"]').text()).toBe('Equivalência: 1 Caixa 12 kg = 12 kg no estoque')
-    expect(wrapper.text()).toContain('Quantidade de embalagens')
+    expect(wrapper.text()).toContain('Quantidade de fardos')
     expect(wrapper.getComponent(BaseDecimalInput).props('places')).toBe(0)
     expect(wrapper.getComponent(BaseDecimalInput).props('suffix')).toBeUndefined()
 
@@ -115,11 +115,11 @@ describe('MovementQuantityField', () => {
     // Transactions 09 · case 08
     const outgoing = mountField({ kind: 'production_use', outgoing: true, label: 'Saída' })
     expect(outgoing.wrapper.text()).toContain('Unidade')
-    expect(outgoing.wrapper.text()).not.toContain('Tipo de embalagem / unidade')
+    expect(outgoing.wrapper.text()).not.toContain('Fardo / unidade')
     expect(outgoing.optionLabels()).toEqual(['Quilograma (kg) • Padrão do estoque', 'Grama (g)'])
 
     const bare = mountField({ item: movementItem({ packages: [] }) })
-    expect(bare.wrapper.text()).toContain('Sem embalagens ativas. Cadastre no detalhe do insumo.')
+    expect(bare.wrapper.text()).toContain('Sem fardos ativos. Cadastre no detalhe do insumo.')
   })
 
   it('shows the preview in a box of the Figma, green for entries and red for outgoing ones', async () => {
@@ -172,27 +172,22 @@ describe('MovementQuantityField', () => {
     )
   })
 
-  it('"Tudo" takes the free stock in a Saída and the whole balance in a Perda', async () => {
-    // Transactions 12 · case 09: 50 kg, 45 kg reserved
-    const item = movementItem({ stock: '50.000', reserved_quantity: '45.000', free_quantity: '5.000' })
-    for (const [kind, expected] of [['production_use', '5.000'], ['waste', '50.000']] as const) {
+  it('"Tudo" takes the whole balance in a Saída and in a Perda', async () => {
+    // Transactions 12 · case 09 (Stock-Count 22: no reserved part since the reservations left)
+    const item = movementItem({ stock: '50.000' })
+    for (const kind of ['production_use', 'waste'] as const) {
       const { wrapper, quantity } = mountField({ item, kind, outgoing: true, label: 'Saída' })
       await wrapper.findAll('button').find((button) => button.text() === 'Tudo')!.trigger('click')
-      expect(quantity.value).toBe(expected)
+      expect(quantity.value).toBe('50.000')
       wrapper.unmount()
     }
   })
 
-  it('warns when a Perda takes the balance under the reserved stock', () => {
-    // Transactions 12 · case 10: 50 kg − 10 kg = 40 kg, 45 kg reserved
-    const item = movementItem({ stock: '50.000', reserved_quantity: '45.000', free_quantity: '5.000' })
-    const loss = mountField({ item, kind: 'waste', outgoing: true, label: 'Perda', quantity: '10' })
-    const small = mountField({ item, kind: 'waste', outgoing: true, label: 'Perda', quantity: '5' })
+  it('has no warning about the reserved stock', () => {
+    // Transactions 12 · case 10, gone with Stock-Count 22
+    const loss = mountField({ item: movementItem({ stock: '50.000' }), kind: 'waste', outgoing: true, label: 'Perda', quantity: '10' })
 
-    expect(loss.wrapper.get('[data-part="below-reserved"]').text()).toBe(
-      'O saldo ficará abaixo do reservado para produção (45 kg). As ordens pendentes podem não conseguir concluir.',
-    )
-    expect(small.wrapper.find('[data-part="below-reserved"]').exists()).toBe(false)
+    expect(loss.wrapper.find('[data-part="below-reserved"]').exists()).toBe(false)
   })
 })
 

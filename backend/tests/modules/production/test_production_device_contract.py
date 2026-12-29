@@ -9,7 +9,7 @@ from pydantic import TypeAdapter
 from sqlalchemy import select
 
 from src.modules.auth.public import CompanyRole, SecurityContext
-from src.modules.inventory.database.model import StockMovement
+from src.modules.inventory.database.model import StockDeclaredLoss, StockMovement
 from src.modules.production import public
 from src.modules.production.database.model import ProductionOrder
 from tests.modules.production.conftest import ORDERS_URL, selection
@@ -96,30 +96,33 @@ async def test_cancel_with_device_writes_the_closed_device(db_session, kitchen, 
     [created] = await public.open_orders(db_session, cook, _selection(kitchen["molho"]))
     body = {"kind": kind, "justification": "Molho queimou no fundo da panela"}
     if kind == "loss":
-        body["category"] = "burn"
+        body["category"] = "prep_error"
     await public.cancel_order(
         db_session, cook, created.id, TypeAdapter(public.CancellationRequest).validate_python(body), device_id=DEVICE_ID
     )
 
     order = await _order(db_session, created.id)
-    lines = await _lines(db_session, created.id)
+    losses = await db_session.scalars(select(StockDeclaredLoss.device_id).where(StockDeclaredLoss.reference_id == created.id))
     assert order.closed_device_id == DEVICE_ID
-    assert {line.device_id for line in lines} == ({str(DEVICE_ID)} if kind == "loss" else set())
+    lines = await _lines(db_session, created.id)
+    # With a loss the raw items leave the ledger as waste (Production 22; count decision 158)
+    assert {(line.movement_type, line.device_id) for line in lines} == ({("waste", str(DEVICE_ID))} if kind == "loss" else set())
+    assert set(losses) == ({str(DEVICE_ID)} if kind == "loss" else set())
 
 
-async def test_responsible_is_who_opened_while_pending_and_who_closed_after(client, db_session, kitchen, company_a, cook_a, as_admin, as_cook):
+async def test_responsible_is_who_opened_while_pending_and_who_closed_after(client, db_session, kitchen, company_a, cook_a, as_admin, as_stockist):
     """Production 17 · case 5 (operational decision 48)."""
     response = await client.post(ORDERS_URL, json=selection((kitchen["molho"], "15")), headers=as_admin)
     order_id = response.json()["data"][0]["id"]
 
-    pending = (await client.get(f"{ORDERS_URL}/{order_id}", headers=as_cook)).json()["data"]
-    await client.post(f"{ORDERS_URL}/{order_id}/completion", json={"actual_quantity": "15"}, headers=as_cook)
+    pending = (await client.get(f"{ORDERS_URL}/{order_id}", headers=as_stockist)).json()["data"]
+    await client.post(f"{ORDERS_URL}/{order_id}/completion", json={"actual_quantity": "15"}, headers=as_stockist)
     closed = (await client.get(f"{ORDERS_URL}/{order_id}", headers=as_admin)).json()["data"]
     listed = (await client.get(ORDERS_URL, headers=as_admin)).json()["data"]
 
     assert (pending["author_name"], pending["responsible_name"]) == ("Admin A", "Admin A")
-    assert (closed["author_name"], closed["responsible_name"]) == ("Admin A", "Cozinheiro A")
-    assert [row["responsible_name"] for row in listed if row["id"] == order_id] == ["Cozinheiro A"]
+    assert (closed["author_name"], closed["responsible_name"]) == ("Admin A", "Estoquista A")
+    assert [row["responsible_name"] for row in listed if row["id"] == order_id] == ["Estoquista A"]
 
 
 async def test_without_device_the_columns_stay_empty(client, db_session, kitchen, as_admin):

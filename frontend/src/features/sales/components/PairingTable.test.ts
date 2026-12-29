@@ -4,7 +4,7 @@ import { h } from 'vue'
 
 import { BaseInput, BaseSegmentedControl, BaseTooltipProvider } from '@/shared/components'
 
-import { pairingProduct, pairingProducts } from '../fixtures'
+import { linkOf, pairingProduct, pairingProducts } from '../fixtures'
 import type { PairingProduct } from '../types'
 import PairingTable from './PairingTable.vue'
 
@@ -222,7 +222,8 @@ describe('PairingTable', () => {
     tabs.vm.$emit('update:modelValue', 'ignored')
     await flushPromises()
     const risotto = rowOf(view, 'RISOTTO')
-    expect(risotto.get('[data-part="target"]').text()).toBe('Ignorado não baixa estoque')
+    // Sales 21 · case 14: no "não baixa"
+    expect(risotto.get('[data-part="target"]').text()).toBe('Ignorado')
     expect(risotto.findAll('[data-part="row-actions"] > *').map((node) => node.text())).toEqual(['', 'Escolher', 'Desfazer'])
     await buttonIn(risotto, 'Desfazer').trigger('click')
     expect(view.findComponent(PairingTable).emitted('unlink')![0]![0]).toMatchObject({ key: '1066' })
@@ -309,3 +310,17 @@ async function check(parent: Pick<DOMWrapper<Element>, 'get'>) {
   await flushPromises()
 }
 
+describe('PairingTable after Sales 21', () => {
+  it('marks an inactive recipe without saying the sale writes off the stock', async () => {
+    // Sales 21 · case 14
+    const linked = pairingProduct({ code: '1577', key: '1577', name: 'PIZZA MARGHERITA G', status: 'linked' })
+    linked.link = linkOf(linked, { warning: 'RECIPE_INACTIVE' })
+    const view = mountTable([linked])
+    view.getComponent(BaseSegmentedControl).vm.$emit('update:modelValue', 'paired')
+    await flushPromises()
+
+    expect(rowOf(view, 'PIZZA MARGHERITA').text()).toContain('Ficha inativa')
+    expect(view.findAllComponents({ name: 'BaseTooltip' }).some((tooltip) => String(tooltip.props('text')).includes('baixa'))).toBe(false)
+    expect(document.body.textContent).not.toContain('baixa o estoque')
+  })
+})

@@ -15,11 +15,12 @@ const CATEGORY: RecipeCategory = {
   name: 'Massas',
   is_active: true,
   recipe_count: 0,
+  groups: ['dish'],
   created_at: '2026-10-21T15:00:00Z',
   updated_at: '2026-10-21T15:00:00Z',
 }
 
-async function setup(category: RecipeCategory | null = null) {
+async function setup(category: RecipeCategory | null = null, group: 'dish' | 'production' = 'dish') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
   const open = ref(true)
@@ -32,6 +33,7 @@ async function setup(category: RecipeCategory | null = null) {
             open: open.value,
             'onUpdate:open': (value: boolean) => (open.value = value),
             category,
+            group,
             onSaved: saved,
           }),
         ),
@@ -70,10 +72,33 @@ describe('RecipeCategoryFormDialog', () => {
     await typeName(' Sobremesas ')
     await submit()
 
-    expect(create).toHaveBeenCalledWith('Sobremesas')
+    expect(create).toHaveBeenCalledWith('Sobremesas', 'dish')
     expect(saved).toHaveBeenCalledWith({ ...CATEGORY, name: 'Sobremesas' }, true)
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['recipes'] })
     expect(open.value).toBe(false)
+  })
+
+  it('creates in the group it was opened for', async () => {
+    // Tech-spec 21 case 13
+    const create = vi.spyOn(recipesService, 'createCategory').mockResolvedValue({ ...CATEGORY, groups: ['production'] })
+    await setup(null, 'production')
+
+    await typeName('Caldos')
+    await submit()
+
+    expect(create).toHaveBeenCalledWith('Caldos', 'production')
+  })
+
+  it('shows the limit of the group as the message of the dialog', async () => {
+    const message = 'Este grupo já tem 15 categorias.'
+    vi.spyOn(recipesService, 'createCategory').mockRejectedValue(new ApiError(409, 'RECIPE_GROUP_CATEGORY_LIMIT_REACHED', message))
+    const { open } = await setup()
+
+    await typeName('Caldos')
+    await submit()
+
+    expect(open.value).toBe(true)
+    expect(dialogText()).toContain(message)
   })
 
   it('keeps the dialog open with a repeated name on the field', async () => {

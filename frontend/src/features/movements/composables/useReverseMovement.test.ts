@@ -40,7 +40,7 @@ describe('useReverseMovement', () => {
 
     expect(await api.reverse(OUTGOING.id, PAYLOAD)).toEqual({ reversal })
     expect(reverse).toHaveBeenCalledWith(OUTGOING.id, PAYLOAD)
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['inventory'] })
+    expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ['inventory'] }))
   })
 
   it('puts a wrong password on the password field', async () => {
@@ -65,7 +65,7 @@ describe('useReverseMovement', () => {
     const { api, invalidate } = setup()
 
     expect(await api.reverse(OUTGOING.id, PAYLOAD)).toEqual({ feedback: { alert: null, fields: {}, closeWith: notice, blocked: false } })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['inventory'] })
+    expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ['inventory'] }))
   })
 
   it('explains the other refusals', () => {

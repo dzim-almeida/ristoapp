@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import IntegrityError
 
 from src.modules.inventory.database.model import InventoryItem
@@ -16,7 +16,6 @@ from src.modules.sales.database.model import (
     SalePosting,
     SalePostingLine,
     SalePostingProduct,
-    SaleShortfallResolution,
 )
 
 pytestmark = pytest.mark.anyio
@@ -165,9 +164,6 @@ def add_line(db_session, company_a):
             "item_id": item.id,
             "item_name": item.name,
             "requested": Decimal(1000),
-            "posted": Decimal(1000),
-            "shortfall": Decimal(0),
-            "balance_after": Decimal(4000),
             "total_value": Decimal("10.00"),
         }
         line = SalePostingLine(**(values | columns))
@@ -181,11 +177,8 @@ def add_line(db_session, company_a):
 @pytest.mark.parametrize(
     ("columns", "constraint"),
     [
-        ({"posted": Decimal(800), "shortfall": Decimal(100), "shortfall_reason": "NO_STOCK"}, "ck_sale_posting_lines_shortfall_is_the_rest"),
-        ({"posted": Decimal(800), "shortfall": Decimal(200), "shortfall_reason": "NO_STOCK", "resolved_quantity": Decimal(201)}, "ck_sale_posting_lines_resolved_within_shortfall"),
-        ({"posted": Decimal(800), "shortfall": Decimal(200)}, "ck_sale_posting_lines_shortfall_with_reason"),
-        ({"balance_after": Decimal(-1)}, "ck_sale_posting_lines_balance_after_not_negative"),
-        ({"shortfall_reason": "OTHER", "posted": Decimal(800), "shortfall": Decimal(200)}, "ck_sale_posting_lines_shortfall_reason_valid"),
+        ({"requested": Decimal(0)}, "ck_sale_posting_lines_requested_positive"),
+        ({"total_value": Decimal("-0.01")}, "ck_sale_posting_lines_total_value_not_negative"),
     ],
 )
 async def test_line_checks(db_session, make_posting, make_item, add_line, columns, constraint):
@@ -230,19 +223,13 @@ async def test_one_column_profile_per_company(db_session, company_a, admin_a):
     assert await _fails(db_session, add) == "uq_sale_column_profiles_company"
 
 
-async def test_cascades_and_restricts(db_session, make_posting, make_item, make_recipe, add_line, add_product, company_a, admin_a):
+async def test_cascades_and_restricts(db_session, make_posting, make_item, make_recipe, add_line, add_product):
     """Case 12."""
     item = await make_item(name="Farinha")
     recipe = await make_recipe("Pizza Grande")
     posting = await make_posting()
-    line = await add_line(posting, item)
+    await add_line(posting, item)
     await add_product(posting, target_kind="recipe", recipe_id=recipe.id, recipe_code=f"REC-{recipe.code_number:03d}", recipe_name=recipe.name)
-    db_session.add(
-        SaleShortfallResolution(
-            company_id=company_a.id, created_by=admin_a[0].id, posting_line_id=line.id, quantity=Decimal(1), total_value=Decimal("0.01"), resolved_by_name="Admin A"
-        )
-    )
-    await db_session.flush()
 
     item_refused = await _fails(db_session, lambda: db_session.execute(delete(InventoryItem).where(InventoryItem.id == item.id)))
     recipe_refused = await _fails(db_session, lambda: db_session.execute(delete(Recipe).where(Recipe.id == recipe.id)))
@@ -250,7 +237,7 @@ async def test_cascades_and_restricts(db_session, make_posting, make_item, make_
 
     assert item_refused.startswith("fk_sale_posting_lines")
     assert recipe_refused.startswith("fk_sale_posting_products")
-    for model in (SalePostingProduct, SalePostingLine, SaleShortfallResolution):
+    for model in (SalePostingProduct, SalePostingLine):
         assert await db_session.scalar(select(func.count()).select_from(model)) == 0
 
 
@@ -260,3 +247,14 @@ async def test_the_dates_are_plain_dates(db_session, make_posting):
 
     await db_session.refresh(posting)
     assert (posting.period_end - posting.period_start).days == 6
+
+
+async def test_the_write_off_columns_are_gone(db_session):
+    """Sales 20 · case 15."""
+    columns = set(
+        await db_session.scalars(text("SELECT column_name FROM information_schema.columns WHERE table_name = 'sale_posting_lines'"))
+    )
+    table = await db_session.scalar(text("SELECT to_regclass('sale_shortfall_resolutions')"))
+
+    assert columns & {"posted", "shortfall", "resolved_quantity", "balance_after", "shortfall_reason", "cancelled_at"} == set()
+    assert table is None

@@ -24,14 +24,17 @@ from src.core.schemas import PaginationParams
 from src.core.validators import DecimalText
 from src.modules.inventory.constants import (
     DESCRIPTION_MAX_LENGTH,
+    GROUP_FILTER_MAX,
     ITEM_NAME_MAX_LENGTH,
     ITEM_SEARCH_MAX_LENGTH,
+    MOVEMENT_REASON_MIN_LENGTH,
+    MOVEMENT_REASON_TYPED_MAX_LENGTH,
     PACKAGE_NAME_MAX_LENGTH,
     PACKAGES_PER_ITEM_MAX,
     SKU_MAX_LENGTH,
     SKU_PATTERN,
+    SUPPLIERS_PER_ITEM_MAX,
 )
-from src.modules.inventory.database.model import StockOrigin
 from src.modules.inventory.normalization import clean_name, normalize_name
 
 Quantity = Annotated[Decimal, DecimalText, Field(ge=0, le=Decimal("999999.999"), decimal_places=3)]
@@ -99,6 +102,7 @@ class StockLevel(StrEnum):
     LOW = "low"
     IDEAL = "ideal"
     EXCESS = "excess"
+    PENDING_LIMITS = "pending_limits"
 
 
 class UnitQuantity(BaseModel):
@@ -125,7 +129,7 @@ class InitialStockRequest(BaseModel):
     @model_validator(mode="after")
     def exactly_one_unit(self) -> Self:
         if (self.unit is None) == (self.package_index is None):
-            raise ValueError("Informe a unidade ou a embalagem do estoque inicial.")
+            raise ValueError("Informe a unidade ou o fardo do estoque inicial.")
         return self
 
 
@@ -143,8 +147,7 @@ class InitialCostRequest(BaseModel):
 
 
 class UnitDependentRequest(BaseModel):
-    """The part of an item that depends on its unit: shared by the registration and the base
-    unit change (Inventory 04 §5), with the same cross-field rules."""
+    """The part of a registration that depends on the unit of the item, with its cross-field rules."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -158,17 +161,17 @@ class UnitDependentRequest(BaseModel):
     @model_validator(mode="after")
     def cross_field_rules(self) -> Self:
         title = type(self).__name__
-        if self.max_stock <= self.min_stock:
+        if self.min_stock is not None and self.max_stock is not None and self.max_stock <= self.min_stock:
             raise field_error(
                 title, ("max_stock",), "O estoque máximo deve ser maior que o mínimo.", str(self.max_stock)
             )
         names = [normalize_name(package.name) for package in self.packages]
         if len(names) != len(set(names)):
-            raise field_error(title, ("packages",), "Há embalagens com o mesmo nome.", None)
+            raise field_error(title, ("packages",), "Há fardos com o mesmo nome.", None)
         index = self.initial_stock.package_index
         if index is not None and index >= len(self.packages):
             raise field_error(
-                title, ("initial_stock", "package_index"), "Escolha uma embalagem da lista.", index
+                title, ("initial_stock", "package_index"), "Escolha um fardo da lista.", index
             )
         if self.initial_stock.quantity == 0 and self.initial_cost is not None:
             raise field_error(
@@ -177,21 +180,81 @@ class UnitDependentRequest(BaseModel):
         return self
 
 
+class NewItemSupplierRequest(BaseModel):
+    """A supplier to link to the item being registered (Inventory 58)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    supplier_id: uuid.UUID
+    price: UnitPrice | None = None  # R$ per display unit of the item; None = no price yet
+
+
 class CreateItemRequest(UnitDependentRequest):
     # No company_id, base_unit nor stock: they come from the token or are derived
     name: ItemName
     sku: SkuText = None
-    category_id: uuid.UUID
+    group_id: uuid.UUID  # groups decision 5
+    category_id: uuid.UUID | None = None  # optional; must be linked to the group (decision 7)
     description: DescriptionText = None
     correction_factor: CorrectionFactor = Decimal("1.00")
     is_resale: bool = False  # sold as it comes (sales decision 28)
     # Deprecated (ADR-001): accepted and ignored until Inventory 10 is in production, so an
     # open tab of the old screen can still register items. Removal: SUMMARY, pending items.
     valuation_method: Literal["moving_average", "last_purchase"] | None = None
+    # Linked in the same transaction as the item (Inventory 58); an import never sends it
+    suppliers: Annotated[list[NewItemSupplierRequest], Field(max_length=SUPPLIERS_PER_ITEM_MAX)] = []
+
+    @model_validator(mode="after")
+    def suppliers_once(self) -> Self:
+        ids = [row.supplier_id for row in self.suppliers]
+        if len(ids) != len(set(ids)):
+            raise field_error(type(self).__name__, ("suppliers",), "Cada fornecedor pode aparecer uma vez só.", None)
+        return self
 
 
-class BaseUnitChangeRequest(UnitDependentRequest):
-    """Quantity, cost and packages are typed again: the old ones lose their meaning (plan §7)."""
+class ImportItemRequest(CreateItemRequest):
+    """A spreadsheet can defer one or both limits until after registration."""
+
+    min_stock: Quantity | None
+    max_stock: Annotated[Quantity, Field(gt=0)] | None
+
+    @model_validator(mode="after")
+    def whole_counts_for_import(self) -> Self:
+        if self.unit is not Unit.UN:
+            return self
+        quantities = (
+            (("min_stock",), self.min_stock),
+            (("max_stock",), self.max_stock),
+            (("initial_stock", "quantity"), self.initial_stock.quantity),
+        )
+        for field, quantity in quantities:
+            if quantity is not None and quantity != quantity.to_integral_value():
+                raise field_error(
+                    type(self).__name__, field, "Informe uma quantidade inteira para a unidade un.", str(quantity)
+                )
+        return self
+
+
+def _strip(value: object) -> object:
+    return value.strip() if isinstance(value, str) else value
+
+
+# The rule of RequiredReason (schemas/movements.py), repeated: movements.py imports this file (Inventory 60 §5)
+AdjustmentReason = Annotated[
+    str,
+    BeforeValidator(_strip),
+    StringConstraints(min_length=MOVEMENT_REASON_MIN_LENGTH, max_length=MOVEMENT_REASON_TYPED_MAX_LENGTH),
+]
+
+
+class CostAdjustmentRequest(BaseModel):
+    """New average cost per `unit`; without it, per display unit of the item (Inventory 60)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    unit_cost: UnitPrice
+    unit: Unit | None = None
+    reason: AdjustmentReason
 
 
 class UpdateItemRequest(BaseModel):
@@ -201,7 +264,8 @@ class UpdateItemRequest(BaseModel):
 
     name: ItemName | None = None
     sku: SkuText = None
-    category_id: uuid.UUID | None = None
+    group_id: uuid.UUID | None = None
+    category_id: uuid.UUID | None = None  # null clears it (groups decision 5)
     description: DescriptionText = None
     unit: Unit | None = None
     min_stock: Quantity | None = None
@@ -215,7 +279,7 @@ class UpdateItemRequest(BaseModel):
         sent = self.model_fields_set
         if not sent:
             raise ValueError("Informe ao menos um campo para alterar.")
-        for field in ("name", "category_id", "correction_factor", "is_resale"):
+        for field in ("name", "group_id", "correction_factor", "is_resale"):
             if field in sent and getattr(self, field) is None:
                 raise field_error(title, (field,), "Este campo não pode ficar vazio.", None)
         # Always together: the schema checks the range without reading the database (D1)
@@ -240,6 +304,16 @@ class CategoryRefOut(BaseModel):
     is_active: bool
 
 
+class GroupRefOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    is_system: bool
+
+
+# Any of the groups (groups decision 13); empty = every group
+GroupFilter = Annotated[list[uuid.UUID], Field(max_length=GROUP_FILTER_MAX)]
+
+
 class PackageOut(BaseModel):
     id: uuid.UUID
     name: str
@@ -249,14 +323,12 @@ class PackageOut(BaseModel):
     in_use: bool
 
 
-class ReservationOut(BaseModel):
-    """An active reservation of the item (production decision 35)."""
+class ItemLinkOut(BaseModel):
+    """The other side of a change of unit (Inventory 62 §4)."""
 
-    origin: StockOrigin  # "production"
-    reference_id: uuid.UUID  # the production order: the screen links to it
-    reference_code: str  # "OP-2026-084"
-    quantity: Decimal  # display unit, 3 places
-    created_at: datetime
+    id: uuid.UUID
+    name: str
+    unit: Unit
 
 
 class ItemOut(BaseModel):
@@ -264,31 +336,31 @@ class ItemOut(BaseModel):
     name: str
     sku: str | None
     description: str | None
-    category: CategoryRefOut
+    category: CategoryRefOut | None  # optional since Inventory 47
+    group: GroupRefOut
     unit: Unit
     base_unit: BaseUnit
-    min_stock: Decimal
-    max_stock: Decimal
+    min_stock: Decimal | None
+    max_stock: Decimal | None
     stock: Decimal
     stock_level: StockLevel
     average_cost: Decimal | None  # per display unit; null for cooks (decision 16)
     last_purchase_cost: Decimal | None  # information only (ADR-001); null for cooks
     stock_value: Decimal | None  # balance × average cost
     is_active: bool
-    is_newly_created: bool  # only initial balances and reversals: delete and base change allowed
+    is_newly_created: bool  # only initial balances and reversals: it may still be deleted
     kind: ItemKind
     correction_factor: Decimal  # 2 places
     is_resale: bool  # sold as it comes; raw items only (sales decision 28)
     packages: list[PackageOut]
-    reserved_quantity: Decimal  # display unit, 3 places; sum of the active reservations
-    free_quantity: Decimal  # free for a Saída (decision 62): stored valid − max(reserved − separated valid, 0)
-    reservations: list[ReservationOut]  # active ones, oldest first
     # Semi-prepared only, display unit; null on a raw item (Inventory 17)
     unlotted_quantity: Decimal | None  # "Sem lote": stock − sum of the lots (decision 45)
-    # The part of it still stored, free to be separated: − what is separated "Sem lote" (Production 12)
-    unlotted_stored_quantity: Decimal | None
-    expired_quantity: Decimal | None  # in expired lots, out of the free stock (decision 70)
-    separated_quantity: Decimal | None  # read and taken to production (Inventory 18, decision 59)
+    expired_quantity: Decimal | None  # in expired lots (decision 70)
+    last_counted_at: datetime | None  # when a validated count last measured it (write-off decision 55)
+    replaced_by: ItemLinkOut | None  # its unit changed: it is locked for good, and this one took its place
+    replaces: ItemLinkOut | None  # the item it took the place of
+    # Active packages of the replaced item while this one has none: the person registers them again (decision 30)
+    previous_packages: list[str]
     created_at: datetime
     updated_at: datetime
 
@@ -324,6 +396,7 @@ class StockLevelFilter(StrEnum):
     LOW = "low"
     IDEAL = "ideal"
     EXCESS = "excess"
+    PENDING_LIMITS = "pending_limits"
     BELOW_MINIMUM = "below_minimum"  # out_of_stock + critical + low
 
 
@@ -341,6 +414,7 @@ class ListItemsQuery(PaginationParams):
         str | None, StringConstraints(strip_whitespace=True, max_length=ITEM_SEARCH_MAX_LENGTH)
     ] = None
     category_id: uuid.UUID | None = None
+    group_id: GroupFilter = []
     status: ItemStatusFilter = ItemStatusFilter.ACTIVE  # plan §3: active by default
     stock_level: StockLevelFilter | None = None
     kind: ItemKind | None = None
@@ -358,10 +432,11 @@ class ItemListOut(BaseModel):
     id: uuid.UUID
     name: str
     sku: str | None
-    category: CategoryRefOut
+    category: CategoryRefOut | None  # optional since Inventory 47
+    group: GroupRefOut
     unit: Unit
     stock: Decimal
-    min_stock: Decimal
+    min_stock: Decimal | None
     stock_level: StockLevel
     average_cost: Decimal | None  # per display unit; null for cooks (decision 16)
     stock_value: Decimal | None
@@ -369,6 +444,7 @@ class ItemListOut(BaseModel):
     kind: ItemKind
     correction_factor: Decimal  # the recipe form pre-fills a line with it
     is_resale: bool  # sold as it comes; raw items only (sales decision 28)
+    last_counted_at: datetime | None  # when a validated count last measured it (write-off decision 55)
 
 
 class ItemsSummaryQuery(BaseModel):
@@ -377,10 +453,26 @@ class ItemsSummaryQuery(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     kind: ItemKind | None = None
+    group_id: GroupFilter = []
 
 
 class ItemsSummaryOut(BaseModel):
     total_stock_value: Decimal | None  # null for cooks
     active_items: int
     below_minimum: int
+    pending_limits: int
     active_categories: int
+
+
+class ItemCookOut(BaseModel):
+    """What a cook sees of an item: no stock, level nor R$ (count decision 122)."""
+
+    id: uuid.UUID
+    name: str
+    unit: Unit
+    kind: ItemKind
+    category: CategoryRefOut | None  # optional since Inventory 47
+    group: GroupRefOut
+    is_active: bool
+    is_resale: bool  # the device filters the sales by it
+    correction_factor: Decimal  # 2 places; not a stock figure (Inventory 11)

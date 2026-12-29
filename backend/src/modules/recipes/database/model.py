@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    DateTime,
     ForeignKey,
     Index,
     Integer,
@@ -16,6 +18,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    func,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -38,6 +41,18 @@ class RecipeType(StrEnum):
     SUB_RECIPE = "sub_recipe"
 
 
+class RecipeGroup(StrEnum):
+    """The two fixed groups of the recipe categories (groups decision 9)."""
+
+    DISH = "dish"  # "Pratos"
+    PRODUCTION = "production"  # "Produção"
+
+
+GROUP_OF_TYPE = {RecipeType.FINAL_DISH: RecipeGroup.DISH, RecipeType.SUB_RECIPE: RecipeGroup.PRODUCTION}
+TYPE_OF_GROUP = {group: recipe_type for recipe_type, group in GROUP_OF_TYPE.items()}
+RECIPE_CATEGORY_GROUP_UNIQUE_CONSTRAINT = "uq_recipe_category_groups_category_group"
+
+
 class RecipeCategory(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
     """Menu grouping of the recipes, separate from the item categories (PDF D8)."""
 
@@ -50,6 +65,22 @@ class RecipeCategory(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixi
     name: Mapped[str] = mapped_column(String(CATEGORY_NAME_MAX_LENGTH), nullable=False)
     normalized_name: Mapped[str] = mapped_column(String(CATEGORY_NAME_MAX_LENGTH), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+
+
+class RecipeCategoryGroup(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
+    """A recipe category in one of the two fixed groups (groups decision 9). The column is
+    recipe_group: `group` is an SQL keyword (Tech-spec 20 D6)."""
+
+    __tablename__ = "recipe_category_groups"
+    __table_args__ = (
+        UniqueConstraint("category_id", "recipe_group", name=RECIPE_CATEGORY_GROUP_UNIQUE_CONSTRAINT),
+        CheckConstraint("recipe_group IN ('dish', 'production')", name="group_valid"),
+        Index("ix_recipe_category_groups_company_group", "company_id", "recipe_group"),
+    )
+
+    category_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("recipe_categories.id", ondelete="CASCADE"), nullable=False)
+    recipe_group: Mapped[str] = mapped_column(String(20), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 
 class Recipe(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):

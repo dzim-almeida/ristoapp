@@ -8,6 +8,8 @@
 | Bloqueia     | — |
 | Referência   | [acordo do `operational`](../../../docs/operational/ACORDO.md) decisões 12, 13, 22, 24, 25, 35, 40 a 47, 50, 53; previews `svg/01` a `svg/14`, `svg/24` a `svg/27`; série do `operational` ([roteiro](../../operational/ROTEIRO-IMPLEMENTACAO.md)) |
 
+> **Revisão 1 (2026-12-07):** a conclusão no aparelho tem duas etapas (dados com o check das etiquetas lidas, e responsável e PIN); a perda pelo lote e o descarte vencido com justificativa usam o `DeviceActionDialog` com o PIN no fim (Production 23 §10.3 e §10.4). O "Declarar perda" do cabeçalho do aparelho sai (Production 23 §3).
+
 ## 1. Objetivo
 
 Levar as telas de produção ao aparelho, dentro de `features/production`, reaproveitando as views, tabelas e formulários do app. As leituras e gravações vão para as rotas `/api/v1/operational/...`, pelo cliente do aparelho. As ações ganham a etapa de identificação:
@@ -16,16 +18,14 @@ Levar as telas de produção ao aparelho, dentro de `features/production`, reapr
 
 ## 2. Escopo
 
-**Dentro do escopo**
+**Dentro:**
 - `productionDeviceRoutes`: produções, detalhe da OP, nova produção, lotes e validade, detalhe do lote e separação, com `meta.device`, `public` e `meta.nav` (Produções).
-- Serviço da produção no modo dispositivo: as mesmas funções, apontando para as rotas da Operational 03 a 05 pelo cliente de `shared/api/device`. A view escolhe o serviço pelo `meta.device` da rota (`useProductionApi`).
-- `OperatorStep`: etapa de identificação que busca `GET /operators` (Operational 03), congela a ordem com o diálogo aberto, usa `OperatorStrip`, `OperatorGrid`, `PinInput` e `PinPad` (UI 11 e 12) e traduz os erros de PIN em estados de tela.
-- `DeviceActionDialog`: diálogo de duas etapas (formulário da Production 18 + `OperatorStep`), com o indicador de etapas em barras.
+- Serviço da produção no modo dispositivo: as mesmas funções, apontando para as rotas da Operational 03 a 05 pelo cliente de `shared/api/device`; a view escolhe o serviço pelo `meta.device` da rota (`useProductionApi`).
+- `OperatorStep`: identificação que busca `GET /operators` (Operational 03), congela a ordem com o diálogo aberto, usa `OperatorStrip`, `OperatorGrid`, `PinInput` e `PinPad` (UI 11 e 12) e traduz os erros de PIN em estados de tela.
+- `DeviceActionDialog`: duas etapas (formulário da Production 18 + `OperatorStep`), com indicador de etapas em barras.
 - Menus "⋯" com cadeado nas ações protegidas.
 
-**Fora do escopo**
-- O app web: continua sem seletor e sem PIN (decisão 52).
-- Fichas no aparelho: Tech-spec 16.
+**Fora:** o app web, sem seletor e sem PIN (decisão 52); fichas no aparelho (Tech-spec 16).
 
 ## 3. Arquivos afetados
 
@@ -84,6 +84,8 @@ Leituras da Operational 03; gravações declaradas da Operational 04; ações pr
 11. No app, a view de produções não renderiza `OperatorStep`.
 
 > **Revisão 1 (2026-11-13):** implementação.
+
+> **Revisão 2 (2026-12-04) — Operational 10:** `OperatorStep`, `usePinErrors` e a lista de cozinheiros (`useOperators`, `operatorsService`) saíram para `shared/`, e a montagem da etiqueta (`labels.ts`) foi para `shared/utils/lot-label.ts`; "Lotes e Validade" virou item próprio do menu do aparelho, em `/dispositivo/lotes`, com os mesmos nomes de rota.
 > - **Serviço:** `service.ts` virou a fábrica `createProductionService(client)`. As rotas do aparelho têm os mesmos caminhos sob `/api/v1/operational`, então `device/service.ts` é a fábrica com `deviceHttp`, mais `listOperators`. As gravações aceitam um `operator` opcional (`operator_id`, e `pin` nas protegidas), que o app nunca passa: as chamadas do app continuam com os mesmos argumentos.
 > - **`useProductionApi`:** pela rota (`meta.device`), devolve o serviço, `key()` (as chaves do aparelho ganham o prefixo `device` e nunca se misturam com as do app) e `routeName()` (o mesmo nome com o prefixo `dispositivo-`; a ficha técnica vira `dispositivo-ficha`). Lê a rota com `inject(routeLocationKey, null)`, como na Tech-spec 16.
 > - **Rotas:** `/dispositivo/producao` (visão geral, `nova`, `separacao`, `lotes`, `lotes/:lotId`, `:orderId`), com "Produções" na ordem 10 do menu do aparelho. Só "Produções" entra no menu, como nos previews; lotes e separação ficam nas abas. `router.ts` ganhou o `redirect` de `/dispositivo` para a visão geral (a NAV-02 deixava o layout vazio "até as specs seguintes").

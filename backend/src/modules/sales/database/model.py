@@ -66,11 +66,6 @@ class Rhythm(StrEnum):
     MONTHLY = "monthly"
 
 
-class ShortfallReason(StrEnum):
-    NO_STOCK = "NO_STOCK"
-    ONLY_EXPIRED = "ONLY_EXPIRED"
-
-
 def _values(enum: type[StrEnum]) -> str:
     return ", ".join(f"'{member.value}'" for member in enum)
 
@@ -192,24 +187,14 @@ class SalePostingProduct(UUIDPrimaryKeyMixin, TenantMixin, Base):
 
 
 class SalePostingLine(UUIDPrimaryKeyMixin, TenantMixin, Base):
-    """The consumption of one item in a posting (decisions 7 and 17). The pending shortfall is
-    shortfall − resolved_quantity while cancelled_at is null (D1)."""
+    """What the recipes of the confirmation day expect of one item in a posting (write-off decision
+    60). Nothing here writes to the stock (Sales 20)."""
 
     __tablename__ = "sale_posting_lines"
     __table_args__ = (
         UniqueConstraint("posting_id", "item_id", name="uq_sale_posting_lines_posting_item"),
         CheckConstraint("requested > 0", name="requested_positive"),
-        CheckConstraint("posted >= 0", name="posted_not_negative"),
-        CheckConstraint("balance_after >= 0", name="balance_after_not_negative"),
-        CheckConstraint("shortfall = requested - posted", name="shortfall_is_the_rest"),
-        CheckConstraint(
-            "resolved_quantity >= 0 AND resolved_quantity <= shortfall", name="resolved_within_shortfall"
-        ),
-        CheckConstraint("(shortfall = 0) = (shortfall_reason IS NULL)", name="shortfall_with_reason"),
-        CheckConstraint(
-            f"shortfall_reason IS NULL OR shortfall_reason IN ({_values(ShortfallReason)})",
-            name="shortfall_reason_valid",
-        ),
+        CheckConstraint("total_value >= 0", name="total_value_not_negative"),
     )
 
     posting_id: Mapped[uuid.UUID] = mapped_column(
@@ -217,30 +202,8 @@ class SalePostingLine(UUIDPrimaryKeyMixin, TenantMixin, Base):
     )
     item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("inventory_items.id", ondelete="RESTRICT"), nullable=False)
     item_name: Mapped[str] = mapped_column(String(ITEM_NAME_MAX_LENGTH), nullable=False)  # copy (D3)
-    # Base unit
-    requested: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
-    posted: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
-    shortfall: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
-    resolved_quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False, server_default=text("0"))
-    balance_after: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # right after the write-off
-    shortfall_reason: Mapped[str | None] = mapped_column(String(20))
-    total_value: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
-    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # the posting was reversed
-
-
-class SaleShortfallResolution(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
-    """Each resolution of a shortfall, at the average cost of its day (decision 17; D2)."""
-
-    __tablename__ = "sale_shortfall_resolutions"
-    __table_args__ = (CheckConstraint("quantity > 0", name="quantity_positive"),)
-
-    posting_line_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("sale_posting_lines.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit
-    total_value: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
-    resolved_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    requested: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # expected, base unit
+    total_value: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)  # at the average cost of that moment
 
 
 class SaleProductLink(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):

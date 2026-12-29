@@ -196,3 +196,42 @@ describe('BaseTable group rows', () => {
     expect(headers[2]!.get('.sr-only').text()).toBe('Ações')
   })
 })
+
+describe('BaseTable stacked (Stock-Count 13)', () => {
+  const card = { card: ({ row }: { row: Person }) => h('span', { 'data-part': 'card-name' }, row.name) }
+
+  it('renders one card per row in a list named by the caption, without a table', () => {
+    // case 1
+    const wrapper = mountTable({ stacked: true, caption: 'Equipe' }, card)
+
+    expect(wrapper.find('table').exists()).toBe(false)
+    const list = wrapper.get('ul')
+    expect(list.attributes('aria-label')).toBe('Equipe')
+    expect(wrapper.findAll('[data-part="card"]').map((item) => item.attributes('data-key'))).toEqual(['a', 'b'])
+    expect(wrapper.findAll('[data-part="card-name"]').map((item) => item.text())).toEqual(['Beatriz Lima', 'Gabriel Toledo'])
+  })
+
+  it('shows skeleton cards while the first load runs', () => {
+    // case 2
+    const wrapper = mountTable({ stacked: true, rows: [], loading: true }, card)
+
+    expect(wrapper.find('[aria-busy="true"]').exists()).toBe(true)
+    expect(wrapper.find('ul').exists()).toBe(false)
+  })
+
+  it('shows the empty slot without rows', () => {
+    // case 3
+    const wrapper = mountTable({ stacked: true, rows: [] }, { ...card, empty: () => h('p', 'Nada por aqui') })
+
+    expect(wrapper.text()).toContain('Nada por aqui')
+    expect(wrapper.find('ul').exists()).toBe(false)
+  })
+
+  it('keeps the table without the card slot', () => {
+    // case 4
+    const wrapper = mountTable({ stacked: true })
+
+    expect(wrapper.find('table').exists()).toBe(true)
+    expect(wrapper.find('[data-part="stacked"]').exists()).toBe(false)
+  })
+})

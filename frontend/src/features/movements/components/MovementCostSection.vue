@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 
+import { Info } from '@lucide/vue'
 import { BaseDecimalInput, BaseField, BaseSegmentedControl, type SegmentedOption } from '@/shared/components'
 import { compareDecimal, formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
 
 import { UNIT_LABELS } from '../constants'
 import type { CostMode, Direction, MovementKind } from '../schemas/movement-form.schema'
-import type { MovementItem, MovementPackage, Unit } from '../types'
-import { displayPerInput, formatUnitCost, priceDeviation, toUnit } from '../utils'
+import type { EntrySupplier, MovementItem, MovementPackage, Unit } from '../types'
+import { displayPerInput, formatUnitCost, priceDeviation, supplierPriceChange, toUnit } from '../utils'
 
 const {
   kind,
@@ -20,6 +21,7 @@ const {
   cost,
   disabled = false,
   error,
+  supplier = null,
 } = defineProps<{
   kind: MovementKind
   direction: Direction
@@ -33,6 +35,8 @@ const {
   cost: string | null
   disabled?: boolean
   error?: string
+  /** The supplier chosen for the Entrada: the cost may change its price (Transactions 23). */
+  supplier?: EntrySupplier | null
 }>()
 
 const emit = defineEmits<{
@@ -84,7 +88,7 @@ function typeCost(value: string | null): void {
   emit('update:cost', value)
 }
 
-const totalLabel = computed(() => (chosen ? 'Valor total das embalagens' : 'Valor total'))
+const totalLabel = computed(() => (chosen ? 'Valor total dos fardos' : 'Valor total'))
 
 // A total is not a unit price: switching clears the typed cost (as the item registration)
 const modes = computed<SegmentedOption[]>(() => [
@@ -127,6 +131,23 @@ const warning = computed(() => {
   if (Math.abs(percent) <= 50) return null
   const way = percent > 0 ? 'acima' : 'abaixo'
   return `Preço ${Math.abs(percent)}% ${way} da última compra (${formatUnitCost(lastTyped.value, inputLabel.value)}). Confira antes de confirmar.`
+})
+
+// --- the price of the supplier of the Entrada (Transactions 23 §3.3): a notice, never a block -------
+/** The cost per display unit of the item, the conversion of "Equivale a" (display only, D3 of Transactions 10). */
+const perDisplay = computed(() => {
+  if (price.value === null || displayPerTyped.value === null) return null
+  return (Number(price.value) / Number(displayPerTyped.value)).toFixed(4)
+})
+const supplierNotice = computed(() => {
+  if (!isPurchase.value || !supplier) return null
+  const change = supplierPriceChange(perDisplay.value, supplier.price)
+  if (!change) return null
+  const to = formatUnitCost(change.to, itemUnitLabel.value)
+  const from = change.from === null ? null : formatUnitCost(change.from, itemUnitLabel.value)
+  return from === null
+    ? `Esta entrada define o preço de ${supplier.supplier.name}: ${to}.`
+    : `O preço de ${supplier.supplier.name} passa de ${from} para ${to}.`
 })
 
 // --- outgoing movements: read-only, by the average cost (decision 23) ----------------------------
@@ -256,5 +277,9 @@ const box = computed(() => {
     </div>
 
     <p v-if="warning" data-part="price-warning" role="status" class="text-sm font-medium text-danger-text">{{ warning }}</p>
+    <p v-if="supplierNotice" data-part="supplier-price-notice" role="status" class="flex items-start gap-1.5 text-xs text-text-muted">
+      <Info class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+      <span>{{ supplierNotice }}</span>
+    </p>
   </div>
 </template>

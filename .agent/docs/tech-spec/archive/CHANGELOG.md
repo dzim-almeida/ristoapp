@@ -2,6 +2,132 @@
 
 Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/tools/rotate_changelogs.py`, da mais nova para a mais antiga.
 
+## 2026-12-10 — Conferência da importação de fichas
+
+- Cabeçalhos padrão equivalentes são reconhecidos por bloco. Duas colunas que disputam o mesmo campo são sinalizadas na prévia.
+- A confirmação pede nova prévia quando os vínculos dos insumos ou das categorias mudam depois da conferência.
+
+## 2026-12-09 — Separação de abas na importação
+
+- Abas sem título de ficha e blocos vazios do modelo deixam de carregar dados para a ficha anterior. A prévia mantém a associação de colunas ao percorrer as abas.
+- Cabeçalhos de utensílios e equipamentos encerram a composição. O leitor aceita rendimentos como “14 porções”, e os erros aparecem antes dos avisos na prévia.
+- A quantidade líquida ausente ou zerada usa a bruta sem aviso quando não há fator de correção.
+- A importação associa categorias ativas por grafia equivalente, singular ou plural, e sugere criar ou reativar uma categoria quando não encontra correspondência.
+
+## 2026-12-08 — Importação de fichas técnicas (Tech-spec 17)
+
+- Admin e estoquista podem importar pratos finais em Excel, com um bloco por ficha e associação das colunas de ingredientes.
+- A prévia paginada mostra a composição e os avisos. A confirmação cadastra as fichas válidas selecionadas e retorna à lista.
+- A importação usa categorias e insumos ativos da empresa. O custo dos ingredientes vem do Estoque.
+
+## 2026-12-04 — Subtítulo das Fichas para quem não vê custos (F15)
+**Módulos afetados:** tech-spec (frontend em `features/recipes`)
+### Alterado
+- O cozinheiro e o aparelho leem "Padronização de receitas e rendimento da cozinha." (Tech-spec 19, Revisão 3).
+
+## 2026-12-03 — Tech-spec 19 Ficha sem nível de estoque para o cozinheiro (tela)
+**Módulos afetados:** tech-spec (frontend em `features/recipes`), operational (aparelho, mesma tela)
+### Alterado
+- `recipeLineSchema.inventory_item.stock_level` opcional: a ficha abre para o cozinheiro e no aparelho com a resposta da Tech-spec 18, sem erro do zod.
+- O selo de nível da composição só aparece quando a linha traz o nível (`CompositionLineValues.stockLevel` aceita `null`).
+- "Ver insumo no estoque" no aviso da sub-receita só para quem edita (admin e estoquista); o texto e a unidade de controle ficam para todos.
+
+## 2026-12-01 — Tech-spec 17 Uso direto ou só em sub-receita
+**Módulos afetados:** tech-spec (código em `recipes`)
+### Adicionado
+- `get_item_recipe_use` e `ItemRecipeUse` no `recipes/public.py`: para cada insumo, se entra direto em prato final ou só em sub-receita, pelas fichas ativas. Lido pela Stock-Count 18.
+
+## 2026-12-01 — Tech-spec 18 Ficha sem nível de estoque para o cozinheiro
+**Módulos afetados:** tech-spec (código em `recipes`), operational (consumidor)
+### Alterado
+- `GET /recipes/recipes/{id}` e a leitura do aparelho: o cozinheiro recebe `RecipeCookOut`, sem a chave `stock_level` nos ingredientes (decisão 137 da contagem). Admin e estoquista, sem mudança.
+### Decisões
+- Classe própria por papel, da qual a do admin herda: campo novo de estoque só entra na classe do admin.
+## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
+**Módulos afetados:** tech-spec (frontend), components
+### Alterado
+- Fichas, Categorias e Modos de conservação: as barras usam o `BaseFilterBar` e o contador saiu delas ("X de N modos ativos" fica); Categorias e Modos ganharam o intervalo no rodapé.
+
+## 2026-11-13 — Tech-spec 16 Fichas técnicas em leitura no aparelho
+**Módulos afetados:** tech-spec (frontend, feature `recipes`), operational (consumidor)
+### Adicionado
+- Rotas `/dispositivo/fichas` e `/dispositivo/fichas/:recipeId`, com "Fichas Técnicas" no menu do aparelho.
+- `recipes/device/service.ts` (leituras pelo cliente do aparelho) e `useRecipesApi`, que escolhe serviço, chaves de cache, permissões e rotas pela rota atual.
+- `views/recipes-device.test.ts`.
+### Alterado
+- No aparelho, lista e detalhe são só leitura: sem criar, editar, duplicar, inativar ou excluir, sem custos e sem os cards de resumo. O app continua igual.
+
+## 2026-11-13 — Tech-spec 15 Leitura de fichas pelo contrato de tenant
+**Módulos afetados:** tech-spec (código em `recipes`), operational (consumidor)
+### Adicionado
+- `recipes/public.py` exporta `list_recipes`, `get_recipe_out`, `list_recipe_category_options` e os schemas dessas leituras.
+- `tests/modules/recipes/test_recipes_tenant_reads.py`.
+### Alterado
+- Leituras de fichas, custos, validades e as leituras da produção tipam `TenantContext` (CORE-02). Os valores escondidos do `cook` continuam escondidos pelo `role` do contexto.
+
+## 2026-11-11 — Auditoria de responsividade: título do Modo de Preparo no celular
+**Módulos afetados:** tech-spec (frontend, feature `recipes`)
+### Alterado
+- Seção "Modo de Preparo": no celular o título ocupa a linha inteira e o tempo de preparo fica abaixo dele, sem sobrepor ou apertar o título (ISSUE-006 e ISSUE-007). A partir de 640 px o layout é o mesmo de antes.
+
+## 2026-11-11 — Auditoria de responsividade: nome da ficha fixo, composição e categorias
+**Módulos afetados:** tech-spec (frontend, feature `recipes`)
+### Alterado
+- Lista de fichas técnicas: no celular saem Código/ID e Categoria; o nome do prato fica visível ao rolar (ENH-005).
+- Composição da ficha: o insumo fica visível ao rolar na horizontal (ENH-006).
+- Mensagens de sucesso de categorias de ficha: flutuam na parte de baixo da tela, sem empurrar filtros e tabela (ENH-003).
+
+## 2026-11-11 — Auditoria de responsividade: cabeçalho, composição e tempo de preparo
+**Módulos afetados:** tech-spec (frontend, feature `recipes`)
+### Alterado
+- Cabeçalho de Fichas Técnicas: os botões "Categorias", "Modos de conservação" e "Ficha técnica" empilham em largura total no celular, sem passar da borda.
+- Composição da ficha: a tabela fica dentro da própria área de rolagem (título oculto e "Ações" não alargam a página).
+- Tempo de preparo: a linha quebra em duas partes no celular em vez de sair da tela.
+
+## 2026-11-10 — Tech-spec 14 Prato sem rendimento, vínculo líquida ↔ FC e composição do preço (telas)
+**Módulos afetados:** tech-spec (frontend, feature `recipes`), série da revisão de estoque, fichas e produções
+### Alterado
+- Ficha de prato final: "Rendimento esperado: 1 prato" (só leitura) no lugar do rendimento e da unidade; a tela não envia mais o rendimento do prato. Prato antigo com outro rendimento mostra o aviso de que o valor é só registro.
+- Composição: ícone de duas setas com dica entre "Qtd. líquida" e "Fator corr. (FC)".
+- "Composição do Preço no Cardápio" redesenhada (imagem 4 da revisão): preço em destaque, barra, três células com valor e parte do preço, margem com selo da faixa e escala Crítico/Regular/Meta com a marca.
+
+## 2026-11-10 — Tech-spec 13 Prato final rende sempre 1 prato (backend)
+**Módulos afetados:** tech-spec (backend, módulo `recipes`), série da revisão de estoque, fichas e produções
+### Alterado
+- `POST /recipes` de prato final: `yield_quantity` e `yield_unit` opcionais, com padrão 1 `un`; outro valor volta `422 FINAL_DISH_YIELD_FIXED`. O `PATCH` recusa do mesmo jeito quando um dos dois é enviado.
+### Decisões
+- Prato salvo antes da regra mantém o rendimento antigo (P3b); ele nunca entrou no custo, que divide pelas porções.
+
+## 2026-11-10 — Tech-spec 12 Nomes dos cards da visão geral e aviso do teto do prazo (telas)
+**Módulos afetados:** tech-spec (frontend, feature `recipes`), série da revisão de estoque, fichas e produções
+### Alterado
+- Visão Geral de Fichas: "CMV médio do cardápio" virou "CMV do cardápio"; "Lucro médio operacional" virou "Lucro líquido unitário", com "/ porção, em média".
+- Modo de conservação: o aviso do formulário explica o prazo padrão e o teto opcional.
+
+## 2026-11-06 — Tech-spec 11 Modos de conservação e validade na ficha (telas)
+**Módulos afetados:** recipes (frontend), shared/api (`ApiError.details`), série da produção parte 3
+### Adicionado
+- Página "Modos de conservação" (`/fichas-tecnicas/modos-conservacao`, só admin) e botão ao lado de "Categorias": tabela com faixa, prazo padrão, teto ("Sem teto"), fichas e status; busca, status e "N de 10 modos ativos"; novo, editar (inclusive tirar o teto), inativar, reativar, excluir com a explicação de modo em uso e "Usar modos sugeridos" no estado vazio.
+- Diálogo do modo com os erros da API no campo (`CONSERVATION_MODE_ALREADY_EXISTS`, `DEFAULT_SHELF_LIFE_ABOVE_MAX`) e a lista de fichas de `SHELF_LIFE_CEILING_BELOW_RECIPES`.
+- Bloco "Validade" na sub-receita (nova e edição): modo com o prazo padrão, prazo em horas ou dias, teto do modo, "Padrão na conclusão" na primeira linha, subir e descer, remover, "Gerenciar modos" (admin, nova aba); erro do teto ao vivo e erros da API por linha.
+- Selo âmbar "Sem validade" ao lado do nome da sub-receita sem validade na lista.
+- `ApiError.details` com todos os detalhes do erro, em ordem.
+### Alterado
+- Sub-receita só salva com pelo menos um modo; a ficha antiga sem validade pede o bloco na primeira edição.
+### Verificado
+- 29 testes novos ou alterados; recipes e `shared/api` com 188 testes verdes; `vue-tsc` e lint limpos; axe sem violações em 5 stories (modos, vazio, sub-receita com e sem validade, cozinheiro).
+
+## 2026-11-05 — Tech-spec 10 Validade na ficha técnica
+**Módulos afetados:** recipes (backend), inventory (consulta de uso dos modos), série da produção parte 3
+### Adicionado
+- Tabela `recipe_shelf_lives` (migração `a136dc1daafd`): um prazo em horas por modo de conservação, na ordem da ficha (a primeira linha é o padrão na conclusão), FK `RESTRICT` para `conservation_modes`. Fichas existentes ficam sem linhas ("Sem validade").
+- `POST /recipes` de sub-receita exige `shelf_lives` (1 a 10 linhas; ausente → `422 SHELF_LIFE_REQUIRED`); `PATCH` troca a lista inteira e, numa sub-receita sem validade, exige o campo em qualquer edição; ativar e inativar não exigem. Prato final recusa o campo.
+- Recusas por linha: `CONSERVATION_MODE_NOT_FOUND`, `CONSERVATION_MODE_INACTIVE` (modo já presente na ficha pode continuar depois de inativado), `DUPLICATE_CONSERVATION_MODE`, `SHELF_LIFE_ABOVE_MAX` ("Acima do teto do modo (6 horas).").
+- `RecipeOut.shelf_lives` (nome, faixa, `is_active` e teto atuais do modo) e `RecipeListOut.has_shelf_life` (`null` no prato final).
+- `recipes/public.py`: `ProductionRecipe.shelf_lives` (`ProductionShelfLife`) e `conservation_mode_usage`, registrada no `inventory` pelo `main.py`: a lista de modos conta as fichas e o teto abaixo de uma ficha é recusado.
+### Alterado
+- Testes: `sauce_body` manda `shelf_lives` (modo `ingredients["mode"]`), `make_recipe` grava um prazo de 3 dias na sub-receita (`with_shelf_life=False` deixa sem), o teste de concorrência cria o modo na empresa com commit e `purge_company` apaga os modos.
+
 ## 2026-10-30 — Contrato público: fichas de uma categoria
 **Módulos afetados:** recipes (backend)
 ### Adicionado

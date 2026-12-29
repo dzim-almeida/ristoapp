@@ -6,7 +6,7 @@
 - **Tipo:** armadilha
 
 ## Contexto
-No detalhe do insumo, Estoque mínimo, Estoque máximo e a Quantidade da embalagem (diálogo de edição) abriam vazios, embora o formulário tivesse os valores salvos. O teste do `BaseDecimalInput` sozinho, montado já com o valor, passava.
+No detalhe do insumo, Estoque mínimo, Estoque máximo e a Quantidade do fardo (diálogo de edição) abriam vazios, embora o formulário tivesse os valores salvos. O teste do `BaseDecimalInput` sozinho, montado já com o valor, passava.
 
 ## Aprendizado
 Três coisas se somavam:

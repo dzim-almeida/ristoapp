@@ -1,15 +1,15 @@
 # Specs do Modo Operacional (`operational`) — RistoApp
 
-Índice das specs do Dispositivo Operacional e do Modo Operacional. O acordo, com as decisões numeradas (revisão 1, 2026-11-13), está em [`../../docs/operational/ACORDO.md`](../../docs/operational/ACORDO.md). Os previews de tela estão em [`../../docs/operational/previews/`](../../docs/operational/previews/README.md).
+Índice das specs do Dispositivo Operacional e do Modo Operacional. O acordo, com as decisões numeradas (revisão 1, 2026-11-13), está em [`../../docs/operational/ACORDO.md`](../../docs/operational/ACORDO.md). Os previews de tela foram removidos do repositório.
 
 ## Premissas transversais (valem para todas as specs)
 
-1. **Os previews são referência de fluxo e inspiração visual, não versão final.** Na implementação, cada tela é verificada contra o sistema de design (tokens do `style.css`, componentes de `shared/components/`) e contra o comportamento descrito na spec. Não se copia HTML, SVG nem classes dos previews.
-2. **Responsividade obrigatória.** As telas são pensadas para tablet e celular, com verificação em tempo real nos tamanhos de referência (§ abaixo). Desktop também funciona, com layout adaptado.
-3. **Teclado na tela só em dispositivos de toque.** O teclado numérico de PIN na tela aparece somente quando a mídia `(pointer: coarse)` casa (tablet e celular). Em computadores, o PIN é digitado no teclado físico, em um campo mascarado com `inputmode="numeric"`. Nunca há teclado na tela em desktop.
-4. **Verificação de design em tempo real.** Cada spec de frontend tem um critério de aceite de verificação no navegador (skill `verify`) em, no mínimo: celular 390 × 844, tablet na vertical 768 × 1024, tablet na horizontal 1280 × 800 e desktop 1440 × 900. A tela não pode ter rolagem horizontal em nenhum deles.
-5. **Componentes reutilizáveis em `shared/`.** Teclado de PIN, faixa de seleção e a casca do aparelho vivem em `shared/` como componentes apresentacionais (série UI: UI 11 a 13), porque `shared/` não importa de `features/`. A composição com serviços e store fica em cada feature.
-6. **Cada módulo na sua spec.** Mudança em outro módulo é spec desse módulo (skill `spec` §2.4). As telas de produção e de fichas do aparelho ficam em `features/production` e `features/recipes`, porque uma feature não importa componentes de outra (`rules/frontend-architecture.md`). A ordem da série está no [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
+1. **Os previews são referência de fluxo e inspiração visual, não versão final.** Cada tela é verificada contra o sistema de design (tokens do `style.css`, componentes de `shared/components/`) e contra o comportamento da spec. Não se copia HTML, SVG nem classes dos previews.
+2. **Responsividade obrigatória.** Telas pensadas para tablet e celular, com verificação em tempo real nos tamanhos de referência; desktop também funciona, com layout adaptado.
+3. **Teclado na tela só em dispositivos de toque.** O teclado numérico de PIN só aparece quando `(pointer: coarse)` casa (tablet e celular). Em computadores, o PIN é digitado no teclado físico, em campo mascarado com `inputmode="numeric"`; nunca há teclado na tela em desktop.
+4. **Verificação de design em tempo real.** Toda spec de frontend tem um critério de aceite de verificação no navegador (skill `verify`) em, no mínimo: celular 390 × 844, tablet na vertical 768 × 1024, tablet na horizontal 1280 × 800 e desktop 1440 × 900, sem rolagem horizontal.
+5. **Componentes reutilizáveis em `shared/`.** Teclado de PIN, faixa de seleção e casca do aparelho vivem em `shared/` como componentes apresentacionais (série UI: UI 11 a 13), porque `shared/` não importa de `features/`. A composição com serviços e store fica em cada feature.
+6. **Cada módulo na sua spec** (skill `spec` §2.4). As telas de produção e de fichas do aparelho ficam em `features/production` e `features/recipes`, porque uma feature não importa componentes de outra (`rules/frontend-architecture.md`). A ordem da série está no [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 
 ## Mapa
 
@@ -25,6 +25,13 @@ Specs do módulo `operational`:
 | Operational 06 | [`SPEC-06-FRONT-DEVICE-ADMIN-OPERATIONAL.md`](./completed/SPEC-06-FRONT-DEVICE-ADMIN-OPERATIONAL.md) | Frontend | Concluída | 01, 02 |
 | Operational 07 | [`SPEC-07-FRONT-MY-PIN-OPERATIONAL.md`](./completed/SPEC-07-FRONT-MY-PIN-OPERATIONAL.md) | Frontend | Concluída | 02, UI 11 |
 | Operational 08 | [`SPEC-08-FRONT-DEVICE-PAIRING-OPERATIONAL.md`](./completed/SPEC-08-FRONT-DEVICE-PAIRING-OPERATIONAL.md) | Frontend | Concluída | 01, 03, NAV-02 |
+| Operational 09 | [`SPEC-09-DEVICE-LABELS-LOSSES-OPERATIONAL.md`](./completed/SPEC-09-DEVICE-LABELS-LOSSES-OPERATIONAL.md) | Backend | Concluída (2026-12-02) | 05, Inventory 29, 30 e 33, Production 20 (série da contagem e da etiqueta) |
+| Operational 11 | [`SPEC-11-BATCH-LEFTOVER-INDEX-OPERATIONAL.md`](./completed/SPEC-11-BATCH-LEFTOVER-INDEX-OPERATIONAL.md) | Backend | Concluída (2026-12-03) | 09 |
+| Operational 10 | [`SPEC-10-FRONT-DEVICE-KITCHEN-OPERATIONAL.md`](./completed/SPEC-10-FRONT-DEVICE-KITCHEN-OPERATIONAL.md) | Frontend | Concluída (2026-12-04) | 09, 11, Inventory 32 e 34, Transactions 20, Production 21 |
+| Operational 12 | [`SPEC-12-DEVICE-LOSSES-PIN-OPERATIONAL.md`](./completed/SPEC-12-DEVICE-LOSSES-PIN-OPERATIONAL.md) | Backend | Concluída (2026-12-07) | Inventory 38 e 39, Production 22 (série dos ciclos de fechamento, [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md)) |
+| Operational 13 | [`SPEC-13-FRONT-DEVICE-ITEMS-LOSS-OPERATIONAL.md`](./completed/SPEC-13-FRONT-DEVICE-ITEMS-LOSS-OPERATIONAL.md) | Frontend | Concluída (2026-12-07), sem frames aprovados (autorização do usuário) | 12, Inventory 38, 39 e 42, Production 23, Transactions 21 |
+
+A série dos ciclos de fechamento (decisões 142 a 167) tem a ordem no [índice do `stock-count`](../stock-count/README.md#série-dos-ciclos-de-fechamento-adr-003-concluída).
 
 Specs da série em outros módulos (cada uma no índice do seu módulo):
 
@@ -64,3 +71,5 @@ Ordem e dependências da série inteira: [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 | Cliente HTTP do aparelho, rota `/dispositivo` | NAV-02 |
 | Telas de produção e diálogos no aparelho | Production 18, Production 19 |
 | Fichas no aparelho | Tech-spec 16 |
+| Sobra de uma leitura do mesmo lote (`use_index`) | Operational 11 |
+| Ler etiqueta, Declarar perda e Movimentações no aparelho (telas) | Operational 10 |

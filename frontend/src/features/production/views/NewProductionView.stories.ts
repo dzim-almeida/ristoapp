@@ -8,8 +8,8 @@ import { BaseTooltipProvider } from '@/shared/components'
 
 import OrderPreviewTable from '../components/OrderPreviewTable.vue'
 import SelectedRecipeCard from '../components/SelectedRecipeCard.vue'
-import { CHOSEN_MASSA, CHOSEN_MOLHO, preview, previewItem, PRODUCTION_TEST_ROUTES } from '../fixtures'
-import type { OrderPreview, StockStatus } from '../types'
+import { CHOSEN_MASSA, CHOSEN_MOLHO, lotRef, preview, previewItem, PRODUCTION_TEST_ROUTES } from '../fixtures'
+import type { OrderPreview } from '../types'
 import NewProductionView from './NewProductionView.vue'
 
 function withSession(): void {
@@ -58,29 +58,23 @@ export const Empty: Story = {
   ],
 }
 
-const SELECTIONS: Record<StockStatus, OrderPreview> = {
-  available: preview([
-    previewItem('tomate', { required_quantity: '9.000', free_quantity: '50.000' }),
-    previewItem('alho', { required_quantity: '0.150', free_quantity: '2.000' }),
-    previewItem('ovo', { required_quantity: '5.000', free_quantity: '30.000' }),
-  ]),
-  partial: preview([
-    previewItem('tomate', { required_quantity: '60.000', free_quantity: '50.000', status: 'partial' }),
-    previewItem('alho', { required_quantity: '1.000', free_quantity: '2.000' }),
-  ]),
-  missing: preview([
-    previewItem('tomate', { required_quantity: '60.000', free_quantity: '5.000', status: 'missing' }),
+const SEMI = { ...previewItem('caldo').item, kind: 'semi_prepared' as const, unit: 'l' as const }
+
+const SELECTIONS: Record<'withLots' | 'withoutLots', OrderPreview> = {
+  withLots: preview([
     previewItem('caldo', {
-      item: { ...previewItem('caldo').item, kind: 'semi_prepared', unit: 'l' },
+      item: SEMI,
       required_quantity: '2.000',
-      free_quantity: '0.500',
-      status: 'missing',
+      use_first: [lotRef('OP-2026-077', '2026-11-05T12:00:00Z', '77'), lotRef('OP-2026-081', '2026-11-06T12:00:00Z', '81')],
     }),
+    previewItem('tomate', { required_quantity: '9.000' }),
+    previewItem('alho', { required_quantity: '0.150' }),
   ]),
+  withoutLots: preview([previewItem('caldo', { item: SEMI, required_quantity: '2.000' }), previewItem('tomate', { required_quantity: '60.000' })]),
 }
 
-/** The cards and the "Insumos" table of a selection, by preview status (Production 05 §9.3 and §9.4). */
-function selection(status: StockStatus): Story {
+/** The cards and the "Insumos" table of a selection (Production 21 M02): no balance, the lots to use first. */
+function selection(kind: keyof typeof SELECTIONS): Story {
   return {
     render: () => ({
       components: { SelectedRecipeCard, OrderPreviewTable },
@@ -89,13 +83,12 @@ function selection(status: StockStatus): Story {
           { recipe: CHOSEN_MOLHO, quantity: '3', recipeError: null, quantityError: null },
           { recipe: CHOSEN_MASSA, quantity: '1', recipeError: null, quantityError: null },
         ],
-        status,
-        preview: SELECTIONS[status],
+        preview: SELECTIONS[kind],
       }),
       template: `
         <div class="mx-auto flex max-w-[1024px] flex-col gap-6 bg-app-background p-8">
           <ul class="flex flex-col gap-3">
-            <li v-for="line in lines" :key="line.recipe.id"><SelectedRecipeCard :line="line" :status="status" /></li>
+            <li v-for="line in lines" :key="line.recipe.id"><SelectedRecipeCard :line="line" /></li>
           </ul>
           <OrderPreviewTable :preview="preview" />
         </div>`,
@@ -103,6 +96,5 @@ function selection(status: StockStatus): Story {
   }
 }
 
-export const SelectionAvailable = selection('available')
-export const SelectionPartial = selection('partial')
-export const SelectionMissing = selection('missing')
+export const SelectionWithLots = selection('withLots')
+export const SelectionWithoutLots = selection('withoutLots')

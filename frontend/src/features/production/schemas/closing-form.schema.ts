@@ -3,7 +3,7 @@
 import { z } from 'zod'
 
 import { orderVolumeSchema } from './new-order.schema'
-import { lossCategorySchema } from './order.schema'
+import { lossCauseSchema } from './order.schema'
 
 export const JUSTIFICATION_MIN = 10
 export const JUSTIFICATION_MAX = 400
@@ -15,7 +15,8 @@ export const completeFormSchema = z.object({
 export const cancelFormSchema = z
   .object({
     kind: z.enum(['unused', 'loss'], { error: 'Escolha o que aconteceu.' }).nullable(),
-    category: lossCategorySchema.nullable(),
+    // The five causes of a declared loss (Production 20)
+    category: lossCauseSchema.nullable(),
     justification: z.string(),
   })
   .superRefine((values, ctx) => {

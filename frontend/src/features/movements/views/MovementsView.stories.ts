@@ -7,8 +7,8 @@ import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { movementsKeys, POSTING_ROUTE_NAME } from '../constants'
-import { movement, OUTGOING, page, PRODUCTION_OUTPUT, SALE_CONSUMPTION, SUMMARY } from '../fixtures'
+import { DEFAULT_PERIOD, movementsKeys, POSTING_ROUTE_NAME } from '../constants'
+import { COUNT_CONSUMPTION, movement, OUTGOING, page, PRODUCTION_OUTPUT, SALE_CONSUMPTION, SUMMARY } from '../fixtures'
 import { periodRange } from '../utils'
 import MovementsView from './MovementsView.vue'
 
@@ -32,7 +32,7 @@ const MOVEMENTS = [
     id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
     code: 'MV-1A2B3C4D',
     movement_type: 'stock_adjustment',
-    item: { id: '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a', name: 'Arroz agulhinha', sku: null, category_name: 'Secos', unit: 'kg' },
+    item: { id: '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a', name: 'Arroz agulhinha', sku: null, category_name: 'Secos', unit: 'kg', kind: 'raw' },
     quantity: '2.000',
     unit_cost: '5.4000',
     total_value: '10.80',
@@ -59,9 +59,9 @@ const MOVEMENTS = [
 /** A query client already holding today's data: the story never calls the API. */
 function filledClient(movements = MOVEMENTS): QueryClient {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
-  const period = periodRange('hoje', new Date())
+  const period = periodRange(DEFAULT_PERIOD, new Date())
   client.setQueryData(
-    movementsKeys.list({ search: '', type: null, origin: null, categoryId: null, period, page: 1 }),
+    movementsKeys.list({ search: '', type: null, itemKind: null, origin: null, categoryId: null, period, page: 1 }),
     page(movements, { total_items: 124, total_pages: 7 }),
   )
   client.setQueryData(movementsKeys.summary(period), SUMMARY)
@@ -129,3 +129,5 @@ export const Admin = screen('admin')
 export const Stockist = screen('stockist')
 /** A manual line, a production line and a sale line together (Transactions 17), for the axe. */
 export const ComVenda = screen('admin', [movement(), PRODUCTION_OUTPUT, SALE_CONSUMPTION])
+/** The lines of the count and of production (J03): "Consumo da contagem", "Entrada de produção". */
+export const ComContagem = screen('admin', [movement(), COUNT_CONSUMPTION, PRODUCTION_OUTPUT])

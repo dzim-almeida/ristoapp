@@ -24,9 +24,9 @@ class UpdatePackageRequest(BaseModel):
     @model_validator(mode="after")
     def at_least_one(self) -> Self:
         if not self.model_fields_set:
-            raise ValueError("Informe o nome ou o fator da embalagem.")
+            raise ValueError("Informe o nome ou o fator do fardo.")
         if any(getattr(self, field) is None for field in self.model_fields_set):
-            raise ValueError("O nome e o fator da embalagem não podem ficar vazios.")
+            raise ValueError("O nome e o fator do fardo não podem ficar vazios.")
         return self
 
 

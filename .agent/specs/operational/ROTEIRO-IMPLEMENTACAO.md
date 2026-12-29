@@ -60,9 +60,7 @@ Os passos 5, 7 e 12 a 14 não dependem do `operational` e podem adiantar. A orde
 
 ## Antes de começar
 
-- Configurar `OPERATIONAL_PAIRING_SECRET` no Render e no `.env` local (CORE-02).
-- Confirmar que o Uvicorn do Render recebe o IP real com `--proxy-headers`, condição para o limite por IP (CORE-02).
-- A Production 16 está reservada pelo redesenho da devolução (`feat/production-return-redesign`); esta série começa na Production 17.
+Configurar `OPERATIONAL_PAIRING_SECRET` no Render e no `.env` local, e confirmar que o Uvicorn do Render recebe o IP real com `--proxy-headers` (condição para o limite por IP), ambos da CORE-02. A Production 16 está reservada pelo redesenho da devolução (`feat/production-return-redesign`); esta série começa na Production 17.
 
 ## Atenção nos testes
 

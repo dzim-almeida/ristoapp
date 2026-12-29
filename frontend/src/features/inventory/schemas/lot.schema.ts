@@ -14,5 +14,4 @@ export const itemLotSchema = z.object({
   status: lotSituationSchema,
   conservation_mode: z.object({ name: z.string().min(1), temperature_range: z.string() }),
   balance: decimalTextSchema,
-  separated_quantity: decimalTextSchema,
 })

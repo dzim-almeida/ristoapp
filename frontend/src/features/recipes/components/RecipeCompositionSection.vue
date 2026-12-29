@@ -16,7 +16,7 @@ const {
   listError,
   readonly = false,
   showCosts = true,
-  description = 'Liste os insumos e sub-receitas que compõem este prato.',
+  description = 'Liste os insumos e produções que compõem este prato.',
 } = defineProps<{
   items: CompositionLineValues[]
   /** Cost and missing cost of each line, by item id (preview or saved recipe). */
@@ -68,7 +68,7 @@ async function add(item: ItemOption): Promise<void> {
         <caption class="sr-only">Composição da ficha</caption>
         <thead>
           <tr class="text-2xs font-bold tracking-wider text-text-body uppercase">
-            <th scope="col" class="sticky left-0 z-10 bg-surface pb-3 pr-3">Insumo / Sub-receita</th>
+            <th scope="col" class="sticky left-0 z-10 bg-surface pb-3 pr-3">Insumo / Produção</th>
             <th scope="col" class="px-2 pb-3 text-center">Qtd. bruta</th>
             <th scope="col" class="px-2 pb-3 text-center">Qtd. líquida</th>
             <!-- The link between the net quantity and the factor, drawn on each row (review R8) -->

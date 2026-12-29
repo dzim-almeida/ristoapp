@@ -1,19 +1,14 @@
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
-import { IMPORT_TIMEOUT_MS, POSTINGS_PAGE_SIZE, SHORTFALLS_PAGE_SIZE } from './constants'
+import { IMPORT_TIMEOUT_MS, POSTINGS_PAGE_SIZE } from './constants'
 import { importResultSchema, periodCheckSchema } from './schemas/import.schema'
 import { acceptedSchema, itemOptionSchema, linkSchema, productOptionsSchema, resolveSchema } from './schemas/pairing.schema'
 import { postingListSchema, postingsSummarySchema, salesStatusSchema, settingsSchema } from './schemas/posting.schema'
 import { postingDetailSchema, postingSchema, previewSchema } from './schemas/review.schema'
 import type { ReversalPayload } from './schemas/reversal.schema'
-import { resolutionSchema, shortfallSchema, shortfallsSummarySchema } from './schemas/shortfall.schema'
 import type {
   ItemOption,
-  Resolution,
-  Shortfall,
-  ShortfallsFilters,
-  ShortfallsSummary,
   Posting,
   PostingDetail,
   PostingRequest,
@@ -50,9 +45,6 @@ const itemOptionEnvelope = successEnvelope(itemOptionSchema)
 const previewEnvelope = successEnvelope(previewSchema)
 const postingEnvelope = successEnvelope(postingSchema)
 const postingDetailEnvelope = successEnvelope(postingDetailSchema)
-const shortfallsEnvelope = paginatedEnvelope(shortfallSchema)
-const shortfallsSummaryEnvelope = successEnvelope(shortfallsSummarySchema)
-const resolutionEnvelope = successEnvelope(resolutionSchema)
 
 /** Parameters of GET /sales/postings (Sales 08 §5): only the filters in use. */
 export function toListParams(query: PostingsQuery): Record<string, string | number> {
@@ -159,7 +151,7 @@ export const salesService = {
     return previewEnvelope.parse(data).data
   },
 
-  /** All or nothing: the stock goes down once (Sales 06). */
+  /** Records the consumption the recipes expect; the stock does not change (Sales 20). */
   async confirmPosting(body: PostingRequest): Promise<Posting> {
     const { data } = await http.post<unknown>('/sales/postings', body)
     return postingEnvelope.parse(data).data
@@ -170,28 +162,7 @@ export const salesService = {
     return postingDetailEnvelope.parse(data).data
   },
 
-  async listShortfalls(filters: ShortfallsFilters): Promise<Paginated<Shortfall>> {
-    const params: Record<string, string | number> = { page: filters.page, page_size: SHORTFALLS_PAGE_SIZE }
-    const search = filters.search.trim()
-    if (search) params.search = search
-    if (filters.reason) params.reason = filters.reason
-    const { data } = await http.get<unknown>('/sales/shortfalls', { params })
-    const parsed = shortfallsEnvelope.parse(data)
-    return { data: parsed.data, meta: parsed.meta }
-  },
-
-  async getShortfallsSummary(): Promise<ShortfallsSummary> {
-    const { data } = await http.get<unknown>('/sales/shortfalls/summary')
-    return shortfallsSummaryEnvelope.parse(data).data
-  },
-
-  /** Oldest posting first, up to what the balance covers (Sales 07; decision 17). */
-  async resolveShortfall(itemId: string): Promise<Resolution> {
-    const { data } = await http.post<unknown>('/sales/shortfalls/resolve', { item_id: itemId })
-    return resolutionEnvelope.parse(data).data
-  },
-
-  /** The password goes as typed and is never logged (D2). */
+  /** Only `{ reason }`: the stock does not change (Sales 20 D6). */
   async reversePosting(postingId: string, payload: ReversalPayload): Promise<PostingDetail> {
     const { data } = await http.post<unknown>(`/sales/postings/${postingId}/reversal`, payload)
     return postingDetailEnvelope.parse(data).data

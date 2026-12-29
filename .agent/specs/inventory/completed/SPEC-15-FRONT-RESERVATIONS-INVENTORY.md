@@ -10,6 +10,9 @@
 
 > **Revisão 1 (2026-10-29) — implementação:** (1) A seção usa `aria-label="Reservas de produção"`: o `BaseSectionHeader` não repassa `id` ao título, e um `aria-labelledby` no contêiner do cabeçalho juntaria a descrição ao nome acessível. (2) Conferido no navegador com dado real (Tomate com 35 kg e uma OP pendente reservando 30 kg: "Reservado: 30 kg · Livre: 5 kg", link para `producao-ordem`) e axe-core sem violações no bloco. (3) Fora da lista: as fixtures de insumo dos testes e stories do estoque (`schemas.test.ts`, `item-edit.schema.test.ts`, `BaseUnitChangeView.test.ts` e `.stories.ts`, `ItemDetailView.test.ts` e `.stories.ts`) ganharam os três campos novos, que o schema exige; o teste do detalhe registra a rota `producao-ordem`.
 
+
+> **Revisão 2 (2026-12-03):** as reservas saem do detalhe do insumo com a série da contagem e da etiqueta (decisão 88): a Inventory 32 apagou `ItemReservations` e tirou `reserved_quantity`, `free_quantity` e `reservations` do schema do frontend.
+
 ---
 
 ## 1. Objetivo

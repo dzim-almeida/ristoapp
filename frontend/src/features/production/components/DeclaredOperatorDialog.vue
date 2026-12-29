@@ -2,11 +2,9 @@
 import { Printer } from '@lucide/vue'
 import { ref, watch } from 'vue'
 
-import { BaseButton, BaseDialog } from '@/shared/components'
-
-import { useOperators } from '../composables/useOperators'
-import type { OperatorIdentity } from '../types'
-import OperatorStep from './OperatorStep.vue'
+import type { OperatorIdentity } from '@/shared/api/operators'
+import { BaseButton, BaseDialog, OperatorStep } from '@/shared/components'
+import { useOperators } from '@/shared/composables/useOperators'
 
 const { title, description, busy = false } = defineProps<{
   /** "Quem está reimprimindo?" */

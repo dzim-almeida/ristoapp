@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EllipsisVertical, Eye, PackageCheck, PackageX } from '@lucide/vue'
+import { EllipsisVertical, Eye, PackageCheck, PackageX, Pencil } from '@lucide/vue'
 
 import { BaseDropdownMenu, BaseDropdownMenuItem, BaseIconButton } from '@/shared/components'
 
@@ -26,6 +26,13 @@ const emit = defineEmits<{ request: [action: ItemAction, item: ItemListEntry] }>
 
     <BaseDropdownMenuItem :icon="Eye" :to="{ name: ITEM_DETAIL_ROUTE_NAME, params: { itemId: item.id } }">
       Ver detalhes
+    </BaseDropdownMenuItem>
+    <BaseDropdownMenuItem
+      v-if="canEdit && item.stock_level === 'pending_limits'"
+      :icon="Pencil"
+      :to="{ name: ITEM_DETAIL_ROUTE_NAME, params: { itemId: item.id } }"
+    >
+      Definir limites
     </BaseDropdownMenuItem>
     <!-- A semi-prepared item follows its recipe (Inventory 13 D4) -->
     <template v-if="canEdit && item.kind !== 'semi_prepared'">

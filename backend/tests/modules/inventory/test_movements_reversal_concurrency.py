@@ -36,8 +36,8 @@ def slow_reversed_check(monkeypatch):
 
 
 @pytest.fixture
-async def outgoing(committed_company, item_payload) -> str:
-    """An admin with a real password, an item with 10 kg and an outgoing movement of 2 kg."""
+async def purchase(committed_company, item_payload) -> str:
+    """An admin with a real password, an item with 10 kg and a purchase of 2 kg."""
     async with committed_company["factory"]() as session:
         await session.execute(
             update(User)
@@ -47,7 +47,7 @@ async def outgoing(committed_company, item_payload) -> str:
         await session.commit()
     admin = committed_company["admin"]
     body = item_payload(
-        category_id=str(committed_company["category"].id),
+        category_id=str(committed_company["category"].id), group_id=str(committed_company["group"].id),
         packages=[],
         initial_stock={"quantity": "10", "unit": "kg"},
         initial_cost={"total_value": "100.00"},
@@ -57,20 +57,20 @@ async def outgoing(committed_company, item_payload) -> str:
         assert item.status_code == 201, item.text
         line = await client.post(
             URL,
-            json={"movement_type": "production_use", "item_id": item.json()["data"]["id"], "quantity": "2", "unit": "kg", "reason": "Uso"},
+            json={"movement_type": "purchase", "item_id": item.json()["data"]["id"], "quantity": "2", "unit": "kg", "cost": {"total_value": "20.00"}},
             headers=admin,
         )
         assert line.status_code == 201, line.text
     return line.json()["data"]["id"]
 
 
-async def test_two_reversals_of_the_same_line(committed_company, outgoing, slow_reversed_check):
+async def test_two_reversals_of_the_same_line(committed_company, purchase, slow_reversed_check):
     """Transactions 04 · case 25."""
     body = {"password": ADMIN_PASSWORD, "reason": "Lançado em duplicidade pelo turno da noite."}
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         responses = await asyncio.gather(
             *(
-                client.post(f"{URL}/{outgoing}/reversal", json=body, headers=committed_company["admin"])
+                client.post(f"{URL}/{purchase}/reversal", json=body, headers=committed_company["admin"])
                 for _ in range(2)
             )
         )
@@ -80,6 +80,6 @@ async def test_two_reversals_of_the_same_line(committed_company, outgoing, slow_
     assert refused.json()["error"]["code"] == "MOVEMENT_ALREADY_REVERSED"
     async with committed_company["factory"]() as session:
         reversals = await session.scalar(
-            select(func.count()).select_from(StockMovement).where(StockMovement.reversal_of_id == uuid.UUID(outgoing))
+            select(func.count()).select_from(StockMovement).where(StockMovement.reversal_of_id == uuid.UUID(purchase))
         )
     assert reversals == 1

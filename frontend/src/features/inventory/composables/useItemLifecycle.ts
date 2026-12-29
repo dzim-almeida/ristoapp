@@ -45,7 +45,7 @@ export function useItemLifecycle() {
     }
     const deleteTexts: Confirmation = {
       title: `Excluir ${current.item.name}?`,
-      body: 'O insumo, as embalagens e o estoque inicial serão excluídos. Esta ação não pode ser desfeita.',
+      body: 'O insumo, os fardos e o estoque inicial serão excluídos. Esta ação não pode ser desfeita.',
       confirmLabel: 'Excluir',
       tone: 'danger',
     }

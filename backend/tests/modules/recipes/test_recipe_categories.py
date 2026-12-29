@@ -61,7 +61,7 @@ async def test_writes_are_refused_for_stockist_and_cook(
     headers = headers_of[role]
     category = await make_recipe_category(name="Massas")
     calls = [
-        client.post(BASE, json={"name": "Entradas"}, headers=headers),
+        client.post(BASE, json={"name": "Entradas", "group": "dish"}, headers=headers),
         client.post(f"{BASE}/suggested", headers=headers),
         client.patch(f"{BASE}/{category.id}", json={"name": "Outra"}, headers=headers),
         client.patch(f"{BASE}/{category.id}/status", json={"is_active": False}, headers=headers),
@@ -89,7 +89,7 @@ async def test_list_returns_only_the_company_categories(client, as_admin, compan
 
     data = response.json()["data"]
     assert [item["name"] for item in data] == ["Massas"]
-    assert set(data[0]) == {"id", "name", "is_active", "recipe_count", "created_at", "updated_at"}
+    assert set(data[0]) == {"id", "name", "is_active", "recipe_count", "groups", "created_at", "updated_at"}
 
 
 async def test_list_puts_active_first_then_name(client, as_admin, make_recipe_category):
@@ -160,7 +160,7 @@ async def test_options_returns_active_categories_by_name(client, as_admin, compa
 
 async def test_create_cleans_the_name(client, as_admin, db_session, admin_a):
     """Tech-spec 01 · case 10."""
-    response = await client.post(BASE, json={"name": "  Bases,   Molhos & Caldos  "}, headers=as_admin)
+    response = await client.post(BASE, json={"name": "  Bases,   Molhos & Caldos  ", "group": "dish"}, headers=as_admin)
 
     assert response.status_code == 201
     data = response.json()["data"]
@@ -188,7 +188,7 @@ async def test_create_with_a_taken_name_returns_409(client, as_admin, make_recip
     """Tech-spec 01 · case 12."""
     await make_recipe_category(name="Massas", is_active=is_active)
 
-    response = await client.post(BASE, json={"name": "massas"}, headers=as_admin)
+    response = await client.post(BASE, json={"name": "massas", "group": "dish"}, headers=as_admin)
 
     assert response.status_code == 409
     assert error(response) | {"details": None} == {
@@ -203,7 +203,7 @@ async def test_create_with_a_name_of_another_company(client, as_admin, company_b
     """Tech-spec 01 · case 13."""
     await make_recipe_category(company_b, name="Massas")
 
-    response = await client.post(BASE, json={"name": "Massas"}, headers=as_admin)
+    response = await client.post(BASE, json={"name": "Massas", "group": "dish"}, headers=as_admin)
 
     assert response.status_code == 201
 
@@ -212,7 +212,7 @@ async def test_create_over_the_limit_returns_409(client, as_admin, make_recipe_c
     """Tech-spec 01 · case 14."""
     await _make_many(make_recipe_category, 200)
 
-    response = await client.post(BASE, json={"name": "Nova"}, headers=as_admin)
+    response = await client.post(BASE, json={"name": "Nova", "group": "dish"}, headers=as_admin)
 
     assert response.status_code == 409
     assert error(response)["code"] == "CATEGORY_LIMIT_REACHED"
@@ -352,7 +352,7 @@ async def test_writes_on_another_company_or_unknown_category_return_404(
 async def test_recipes_responses_are_never_cached(client, as_admin, as_cook):
     """Tech-spec 01 · case 22."""
     ok = await client.get(BASE, headers=as_admin)
-    forbidden = await client.post(BASE, json={"name": "X"}, headers=as_cook)
+    forbidden = await client.post(BASE, json={"name": "X", "group": "dish"}, headers=as_cook)
     not_found = await client.delete(f"{BASE}/{uuid.uuid4()}", headers=as_admin)
     unauthorized = await client.get(BASE)
 

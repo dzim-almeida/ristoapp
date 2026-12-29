@@ -34,3 +34,13 @@ export const WithSuffix: Story = { args: { label: 'Custo médio', value: 'R$ 89,
 
 /** A line under the value, as the sales cards (Sales 10, Figma 640:2). */
 export const WithCaption: Story = { args: { label: 'Lançamentos no mês', value: 6, caption: 'Último: 03/11 a 09/11', tone: 'success' } }
+
+/** A caption with its own color and icon, through the slot ("contado há…", I02). */
+export const WithCaptionSlot: Story = {
+  args: { label: 'Saldo atual', value: '12 kg' },
+  render: (args) => ({
+    components: { BaseStatCard },
+    setup: () => ({ args }),
+    template: '<div style="width: 280px"><BaseStatCard v-bind="args"><template #caption><span class="text-amber">contado há 9 dias</span></template></BaseStatCard></div>',
+  }),
+}

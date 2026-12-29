@@ -35,7 +35,7 @@ const FIXED: Record<BaseUnit, string[]> = {
 
 const full = computed(() => packages.value.length >= ITEM_LIMITS.packagesMax)
 const listError = computed(() => fieldMessage(listErrors.value, serverErrors.packages, submitted))
-const countText = computed(() => (packages.value.length === 1 ? '1 embalagem' : `${packages.value.length} embalagens`))
+const countText = computed(() => (packages.value.length === 1 ? '1 fardo' : `${packages.value.length} fardos`))
 
 function focusRow(index: number): void {
   listElement.value?.querySelector<HTMLInputElement>(`[name="packages[${index}].name"]`)?.focus()
@@ -68,12 +68,12 @@ async function remove(index: number): Promise<void> {
   <section class="flex flex-col gap-5" data-field="packages">
     <BaseSectionHeader
       title="Como este insumo é comprado?"
-      description="Cadastre as embalagens de compra. Cada uma é convertida automaticamente para a unidade de estoque."
+      description="Cadastre os fardos de compra. Cada um é convertido automaticamente para a unidade de estoque."
       :icon="Package"
     />
 
     <p v-if="!base" class="rounded-xl border border-dashed border-border p-4 text-sm text-text-muted">
-      Escolha a unidade de medida para cadastrar embalagens.
+      Escolha a unidade de medida para cadastrar fardos.
     </p>
     <template v-else>
       <div class="flex flex-col gap-2 rounded-xl border border-border bg-surface-muted p-4 text-xs text-text-body md:flex-row md:items-center md:justify-between">
@@ -89,7 +89,7 @@ async function remove(index: number): Promise<void> {
       </div>
 
       <div class="flex items-center justify-between">
-        <p class="text-xs font-semibold tracking-wider text-text-body uppercase">Embalagens de compra</p>
+        <p class="text-xs font-semibold tracking-wider text-text-body uppercase">Fardos de compra</p>
         <p class="text-xs text-text-muted">{{ countText }}</p>
       </div>
       <BaseAlert v-if="listError" tone="danger" live>{{ listError }}</BaseAlert>
@@ -116,7 +116,7 @@ async function remove(index: number): Promise<void> {
         @click="add"
       >
         <Plus class="size-4" aria-hidden="true" />
-        Adicionar embalagem
+        Adicionar fardo
       </button>
     </template>
   </section>

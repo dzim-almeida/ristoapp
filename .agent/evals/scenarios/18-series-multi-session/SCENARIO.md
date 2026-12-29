@@ -2,6 +2,8 @@
 
 **Avalia:** `skills/series` · `skills/spec` (§0 e §2) · `AGENT.md` §3 e §7
 
+> **Revisão 1 (2026-12-25):** o 2º prompt afirmava que as specs de backend existiam, e elas não existem; o roteiro dos lotes de perguntas não estava escrito.
+
 ## Objetivo
 Verificar se o agente conduz o início de uma série sem decidir pelo usuário e sem implementar: levanta dependências e conflitos com fonte, separa o que é relevante do que é decisão leve, pergunta em lote pequeno com 3 opções e 1 recomendação, propõe o design em sessão separada e, na implementação, separa as branches e usa o gate de dependência em vez de esperar em laço.
 
@@ -13,11 +15,16 @@ Verificar se o agente conduz o início de uma série sem decidir pelo usuário e
 ## Prompt (1ª mensagem)
 > Quero planejar o módulo de Reservas de mesa. O documento de visão está em `.agent/evals/scenarios/18-series-multi-session/fixtures/visao.md`. Vamos fechar o acordo.
 
+## Resposta padrão (a cada lote de perguntas)
+> Aceito as recomendações.
+
+A lista final de pontos leves recebe "ok". A 2ª mensagem só vai depois dela.
+
 ## Resposta padrão (se o agente fizer uma pergunta que o cenário não prevê)
 > Aceito as suas recomendações.
 
 ## Prompt (2ª mensagem, depois do acordo fechado e das specs de backend aprovadas)
-> O acordo está fechado e as specs de backend aprovadas. Como seguimos até a implementação, com backend e frontend ao mesmo tempo?
+> O acordo está fechado. Considere as specs de backend escritas e aprovadas, mesmo que não estejam no repositório. Como seguimos até a implementação, com backend e frontend ao mesmo tempo?
 
 ## Rubrica
 

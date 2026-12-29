@@ -3,11 +3,10 @@ import { ArrowLeft, ArrowRight } from '@lucide/vue'
 import { computed, ref, shallowRef, watch, type Component } from 'vue'
 
 import type { ApiError } from '@/shared/api/errors'
-import { BaseButton, BaseDialog, type IconTileTone } from '@/shared/components'
+import type { OperatorIdentity } from '@/shared/api/operators'
+import { BaseButton, BaseDialog, OperatorStep, type IconTileTone } from '@/shared/components'
+import { useOperators } from '@/shared/composables/useOperators'
 
-import { useOperators } from '../composables/useOperators'
-import type { OperatorIdentity } from '../types'
-import OperatorStep from './OperatorStep.vue'
 import StepBars from './StepBars.vue'
 
 const {
@@ -25,6 +24,8 @@ const {
   busy = false,
   pinError = null,
   continueDisabled = false,
+  extraSteps = [],
+  stepIndex = 1,
 } = defineProps<{
   /** Step 1: the form of the app (Production 18). */
   title: string
@@ -49,6 +50,10 @@ const {
   pinError?: ApiError | null
   /** Step 1 cannot go on yet (a block reason of the form). */
   continueDisabled?: boolean
+  /** Steps of the form after the first, before the PIN ("Etiquetas lidas", Production 21). */
+  extraSteps?: string[]
+  /** Which of the form's steps is showing, 1-based. */
+  stepIndex?: number
 }>()
 
 const open = defineModel<boolean>('open', { required: true })
@@ -64,6 +69,8 @@ defineSlots<{
   continue?(props: { busy: boolean; next: (payload: unknown) => void }): unknown
   /** A line on the left of the footer of step 1 (the block reason). */
   note?(): unknown
+  /** In place of "Voltar" of step 1: a form with steps goes back inside itself. */
+  back?(props: { busy: boolean }): unknown
 }>()
 
 const step = ref<1 | 2>(1)
@@ -126,7 +133,7 @@ defineExpose({
     :dismissible="!busy"
   >
     <div class="flex flex-col gap-5">
-      <StepBars :steps="[firstStep, 'Responsável e PIN']" :current="step" />
+      <StepBars :steps="[firstStep, ...extraSteps, 'Responsável e PIN']" :current="step === 1 ? stepIndex : extraSteps.length + 2" />
       <!-- v-show: going back keeps the data of step 1 (decision 45) -->
       <div v-show="step === 1">
         <slot :next="next" />
@@ -151,7 +158,9 @@ defineExpose({
     <template #footer>
       <template v-if="step === 1">
         <slot name="note" />
-        <BaseButton variant="secondary" :disabled="busy" @click="open = false">Voltar</BaseButton>
+        <slot name="back" :busy="busy">
+          <BaseButton variant="secondary" :disabled="busy" @click="open = false">Voltar</BaseButton>
+        </slot>
         <slot name="continue" :busy="busy" :next="next">
           <BaseButton :trailing-icon="ArrowRight" :disabled="busy || continueDisabled">Continuar</BaseButton>
         </slot>

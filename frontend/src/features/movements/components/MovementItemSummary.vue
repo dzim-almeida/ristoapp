@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 
 import { BaseSkeleton } from '@/shared/components'
-import { compareDecimal, formatDecimal } from '@/shared/utils/decimal'
+import { formatDecimal } from '@/shared/utils/decimal'
 
 import { UNIT_LABELS } from '../constants'
 import type { MovementItem } from '../types'
@@ -14,8 +14,6 @@ const { item, loading = false } = defineProps<{
 }>()
 
 const unit = computed(() => (item ? (UNIT_LABELS[item.unit] ?? item.unit) : ''))
-/** Production orders hold part of the stock (Inventory 14): only the free part may leave by Saída. */
-const hasReservations = computed(() => Boolean(item && compareDecimal(item.reserved_quantity, '0') > 0))
 </script>
 
 <template>
@@ -34,10 +32,6 @@ const hasReservations = computed(() => Boolean(item && compareDecimal(item.reser
         >
           {{ formatDecimal(item.stock) }} {{ unit }}
         </span>
-      </p>
-      <p v-if="hasReservations" data-part="reserved" class="text-2xs text-text-body">
-        Reservado para produção: <strong class="font-semibold text-text">{{ formatDecimal(item.reserved_quantity) }} {{ unit }}</strong>
-        · Livre: <strong class="font-semibold text-text">{{ formatDecimal(item.free_quantity) }} {{ unit }}</strong>
       </p>
       <!-- text-body: text-muted on surface-muted falls below 4.5:1 in 11 px. Last purchase on the
            same line: the Figma has no room for it (D5) -->

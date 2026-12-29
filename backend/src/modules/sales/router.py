@@ -23,13 +23,6 @@ from src.modules.sales.schemas.links import AcceptedOut, LinkCodesIn, LinkIn, Li
 from src.modules.sales.schemas.options import ItemOptionOut, ProductOptionsOut, ProductOptionsQuery
 from src.modules.sales.schemas.postings import PeriodCheckOut, PostingOut, PostingPeriodIn, PostingRequest, PreviewOut
 from src.modules.sales.schemas.status import SalesStatusOut, SettingsIn, SettingsOut
-from src.modules.sales.schemas.shortfalls import (
-    ResolutionOut,
-    ResolveShortfallIn,
-    ShortfallOut,
-    ShortfallsQuery,
-    ShortfallsSummaryOut,
-)
 from src.modules.sales.schemas.history import (
     PostingDetailOut,
     PostingListOut,
@@ -48,7 +41,6 @@ from src.modules.sales.services import (
     periods,
     reversing,
     review,
-    shortfalls,
 )
 from src.modules.sales.services import status as sales_status
 
@@ -208,7 +200,7 @@ async def check_period(
 async def preview_posting(
     payload: PostingRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[PreviewOut]:
-    """What the posting would write off; nothing is written (Sales 05)."""
+    """What the posting would expect of the stock; nothing is written (Sales 05)."""
     return SuccessResponse(data=await review.preview_posting(session, ctx, payload))
 
 
@@ -216,31 +208,8 @@ async def preview_posting(
 async def confirm_posting(
     payload: PostingRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[PostingOut]:
-    """Confirms the posting and writes the stock off, all or nothing (Sales 06)."""
+    """Confirms the posting, all or nothing; the stock is not touched (Sales 06 and 20)."""
     return SuccessResponse(data=await confirming.confirm_posting(session, ctx, payload))
-
-
-# --- shortfalls (Sales 07) ----------------------------------------------------------------------
-
-
-@router.get("/shortfalls", response_model=PaginatedResponse[ShortfallOut])
-async def list_shortfalls(
-    query: Annotated[ShortfallsQuery, Query()], ctx: AdminContext, session: AsyncSession = Depends(get_db)
-) -> PaginatedResponse[ShortfallOut]:
-    items, total = await shortfalls.list_shortfalls(session, ctx, query)
-    return PaginatedResponse.build(items, total, query)
-
-
-@router.get("/shortfalls/summary", response_model=SuccessResponse[ShortfallsSummaryOut])
-async def shortfalls_summary(ctx: AdminContext, session: AsyncSession = Depends(get_db)) -> SuccessResponse[ShortfallsSummaryOut]:
-    return SuccessResponse(data=await shortfalls.get_summary(session, ctx))
-
-
-@router.post("/shortfalls/resolve", response_model=SuccessResponse[ResolutionOut])
-async def resolve_shortfall(
-    payload: ResolveShortfallIn, ctx: AdminContext, session: AsyncSession = Depends(get_db)
-) -> SuccessResponse[ResolutionOut]:
-    return SuccessResponse(data=await shortfalls.resolve_shortfall(session, ctx, payload.item_id))
 
 
 # --- history and reversal (Sales 08) ------------------------------------------------------------
@@ -272,7 +241,7 @@ async def get_posting(
 async def reverse_posting(
     posting_id: uuid.UUID, payload: ReversalIn, ctx: AdminContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[PostingDetailOut]:
-    """The whole posting, with the admin's password and a justification (decision 8; ADR-001)."""
+    """Cancels the whole posting with a justification (write-off decision 59)."""
     return SuccessResponse(data=await reversing.reverse_posting(session, ctx, posting_id, payload))
 
 

@@ -16,8 +16,6 @@ from src.modules.operational.dependencies import DeviceContext
 from src.modules.operational.schemas import (
     DeclaredLabelPrintRequest,
     DeclaredOrderSelectionRequest,
-    DeclaredReturnRequest,
-    DeclaredSeparateRequest,
 )
 from src.modules.operational.services import actions
 from src.modules.production import public as production
@@ -40,47 +38,6 @@ async def open_orders(
     )
     created = await production.open_orders(session, author.security, payload, device_id=author.device_id)
     return SuccessResponse(data=created)
-
-
-@router.post(
-    "/inventory/separations",
-    status_code=status.HTTP_201_CREATED,
-    response_model=SuccessResponse[inventory.SeparationResultOut],
-)
-async def separate(
-    payload: DeclaredSeparateRequest, device: DeviceContext, session: AsyncSession = Depends(get_db)
-) -> SuccessResponse[inventory.SeparationResultOut]:
-    """Each QR reading is one call, with the cook declared in the dialog (decisions 42 and 46)."""
-    author = await actions.declared(
-        session,
-        device,
-        payload.operator_id,
-        "separate",
-        lot_id=payload.lot_id,
-        item_id=payload.item_id,
-        portion_numbers=payload.portion_numbers,
-    )
-    return SuccessResponse(data=await inventory.separate(session, author.security, payload))
-
-
-@router.post(
-    "/inventory/separations/returns",
-    status_code=status.HTTP_201_CREATED,
-    response_model=SuccessResponse[inventory.ReturnResultOut],
-)
-async def return_separated(
-    payload: DeclaredReturnRequest, device: DeviceContext, session: AsyncSession = Depends(get_db)
-) -> SuccessResponse[inventory.ReturnResultOut]:
-    author = await actions.declared(
-        session,
-        device,
-        payload.operator_id,
-        "return",
-        lot_id=payload.lot_id,
-        item_id=payload.item_id,
-        portion_ids=[portion.portion_id for portion in payload.portions] if payload.portions else None,
-    )
-    return SuccessResponse(data=await inventory.return_separated(session, author.security, payload))
 
 
 @router.post(

@@ -24,7 +24,9 @@ from src.modules.recipes.schemas.recipes import (
     RecipeListOut,
     RecipeRefOut,
     RecipesSummaryOut,
+    RecipesSummaryQuery,
     RecipeStatusFilter,
+    RecipeTypeCountsOut,
 )
 from src.modules.recipes.services.costing import RecipeCost, compute_costs
 from src.modules.recipes.services.shelf_lives import has_shelf_life
@@ -108,18 +110,30 @@ def _average(values: list[Decimal], places: Decimal) -> Decimal | None:
     return round_half_up(sum(values, Decimal(0)) / len(values), places) if values else None
 
 
-async def get_summary(session: AsyncSession, ctx: SecurityContext) -> RecipesSummaryOut:
-    """The cards of the whole company, never the filters (decision 32). Averages over the
-    rounded values the list shows (D4)."""
-    total = await repository.count_active_recipes(session, company_id=ctx.company_id)
-    if not _shows_values(ctx):
-        return RecipesSummaryOut(total_recipes=total, average_cmv_percent=None, average_profit=None)
-    dish_ids = await repository.active_final_dish_ids(session, company_id=ctx.company_id)
-    dishes = [cost.financials for cost in (await compute_costs(session, ctx, dish_ids)).values()]
+async def get_summary(session: AsyncSession, ctx: SecurityContext, query: RecipesSummaryQuery) -> RecipesSummaryOut:
+    """The cards of the whole company, never the list filters (decision 32), optionally of one
+    type (Tech-spec 20 Revision 1). Averages over the rounded values the list shows (D4)."""
+    recipe_type = query.recipe_type
+    total = await repository.count_active_recipes(session, company_id=ctx.company_id, recipe_type=recipe_type)
+    by_type = await repository.count_recipes_by_type(session, company_id=ctx.company_id)
+    counts = RecipeTypeCountsOut(final_dish=by_type[RecipeType.FINAL_DISH], sub_recipe=by_type[RecipeType.SUB_RECIPE])
+    without_shelf_life = (
+        None
+        if recipe_type == RecipeType.FINAL_DISH
+        else await repository.count_active_sub_recipes_without_shelf_life(session, company_id=ctx.company_id)
+    )
+    average_cmv_percent = average_profit = None
+    if _shows_values(ctx) and recipe_type != RecipeType.SUB_RECIPE:
+        dish_ids = await repository.active_final_dish_ids(session, company_id=ctx.company_id)
+        dishes = [cost.financials for cost in (await compute_costs(session, ctx, dish_ids)).values()]
+        average_cmv_percent = _average([dish.cmv_percent for dish in dishes], PERCENT_PLACES)
+        average_profit = _average([dish.profit for dish in dishes], MONEY_PLACES)
     return RecipesSummaryOut(
         total_recipes=total,
-        average_cmv_percent=_average([dish.cmv_percent for dish in dishes], PERCENT_PLACES),
-        average_profit=_average([dish.profit for dish in dishes], MONEY_PLACES),
+        average_cmv_percent=average_cmv_percent,
+        average_profit=average_profit,
+        without_shelf_life=without_shelf_life,
+        counts=counts,
     )
 
 

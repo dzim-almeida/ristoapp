@@ -75,4 +75,16 @@ describe('BaseStatCard in the Movements Figma (UI-07)', () => {
     expect(caption.classes()).toEqual(expect.arrayContaining(['text-xs', 'text-text-muted']))
     expect(wrapper.classes()).toContain('h-full')
   })
+
+  it('takes a caption slot in place of the caption text', () => {
+    // Shared questions of the count series (2026-12-04): "contado há…" inside the card (I02)
+    const wrapper = mount(BaseStatCard, {
+      props: { label: 'Saldo atual', value: '2 kg', icon: Users, caption: 'ignored' },
+      slots: { caption: '<span class="text-amber">contado há 3 dias</span>' },
+    })
+
+    const caption = wrapper.get('[data-part="caption"]')
+    expect(caption.text()).toBe('contado há 3 dias')
+    expect(caption.find('.text-amber').exists()).toBe(true)
+  })
 })

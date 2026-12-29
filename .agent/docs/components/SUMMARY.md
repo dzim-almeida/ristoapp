@@ -1,6 +1,6 @@
 # Componentes — Resumo da implementação
 
-_Última atualização: 2026-11-22 (UI 16); 2026-11-20 (UI 15, UI-14 e os ajustes da série do `sales`); 2026-11-06 (UI-08 e UI-09, série da parte 3 do `production`)_
+_Última atualização: 2026-11-25 (UI 17); 2026-11-22 (UI 16); 2026-11-20 (UI 15, UI-14 e os ajustes da série do `sales`); 2026-11-06 (UI-08 e UI-09, série da parte 3 do `production`)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -30,6 +30,9 @@ _Última atualização: 2026-11-22 (UI 16); 2026-11-20 (UI 15, UI-14 e os ajuste
 | Saldo desatualizado | `StaleBalanceMarker`, `StaleBalanceCaption`, `StaleBalanceReminder` e `describeStaleBalance` (estado por props); `BaseAlert` com `actions`, `BaseTable` com `header-{key}` | UI-14 |
 | Barra de filtros e rodapé da tabela | `BaseFilterBar` (uma linha quando cabe; senão busca na largura total e filtros embaixo) e `BaseTableFooter` (intervalo da página e paginação); contador só no rodapé | UI 15 |
 | Linha expansível | `BaseTable` com `rowExpanded` e o espaço `expanded` (faixa na largura toda abaixo da linha) | UI 16 |
+| Progresso | `BaseProgress` (`role="progressbar"`, rótulo obrigatório, tons e tamanhos `md`/`sm`, limitado a 0–`max`) | UI 17 |
+| Seleção múltipla | `BaseChipGroup` (chips sobre o `ToggleGroup` da Reka, valor na ordem das opções, `invalid`) | UI 17 |
+| Botão tracejado | `BaseButton` `variant="dashed"` (ações de adicionar, a cor da marca só no hover) | UI 17 |
 | Ajustes da série `sales` | `BaseStatCard` `caption`; `BaseOptionCard` espaço `badge`; `BaseTable` `groupOf` e espaço `group`; `BaseCombobox` com `group`/`disabled` na opção, espaços `option` e `status` e `searchOnly` | Sales 10, 12 e 13 |
 
 ## Arquivos principais
@@ -60,4 +63,5 @@ _Última atualização: 2026-11-22 (UI 16); 2026-11-20 (UI 15, UI-14 e os ajuste
 - Cargo do usuário: `toCurrentUser` devolve `role: null` até o módulo de cargos (`TODO(cargos)`).
 - Validar com o design as divergências D1–D13 da UI-01 §9 (placeholder D5 e borda do checkbox D6).
 - UI-04: validar pelas stories os estados não desenhados (paginação, select aberto, carregamento, vazio) e as divergências da Revisão 1 (selo `brand` e "ATIVO" mantidos por contraste).
+- UI 17: divergências de aparência entre a spec e os frames `1090:2` e `1106:2` (chips, trilho da barra, raio do tracejado), na Revisão 1 da spec; rever com o design nas telas de contagem.
 - UI-08 e UI-09: câmera e impressão reais não verificadas no container (decisão 87 da parte 3); conferir no tablet e na impressora de etiquetas.

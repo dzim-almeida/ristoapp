@@ -1,0 +1,319 @@
+// The state of the "Ler etiqueta" dialog of the shared device (Operational 10 §12): the readings
+// build a list and nothing is written until the PIN; the whole list goes in one batch, all or
+// nothing (revision 6 of the agreement). The PIN never goes into reactive state (§12.3 step 4).
+import { useQueryClient } from '@tanstack/vue-query'
+import { computed, ref, shallowRef } from 'vue'
+
+import { toApiError, type ApiError } from '@/shared/api/errors'
+import type { OperatorIdentity } from '@/shared/api/operators'
+import type { LabelReadingRequest } from '@/shared/composables/useLabelReading'
+import { useDeviceSound } from '@/shared/composables/useDeviceSound'
+import { isPinError } from '@/shared/composables/usePinErrors'
+
+import { refusalText, type RefusalContext } from '../label-reading'
+import type { LabelBatchResult, LabelInfo, LotByCode } from '../types'
+import { LABEL_BATCH_MAX, batchSummary, entryLabel, labelCount, refusalIndex, toOperations, type DraftEntry } from './label-batch'
+import { deviceInventoryService } from './service'
+
+/** The panels of the dialog: the list (scan) or the discard of an expired lot (A14). No return nor leftover (decision 151). */
+export type DevicePanel = { kind: 'scan' } | { kind: 'discard'; info: LabelInfo }
+
+/** reading: step 1; identify: the PIN of the batch; discard: the PIN of a discard; result: A12, A13. */
+export type DeviceStage = 'reading' | 'identify' | 'discard' | 'result'
+
+export interface DeviceFeedback {
+  tone: 'success' | 'warning' | 'danger'
+  title: string
+  text: string | null
+  action?: { kind: 'discard'; info: LabelInfo } | { kind: 'remove'; key: string }
+}
+
+export interface BatchOutcome {
+  operatorId: string
+  /** "2 etiquetas saíram do estoque e 1 voltou." */
+  summary: string
+  results: LabelBatchResult[]
+}
+
+const NO_CONNECTION = refusalText('NETWORK_ERROR', { device: true })
+
+export function useDeviceLabelReading() {
+  const queryClient = useQueryClient()
+  const sound = useDeviceSound()
+
+  const stage = ref<DeviceStage>('reading')
+  const panel = shallowRef<DevicePanel>({ kind: 'scan' })
+  const feedback = shallowRef<DeviceFeedback | null>(null)
+  const entries = ref<DraftEntry[]>([])
+  const pending = ref(false)
+  const saving = ref(false)
+  const changed = ref(false)
+  /** The refusal of the PIN of the last attempt, for the OperatorStep (A11). */
+  const pinError = shallowRef<ApiError | null>(null)
+  /** A refusal of the write that is neither of the PIN nor of a line ("Sem conexão."). */
+  const saveError = shallowRef<{ title: string | null; text: string } | null>(null)
+  const order = shallowRef<{ id: string; code: string; responsibleName: string | null } | null>(null)
+  const outcome = shallowRef<BatchOutcome | null>(null)
+  /** A refusal that is not of the PIN clears the digits of the step: the dialog remounts it. */
+  const stepKey = ref(0)
+  let next = 0
+
+  const busy = computed(() => pending.value || saving.value)
+  const operationCount = computed(() => toOperations(entries.value).operations.length)
+  const full = computed(() => operationCount.value >= LABEL_BATCH_MAX)
+  const count = computed(() => labelCount(entries.value))
+  /** Something to write: the refused lines stay out. */
+  const canContinue = computed(() => entries.value.some((entry) => entry.kind !== 'refused'))
+
+  function reset(request: LabelReadingRequest | null = null): void {
+    stage.value = 'reading'
+    panel.value = { kind: 'scan' }
+    feedback.value = null
+    entries.value = []
+    changed.value = false
+    pinError.value = null
+    saveError.value = null
+    outcome.value = null
+    order.value =
+      request && 'order' in request
+        ? { id: request.order.id, code: request.order.code, responsibleName: request.order.responsibleName ?? null }
+        : null
+  }
+
+  const key = () => `entry-${next++}`
+
+  function show(tone: DeviceFeedback['tone'], title: string, text: string | null = null, action?: DeviceFeedback['action']): void {
+    feedback.value = { tone, title, text, ...(action ? { action } : {}) }
+  }
+
+  /** A refusal of a reading: a "Recusada" line, the feedback and the refusal sound (B01). */
+  function refuse(code: string, label: string, ctx: RefusalContext = {}, fallback?: string, action?: DeviceFeedback['action']): void {
+    const refusal = refusalText(code, { ...ctx, device: true }, fallback)
+    entries.value.unshift({ key: key(), kind: 'refused', title: refusal.title, text: refusal.text, label })
+    show('danger', refusal.title ?? refusal.text, refusal.title ? refusal.text : null, action)
+    sound.play('refused')
+  }
+
+  function fullWarning(): boolean {
+    if (!full.value) return false
+    show('warning', 'Grave estas leituras antes de ler mais. Cabem 50 por vez.')
+    return true
+  }
+
+  function back(): void {
+    panel.value = { kind: 'scan' }
+  }
+
+  /** A reading of the list: a total take, with no quantity (decision 151). */
+  function addUse(info: LabelInfo): void {
+    entries.value.unshift({ key: key(), kind: 'use', info })
+    panel.value = { kind: 'scan' }
+    show('success', `Lida: ${info.portioning === 'whole' ? 'Lote inteiro' : info.portion_label}`, `${info.item.name} · lote ${info.lot.code}`)
+  }
+
+  /** What the label is now decides the line (Inventory 32 §12.2, without writing). A used label is refused. */
+  function route(info: LabelInfo): void {
+    const refusal = info.use_refusal
+    if (refusal === 'LABEL_LOT_EXPIRED') {
+      refuse(refusal, entryLabel(info), {}, undefined, { kind: 'discard', info })
+      return
+    }
+    if (refusal) {
+      refuse(refusal, entryLabel(info), { lotStatus: info.lot_status })
+      return
+    }
+    sound.play('ok')
+    addUse(info)
+  }
+
+  /** A label by what its QR carries, or chosen in "Digitar código". */
+  async function read(lotId: string, portionNumber: number): Promise<void> {
+    if (busy.value || fullWarning()) return
+    const same = entries.value.find(
+      (entry) => entry.kind === 'use' && entry.info.portioning !== 'whole' && entry.info.lot.id === lotId && entry.info.portion_number === portionNumber,
+    )
+    if (same && same.kind === 'use') {
+      show('warning', 'Já lida agora', `${same.info.portion_label} de ${same.info.item.name}. Nada mudou.`, { kind: 'remove', key: same.key })
+      return
+    }
+    pending.value = true
+    try {
+      route(await deviceInventoryService.getLabel(lotId, portionNumber))
+    } catch (error) {
+      const apiError = toApiError(error)
+      refuse(apiError.code, `Porção ${portionNumber}`, {}, apiError.message)
+    } finally {
+      pending.value = false
+    }
+  }
+
+  /** A text that is not a lot link of the RistoApp (B01). */
+  function unknownQr(): void {
+    const refusal = refusalText('QR_UNKNOWN')
+    show('danger', refusal.title ?? refusal.text, refusal.title ? refusal.text : null)
+    sound.play('refused')
+  }
+
+  /** "Devolver" of the Movimentações: the row has the lot code and the portion label. */
+  async function readByLabel(lotCode: string, portionLabel: string): Promise<void> {
+    pending.value = true
+    let lot: LotByCode
+    try {
+      lot = await deviceInventoryService.getLotByCode(lotCode)
+    } catch (error) {
+      const apiError = toApiError(error)
+      refuse(apiError.code, `Lote ${lotCode}`, {}, apiError.message)
+      return
+    } finally {
+      pending.value = false
+    }
+    const portion = lot.portions.find((candidate) => candidate.label === portionLabel)
+    if (!portion) {
+      refuse('LOT_NOT_FOUND', `Lote ${lotCode}`)
+      return
+    }
+    await read(lot.id, portion.number)
+  }
+
+  /** Remove a line: nothing of it was written. */
+  function remove(entryKey: string): void {
+    entries.value = entries.value.filter((entry) => entry.key !== entryKey)
+    if (feedback.value?.action?.kind === 'remove' && feedback.value.action.key === entryKey) feedback.value = null
+  }
+
+  function openDiscard(info: LabelInfo): void {
+    panel.value = { kind: 'discard', info }
+  }
+
+  /** "Descartar lote" (A14): asks for the PIN now; the discard is not an operation of the batch (D8). */
+  function askDiscard(): void {
+    if (panel.value.kind !== 'discard') return
+    pinError.value = null
+    saveError.value = null
+    stage.value = 'discard'
+  }
+
+  async function discard(identity: OperatorIdentity): Promise<void> {
+    const current = panel.value
+    if (current.kind !== 'discard' || saving.value) return
+    saving.value = true
+    pinError.value = null
+    saveError.value = null
+    try {
+      await deviceInventoryService.discardLot(current.info.lot.id, identity)
+      changed.value = true
+      void queryClient.invalidateQueries({ queryKey: ['device'] })
+      stage.value = 'reading'
+      panel.value = { kind: 'scan' }
+      show('success', `Lote ${current.info.lot.code} descartado. A perda foi lançada com o motivo "Validade vencida".`)
+    } catch (error) {
+      const apiError = toApiError(error)
+      if (isPinError(apiError)) pinError.value = apiError
+      else {
+        saveError.value = apiError.code === 'NETWORK_ERROR' ? NO_CONNECTION : { title: null, text: apiError.message }
+        stepKey.value += 1
+      }
+    } finally {
+      saving.value = false
+    }
+  }
+
+  /** "Continuar · {n} etiquetas": step 2, who confirms with the PIN. */
+  function toIdentify(): void {
+    if (!canContinue.value || busy.value) return
+    pinError.value = null
+    saveError.value = null
+    stage.value = 'identify'
+  }
+
+  /** "Voltar": the list of step 1 is kept (A10). */
+  function backToReading(): void {
+    if (saving.value) return
+    stage.value = 'reading'
+    saveError.value = null
+  }
+
+  /** §12.3: the PIN lives only in this call. */
+  async function save(identity: OperatorIdentity): Promise<void> {
+    if (saving.value || stage.value !== 'identify') return
+    const { operations, keys } = toOperations(entries.value)
+    if (operations.length === 0 || !identity.pin) return
+    saving.value = true
+    pinError.value = null
+    saveError.value = null
+    try {
+      const batch = await deviceInventoryService.labelBatch({
+        operator_id: identity.operator_id,
+        pin: identity.pin,
+        ...(order.value ? { order_id: order.value.id } : {}),
+        operations,
+      })
+      changed.value = true
+      outcome.value = { operatorId: identity.operator_id, summary: batchSummary(entries.value, 'past'), results: batch.results }
+      entries.value = []
+      feedback.value = null
+      stage.value = 'result'
+      void queryClient.invalidateQueries({ queryKey: ['device'] })
+    } catch (error) {
+      const apiError = toApiError(error)
+      if (isPinError(apiError)) {
+        pinError.value = apiError
+        return
+      }
+      const index = refusalIndex(apiError)
+      const entryKey = index === null ? undefined : keys[index]
+      if (entryKey !== undefined) {
+        markRefused(entryKey, apiError)
+        stage.value = 'reading'
+        panel.value = { kind: 'scan' }
+        sound.play('refused')
+        show('danger', 'Nada foi gravado.', 'Remova a etiqueta recusada e continue.')
+        return
+      }
+      saveError.value = apiError.code === 'NETWORK_ERROR' ? NO_CONNECTION : { title: 'Nada foi gravado.', text: apiError.message }
+      stepKey.value += 1
+    } finally {
+      saving.value = false
+    }
+  }
+
+  /** The line of the refused operation becomes "Recusada", with the message of the API (§9). */
+  function markRefused(entryKey: string, error: ApiError): void {
+    entries.value = entries.value.map((entry) => {
+      if (entry.key !== entryKey || entry.kind === 'refused') return entry
+      const refusal = refusalText(error.code, { device: true, unit: entry.info.item.unit, labelQuantity: entry.info.quantity }, error.message)
+      return { key: entry.key, kind: 'refused', title: refusal.title, text: refusal.text, label: entryLabel(entry.info) }
+    })
+  }
+
+  return {
+    stage,
+    panel,
+    feedback,
+    entries,
+    changed,
+    pinError,
+    saveError,
+    order,
+    outcome,
+    stepKey,
+    busy,
+    saving,
+    full,
+    count,
+    canContinue,
+    reset,
+    back,
+    read,
+    readByLabel,
+    unknownQr,
+    remove,
+    openDiscard,
+    askDiscard,
+    discard,
+    toIdentify,
+    backToReading,
+    save,
+    summary: computed(() => batchSummary(entries.value, 'present')),
+  }
+}

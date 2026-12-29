@@ -82,4 +82,45 @@ describe('BaseButton', () => {
     expect(wrapper.findAll('svg')).toHaveLength(1) // the spinner, not the icon
     expect(wrapper.find('[role="status"]').exists()).toBe(true)
   })
+
+  it('has a dashed neutral outline and the brand color only on hover with variant="dashed"', () => {
+    // UI 17 · case 12
+    const wrapper = mount(BaseButton, { props: { variant: 'dashed' }, slots: { default: 'Adicionar grupo' } })
+
+    const classes = wrapper.get('button').classes()
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        'border',
+        'border-dashed',
+        'border-border-strong',
+        'text-text-body',
+        'hover:border-primary',
+        'hover:bg-primary-soft',
+        'hover:text-primary',
+      ]),
+    )
+    expect(classes).not.toContain('bg-primary')
+  })
+
+  it('keeps the icon, the disabled state and the spinner with variant="dashed"', async () => {
+    // UI 17 · case 13
+    const withIcon = mount(BaseButton, {
+      props: { variant: 'dashed', leadingIcon: Plus },
+      slots: { default: 'Adicionar grupo' },
+    })
+    expect(withIcon.get('button').element.firstElementChild?.tagName.toLowerCase()).toBe('svg')
+
+    const disabled = mount(BaseButton, { props: { variant: 'dashed', disabled: true }, slots: { default: 'Adicionar' } })
+    await disabled.get('button').trigger('click')
+    expect(disabled.get('button').attributes()).toHaveProperty('disabled')
+    expect(disabled.get('button').classes()).toContain('disabled:opacity-60')
+    expect(disabled.emitted('click')).toBeUndefined()
+
+    const loading = mount(BaseButton, {
+      props: { variant: 'dashed', leadingIcon: Plus, loading: true },
+      slots: { default: 'Adicionar' },
+    })
+    expect(loading.find('[role="status"]').exists()).toBe(true)
+    expect(loading.get('button').attributes('aria-busy')).toBe('true')
+  })
 })

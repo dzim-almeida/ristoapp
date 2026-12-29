@@ -33,6 +33,8 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 | Production 17 | [`SPEC-17-DEVICE-CONTRACT-PRODUCTION.md`](./completed/SPEC-17-DEVICE-CONTRACT-PRODUCTION.md) | Backend | Concluída | Leituras por `TenantContext`, `opened_device_id`, `closed_device_id`, `responsible_name`, exportação no `public.py` |
 | Production 18 | [`SPEC-18-FRONT-RESPONSIBLE-FORMS-PRODUCTION.md`](./completed/SPEC-18-FRONT-RESPONSIBLE-FORMS-PRODUCTION.md) | Frontend | Concluída | "Responsável" no app e formulários de ação reutilizáveis |
 | Production 19 | [`SPEC-19-FRONT-DEVICE-MODE-PRODUCTION.md`](./completed/SPEC-19-FRONT-DEVICE-MODE-PRODUCTION.md) | Frontend | Concluída | Produção no aparelho: telas, identificação e diálogos de duas etapas |
+| Production 24 | [`SPEC-24-FRONT-LOTS-HIDE-DEPLETED-PRODUCTION.md`](./completed/SPEC-24-FRONT-LOTS-HIDE-DEPLETED-PRODUCTION.md) | Frontend | Concluída | Lotes esgotados fora da tabela de Lotes e Validade por padrão (ADR-002) |
+| Production 25 | [`SPEC-25-FRONT-ACTION-BAR-PRODUCTION.md`](./completed/SPEC-25-FRONT-ACTION-BAR-PRODUCTION.md) | Frontend | Concluída (2026-12-19) | `BaseActionBar` flutuante em Nova produção e no Detalhe da ordem |
 
 ## 2. Dependências
 
@@ -67,12 +69,12 @@ Prefixo `/api/v1/production`, todos com `Cache-Control: no-store` e abertos a to
 ## 4. Referências
 
 - [Acordo](../../docs/production/ACORDO.md) — decisões 1 a 38
-- [Documento de visão](../../docs/production/anexos/RistoApp%20·%20Módulo%20de%20Produção%20de%20Cozinha%20e%20Ordens%20de%20Produção%20%28OP%29.md)
+- Documento de visão (`docs/production/anexos/`, removido do repositório em 2026-12-21; as regras dele estão nas decisões do acordo)
 - [Figma](../../docs/production/figma/LINKS.md) — `480-538`, `480-286`, `480-868` (o `480-2` saiu pela decisão 2)
 
 ## 5. Parte 3 — lotes, validade e etiquetas (planejada)
 
-Decisões 39 a 92 no [acordo da parte 3](../../docs/production/ACORDO-LOTES.md); ordem e passos no [roteiro da parte 3](./ROTEIRO-IMPLEMENTACAO-PARTE-3.md); telas sem frame em [`previews/`](../../docs/production/previews/README.md). As 15 specs foram escritas de uma vez (decisão 92) e aprovadas em 2026-11-05 (decisão 93); ficam na pasta de cada módulo.
+Decisões 39 a 92 no [acordo da parte 3](../../docs/production/ACORDO-LOTES.md); ordem e passos no [roteiro da parte 3](./ROTEIRO-IMPLEMENTACAO-PARTE-3.md); telas sem frame e escolhas V1 a V8 no [Anexo B do acordo](../../docs/production/ACORDO-LOTES.md#anexo-b-previews-das-telas-sem-frame-2026-11-04) (os SVGs dos previews foram removidos em 2026-12-21). As 15 specs foram escritas de uma vez (decisão 92) e aprovadas em 2026-11-05 (decisão 93); ficam na pasta de cada módulo.
 
 **Situação (2026-11-06):** as 15 specs estão concluídas e a verificação final do roteiro (§4, V1 a V12) foi feita; o resultado e as correções estão no [`CHANGELOG.md`](../../docs/production/CHANGELOG.md). O título da seção mantém "(planejada)" porque é âncora de links.
 
@@ -110,3 +112,29 @@ Dez specs que atendem o PDF de revisão (estoque, fichas e produções). Decisõ
 | 8 | Production 13 | [`SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md`](./completed/SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md) | Frontend | Concluída (2026-11-10) |
 | 9 | Production 14 | [`SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md`](./completed/SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md) | Frontend | Concluída (2026-11-10) |
 | 10 | Production 15 | [`SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md`](./completed/SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md) | Frontend | Concluída (2026-11-10) |
+
+### Série da baixa pela contagem e pela etiqueta
+
+[Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md), decisões 88 a 93.
+
+| Spec | Arquivo | Camada | Situação |
+|------|---------|--------|----------|
+| Production 20 | [`SPEC-20-ORDERS-WITHOUT-STOCK-PRODUCTION.md`](./completed/SPEC-20-ORDERS-WITHOUT-STOCK-PRODUCTION.md) | Backend | Concluída (2026-12-02) |
+| Production 21 | [`SPEC-21-FRONT-ORDERS-WITHOUT-STOCK-PRODUCTION.md`](./completed/SPEC-21-FRONT-ORDERS-WITHOUT-STOCK-PRODUCTION.md) | Frontend | Concluída (2026-12-04) |
+
+### Série dos ciclos de fechamento
+
+[ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md), decisões 156 a 163. Ordem da série inteira no [índice do `stock-count`](../stock-count/README.md#série-dos-ciclos-de-fechamento-adr-003-concluída).
+
+| Spec | Arquivo | Camada | Situação |
+|------|---------|--------|----------|
+| Production 22 | [`SPEC-22-LABEL-CHECK-LOSS-PRODUCTION.md`](./completed/SPEC-22-LABEL-CHECK-LOSS-PRODUCTION.md) | Backend | Concluída (2026-12-07) |
+| Production 23 | [`SPEC-23-FRONT-LABEL-CHECK-LOT-LOSSES-PRODUCTION.md`](./completed/SPEC-23-FRONT-LABEL-CHECK-LOT-LOSSES-PRODUCTION.md) | Frontend | Concluída (2026-12-07); navegador não verificado |
+
+### Série da troca de unidade
+
+Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md). Ordem e commits no [roteiro](../inventory/ROTEIRO-IMPLEMENTACAO-TROCA-DE-UNIDADE.md).
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Production 26 | [`SPEC-26-ITEM-REPLACEMENT-PRODUCTION.md`](./completed/SPEC-26-ITEM-REPLACEMENT-PRODUCTION.md) | Backend | Concluída (2026-12-23) | Ordens pendentes pedem o insumo novo, na quantidade convertida |

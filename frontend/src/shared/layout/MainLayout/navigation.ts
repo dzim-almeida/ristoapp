@@ -18,6 +18,8 @@ declare module 'vue-router' {
       icon: Component
       /** Position in the sidebar, ascending. */
       order: number
+      /** Shorter text for the sidebar when the title does not fit it (the title stays in the breadcrumb). */
+      label?: string
     }
   }
 }

@@ -10,7 +10,7 @@ import type { Role } from '@/features/auth/types'
 import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { COMPLETED_DETAIL, COMPLETED_FOR_COOK, orderDetail, orderItem, PENDING, PRODUCTION_TEST_ROUTES } from '../fixtures'
+import { CALDO_ITEM, COMPLETED_DETAIL, COMPLETED_FOR_COOK, orderDetail, orderItem, PENDING, PRODUCTION_TEST_ROUTES } from '../fixtures'
 import { productionService } from '../service'
 import OrderDetailView from './OrderDetailView.vue'
 
@@ -59,9 +59,20 @@ describe('OrderDetailView', () => {
   it('opens the completion from ?acao=concluir and takes it off the URL', async () => {
     // Production 06 · case 14
     vi.spyOn(productionService, 'getOrder').mockResolvedValue(orderDetail())
-    await mountView('cook', '?acao=concluir')
+    await mountView('stockist', '?acao=concluir')
 
     expect(dialog()?.textContent).toContain('Concluir produção')
+    expect(router.currentRoute.value.query.acao).toBeUndefined()
+  })
+
+  it('shows the cook of the app no write action, and opens nothing from ?acao=concluir (Production 23 case 12)', async () => {
+    // Production 23 §1.5 and §6: the cook only consults
+    vi.spyOn(productionService, 'getOrder').mockResolvedValue(orderDetail())
+    await mountView('cook', '?acao=concluir')
+
+    expect(dialog()).toBeNull()
+    expect(button('Concluir produção')).toBeUndefined()
+    expect(button('Cancelar produção')).toBeUndefined()
     expect(router.currentRoute.value.query.acao).toBeUndefined()
   })
 
@@ -85,9 +96,12 @@ describe('OrderDetailView', () => {
     input.value = '15'
     input.dispatchEvent(new Event('input'))
     await flushPromises()
+    // No portioning comes chosen (F5)
+    ;[...dialog()!.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((node) => node.textContent?.trim() === 'Lote inteiro')!.click()
+    await flushPromises()
     const before = get.mock.calls.length
 
-    ;[...dialog()!.querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Concluir produção')!.click()
+    ;[...dialog()!.querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Concluir')!.click()
     await flushPromises()
 
     expect(dialog()).toBeNull()
@@ -95,15 +109,44 @@ describe('OrderDetailView', () => {
     expect(get.mock.calls.length).toBeGreaterThan(before)
   })
 
-  it('keeps "Concluir produção" off with an item short of stock', async () => {
+  it('never keeps "Concluir produção" off for stock (Production 21)', async () => {
     // Production 06 · case 17
-    vi.spyOn(productionService, 'getOrder').mockResolvedValue(
-      orderDetail({ items: [orderItem('tomate', { balance_quantity: '40.000', status: 'partial' }), orderItem('alho')] }),
-    )
+    vi.spyOn(productionService, 'getOrder').mockResolvedValue(orderDetail())
     await mountView()
 
-    expect(button('Concluir produção')!.attributes()).toHaveProperty('disabled')
-    expect(wrapper!.get('[data-part="complete-hint"]').text()).toBe('Há insumos com saldo insuficiente.')
+    expect(button('Concluir produção')!.attributes()).not.toHaveProperty('disabled')
+    expect(wrapper!.find('[data-part="complete-hint"]').exists()).toBe(false)
+  })
+
+  it('has no "Ler etiquetas" and no list of readings in the order (Production 23 cases 05 and 12)', async () => {
+    // Production 23 §1.1: the reading is not inside the order
+    vi.spyOn(productionService, 'getOrder').mockResolvedValue(orderDetail({ items: [{ ...orderItem('tomate'), item: CALDO_ITEM }] }))
+    await mountView()
+
+    expect(button('Ler etiquetas')).toBeUndefined()
+    expect(wrapper!.find('[data-part="order-label-uses"]').exists()).toBe(false)
+  })
+
+  it('reloads with the message when the cancellation finds readings', async () => {
+    // Production 21 · case 18
+    const get = vi.spyOn(productionService, 'getOrder').mockResolvedValue(orderDetail())
+    vi.spyOn(productionService, 'cancelOrder').mockRejectedValue(
+      new ApiError(409, 'ORDER_HAS_LABEL_USES', 'A ordem tem etiquetas lidas.'),
+    )
+    await mountView('admin', '?acao=cancelar')
+    ;[...dialog()!.querySelectorAll<HTMLElement>('[role="radio"]')].find((node) => node.textContent?.includes('Insumos não usados'))!.click()
+    await flushPromises()
+    const area = dialog()!.querySelector<HTMLTextAreaElement>('textarea[name="justification"]')!
+    area.value = 'Ajuste de quantidade no planejamento'
+    area.dispatchEvent(new Event('input'))
+    await flushPromises()
+    const before = get.mock.calls.length
+
+    ;[...dialog()!.querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Cancelar produção')!.click()
+    await flushPromises()
+
+    expect(document.body.textContent).toContain('Devolva as etiquetas lidas nesta ordem antes de cancelar.')
+    expect(get.mock.calls.length).toBeGreaterThan(before)
   })
 
   it('links the movements of the closing day for the admin, never for the cook', async () => {

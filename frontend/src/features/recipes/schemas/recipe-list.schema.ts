@@ -29,6 +29,10 @@ export const recipesSummarySchema = z.object({
   // null without active final dishes, and for cooks
   average_cmv_percent: decimalTextSchema.nullable(),
   average_profit: decimalTextSchema.nullable(),
+  /** Active sub-recipes with no shelf life; null outside the production tab (Tech-spec 20 §4.9). */
+  without_shelf_life: z.number().int().nonnegative().nullable(),
+  /** Every recipe of each type, active or not: the numbers of the tabs, whatever the type asked. */
+  counts: z.object({ final_dish: z.number().int().nonnegative(), sub_recipe: z.number().int().nonnegative() }),
 })
 
 export const recipeUsagesSchema = z.object({

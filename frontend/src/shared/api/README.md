@@ -16,6 +16,7 @@
 | `query-client.ts` | `queryClient` do TanStack Query |
 | `session.ts` | Ponte entre o cliente HTTP e a feature `auth` (`configureSession`, `getSessionHandlers`) |
 | `device.ts` | Estado do aparelho pareado deste navegador e o cliente HTTP dele (`deviceHttp`) |
+| `operators.ts` | Cozinheiros do aparelho (Operational 10 D2): `operatorSchema`, `Operator`, `OperatorIdentity` e `operatorsService.listOperators()` |
 
 ## Dependências
 

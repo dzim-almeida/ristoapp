@@ -31,7 +31,7 @@ const fill = computed(() => Number((hasRevenue.value ? coverage.revenue.percent 
           <span data-part="coverage-main" class="text-3xl font-bold tracking-tight text-text">
             {{ formatPercent(hasRevenue ? coverage.revenue.percent : coverage.units.percent) }}
           </span>
-          <span class="pb-0.5 text-sm text-text-muted">{{ hasRevenue ? 'da receita gera baixa de estoque' : 'das unidades geram baixa de estoque' }}</span>
+          <span class="pb-0.5 text-sm text-text-muted">{{ hasRevenue ? 'da receita entra na comparação' : 'das unidades entram na comparação' }}</span>
         </p>
       </div>
       <dl class="flex flex-wrap gap-6">
@@ -62,7 +62,7 @@ const fill = computed(() => Number((hasRevenue.value ? coverage.revenue.percent 
     <p v-if="!hasRevenue" class="text-xs text-text-muted">Sem o total, a cobertura é mostrada só por unidades.</p>
     <!-- The frame's note, in general words: counters and markers stay in "Ignorar" (Sales 14 text) -->
     <BaseAlert v-if="counts.ignored > 0" :icon="Info" data-part="coverage-note">
-      Produtos em Ignorar, como contadores e marcadores, não geram baixa e ficam fora da cobertura.
+      Produtos em Ignorar, como contadores e marcadores, não entram na comparação e ficam fora da cobertura.
     </BaseAlert>
   </section>
 </template>

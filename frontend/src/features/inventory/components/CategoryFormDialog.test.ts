@@ -30,7 +30,7 @@ function apiError(status: number, code: string, message: string, field: string |
   })
 }
 
-function setup(category: Category | null = null) {
+function setup(category: Pick<Category, 'id' | 'name'> | null = null) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
   const open = ref(true)
@@ -195,5 +195,19 @@ describe('CategoryFormDialog', () => {
     expect(save?.getAttribute('aria-busy') === 'true' || save?.hasAttribute('disabled')).toBe(true)
     finish({ ...CATEGORY, name: 'Congelados' })
     await flushPromises()
+  })
+
+  it('renames a row of a group, which has no created_at', async () => {
+    // Inventory 48 · case 73
+    const rename = vi.spyOn(inventoryService, 'renameCategory').mockResolvedValue({ ...CATEGORY, name: 'Aves' })
+    const { saved } = setup({ id: CATEGORY.id, name: 'Frango' })
+    await flushPromises()
+    expect(input().value).toBe('Frango')
+
+    await typeName('Aves')
+    await submit()
+
+    expect(rename).toHaveBeenCalledWith(CATEGORY.id, 'Aves')
+    expect(saved).toHaveBeenCalledWith(expect.objectContaining({ name: 'Aves' }), false)
   })
 })

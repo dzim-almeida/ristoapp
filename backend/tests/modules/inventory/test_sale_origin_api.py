@@ -147,7 +147,8 @@ async def test_the_exits_card_adds_the_sales(client, as_admin, sale_line, add_mo
 
 
 async def test_the_exits_card_nets_a_posting_reversal(client, as_admin, sale_line, add_movement, tomato):
-    """Case 05: a document reversal nets the card and is not counted; a manual one is."""
+    """Case 05: a document reversal nets the card. Revised by F18 (2026-12-04): it counts once,
+    as the manual one does."""
     sale = await sale_line(quantity="-10000", total="-100.00")
     manual = await add_movement(
         tomato,
@@ -183,7 +184,7 @@ async def test_the_exits_card_nets_a_posting_reversal(client, as_admin, sale_lin
 
     data = response.json()["data"]
     assert data["production_use_value"] == "0.00"
-    assert data["reversals_count"] == 1
+    assert data["reversals_count"] == 2
 
 
 async def test_the_body_never_creates_a_sale_line(client, as_admin, tomato):

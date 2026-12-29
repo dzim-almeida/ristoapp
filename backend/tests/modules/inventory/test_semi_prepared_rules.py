@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import func, select, text
 
 from src.modules.inventory.database.model import InventoryItem, InventoryItemPackage, StockMovement
-from tests.modules.inventory.conftest import ITEMS_URL, TO_UNITS, error
+from tests.modules.inventory.conftest import ITEMS_URL, error
 
 pytestmark = pytest.mark.anyio
 
@@ -47,14 +47,14 @@ async def test_semi_prepared_keeps_editable_fields(client, as_admin, semi_prepar
     assert response.status_code == 200
 
 
-async def test_semi_prepared_category_is_editable(client, as_admin, semi_prepared, make_category):
-    """Inventory 12 · case 11 (category_id)."""
+async def test_semi_prepared_category_is_managed_by_the_recipe(client, as_admin, semi_prepared, make_category):
+    """Inventory 12 · case 11 (category_id), changed by Inventory 47 (decision 10): locked like the name."""
     category = await make_category(name="Molhos")
 
     response = await _patch(client, semi_prepared, {"category_id": str(category.id)}, as_admin)
 
-    assert response.status_code == 200
-    assert response.json()["data"]["category"]["name"] == "Molhos"
+    assert response.status_code == 409
+    assert (error(response)["code"], error(response)["field"]) == ("SEMI_PREPARED_MANAGED_BY_RECIPE", "category_id")
 
 
 async def test_semi_prepared_name_is_managed_by_the_recipe(client, as_admin, semi_prepared, company_a, audit_rows):
@@ -79,7 +79,8 @@ async def test_semi_prepared_status_is_managed_by_the_recipe(client, as_admin, s
 
 async def test_semi_prepared_base_unit_is_managed_by_the_recipe(client, as_admin, semi_prepared):
     """Inventory 12 · case 13."""
-    response = await client.post(f"{ITEMS_URL}/{semi_prepared.id}/base-unit-change", json=TO_UNITS, headers=as_admin)
+    body = {"unit": "un", "equivalent": {"quantity": "200", "unit": "g"}}
+    response = await client.post(f"{ITEMS_URL}/{semi_prepared.id}/unit-change/preview", json=body, headers=as_admin)
 
     assert response.status_code == 409
     assert error(response)["code"] == MANAGED
@@ -107,17 +108,19 @@ MOVEMENTS = [
 ]
 
 
-async def test_semi_prepared_receives_no_purchase(client, as_admin, semi_prepared, add_balance):
-    """Inventory 12 · case 15: Saída, Perda and Ajuste follow the current rules (decision 9)."""
-    await add_balance(semi_prepared, 10000)
+@pytest.mark.parametrize("fixture", ["semi_prepared", "raw"])
+async def test_manual_movements(client, as_admin, semi_prepared, raw, add_balance, fixture):
+    """Inventory 12 · case 15, revised by Inventory 40: the semi-prepared item takes the Saída, the Perda
+    and the Ajuste from the "Sem lote" (decision 152) and no Entrada; the raw one takes the four."""
+    item = semi_prepared if fixture == "semi_prepared" else raw
+    await add_balance(item, 10000)
     statuses = {}
     for movement_type, fields in MOVEMENTS:
-        body = _movement(semi_prepared, movement_type, **fields)
-        response = await client.post(MOVEMENTS_URL, json=body, headers=as_admin)
+        response = await client.post(MOVEMENTS_URL, json=_movement(item, movement_type, **fields), headers=as_admin)
         statuses[movement_type] = (response.status_code, response.json().get("error", {}).get("code"))
 
     assert statuses == {
-        "purchase": (409, "SEMI_PREPARED_PURCHASE_NOT_ALLOWED"),
+        "purchase": (409, "SEMI_PREPARED_PURCHASE_NOT_ALLOWED") if fixture == "semi_prepared" else (201, None),
         "production_use": (201, None),
         "waste": (201, None),
         "stock_adjustment": (201, None),
@@ -129,12 +132,13 @@ async def test_raw_item_keeps_the_current_behavior(client, as_admin, raw):
     assert (await _patch(client, raw, {"name": "Tomate pelado"}, as_admin)).status_code == 200
     package = {"name": "Lata", "factor": {"quantity": "2.5", "unit": "kg"}}
     assert (await client.post(f"{ITEMS_URL}/{raw.id}/packages", json=package, headers=as_admin)).status_code == 201
-    base_change = await client.post(f"{ITEMS_URL}/{raw.id}/base-unit-change", json=TO_UNITS, headers=as_admin)
-    assert base_change.status_code == 200
+    body = {"unit": "un", "equivalent": {"quantity": "200", "unit": "g"}}
+    change = await client.post(f"{ITEMS_URL}/{raw.id}/unit-change/preview", json=body, headers=as_admin)
+    assert change.status_code == 200
     status = await client.patch(f"{ITEMS_URL}/{raw.id}/status", json={"is_active": False}, headers=as_admin)
     assert status.status_code == 200
     await client.patch(f"{ITEMS_URL}/{raw.id}/status", json={"is_active": True}, headers=as_admin)
-    purchase = _movement(raw, "purchase", unit="un", cost={"unit_price": "12.00"})
+    purchase = _movement(raw, "purchase", cost={"unit_price": "12.00"})
     assert (await client.post(MOVEMENTS_URL, json=purchase, headers=as_admin)).status_code == 201
 
 
@@ -159,7 +163,10 @@ async def test_delete_item_used_by_a_recipe(
 
     assert response.status_code == 409
     assert error(response)["code"] == "ITEM_IN_USE"
-    assert error(response)["message"] == "Este insumo é usado em fichas técnicas e não pode ser excluído."
+    assert error(response)["message"] == (
+        "Este insumo está em uso em fichas, compras, listas, grupos de contagem ou vendas e não pode ser excluído."
+        " Inative-o, se não usa mais."
+    )
     assert (
         await _count(db_session, InventoryItem, InventoryItem.id, raw),
         await _count(db_session, InventoryItemPackage, InventoryItemPackage.item_id, raw),

@@ -14,6 +14,7 @@ const CATEGORY: RecipeCategory = {
   name: 'Massas',
   is_active: true,
   recipe_count: 0,
+  groups: ['dish'],
   created_at: '2026-10-21T13:00:00Z',
   updated_at: '2026-10-21T13:00:00Z',
 }

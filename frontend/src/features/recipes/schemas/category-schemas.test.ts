@@ -8,6 +8,7 @@ const CATEGORY = {
   name: 'Massas',
   is_active: true,
   recipe_count: 4,
+  groups: ['dish'],
   created_at: '2026-10-21T13:00:00Z',
   updated_at: '2026-10-21T13:00:00Z',
 }
@@ -20,6 +21,14 @@ describe('recipe category schemas', () => {
     expect(recipeCategorySchema.safeParse(without).success).toBe(false)
   })
 
+  it('requires the groups, only the two known ones', () => {
+    // Tech-spec 21 case 1
+    const { groups: _removed, ...without } = CATEGORY
+    expect(recipeCategorySchema.safeParse(without).success).toBe(false)
+    expect(recipeCategorySchema.safeParse({ ...CATEGORY, groups: ['dish', 'production'] }).success).toBe(true)
+    expect(recipeCategorySchema.safeParse({ ...CATEGORY, groups: ['bar'] }).success).toBe(false)
+  })
+
   it('trims the name and limits it to 80 characters', () => {
     expect(recipeCategoryFormSchema.parse({ name: '  Massas ' }).name).toBe('Massas')
     expect(recipeCategoryFormSchema.safeParse({ name: '   ' }).success).toBe(false)
@@ -30,13 +39,15 @@ describe('recipe category schemas', () => {
 describe('recipe category filters in the URL', () => {
   it('falls back to the defaults field by field', () => {
     // case 05
-    expect(readRecipeCategoryQuery({})).toEqual({ search: '', status: null, page: 1 })
-    expect(readRecipeCategoryQuery({ busca: 'x'.repeat(90), status: 'deleted', pagina: '0' })).toEqual({
+    expect(readRecipeCategoryQuery({})).toEqual({ group: 'dish', search: '', status: null, page: 1 })
+    expect(readRecipeCategoryQuery({ busca: 'x'.repeat(90), status: 'deleted', pagina: '0', grupo: 'bar' })).toEqual({
+      group: 'dish',
       search: 'x'.repeat(80),
       status: null,
       page: 1,
     })
-    expect(readRecipeCategoryQuery({ busca: ' massa ', status: ['inactive', 'active'], pagina: '2' })).toEqual({
+    expect(readRecipeCategoryQuery({ busca: ' massa ', status: ['inactive', 'active'], pagina: '2', grupo: 'producao' })).toEqual({
+      group: 'production',
       search: 'massa',
       status: 'inactive',
       page: 2,
@@ -44,8 +55,9 @@ describe('recipe category filters in the URL', () => {
   })
 
   it('leaves the defaults out of the URL', () => {
-    expect(toRecipeCategoryQuery({ search: '', status: null, page: 1 })).toEqual({})
-    expect(toRecipeCategoryQuery({ search: 'massa', status: 'active', page: 3 })).toEqual({
+    expect(toRecipeCategoryQuery({ group: 'dish', search: '', status: null, page: 1 })).toEqual({})
+    expect(toRecipeCategoryQuery({ group: 'production', search: 'massa', status: 'active', page: 3 })).toEqual({
+      grupo: 'producao',
       busca: 'massa',
       status: 'active',
       pagina: '3',

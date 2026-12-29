@@ -1,19 +1,20 @@
 """The plan of a sale posting, shared by the review and the confirmation (Sales 05 §6.3; decisions
 10 to 12, 15, 25 and 28; D2): the number the review shows is the number the confirmation writes.
 
-The plan only reads: destinations, the recipe formula summed per item (unrounded; the inventory
-rounds once, Inventory 23 D1), the coverage and the warnings.
+The plan only reads: destinations, the recipe formula summed per item (unrounded; expected_lines
+rounds once), the coverage and the warnings. The stock is never touched (Sales 20).
 """
 
 import uuid
 from collections import defaultdict
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.context import TenantContext
-from src.modules.inventory.public import BaseUnit, SaleConsumptionRequest, StockItemInfo, get_stock_items
+from src.modules.inventory.public import BaseUnit, StockItemInfo, get_stock_items, round_to_base
 from src.modules.recipes.public import ProductionRecipe, get_production_recipes
 from src.modules.sales import errors
 from src.modules.sales.database import repository
@@ -40,9 +41,27 @@ class PlanProduct:
 
 
 @dataclass(frozen=True, slots=True)
+class ExpectedItem:
+    """What the sold products need of one item by their recipes."""
+
+    item_id: uuid.UUID
+    quantity: Decimal  # base unit, summed over the posting, unrounded
+
+
+@dataclass(frozen=True, slots=True)
+class ExpectedLine:
+    """The expected consumption of one item, as the review shows it and the confirmation stores it."""
+
+    item_id: uuid.UUID
+    requested: Decimal  # base unit, rounded once to what the stock accepts
+    unit_cost: Decimal | None  # average cost of the moment per base unit; None without any
+    total_value: Decimal  # 2 places; 0.00 without cost
+
+
+@dataclass(frozen=True, slots=True)
 class Plan:
     products: list[PlanProduct]
-    requests: list[SaleConsumptionRequest]  # one per item, sorted by id, quantities unrounded
+    requests: list[ExpectedItem]  # one per item, sorted by id, quantities unrounded
     coverage: CoverageOut
     warnings: list[PreviewWarningOut]
 
@@ -54,9 +73,9 @@ def compute_coverage(products: list[PlanProduct]) -> CoverageOut:
 
 def _requirements(
     products: list[PlanProduct], recipes: dict[uuid.UUID, ProductionRecipe]
-) -> list[SaleConsumptionRequest]:
+) -> list[ExpectedItem]:
     """Decision 11: sold × gross_base ÷ yield_base for each recipe line; a resale item is 1 sold =
-    1 written off. Summed per item over the whole posting, never rounded here."""
+    1 expected. Summed per item over the whole posting, never rounded here."""
     needs: dict[uuid.UUID, Decimal] = defaultdict(Decimal)
     for product in products:
         if product.target_kind == LinkTarget.RECIPE:
@@ -67,7 +86,26 @@ def _requirements(
         elif product.target_kind == LinkTarget.RESALE_ITEM:
             assert product.item_id is not None
             needs[product.item_id] += product.quantity
-    return [SaleConsumptionRequest(item_id=item_id, quantity=needs[item_id]) for item_id in sorted(needs) if needs[item_id] > 0]
+    return [ExpectedItem(item_id=item_id, quantity=needs[item_id]) for item_id in sorted(needs) if needs[item_id] > 0]
+
+
+_MONEY = Decimal("0.01")
+
+
+def expected_lines(
+    requests: Sequence[ExpectedItem], infos: Mapping[uuid.UUID, StockItemInfo]
+) -> list[ExpectedLine]:
+    """One line per item, by item id; an item that rounds to zero has none (Sales 06 D5)."""
+    lines = []
+    for request in sorted(requests, key=lambda request: request.item_id):
+        info = infos[request.item_id]
+        requested = round_to_base(request.quantity, info.base_unit)
+        if requested == 0:
+            continue
+        cost = info.average_cost
+        value = (requested * cost).quantize(_MONEY, rounding=ROUND_HALF_UP) if cost is not None else Decimal("0.00")
+        lines.append(ExpectedLine(item_id=request.item_id, requested=requested, unit_cost=cost, total_value=value))
+    return lines
 
 
 def _warnings(

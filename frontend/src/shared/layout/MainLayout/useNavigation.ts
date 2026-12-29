@@ -57,7 +57,7 @@ export function useNavigation(scope: NavigationScope = useNavigationScope()) {
       .sort((a, b) => a.nav.order - b.nav.order)
       .map(({ record, nav, name }) => ({
         name,
-        label: record.meta.title ?? name,
+        label: nav.label ?? record.meta.title ?? name,
         icon: nav.icon,
         to: { name },
       })),

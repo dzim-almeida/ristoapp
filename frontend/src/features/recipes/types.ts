@@ -4,6 +4,7 @@ import type {
   recipeCategoryFormSchema,
   recipeCategoryOptionSchema,
   recipeCategorySchema,
+  recipeGroupSchema,
   suggestedRecipeCategoriesSchema,
 } from './schemas/category.schema'
 import type {
@@ -45,12 +46,15 @@ export interface Paginated<T> {
 
 // --- categories (Tech-spec 05) ---------------------------------------------------------------
 
+export type RecipeGroup = z.infer<typeof recipeGroupSchema>
 export type RecipeCategory = z.infer<typeof recipeCategorySchema>
 export type RecipeCategoryOption = z.infer<typeof recipeCategoryOptionSchema>
 export type SuggestedRecipeCategories = z.infer<typeof suggestedRecipeCategoriesSchema>
 export type RecipeCategoryFormValues = z.input<typeof recipeCategoryFormSchema>
 
 export interface RecipeCategoryFilters {
+  /** The tab: the group whose categories are listed (Tech-spec 21 §5.3). */
+  group: RecipeGroup
   /** '' = no search */
   search: string
   /** null = every category (the API default) */
@@ -63,6 +67,7 @@ export type RecipeCategoryAction =
   | { kind: 'rename' }
   | { kind: 'deactivate' }
   | { kind: 'reactivate' }
+  | { kind: 'unlink' }
   | { kind: 'delete' }
 
 // --- conservation modes (Tech-spec 11) ------------------------------------------------------
@@ -114,6 +119,7 @@ export interface RecipesFilters {
   /** '' = no search */
   search: string
   categoryId: string | null
+  /** The tab. null only on the shared device, which lists every type (Tech-spec 21 D7). */
   type: RecipeType | null
   /** null = active and inactive (decision 26) */
   status: 'active' | 'inactive' | null
@@ -147,7 +153,8 @@ export interface CompositionLineValues {
   itemName: string
   itemUnit: Unit
   kind: ItemKind
-  stockLevel: StockLevel
+  /** null when the API sends none: cooks and the device (count decision 137). */
+  stockLevel: StockLevel | null
   isActive: boolean
   unit: Unit
   gross: string | null

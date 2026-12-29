@@ -6,7 +6,7 @@ import type { ItemFormValues } from '../types'
 export type ItemFormSchema = StandardSchemaV1<ItemFormValues, unknown>
 
 export interface ItemFormOptions {
-  /** The rules of this screen (registration, edition or base unit change). */
+  /** The rules of this screen (registration or edition). */
   schema: ItemFormSchema
   defaultValues: ItemFormValues
   onSubmit: (values: ItemFormValues) => void | Promise<void>
@@ -16,7 +16,7 @@ export interface ItemFormOptions {
 /**
  * The item form of a screen (approved addition to Inventory 07 §4): one TanStack Form whose
  * type does not depend on the schema, so the sections (ItemDetailsSection, ItemStockSection,
- * ItemPackagesSection) receive any of the three item forms with the same prop type.
+ * ItemPackagesSection) receive any of the item forms with the same prop type.
  */
 export function useItemForm(options: ItemFormOptions) {
   const validator = options.schema

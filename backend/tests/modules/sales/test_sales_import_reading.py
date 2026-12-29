@@ -3,7 +3,6 @@
 import io
 import zipfile
 from decimal import Decimal
-from pathlib import Path
 
 import pytest
 from openpyxl import Workbook
@@ -11,10 +10,7 @@ from openpyxl import Workbook
 from src.core.errors import AppError
 from src.modules.sales.services import importing, readers
 from src.modules.sales.services.codes import normalize_product_code
-
-ANEXOS = Path(__file__).resolve().parents[4] / ".agent" / "docs" / "sales" / "anexos"
-CSV_SAMPLE = (ANEXOS / "amostra-curva-abc-2026-11-17.csv").read_bytes()
-XLSX_SAMPLE = (ANEXOS / "amostra-curva-abc-2026-11-17.xlsx").read_bytes()
+from tests.modules.sales.sales_sample import CSV_SAMPLE, XLSX_SAMPLE
 
 
 def xlsx_of(rows: list[list]) -> bytes:
@@ -235,6 +231,8 @@ def _zip_without_workbook() -> bytes:
         (_zip_without_workbook(), ".xlsx"),
         (XLSX_SAMPLE[: len(XLSX_SAMPLE) // 2], ".xlsx"),
     ],
+    # Short ids: the bytes as an id overflow PYTEST_CURRENT_TEST on Windows
+    ids=["pdf-as-csv", "ole-as-csv", "pdf-as-xlsx", "zip-without-workbook", "truncated-xlsx"],
 )
 def test_contents_that_do_not_match_are_unsupported(data, extension):
     """Case 16."""

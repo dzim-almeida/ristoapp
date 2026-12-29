@@ -11,7 +11,7 @@ import pytest
 from src.modules.auth.database.model import Company
 from src.modules.inventory.public import normalize_name
 from src.modules.recipes.database import repository
-from src.modules.recipes.database.model import Recipe, RecipeCategory, RecipeItem, RecipeShelfLife, RecipeType
+from src.modules.recipes.database.model import Recipe, RecipeCategory, RecipeCategoryGroup, RecipeItem, RecipeShelfLife, RecipeType
 
 # Fixtures of the inventory tests reused here
 from tests.modules.inventory.conftest import (  # noqa: F401
@@ -33,6 +33,10 @@ from tests.modules.inventory.conftest import (  # noqa: F401
     headers_of,
     make_category,
     make_conservation_mode,
+    group_a,
+    group_b,
+    link_group_category,
+    make_item_group,
     make_item,
     stockist_a,
 )
@@ -40,9 +44,16 @@ from tests.modules.inventory.conftest import (  # noqa: F401
 
 @pytest.fixture
 def make_recipe_category(db_session, company_a, admin_a, admin_b):
-    """Insert a recipe category straight into the database (company A by default)."""
+    """Insert a recipe category straight into the database (company A by default), linked to
+    the groups given: both by default, so any recipe type takes it (Tech-spec 20 §10.0)."""
 
-    async def factory(company: Company | None = None, *, name: str, is_active: bool = True) -> RecipeCategory:
+    async def factory(
+        company: Company | None = None,
+        *,
+        name: str,
+        is_active: bool = True,
+        groups: tuple[str, ...] = ("dish", "production"),
+    ) -> RecipeCategory:
         company = company or company_a
         creator = admin_a[0].id if company.id == company_a.id else admin_b[0].id
         category = RecipeCategory(
@@ -53,6 +64,11 @@ def make_recipe_category(db_session, company_a, admin_a, admin_b):
             is_active=is_active,
         )
         db_session.add(category)
+        await db_session.flush()
+        for group in groups:
+            db_session.add(
+                RecipeCategoryGroup(company_id=company.id, created_by=creator, category_id=category.id, recipe_group=group)
+            )
         await db_session.flush()
         return category
 
@@ -107,7 +123,7 @@ def make_recipe(
                     item_category = None  # make_item's default category of company A
                 else:
                     if company.id not in item_categories:
-                        item_categories[company.id] = await make_category(company, name="Semi-preparados")
+                        item_categories[company.id] = await make_category(company, name=category.name)
                     item_category = item_categories[company.id]
                 item = await make_item(company, item_category, name=name, kind="semi_prepared")
             values |= {

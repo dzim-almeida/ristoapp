@@ -59,22 +59,22 @@ function screen(posting: () => PostingDetail): Story {
   }
 }
 
-/** The frame 654:2. */
+/** The frame K03 (Sales 21). */
 export const Confirmado = screen(() => postingDetail())
-/** Reversed: the notice, no actions. */
-export const Estornado = screen(() =>
+/** Cancelled: the notice, no action. */
+export const Cancelado = screen(() =>
   postingDetail({
     status: 'reversed',
     reversal: { reversed_at: '2026-11-16T10:02:00-03:00', reversed_by_name: 'Marcos Silva', reason: 'Arquivo do dia errado' },
   }),
 )
 
-/** The reversal dialog of the frame 654:419. */
-export const EstornarDialogo: Story = {
+/** The cancellation dialog of the frame K04. */
+export const CancelarDialogo: Story = {
   ...Confirmado,
   // Waits for the header (the page renders after the route is set), then checks the dialog opened
   play: async ({ canvasElement }) => {
-    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Estornar lançamento' }))
-    await expect(await within(document.body).findByRole('dialog', { name: 'Estornar lançamento' })).toBeVisible()
+    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Cancelar lançamento' }))
+    await expect(await within(document.body).findByRole('dialog', { name: 'Cancelar o lançamento VD-2026-007?' })).toBeVisible()
   },
 }

@@ -1,5 +1,10 @@
 # Navegação — Histórico de alterações
 
+## 2026-12-19 — Purchasing 14: Fornecedores nas rotas de Compras
+**Módulos afetados:** nav (rotas), purchasing e inventory (frontend).
+### Alterado
+- `/compras/fornecedores`, `/novo` e `/:supplierId` são filhas de `compras` (admin e estoquista pelo pai; item "Compras" ativo, sem subitem); `/estoque/fornecedores…` redirecionam mantendo a `query`. `SUPPLIERS_ROUTE_NAME` saiu de `shared/layout/MainLayout/navigation.ts`.
+
 ## 2026-11-13 — NAV-02 Área do dispositivo: cliente HTTP e rota-mãe
 **Módulos afetados:** nav (`router.ts`), components (`shared/api/device.ts`), production, recipes e operational (listas de rotas)
 ### Adicionado

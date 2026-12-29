@@ -7,15 +7,17 @@ import { defineComponent } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
+import { ApiError } from '@/shared/api/errors'
 
 import { itemFormDefaults } from '../schemas/item-form.schema'
 import { inventoryService } from '../service'
 import type { Item, ItemFormValues } from '../types'
-import { useCreateItem } from './useCreateItem'
+import { toFormField, toFeedback, useCreateItem } from './useCreateItem'
 
 const VALUES: ItemFormValues = {
   ...itemFormDefaults(),
   name: 'Milho em conserva',
+  groupId: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b',
   categoryId: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e',
   unit: 'kg',
   minStock: '5.000',
@@ -111,7 +113,7 @@ describe('useCreateItem', () => {
     vi.spyOn(inventoryService, 'createItem').mockRejectedValue(
       apiError(422, 'VALIDATION_ERROR', 'Verifique os campos destacados.', null, [
         { field: 'max_stock', message: 'O estoque máximo deve ser maior que o mínimo.' },
-        { field: 'initial_stock.package_index', message: 'Escolha uma embalagem da lista.' },
+        { field: 'initial_stock.package_index', message: 'Escolha um fardo da lista.' },
       ]),
     )
     const { api } = await setup()
@@ -121,14 +123,14 @@ describe('useCreateItem', () => {
     expect(result).toEqual({
       feedback: {
         alert: null,
-        fields: { maxStock: 'O estoque máximo deve ser maior que o mínimo.', initialUnit: 'Escolha uma embalagem da lista.' },
+        fields: { maxStock: 'O estoque máximo deve ser maior que o mínimo.', initialUnit: 'Escolha um fardo da lista.' },
         focus: 'initialUnit',
       },
     })
   })
 
-  it('reloads the category options on an inactive category', async () => {
-    // case 36
+  it('reloads the group detail on an inactive or foreign category', async () => {
+    // case 36; Inventory 49 · case 29
     const message = 'Esta categoria está inativa. Escolha outra ou reative-a.'
     vi.spyOn(inventoryService, 'createItem').mockRejectedValue(apiError(422, 'CATEGORY_INACTIVE', message, 'category_id'))
     const { api, invalidate } = await setup()
@@ -136,7 +138,32 @@ describe('useCreateItem', () => {
     const result = await api.submit(VALUES)
 
     expect(result).toEqual({ feedback: { alert: null, fields: { categoryId: message }, focus: 'categoryId' } })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['inventory', 'category-options'] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['inventory', 'group'] })
+  })
+
+  it('puts CATEGORY_NOT_IN_GROUP on the category and reloads the group detail', async () => {
+    // Inventory 49 · case 28
+    const message = 'A categoria não pertence ao grupo escolhido.'
+    vi.spyOn(inventoryService, 'createItem').mockRejectedValue(apiError(422, 'CATEGORY_NOT_IN_GROUP', message, 'category_id'))
+    const { api, invalidate } = await setup()
+
+    const result = await api.submit(VALUES)
+
+    expect(result).toEqual({ feedback: { alert: null, fields: { categoryId: message }, focus: 'categoryId' } })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['inventory', 'group'] })
+  })
+
+  it('puts GROUP_NOT_FOUND on the group and reloads the group lists', async () => {
+    // Inventory 49 · case 30
+    const message = 'Grupo não encontrado.'
+    vi.spyOn(inventoryService, 'createItem').mockRejectedValue(apiError(404, 'GROUP_NOT_FOUND', message, 'group_id'))
+    const { api, invalidate } = await setup()
+
+    const result = await api.submit(VALUES)
+
+    expect(result).toEqual({ feedback: { alert: null, fields: { groupId: message }, focus: 'groupId' } })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['inventory', 'group-options'] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['inventory', 'group-filter-options'] })
   })
 
   it('shows a network failure in the alert', async () => {
@@ -163,5 +190,65 @@ describe('useCreateItem', () => {
     expect(refresh).toHaveBeenCalled()
     expect(result).toBeNull()
     expect(router.currentRoute.value.name).toBe('forbidden')
+  })
+})
+
+describe('useCreateItem · suppliers (Inventory 59)', () => {
+  const SUPPLIERS = [
+    { supplierId: '6f1c0b52-1c2d-4e3f-8a4b-5c6d7e8f9a0b', name: 'Hortifrúti São José', vendorName: 'Rafael Souza', price: '24.5000' },
+    { supplierId: '7a2d1c63-2d3e-4f40-9b5c-6d7e8f9a0b1c', name: 'Laticínios Boa Vista', vendorName: null, price: null },
+  ]
+
+  it('13: sends the suppliers with their prices', async () => {
+    const create = vi.spyOn(inventoryService, 'createItem').mockResolvedValue({ id: 'x', name: 'Milho' } as Item)
+    const { api } = await setup()
+    await api.submit(VALUES, SUPPLIERS)
+    expect(create.mock.calls[0]![0].suppliers).toEqual([
+      { supplier_id: SUPPLIERS[0]!.supplierId, price: '24.5000' },
+      { supplier_id: SUPPLIERS[1]!.supplierId, price: null },
+    ])
+  })
+
+  it('14: without suppliers the body is the one of today, without the key', async () => {
+    const create = vi.spyOn(inventoryService, 'createItem').mockResolvedValue({ id: 'x', name: 'Milho' } as Item)
+    const { api } = await setup()
+    await api.submit(VALUES)
+    await api.submit(VALUES, [])
+    expect(create.mock.calls[0]![0]).not.toHaveProperty('suppliers')
+    expect(create.mock.calls[1]![0]).not.toHaveProperty('suppliers')
+  })
+
+  it('15, 16 and 17: maps the supplier fields of the API to the form', () => {
+    expect(toFormField('suppliers.1.supplier_id')).toBe('suppliers[1].supplierId')
+    expect(toFormField('suppliers.0.price')).toBe('suppliers[0].price')
+    expect(toFormField('suppliers')).toBe('suppliers')
+  })
+
+  it('18: an inactive supplier lands on its row, without a general alert', async () => {
+    vi.spyOn(inventoryService, 'createItem').mockRejectedValue(
+      apiError(409, 'SUPPLIER_INACTIVE', 'Este fornecedor está inativo. Reative-o antes de continuar.', 'suppliers.1.supplier_id', [
+        { field: 'suppliers.1.supplier_id', message: 'Este fornecedor está inativo. Reative-o antes de continuar.' },
+      ]),
+    )
+    const { api } = await setup()
+    expect(await api.submit(VALUES, SUPPLIERS)).toEqual({
+      feedback: {
+        alert: null,
+        fields: { 'suppliers[1].supplierId': 'Este fornecedor está inativo. Reative-o antes de continuar.' },
+        focus: 'suppliers[1].supplierId',
+      },
+    })
+  })
+
+  it('19: the first error follows the screen order: name, then packages, then suppliers', () => {
+    const feedback = toFeedback(
+      new ApiError(422, 'VALIDATION_ERROR', 'x', {
+        'suppliers.0.price': 'a',
+        'packages.0.name': 'b',
+        'suppliers.1.supplier_id': 'c',
+      }),
+    )
+    expect(feedback.focus).toBe('packages[0].name')
+    expect(toFeedback(new ApiError(422, 'VALIDATION_ERROR', 'x', { 'suppliers.1.supplier_id': 'c', 'suppliers.0.price': 'a' })).focus).toBe('suppliers[0].price')
   })
 })

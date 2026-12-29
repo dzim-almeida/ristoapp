@@ -40,8 +40,16 @@ export const recipesQuerySchema = z.object({
   pagina: z.coerce.number().int().min(1).catch(1).default(1),
 })
 
+/** The `tipo` parameter of a type, to link to the form already in the tab's type (Tech-spec 21 D9). */
+export const recipeTypeToUrl = (type: RecipeType): 'prato' | 'sub-receita' => TYPE_TO_URL[type]
+
+/** The tab of an app screen is the type: absent means final dishes. The device lists every type. */
+export interface RecipesQueryOptions {
+  device?: boolean
+}
+
 /** route.query → filters. From a repeated parameter the first value counts. */
-export function readRecipesQuery(query: Record<string, unknown>): RecipesFilters {
+export function readRecipesQuery(query: Record<string, unknown>, { device = false }: RecipesQueryOptions = {}): RecipesFilters {
   const first = (value: unknown) => (Array.isArray(value) ? value[0] : value) ?? undefined
   const parsed = recipesQuerySchema.parse({
     busca: first(query.busca),
@@ -54,19 +62,20 @@ export function readRecipesQuery(query: Record<string, unknown>): RecipesFilters
   return {
     search: parsed.busca,
     categoryId: parsed.categoria,
-    type: parsed.tipo ? TYPE_FROM_URL[parsed.tipo] : null,
+    type: parsed.tipo ? TYPE_FROM_URL[parsed.tipo] : device ? null : 'final_dish',
     status: parsed.status ? STATUS_FROM_URL[parsed.status] : null,
     health: parsed.saude ? HEALTH_FROM_URL[parsed.saude] : null,
     page: parsed.pagina,
   }
 }
 
-/** filters → route.query, without the defaults: /fichas-tecnicas alone lists every recipe. */
-export function toRecipesQuery(filters: RecipesFilters): Record<string, string> {
+/** filters → route.query, without the defaults: /fichas-tecnicas alone is the final dish tab. */
+export function toRecipesQuery(filters: RecipesFilters, { device = false }: RecipesQueryOptions = {}): Record<string, string> {
   const query: Record<string, string> = {}
   if (filters.search) query.busca = filters.search
   if (filters.categoryId) query.categoria = filters.categoryId
-  if (filters.type) query.tipo = TYPE_TO_URL[filters.type]
+  // In the app the default tab is not written; on the device `null` is "every type" and `prato` is a choice
+  if (filters.type && (device || filters.type !== 'final_dish')) query.tipo = TYPE_TO_URL[filters.type]
   if (filters.status) query.status = STATUS_TO_URL[filters.status]
   if (filters.health) query.saude = HEALTH_TO_URL[filters.health]
   if (filters.page > 1) query.pagina = String(filters.page)

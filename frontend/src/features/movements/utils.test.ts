@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import { compareDecimal } from '@/shared/utils/decimal'
 
-import { BOX, OUTGOING, movement, movementItem } from './fixtures'
-import type { MovementLot } from './types'
+import { BOX, COST_ADJUSTMENT, declaredLoss, entrySupplier, movement, movementItem, UNIT_CHANGE } from './fixtures'
 import {
-  earlierExpiring,
-  typeLabel,
+  movementQuantityText,
+  movementValueText,
+  typeBadge,
   applyShortcut,
   createdNotice,
   displayPerInput,
@@ -15,6 +15,14 @@ import {
   formatUnitCost,
   inputToDisplay,
   isExactInBase,
+  lossesNoun,
+  lossesSinceText,
+  lossPlace,
+  lossSituation,
+  monthText,
+  shortDateTime,
+  supplierOptionLabel,
+  supplierPriceChange,
   movementsNoun,
   periodRange,
   priceDeviation,
@@ -80,15 +88,16 @@ describe('units and prices of the modal', () => {
     expect(priceDeviation('120', '100')).toBe(20)
   })
 
-  it('writes the notice after a movement', () => {
-    expect(createdNotice(movement())).toBe('Entrada de 15 kg de Filé mignon registrada.')
-    expect(createdNotice(OUTGOING)).toBe('Saída de 10 kg de Filé mignon registrada.')
-    expect(createdNotice(movement({ movement_type: 'stock_adjustment', quantity: '2.000' }))).toBe(
-      'Ajuste de +2 kg de Filé mignon registrado.',
+  it('writes the notice after an Entrada, with the cut when it was received before it', () => {
+    // Transactions 20 · case 03
+    const at = (iso: string) => movement({ effective_at: iso })
+    const cut = new Date(2026, 10, 29, 23, 0).toISOString()
+    expect(createdNotice(at(new Date(2026, 10, 28, 10, 0).toISOString()), cut)).toBe(
+      'Entrada registrada. Ela foi recebida antes do corte de 29/11, que já foi validado: a diferença aparece na contagem seguinte.',
     )
-    expect(createdNotice(movement({ movement_type: 'stock_adjustment', quantity: '-1.000' }))).toBe(
-      'Ajuste de -1 kg de Filé mignon registrado.',
-    )
+    expect(createdNotice(at(cut), cut)).toContain('antes do corte de 29/11')
+    expect(createdNotice(at(new Date(2026, 10, 30, 8, 0).toISOString()), cut)).toBe('Entrada registrada.')
+    expect(createdNotice(at(cut), null)).toBe('Entrada registrada.')
   })
 })
 
@@ -125,42 +134,98 @@ describe('quantity shortcuts (Transactions 10)', () => {
   })
 })
 
-describe('lots in the Saída (Transactions 14)', () => {
-  const lot = (code: string, expiresAt: string, fields: Partial<MovementLot> = {}): MovementLot => ({
-    id: `7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e${code.slice(-2)}`,
-    code,
-    item: { id: '5a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', name: 'Molho de Tomate Base' },
-    expires_at: expiresAt,
-    status: 'valid',
-    balance: '5.000',
-    separated_quantity: '0.000',
-    conservation_mode: { name: 'Refrigerado', temperature_range: 'até 4 °C' },
-    ...fields,
-  })
-  const EARLY = lot('OP-2026-079', '2026-11-04T23:00:00Z', { status: 'expiring' })
-  const CHOSEN = lot('OP-2026-084', '2026-11-06T17:32:00Z')
-
-  it('finds a stored valid lot that expires before the chosen one (case 6)', () => {
-    expect(earlierExpiring(CHOSEN, [EARLY, CHOSEN])?.code).toBe('OP-2026-079')
-    expect(earlierExpiring(EARLY, [EARLY, CHOSEN])).toBeNull()
+describe('cost adjustment lines (Transactions 24)', () => {
+  it('2: reads "Ajuste de custo", without quantity and with the signed difference', () => {
+    expect(typeBadge('cost_adjustment', null)).toEqual({ label: 'Ajuste de custo', tone: 'amber' })
+    expect(movementQuantityText(COST_ADJUSTMENT)).toBe('—')
+    // Inventory 64 · case 18: a change of unit, with both signs
+    expect(typeBadge('unit_change', null)).toEqual({ label: 'Troca de unidade', tone: 'amber' })
+    expect(movementQuantityText(UNIT_CHANGE)).toBe('-10 kg')
+    expect(movementValueText(UNIT_CHANGE)).toBe('-R$ 500,00')
+    expect(movementValueText({ ...UNIT_CHANGE, total_value: '500.00' })).toBe('+R$ 500,00')
+    expect(movementValueText(COST_ADJUSTMENT)).toBe('-R$ 100,00')
+    expect(movementValueText({ ...COST_ADJUSTMENT, total_value: '55.00' })).toBe('+R$ 55,00')
+    expect(movementValueText({ ...COST_ADJUSTMENT, total_value: '0.00' })).toBe('+R$ 0,00')
   })
 
-  it('ignores expired, depleted and fully separated lots', () => {
-    expect(earlierExpiring(CHOSEN, [{ ...EARLY, status: 'expired' }, CHOSEN])).toBeNull()
-    expect(earlierExpiring(CHOSEN, [{ ...EARLY, balance: '2.000', separated_quantity: '2.000' }, CHOSEN])).toBeNull()
-  })
-
-  it('labels the Saída of an order "Consumo em OP" (case 11)', () => {
-    expect(typeLabel('production_use', 'production')).toBe('Consumo em OP')
-    expect(typeLabel('production_use', null)).toBe('Saída')
-    expect(typeLabel('waste', 'production')).toBe('Perda')
-  })
-
-  it('reads "Consumo por venda" for a sale line and "Estorno" for its reversal', () => {
-    // Transactions 17 · case 05
-    expect(typeLabel('sale_consumption', 'sales')).toBe('Consumo por venda')
-    expect(typeLabel('reversal', 'sales')).toBe('Estorno')
-    expect(typeLabel('production_use', 'production')).toBe('Consumo em OP')
+  it('keeps the other lines as they were', () => {
+    expect(movementQuantityText(movement())).toBe('+15 kg')
+    expect(movementValueText(movement({ total_value: '-924.04' }))).toBe('R$ 924,04')
   })
 })
 
+describe('type badges', () => {
+  it('labels the Saída of an order "Consumo em produção" and the old manual one "Saída" (J03)', () => {
+    expect(typeBadge('production_use', 'production').label).toBe('Consumo em produção')
+    expect(typeBadge('production_use', null).label).toBe('Saída')
+    expect(typeBadge('waste', 'production').label).toBe('Descarte')
+    expect(typeBadge('waste', null).label).toBe('Perda')
+  })
+
+  it('reads "Consumo de vendas" for a sale line and "Estorno" for its reversal', () => {
+    // Transactions 17 · case 05, labels of Transactions 20
+    expect(typeBadge('sale_consumption', 'sales').label).toBe('Consumo de vendas')
+    expect(typeBadge('reversal', 'sales').label).toBe('Estorno')
+  })
+})
+
+describe('declared losses (Transactions 20)', () => {
+  it('words the situation of each loss with its tone (case 09)', () => {
+    const count = { id: '0c8a3b1e-6f2d-4e7a-9b3c-5d1e2f3a4b5c', code: 'CT-0041' }
+    expect(lossSituation(declaredLoss())).toEqual({ label: 'Em aberto', tone: 'info' })
+    expect(lossSituation(declaredLoss({ situation: 'counted', count }))).toEqual({
+      label: 'Na contagem · CT-0041 validada',
+      tone: 'success',
+    })
+    expect(lossSituation(declaredLoss({ situation: 'exceeds', count }))).toEqual({
+      label: 'Maior que a saída · CT-0041 validada',
+      tone: 'amber',
+    })
+    expect(lossSituation(declaredLoss({ situation: 'cancelled' }))).toEqual({ label: 'Cancelada', tone: 'neutral' })
+  })
+
+  it('writes the quantity, the place, the nouns and the dates of the tab', () => {
+    expect(lossPlace(declaredLoss({ from_device: true }))).toBe('Aparelho')
+    expect(lossPlace(declaredLoss({ from_device: false }))).toBe('App')
+    expect(lossesNoun(1)).toBe('perda')
+    expect(lossesNoun(3)).toBe('perdas')
+    expect(lossesSinceText({ since: new Date(2026, 10, 29, 23, 0).toISOString() })).toBe('desde o corte de 29/11')
+    expect(lossesSinceText({ since: null })).toBe('desde sempre')
+    expect(monthText('2026-11')).toBe('em novembro')
+    expect(shortDateTime(new Date(2026, 11, 3, 14, 20).toISOString())).toBe('03/12 às 14:20')
+  })
+
+})
+
+
+describe('supplier of the Entrada (Transactions 23)', () => {
+  it('9, 10 and 11: the label of the option', () => {
+    expect(supplierOptionLabel(entrySupplier())).toBe('Hortifrúti São José — R$ 5,20 / kg')
+    expect(supplierOptionLabel(entrySupplier({ price: null }))).toBe('Hortifrúti São José — sem preço')
+    expect(supplierOptionLabel(entrySupplier({ price: '0.0123', unit: 'g' }))).toBe('Hortifrúti São José — R$ 0,0123 / g')
+  })
+
+  it('12 and 17: a different cost changes the price, up or down', () => {
+    expect(supplierPriceChange('5.8000', '5.2000')).toEqual({ from: '5.2000', to: '5.8000' })
+    expect(supplierPriceChange('4.9000', '5.2000')).toEqual({ from: '5.2000', to: '4.9000' })
+  })
+
+  it('13 and 14: the same price, in any spelling, changes nothing', () => {
+    expect(supplierPriceChange('5.2000', '5.2000')).toBeNull()
+    expect(supplierPriceChange('5.2', '5.2000')).toBeNull()
+  })
+
+  it('15 and 20: a supplier without a price gets one; no cost, nothing', () => {
+    expect(supplierPriceChange('5.8000', null)).toEqual({ from: null, to: '5.8000' })
+    expect(supplierPriceChange(null, '5.2000')).toBeNull()
+    expect(supplierPriceChange(null, null)).toBeNull()
+  })
+
+  it('18: a price per gram', () => {
+    expect(supplierPriceChange('0.0053', '0.0052')).toEqual({ from: '0.0052', to: '0.0053' })
+  })
+
+  it('19: a difference only after the 4th place changes nothing', () => {
+    expect(supplierPriceChange('5.20001', '5.2000')).toBeNull()
+  })
+})

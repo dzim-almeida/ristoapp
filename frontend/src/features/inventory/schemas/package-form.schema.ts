@@ -24,7 +24,7 @@ export function packageFormSchema(context: PackageFormContext): z.ZodType<Packag
     )
     const name = row.name.trim()
     if (name && taken.has(normalizeName(name))) {
-      ctx.addIssue({ code: 'custom', message: 'Este insumo já tem uma embalagem com este nome.', path: ['name'] })
+      ctx.addIssue({ code: 'custom', message: 'Este insumo já tem um fardo com este nome.', path: ['name'] })
     }
   })
 }

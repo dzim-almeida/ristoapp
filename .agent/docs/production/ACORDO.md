@@ -2,6 +2,8 @@
 
 _Última atualização: 2026-10-29 · Status: **fechado** (2026-10-29). Lotes de discussão 1 a 4 respondidos pelo usuário em 2026-10-29. Specs escritas em três lotes de revisão (decisão 36): lote 1 (Inventory 14, Transactions 11, Tech-spec 09) aprovado em 2026-10-29, com as quatro recomendações da entrega aceitas (decisão 38, Inventory 14 D1 a D3); lote 2 (Production 01 a 03) aprovado em 2026-10-29 com as seis recomendações da entrega aceitas; lote 3 (telas) aprovado em 2026-10-29, com Production 04 antes da Inventory 15 (o link para a OP precisa da rota); as tabelas seguem os frames (`480-2` e `480-868`), e só o bloco de reservas, o card de custos, a informação do cancelamento e os diálogos são layouts sem frame. Implementação não iniciada (pedido do usuário)._
 
+> **Revisão (2026-11-30), aprovada pelo usuário e não implementada:** pela [ADR-002 da Contagem](../stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) e pelo [acordo da contagem e da etiqueta](../stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md), a OP deixa de reservar, bloquear e baixar o bruto (decisões 4, 5 e 14), o lote nasce com o custo da ficha (decisão 21) e o cancelamento com perda vira perda declarada (decisão 16). Ver as decisões 84 e 88 a 93. O código segue o texto abaixo até a Production 20.
+
 Registra o planejamento do módulo de produção: abertura, reserva, finalização e cancelamento de Ordens de Produção (OP) de sub-receitas, com baixa dos insumos e crédito do insumo semi-preparado no livro-razão. As specs vão citar as decisões pelo número.
 
 **Lotes de discussão** (pedido do usuário: cada funcionalidade em separado, três opções com recomendação, melhorias e dúvidas):
@@ -21,8 +23,8 @@ Registra o planejamento do módulo de produção: abertura, reserva, finalizaç�
 
 | Material | Conteúdo |
 |----------|----------|
-| [`RistoApp · Módulo de Produção de Cozinha e Ordens de Produção (OP).md`](./anexos/RistoApp%20·%20Módulo%20de%20Produção%20de%20Cozinha%20e%20Ordens%20de%20Produção%20%28OP%29.md) (2026-10-29) | Documento de visão: escopo, ciclo de vida (PENDENTE, FINALIZADO, CANCELADO), reserva de saldo, zero edição, zero estorno físico, perda culposa, rendimento e custeio, evoluções futuras |
-| Figma ([`figma/LINKS.md`](./figma/LINKS.md)) | `Visão Geral de Produção` (`480-538`), `Nova Produção - Seleção de Preparos` (`480-286`), `Ordem de Produção #OP-2026-084` (`480-2`), `Produção de Molho de Tomate Rústico` (`480-868`). Lidos pelos SVGs versionados renderizados no Chromium (`_shared/learn/2026-10-13-figma-screenshot-blocked-render-svg.md`) |
+| `RistoApp · Módulo de Produção de Cozinha e Ordens de Produção (OP).md` (2026-10-29; removido do repositório em 2026-12-21) | Documento de visão: escopo, ciclo de vida (PENDENTE, FINALIZADO, CANCELADO), reserva de saldo, zero edição, zero estorno físico, perda culposa, rendimento e custeio, evoluções futuras |
+| Figma (`figma/LINKS.md`) | `Visão Geral de Produção` (`480-538`), `Nova Produção - Seleção de Preparos` (`480-286`), `Ordem de Produção #OP-2026-084` (`480-2`), `Produção de Molho de Tomate Rústico` (`480-868`). Lidos pelos SVGs versionados renderizados no Chromium (`_shared/learn/2026-10-13-figma-screenshot-blocked-render-svg.md`) |
 | [`../../inventory/SUMMARY.md`](../inventory/SUMMARY.md), [`../../transactions/SUMMARY.md`](../transactions/SUMMARY.md), [`../../tech-spec/SUMMARY.md`](../tech-spec/SUMMARY.md), [`../../tech-spec/ACORDO.md`](../tech-spec/ACORDO.md) | O que estoque, motor de movimentações e fichas técnicas já entregam |
 | Código | `inventory/database/model.py` (`MovementType`, `StockMovement`), `inventory/services/ledger.py`, `inventory/services/movements.py`, `inventory/public.py`, `inventory/dependencies.py`, `recipes/database/model.py`, `recipes/public.py`, `recipes/dependencies.py`, `frontend/src/features/*/route.ts` |
 
@@ -70,7 +72,7 @@ Registra o planejamento do módulo de produção: abertura, reserva, finalizaç�
 | # | Decisão |
 |---|---------|
 | 7 | **Telas entram nesta série** (P1, V6), apesar do §1.2 do documento. Layouts sem frame (concluir, cancelar, registrar perda) são propostos nas specs de tela. |
-| 8 | **Hierarquia de fontes** (P2): o documento de visão vence nas regras de negócio; o Figma vence no layout. O layout ainda vai receber acréscimos, discutidos passo a passo com o usuário. |
+| 8 | **Hierarquia de fontes** (P2): o documento de visão vence nas regras de negócio; o Figma vence no layout. O layout ainda vai receber acréscimos, discutidos passo a passo com o usuário. **(Nota de 2026-12-21):** o documento de visão (`anexos/`) foi removido do repositório; as regras de negócio que ele trazia ficam como registradas nas decisões deste acordo e no [README](./README.md) do módulo. |
 | 9 | **Estoque de Produção = insumo semi-preparado** (P3, F1): mesma tabela e mesmo livro-razão, separado pelo `kind`. Sem depósito ou local de estoque. "Estoque Seco" = insumo bruto. |
 
 ### B. Arquitetura e modelo da OP (lote 1)

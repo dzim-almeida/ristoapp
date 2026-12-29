@@ -3,6 +3,7 @@ reading balance and cost (decision 20 of the inventory) and enters the ledger by
 
 import logging
 import uuid
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy.exc import IntegrityError
@@ -12,8 +13,8 @@ from src.modules.auth.public import SecurityContext, verify_user_password
 from src.modules.inventory import errors
 from src.modules.inventory.constants import (
     DISPLAY_COST_PLACES,
+    EXPIRED_LOSS_REASON,
     MONEY_PLACES,
-    MOVEMENT_CODE_LENGTH,
     QUANTITY_PLACES,
     REVERSIBLE_TYPES,
 )
@@ -22,13 +23,13 @@ from src.modules.inventory.database.model import (
     InventoryItem,
     InventoryItemPackage,
     MovementType,
-    StockLot,
     StockMovement,
     StockOrigin,
 )
 from src.modules.inventory.schemas.items import BaseUnit, ItemKind, Unit
-from src.modules.inventory.schemas.lots import LotRefOut, LotStatus
+from src.modules.inventory.schemas.lots import LotRefOut
 from src.modules.inventory.schemas.movements import (
+    MovementSupplierOut,
     AdjustmentDirection,
     CreateMovementRequest,
     ListMovementsQuery,
@@ -39,88 +40,32 @@ from src.modules.inventory.schemas.movements import (
     MovementRefOut,
     MovementsSummaryOut,
     MovementsSummaryQuery,
-    ProductionUseRequest,
     PurchaseRequest,
+    ReversalPreviewOut,
     ReversalRequest,
     StockAdjustmentRequest,
 )
-from src.modules.inventory.services import ledger, lots
+from src.modules.inventory.services import ledger, lots, supplier_bridge
+from src.modules.inventory.services.compensation import CostState, stage_compensation
 from src.modules.inventory.services.categories import constraint_name
-from src.modules.inventory.services.items import lock_item
+from src.modules.inventory.services.contract import InventoryContractError, StockReference
+from src.modules.inventory.services.items import lock_item, refuse_replaced
+from src.modules.inventory.services.ledger import movement_code
 from src.modules.inventory.units import factor_to_base, is_compatible, is_exact_in_base, to_base, to_display, unit_label
 from src.modules.inventory.valuation import (
     entry_total,
     moving_average_after,
     replay_average,
     round_half_up,
+    stock_value,
     unit_cost,
 )
 
 logger = logging.getLogger(__name__)
 
 
-def movement_code(movement_id: uuid.UUID) -> str:
-    """"MV-" + the first 8 hex chars of the id, upper case (decision 29). Depends on random
-    ids (uuid4): with uuid7 the first chars are the clock and would repeat (Transactions 02 D7)."""
-    return "MV-" + movement_id.hex[:MOVEMENT_CODE_LENGTH].upper()
-
-
 def _ref(movement_id: uuid.UUID | None) -> MovementRefOut | None:
     return MovementRefOut(id=movement_id, code=movement_code(movement_id)) if movement_id else None
-
-
-def _sign_of(payload: CreateMovementRequest) -> int:
-    if isinstance(payload, PurchaseRequest):
-        return 1
-    if isinstance(payload, StockAdjustmentRequest) and payload.direction is AdjustmentDirection.INCREASE:
-        return 1
-    return -1
-
-
-def _allocation_order(payload: CreateMovementRequest) -> lots.AllocationOrder:
-    """Order in which the lots of a semi-prepared item are touched (decision 66)."""
-    if isinstance(payload, ProductionUseRequest):
-        return lots.AllocationOrder.OUTGOING
-    if _sign_of(payload) > 0:
-        return lots.AllocationOrder.INCOMING
-    return lots.AllocationOrder.LOSS  # Perda and Ajuste negativo
-
-
-async def _chosen_lot(
-    session: AsyncSession,
-    ctx: SecurityContext,
-    item: InventoryItem,
-    payload: CreateMovementRequest,
-    base_qty: Decimal,
-    now,
-) -> StockLot | None:
-    """The lot informed on a Saída or an Ajuste positivo (Transactions 13 §6.1), checked after
-    the rules of the totals, with the item already locked."""
-    lot_id = getattr(payload, "lot_id", None)
-    if lot_id is None:
-        return None
-    if item.kind != ItemKind.SEMI_PREPARED:
-        raise errors.lot_item_mismatch()  # raw items have no lots (decision 43)
-    lot = await repository.get_lot(session, company_id=ctx.company_id, lot_id=lot_id, for_update=True)
-    if lot is None:
-        raise errors.lot_not_found_for_movement()
-    if lot.item_id != item.id:
-        raise errors.lot_item_mismatch()
-    if isinstance(payload, ProductionUseRequest):
-        status = lots.lot_status(lot, now)
-        if status is LotStatus.DEPLETED:
-            raise errors.lot_depleted(field="lot_id")
-        if status is LotStatus.EXPIRED:
-            raise errors.lot_expired("Lote vencido: não pode sair por aqui.", field="lot_id")
-        separated = (await repository.separated_by_lot(session, company_id=ctx.company_id, lot_ids=[lot.id])).get(
-            lot.id, Decimal(0)
-        )
-        stored = lot.balance - separated
-        if base_qty > stored:
-            unit = Unit(item.unit)
-            raise errors.insufficient_stored_stock(to_display(stored, unit), unit)
-    # An Ajuste positivo is a physical fact: an expired or depleted lot is accepted (D2)
-    return lot
 
 
 def _lot_entries(allocations: list, lots_by_id: dict, unit: Unit) -> list[MovementLotOut]:
@@ -147,6 +92,14 @@ def _lot_entries(allocations: list, lots_by_id: dict, unit: Unit) -> list[Moveme
         )
         for a in rows
     ]
+
+
+def _sign_of(payload: CreateMovementRequest) -> int:
+    if isinstance(payload, PurchaseRequest):
+        return 1
+    if isinstance(payload, StockAdjustmentRequest) and payload.direction is AdjustmentDirection.INCREASE:
+        return 1
+    return -1
 
 
 def _costs(
@@ -185,16 +138,47 @@ async def _input_of(
     return payload.unit, None, factor_to_base(payload.unit)
 
 
-async def create_movement(
-    session: AsyncSession, ctx: SecurityContext, payload: CreateMovementRequest
-) -> MovementOut:
+async def create_movement(session: AsyncSession, ctx: SecurityContext, payload: CreateMovementRequest) -> MovementOut:
     """Entrada, Saída, Perda or Ajuste, processed at once with the item locked until the commit."""
+    movement = await stage_movement(session, ctx, payload)
+    await session.commit()
+    # No values in R$ nor typed texts in the log
+    logger.info(
+        "inventory_movement_created",
+        extra={
+            "company_id": str(ctx.company_id),
+            "item_id": str(payload.item_id),
+            "movement_id": str(movement.id),
+            "movement_type": payload.movement_type,
+            "actor_id": str(ctx.user_id),
+        },
+    )
+    return await get_movement_out(session, ctx, movement.id)
+
+
+async def stage_movement(
+    session: AsyncSession, ctx: SecurityContext, payload: CreateMovementRequest, *,
+    movement_id: uuid.UUID | None = None,
+    reference: StockReference | None = None,  # Inventory 54: the receipt of a purchase order
+) -> StockMovement:
+    """Stage a movement with the item locked until the caller completes the transaction. Only the Entrada
+    takes the date of its receipt; the others are dated now (count decision 149), and the average of an
+    outgoing line is the one of the moment (count decisions 104, 130 and 164)."""
     item = await lock_item(session, ctx, payload.item_id)  # 404 ITEM_NOT_FOUND
     if not item.is_active:
         raise errors.item_inactive()
-    if isinstance(payload, PurchaseRequest) and item.kind == ItemKind.SEMI_PREPARED:
-        raise errors.semi_prepared_purchase_not_allowed()  # it is produced, not bought (decision 9)
+    if isinstance(payload, PurchaseRequest):
+        if item.kind == ItemKind.SEMI_PREPARED:
+            raise errors.semi_prepared_purchase_not_allowed()  # it is produced, not bought (decision 9)
+        if payload.received_at is not None and payload.received_at > lots.now_utc():
+            raise errors.received_at_in_future()
+    if reference is not None and not isinstance(payload, PurchaseRequest):
+        raise InventoryContractError("A reference is only accepted on an Entrada.")
     unit, package, factor = await _input_of(session, ctx, item, payload)
+    link = None
+    if isinstance(payload, PurchaseRequest) and payload.supplier_id is not None:
+        # After the item lock: item -> supplier -> link, the order of every price write (Inventory 53 §6.2.5)
+        link = await supplier_bridge.check_entry_supplier(session, ctx, item.id, payload.supplier_id)
     base_qty = to_base(payload.quantity, factor)
     if package is not None and not is_exact_in_base(base_qty, BaseUnit(item.base_unit)):
         raise errors.package_quantity_not_exact()
@@ -204,45 +188,12 @@ async def create_movement(
     sign = _sign_of(payload)
     if sign < 0 and base_qty > balance:
         raise errors.insufficient_stock(to_display(balance, Unit(item.unit)), Unit(item.unit))
-    now = lots.now_utc()
-    separated = expired_stored = Decimal(0)
-    separated_valid = Decimal(0)
-    if item.kind == ItemKind.SEMI_PREPARED:
-        figures = (
-            await repository.lot_figures_by_item(session, company_id=ctx.company_id, item_ids=[item.id], now=now)
-        ).get(item.id)
-        held = (
-            await repository.separated_figures(session, company_id=ctx.company_id, item_ids=[item.id], now=now)
-        ).get(item.id)
-        separated = held.total if held else Decimal(0)
-        separated_valid = held.valid if held else Decimal(0)
-        expired_stored = (figures.expired if figures else Decimal(0)) - (held.expired if held else Decimal(0))
-    shown = Unit(item.unit)
-    stored = balance - separated
-    # Manual lines only touch the stored part (decision 62)
-    if sign < 0 and base_qty > stored:
-        raise errors.separated_stock_locked(to_display(separated, shown), shown)
-    if isinstance(payload, ProductionUseRequest):
-        valid_stored = stored - expired_stored
-        # An expired lot never leaves by Saída (decisions 66 and 69)
-        if base_qty > valid_stored:
-            raise errors.expired_stock_only(to_display(valid_stored, shown), to_display(expired_stored, shown), shown)
-        # Only the manual Saída respects the reservations: Perda and Ajuste record physical
-        # facts (production decision 5). The separated valid part already serves the orders, so
-        # it is not counted twice against the reservations (decision 62)
-        reservations = await repository.active_reservations(session, company_id=ctx.company_id, item_id=item.id)
-        reserved = sum((reservation.quantity for reservation in reservations), Decimal(0))
-        free = valid_stored - max(reserved - separated_valid, Decimal(0))
-        if base_qty > free:
-            raise errors.insufficient_free_stock(
-                free=to_display(max(free, Decimal(0)), shown),
-                reserved=to_display(reserved, shown),
-                codes=[reservation.reference_code for reservation in reservations],
-                unit=shown,
-            )
-    lot = await _chosen_lot(session, ctx, item, payload, base_qty, now)
+    semi = item.kind == ItemKind.SEMI_PREPARED
+    if semi and sign < 0:
+        await lots.check_unlotted_exit(session, ctx, item, balance, base_qty)  # SEMI_LOT_MANUAL_NOT_ALLOWED
     total, cost, average_after = _costs(payload, base_qty, balance, average)
     movement = StockMovement(
+        id=movement_id or uuid.uuid4(),
         item_id=item.id,
         movement_type=payload.movement_type,
         input_quantity=sign * payload.quantity,
@@ -255,28 +206,28 @@ async def create_movement(
         average_cost_after=average_after,
         reason=payload.reason,
         notes=payload.notes,
+        supplier_id=payload.supplier_id if link is not None else None,
     )
-    await ledger.append(session, ctx, movement)
-    await lots.allocate(session, ctx, item, movement, order=_allocation_order(payload), lot=lot, now=now)
-    await session.commit()
-    # No values in R$ nor typed texts in the log
-    logger.info(
-        "inventory_movement_created",
-        extra={
-            "company_id": str(ctx.company_id),
-            "item_id": str(item.id),
-            "movement_id": str(movement.id),
-            "movement_type": payload.movement_type,
-            "actor_id": str(ctx.user_id),
-        },
-    )
-    return await get_movement_out(session, ctx, movement.id)
+    if reference is not None:
+        movement.origin, movement.reference_id, movement.reference_code = reference.origin, reference.id, reference.code
+    received_at = payload.received_at if isinstance(payload, PurchaseRequest) else None
+    await ledger.append(session, ctx, movement, effective_at=received_at)
+    if link is not None:
+        await supplier_bridge.record_entry_price(session, ctx, link, movement)  # same transaction (decision 7)
+    if semi:
+        await lots.allocate_unlotted(session, ctx, movement)  # the "Sem lote" only (decision 152)
+    return movement
 
 
 def _typed_unit_cost(movement: StockMovement) -> Decimal | None:
-    """R$ per typed unit: the number the user saw ("15 kg × R$ 100,00"), D3."""
+    """R$ per typed unit: the number the user saw ("15 kg × R$ 100,00"), D3. A cost adjustment has no
+    quantity: the new cost per its unit (Inventory 60 §6.5)."""
     if movement.total_value is None:
         return None
+    if movement.movement_type == MovementType.COST_ADJUSTMENT:
+        if movement.unit_cost is None:  # a compensation of an item left without cost (Transactions 25)
+            return None
+        return round_half_up(movement.unit_cost * movement.applied_factor, DISPLAY_COST_PLACES)
     return round_half_up(abs(movement.total_value) / abs(movement.input_quantity), DISPLAY_COST_PLACES)
 
 
@@ -298,6 +249,9 @@ async def build_movement_outs(
         session, company_id=ctx.company_id, lot_ids=list({a.lot_id for rows_ in allocations.values() for a in rows_ if a.lot_id})
     )
     lots_by_id = {row.lot.id: row for row in lot_rows}
+    # One more query per page: the supplier names of today (Inventory 54 §6.4)
+    supplier_ids = {row.movement.supplier_id for row in rows if row.movement.supplier_id}
+    supplier_names = await supplier_bridge.supplier_names(session, ctx, supplier_ids) if supplier_ids else {}
 
     outs = []
     for row in rows:
@@ -313,9 +267,11 @@ async def build_movement_outs(
                 id=movement.id,
                 code=movement_code(movement.id),
                 created_at=movement.created_at,
+                effective_at=movement.effective_at,
                 movement_type=MovementType(movement.movement_type),
                 item=MovementItemOut(
-                    id=item.id, name=item.name, sku=item.sku, category_name=row.category.name, unit=unit
+                    id=item.id, name=item.name, sku=item.sku, category_name=row.category_name, unit=unit,
+                    kind=ItemKind(item.kind),
                 ),
                 quantity=movement.input_quantity.quantize(QUANTITY_PLACES),
                 quantity_unit=(
@@ -332,14 +288,23 @@ async def build_movement_outs(
                 notes=movement.notes,
                 reversal_of=_ref(movement.reversal_of_id),
                 reversed_by=_ref(reversal_id),
+                compensates=_ref(movement.compensates_id),
                 origin=StockOrigin(movement.origin) if movement.origin else None,
                 reference=(
                     MovementReferenceOut(id=movement.reference_id, code=movement.reference_code)
                     if movement.origin
                     else None
                 ),
+                supplier=(
+                    MovementSupplierOut(id=movement.supplier_id, name=supplier_names[movement.supplier_id])
+                    if movement.supplier_id in supplier_names
+                    else None
+                ),
                 is_reversible=(
-                    movement.movement_type in REVERSIBLE_TYPES and reversal_id is None and movement.origin is None
+                    movement.movement_type in REVERSIBLE_TYPES
+                    and reversal_id is None
+                    and movement.origin is None
+                    and item.replaced_by_id is None  # locked for good: the reversal is refused (Inventory 62)
                 ),
                 lots=_lot_entries(allocations.get(movement.id, []), lots_by_id, unit),
             )
@@ -363,6 +328,16 @@ async def list_movements(
     return await build_movement_outs(session, ctx, rows), total
 
 
+_OUTGOING_CARD = (
+    MovementType.PRODUCTION_USE,
+    MovementType.SALE_CONSUMPTION,
+    MovementType.COUNT_CONSUMPTION,
+    MovementType.COUNT_SURPLUS,
+    MovementType.LABEL_USE,
+    MovementType.LABEL_RETURN,
+)
+
+
 async def get_summary(session: AsyncSession, ctx: SecurityContext, query: MovementsSummaryQuery) -> MovementsSummaryOut:
     """Only the period applies: the other filters of the history do not exist here (decision 27)."""
     totals, reversals = await repository.summary_totals(
@@ -376,8 +351,9 @@ async def get_summary(session: AsyncSession, ctx: SecurityContext, query: Moveme
 
     return MovementsSummaryOut(
         purchases_value=card(MovementType.PURCHASE, 1),
-        # Sales consumption leaves the stock like a Saída: one card, net of reversals (Transactions 16 D1)
-        production_use_value=card(MovementType.PRODUCTION_USE, -1) + card(MovementType.SALE_CONSUMPTION, -1),
+        # Sales consumption, counts and labels leave the stock like a Saída: one card, net of reversals
+        # and of what comes back (Transactions 16 D1; Inventory 28 D7)
+        production_use_value=sum((card(outgoing, -1) for outgoing in _OUTGOING_CARD), Decimal("0.00")),
         waste_value=card(MovementType.WASTE, -1),
         reversals_count=reversals,
     )
@@ -407,16 +383,85 @@ async def reverse_movement(
         )
         raise errors.invalid_password()
     item = await lock_item(session, ctx, original.item_id)
+    await _check_reversible(session, ctx, item, original)
+    reversal = await stage_reversal(session, ctx, item, original, reason=payload.reason)
+    await session.commit()  # the transparent password rehash (Auth 16) goes in this commit too
+    logger.info(
+        "inventory_movement_reversed",
+        extra={
+            "company_id": str(ctx.company_id),
+            "item_id": str(item.id),
+            "movement_id": str(original.id),
+            "reversal_id": str(reversal.id),
+            "actor_id": str(ctx.user_id),
+        },
+    )
+    return await get_movement_out(session, ctx, reversal.id)
+
+
+async def _check_reversible(
+    session: AsyncSession, ctx: SecurityContext, item: InventoryItem, original: StockMovement
+) -> None:
+    """The refusals of a manual reversal that need neither the password nor the balance."""
+    if original.origin == StockOrigin.PURCHASING:
+        raise errors.purchase_movement_not_reversible()  # only the order reverses it (purchasing decision 5)
     if original.origin == StockOrigin.SALES:
         raise errors.sale_movement_not_reversible()  # only the posting is reversed (sales decision 8)
+    if original.origin == StockOrigin.STOCK_COUNT:
+        raise errors.count_movement_not_reversible()  # only the whole count is reversed (count decision 114)
     if original.origin is not None:
         raise errors.production_movement_not_reversible()  # zero edits (production decision 25)
     if original.movement_type not in REVERSIBLE_TYPES:
         raise errors.movement_not_reversible()
+    if original.movement_type == MovementType.WASTE and original.reason == EXPIRED_LOSS_REASON:
+        raise errors.movement_not_reversible()  # the lot expired: giving the balance back only leads to another discard (D3)
     if await repository.is_reversed(session, company_id=ctx.company_id, movement_id=original.id):
         raise errors.movement_already_reversed()
     if not item.is_active:
         raise errors.item_inactive()
+
+
+async def preview_reversal(session: AsyncSession, ctx: SecurityContext, movement_id: uuid.UUID) -> ReversalPreviewOut:
+    """What the reversal would leave, without writing or locking (Transactions 25 §4.1). The lots of a
+    semi-prepared item are checked only by the reversal itself: its cost is never adjusted by hand."""
+    original = await repository.get_movement(session, company_id=ctx.company_id, movement_id=movement_id)
+    if original is None:
+        raise errors.movement_not_found()
+    item = await repository.get_item(session, company_id=ctx.company_id, item_id=original.item_id)
+    assert item is not None  # RESTRICT: the item of a line exists
+    await refuse_replaced(session, item)
+    await _check_reversible(session, ctx, item, original)
+    latest = await repository.latest_line(session, company_id=ctx.company_id, item_id=item.id)
+    assert latest is not None
+    unit = Unit(item.unit)
+    balance = latest.balance_after - original.quantity
+    if balance < 0:
+        raise errors.insufficient_stock(to_display(latest.balance_after, unit), unit, field=None)
+    lines = await repository.ledger_for_replay(session, company_id=ctx.company_id, item_id=item.id)
+    average = replay_average(lines, skip=original.id)
+    adjusted_at = await repository.last_cost_adjustment_after(
+        session, company_id=ctx.company_id, item_id=item.id, entry_number=original.entry_number
+    )
+    return ReversalPreviewOut(
+        cost_adjusted=adjusted_at is not None,
+        unit=unit,
+        stock_after=to_display(balance, unit),
+        average_cost_after=(
+            round_half_up(average * factor_to_base(unit), DISPLAY_COST_PLACES) if average is not None else None
+        ),
+        stock_value_after=stock_value(balance, average),
+    )
+
+
+async def stage_reversal(
+    session: AsyncSession, ctx: SecurityContext, item: InventoryItem, original: StockMovement, *, reason: str
+) -> StockMovement:
+    """The reversal line of `original`, with the item locked and the rules of the caller already checked:
+    balance, lots, the date of the fact (count decision 148), the unique index race (D4 of Transactions 04)
+    the supplier price back (Inventory 54, Q2) and, when a person adjusted the cost after `original`, the
+    compensation line (Transactions 25). The reversal keeps the origin and the reference of the original.
+    No commit."""
+    labels = await lots.loss_labels_to_restore(session, ctx, original)  # LOSS_REVERSAL_NOT_ALLOWED (Inventory 39)
     latest = await repository.latest_line(session, company_id=ctx.company_id, item_id=item.id)
     assert latest is not None  # the original itself is a line of the item
     if latest.balance_after - original.quantity < 0:
@@ -440,26 +485,32 @@ async def reverse_movement(
         total_value=-original.total_value if original.total_value is not None else None,
         unit_cost=original.unit_cost,  # an outgoing line comes back at the cost it left with
         average_cost_after=replay_average(lines, skip=original.id),
-        reason=payload.reason,
+        reason=reason,
     )
+    if original.origin is not None:  # a purchasing line keeps the order of its Entrada (Inventory 54 D7)
+        reversal.origin, reversal.reference_id, reversal.reference_code = (
+            original.origin, original.reference_id, original.reference_code,
+        )  # fmt: skip
     try:
         async with session.begin_nested():
-            await ledger.append(session, ctx, reversal)
+            # Count decision 148: the date of the line, or now when a count measured the item after it
+            effective_at = ledger.reversal_effective_at(item, original, datetime.now(UTC))
+            await ledger.append(session, ctx, reversal, effective_at=effective_at)
             await lots.write_parts(session, ctx, reversal, parts)
+            await lots.restore_loss_labels(session, ctx, labels)
+            await supplier_bridge.revert_entry_price(session, ctx, original, reversal)  # Q2
+            await stage_compensation(
+                session,
+                ctx,
+                item,
+                original_entry=original.entry_number,
+                reversal=reversal,
+                reversed_value=reversal.total_value or Decimal(0),
+                before=CostState(latest.balance_after, latest.average_cost_after),
+            )
     except IntegrityError as exc:
         # A race lost on the unique index: same answer as without the race (D4)
         if constraint_name(exc) == _REVERSAL_UNIQUE_INDEX:
             raise errors.movement_already_reversed() from None
         raise
-    await session.commit()  # the transparent password rehash (Auth 16) goes in this commit too
-    logger.info(
-        "inventory_movement_reversed",
-        extra={
-            "company_id": str(ctx.company_id),
-            "item_id": str(item.id),
-            "movement_id": str(original.id),
-            "reversal_id": str(reversal.id),
-            "actor_id": str(ctx.user_id),
-        },
-    )
-    return await get_movement_out(session, ctx, reversal.id)
+    return reversal

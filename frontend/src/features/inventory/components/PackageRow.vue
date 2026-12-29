@@ -53,7 +53,7 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
     <form.Field :name="`packages[${index}].name`">
       <template #default="{ field }">
         <div class="min-w-0 md:flex-3" :data-field="`packages[${index}].name`">
-          <BaseField label="Nome da embalagem" :error="message(field.state.meta, `packages[${index}].name`)" required>
+          <BaseField label="Nome do fardo" :error="message(field.state.meta, `packages[${index}].name`)" required>
             <BaseInput
               :model-value="field.state.value as string"
               :name="`packages[${index}].name`"
@@ -121,7 +121,7 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
       <strong v-if="preview" class="font-semibold text-text">{{ preview }}</strong>
     </p>
     <div class="md:pt-6">
-      <BaseIconButton :icon="Trash2" :label="`Remover embalagem ${label}`" @click="emit('remove')" />
+      <BaseIconButton :icon="Trash2" :label="`Remover fardo ${label}`" @click="emit('remove')" />
     </div>
   </li>
 </template>

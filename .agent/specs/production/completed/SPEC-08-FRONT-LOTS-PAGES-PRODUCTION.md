@@ -9,20 +9,18 @@
 | Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 43, 49, 58, 69, 72, 74, 77, 79, 82, 85, 91, V6; [roteiro](../ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 11; frames `533-2` e `535-2` ([`figma/LINKS.md`](../../../docs/production/figma/LINKS.md)); preview `Visão Geral de Produção - Abas e Alertas (Light).svg` |
 
 > **Revisão 1 (2026-11-06):** implementação.
-> - **Padrão do sistema sobre o Figma:** cards de resumo com o `BaseStatCard` sem a linha de dica (como os da Visão Geral); seções do detalhe com `BaseIconTile` e tabela dentro do cartão, como o detalhe da OP. O "⋯" do cabeçalho tem também "Ver ordem de produção" (o lote não traz a ficha técnica, então o card "Detalhes do Lote" mostra ordem, responsável, categoria, fabricação, rendimento e, quando houver, "Validade limitada por" e "Origem sem lote").
+> - **Padrão do sistema sobre o Figma:** cards de resumo com o `BaseStatCard` sem a linha de dica; seções do detalhe com `BaseIconTile` e tabela dentro do cartão, como o detalhe da OP. O "⋯" do cabeçalho tem também "Ver ordem de produção" (o lote não traz a ficha técnica; o card "Detalhes do Lote" mostra ordem, responsável, categoria, fabricação, rendimento e, quando houver, "Validade limitada por" e "Origem sem lote").
 > - **Situação relativa:** o lote esgotado mostra "sem saldo": a lista não traz a data em que o saldo acabou ("consumido em 31/10" do frame).
 > - **Saldo sem lote** (decisão 49): alerta neutro abaixo do de vencidos, só quando `unlotted_items_count > 0`.
 > - **Rotas:** `lotes` é um registro pai sem nome com o título "Lotes e Validade" (trilha "Início › Produções › Lotes e Validade › Lote"); o título da página do lote é estático ("Lote"), como o da OP. `/l/:lotId` é filha do `MainLayout` e redireciona guardando `p` e `q`; sem sessão, o guarda leva ao login com `redirect=/producao/lotes/{id}?p=&q=`.
 > - **"Ver em Movimentações"** leva à busca pelo nome do insumo: Movimentações não filtra por lote (Transactions 14 não pede).
 > - **Schema da OP:** `lot` da lista é o `LotRefOut`; no detalhe vale o `OrderLotOut` (por ora só `id`, `code`, `expires_at`; a Production 10 completa). `lotRefSchema` fica em `order.schema.ts` e o `lot.schema.ts` o reaproveita.
-> - **TDD:** as funções puras (`expiryText`, `balancePercent`, `lotLabels`) foram vistas falhando antes; as views e os componentes foram escritos antes dos testes de tela, que passaram de primeira e foram conferidos contra o Figma no Storybook.
+> - **TDD:** as funções puras (`expiryText`, `balancePercent`, `lotLabels`) foram vistas falhando antes; views e componentes vieram antes dos testes de tela, conferidos contra o Figma no Storybook.
 > - **Arquivos fora da lista:** `components/lot-presentation.ts` (rótulos e tons), `schemas/lots-filters.schema.ts` (URL), `fixtures.ts` (lotes, rotas de teste e `page` genérico), `types.ts`, `constants.ts` (`lotKeys`), `route.test.ts`, `views/LotsView.stories.ts`, `views/LotDetailView.stories.ts`, `ProductionView.stories.ts` e os testes das views.
 
 > **Revisão 2 (2026-11-06):** verificação final da série (roteiro §4).
 > - O link do QR (`/l/{lot_id}?p=…`) leva ao login e, depois dele, à página do lote; numa conta de outra empresa, "Lote não encontrado".
 > - Alertas da Visão Geral concordam o verbo com um lote só ("1 lote sai primeiro…", "1 lote bloqueado…"), em `ProductionAlerts.vue`, com teste em `ProductionView.test.ts`.
-
----
 
 ## 1. Objetivo
 
@@ -34,12 +32,7 @@
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Rotas, views, componentes e composables da §4; impressão das etiquetas pelo detalhe do lote.
-
-**Fora do escopo**
-- Aba Separação e "Separar insumo": Production 09 (aqui a aba aparece desabilitada até lá: D1).
-- Prévia da conclusão: Production 10.
+**Dentro:** rotas, views, componentes e composables da §4; impressão das etiquetas pelo detalhe do lote. **Fora:** aba Separação e "Separar insumo" (Production 09; aqui a aba aparece desabilitada até lá, D1); prévia da conclusão (Production 10).
 
 ## 3. Inventário do Figma
 
@@ -61,32 +54,18 @@
 ## 4. Estrutura de arquivos
 
 ```
-features/production/route.ts                              # alterar: rotas da §5
-features/production/views/LotsView.vue
-features/production/views/LotDetailView.vue
-features/production/views/ProductionView.vue              # alterar: abas e alertas
-features/production/components/ProductionTabs.vue
-features/production/components/LotsSummaryCards.vue
-features/production/components/LotsFilters.vue
-features/production/components/LotsTable.vue
-features/production/components/LotStatusBadge.vue
-features/production/components/LotHeader.vue
-features/production/components/LotSummaryCards.vue
-features/production/components/LotDetailsCard.vue
-features/production/components/LotQrCard.vue
-features/production/components/LotInputsTable.vue
-features/production/components/LotLabelsTable.vue
-features/production/components/LotMovementsTable.vue
-features/production/components/LotDiscardDialog.vue
-features/production/components/ProductionAlerts.vue
-features/production/components/OrdersTable.vue            # alterar: selo de separação e código do lote
-features/production/composables/useLots.ts                # list, summary
-features/production/composables/useLot.ts                 # detail, labels, inputs, movements
-features/production/composables/useLotLabels.ts           # register print + useLabelPrint
-features/production/composables/useDiscardLot.ts
-features/production/labels.ts                             # lot → PrintableLabel (pure)
-features/production/schemas/lot.schema.ts
-features/production/service.ts                            # alterar: endpoints da §6
+features/production/
+├── route.ts                  # alterar: rotas da §5
+├── service.ts                # alterar: endpoints da §6
+├── labels.ts                 # lot → PrintableLabel (pure)
+├── schemas/lot.schema.ts
+├── views/                    # LotsView.vue, LotDetailView.vue; ProductionView.vue (alterar: abas e alertas)
+├── composables/              # useLots (list, summary), useLot (detail, labels, inputs, movements),
+│                             # useLotLabels (register print + useLabelPrint), useDiscardLot
+└── components/               # ProductionTabs, LotsSummaryCards, LotsFilters, LotsTable, LotStatusBadge,
+                              # LotHeader, LotSummaryCards, LotDetailsCard, LotQrCard, LotInputsTable,
+                              # LotLabelsTable, LotMovementsTable, LotDiscardDialog, ProductionAlerts (.vue);
+                              # OrdersTable.vue (alterar: selo de separação e código do lote)
 ```
 
 ## 5. Rota e navegação
@@ -178,3 +157,5 @@ Tabela ordenada por validade (rodapé "Ordenado por validade (PVPS): o lote que 
 17. Visão Geral: alertas escondidos quando zero; selo de separação na pendente; código do lote na concluída.
 
 > **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).
+
+> **Revisão 3 (2026-12-04) — Production 21:** o cozinheiro e o aparelho recebem o lote sem saldo em kg (Inventory 31): a lista mostra "{n} de {total} porções", o detalhe troca SALDO ATUAL pelo cartão de porções e esconde o rendimento. As etiquetas do lote ganham Última leitura e o menu "Ler esta etiqueta", "Devolver leitura" (admin) e "Reimprimir"; o detalhe tem o modo QR (`?p=`).

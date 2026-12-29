@@ -1,6 +1,6 @@
 # Fichas Técnicas (`tech-spec`) — Fase 2
 
-Documento do módulo: resume o plano do time ([PDF de contexto](./RistoApp%20—%20Fase%202%20Módulo%20de%20Fichas%20Técnicas.pdf), 2026-10-21) com as decisões do [acordo](./ACORDO.md). O PDF continua sendo a fonte do contexto de negócio; quando ele e o acordo divergem, vale o acordo (decisões do usuário em 2026-10-21). Mudanças neste documento são propostas pelo agente e aprovadas pelo time.
+Documento do módulo: resume o plano do time (PDF de contexto de 2026-10-21, removido do repositório) com as decisões do [acordo](./ACORDO.md). Mudanças neste documento são propostas pelo agente e aprovadas pelo time.
 
 O código fica no módulo `recipes` (backend `src/modules/recipes/`, frontend `features/recipes/`, rota `/fichas-tecnicas`). Os impactos no estoque são specs do `inventory` (acordo, decisão 1).
 
@@ -21,7 +21,7 @@ Fora desta fase: baixa por venda, ordem de produção, rascunho, duplicação, f
 | Ficha técnica | Receita padronizada: composição, rendimento, porções, modo de preparo e dados financeiros. Status Ativa ou Inativa; nunca é apagada |
 | Prato Final | Ficha vendável no cardápio |
 | Sub-receita | Ficha de um preparo intermediário. Salvar cria um insumo semi-preparado (relação 1:1) com o mesmo nome |
-| Insumo semi-preparado | O "pote pronto" da sub-receita no estoque: saldo, mínimo, máximo e livro-razão como qualquer insumo, sem compra nem embalagens |
+| Insumo semi-preparado | O "pote pronto" da sub-receita no estoque: saldo, mínimo, máximo e livro-razão como qualquer insumo, sem compra nem fardos |
 | Custo teórico | Quanto custaria fazer a sub-receita hoje: (insumos pelo custo médio + mão de obra do lote + perdas) ÷ rendimento. É o custo que ela repassa às fichas que a usam |
 | Custo médio | Quanto foi pago pelo que está no estoque (livro-razão). O insumo semi-preparado também tem o seu; ele e o teórico divergem quando os ingredientes mudam de preço |
 | CMV% | Custo dos insumos por porção ÷ preço no cardápio |

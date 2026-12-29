@@ -3,6 +3,7 @@ import { computed } from 'vue'
 
 import { toApiError, type ApiError } from '@/shared/api/errors'
 
+import { REVERSAL_PREVIEW_KEY } from '../constants'
 import type { ReversalPayload } from '../schemas/reversal-form.schema'
 import { movementsService } from '../service'
 import type { Movement } from '../types'
@@ -61,7 +62,12 @@ export function useReverseMovement() {
     mutationFn: ({ id, payload }: { id: string; payload: ReversalPayload }) => movementsService.reverseMovement(id, payload),
     gcTime: 0,
   })
-  const reload = () => queryClient.invalidateQueries({ queryKey: ['inventory'] })
+  // The preview of a line just reversed would only answer 409: it is left out
+  const reload = () =>
+    queryClient.invalidateQueries({
+      queryKey: ['inventory'],
+      predicate: (query) => !query.queryKey.includes(REVERSAL_PREVIEW_KEY),
+    })
 
   async function reverse(id: string, payload: ReversalPayload): Promise<{ reversal: Movement } | { feedback: ReversalFeedback }> {
     try {

@@ -49,6 +49,7 @@ def _request(name: str = "Molho Pomodoro", **fields) -> SemiPreparedRequest:
         "max_stock": Decimal(10),
         "initial_quantity": Decimal(0),
         "unit_cost": None,
+        "category_name": "Bases",  # the sub-recipe's category (Tech-spec 20)
     }
     return SemiPreparedRequest(**(values | fields))
 
@@ -56,7 +57,7 @@ def _request(name: str = "Molho Pomodoro", **fields) -> SemiPreparedRequest:
 async def _category(db_session, company) -> InventoryCategory | None:
     return await db_session.scalar(
         select(InventoryCategory).where(
-            InventoryCategory.company_id == company.id, InventoryCategory.name == "Semi-preparados"
+            InventoryCategory.company_id == company.id, InventoryCategory.name == "Bases"
         )
     )
 
@@ -135,8 +136,11 @@ async def test_create_semi_prepared_without_initial_stock(db_session, ctx, compa
         StockLevel.OUT_OF_STOCK,
     )
     # now() ties inside the test transaction: compare without order
+    # Inventory 47: the system group is created and the item's category ("Bases", Tech-spec 20) linked to it
     assert sorted((row.entity_type, row.action, row.entity_name) for row in await audit_rows(company_a)) == [
-        ("category", "create", "Semi-preparados"),
+        ("category", "create", "Bases"),
+        ("group", "create", "Produção"),
+        ("group", "update", "Produção"),
         ("item", "create", "Molho Pomodoro"),
     ]
     assert await _lines(db_session, item.id) == []
@@ -236,7 +240,7 @@ async def test_rename_semi_prepared(db_session, ctx, company_a, make_item, audit
 
     item = await db_session.get(InventoryItem, info.id)
     assert (item.name, item.normalized_name) == ("Molho Pomodoro Rústico", "molho pomodoro rustico")
-    update = [row for row in await audit_rows(company_a) if row.action == "update"]
+    update = [row for row in await audit_rows(company_a) if row.action == "update" and row.entity_type == "item"]
     assert [(row.entity_name, row.changes) for row in update] == [
         ("Molho Pomodoro Rústico", {"name": {"from": "Molho Pomodoro", "to": "Molho Pomodoro Rústico"}})
     ]
@@ -265,7 +269,9 @@ async def test_set_semi_prepared_status(db_session, ctx, company_a, audit_rows, 
     await set_semi_prepared_status(db_session, ctx, info.id, is_active=True)
 
     assert item.is_active is True
-    item_audit = [(row.action, row.changes) for row in await audit_rows(company_a) if row.action != "create"]
+    item_audit = [
+        (row.action, row.changes) for row in await audit_rows(company_a) if row.action != "create" and row.entity_type == "item"
+    ]
     assert sorted(item_audit, key=lambda entry: entry[0]) == [
         ("deactivate", {"is_active": {"from": True, "to": False}}),
         ("reactivate", {"is_active": {"from": False, "to": True}}),

@@ -27,14 +27,11 @@ describe('MovementItemSummary', () => {
     expect(wrapper.get('[data-part="costs"]').text()).toContain('Última compra: sem compras')
   })
 
-  it('shows the reserved and free stock only when production holds part of it', () => {
-    // Transactions 12 · case 06
-    const reserved = mount(MovementItemSummary, {
-      props: { item: movementItem({ stock: '50.000', reserved_quantity: '45.000', free_quantity: '5.000' }), loading: false },
-    })
-    const free = mount(MovementItemSummary, { props: { item: movementItem(), loading: false } })
+  it('has no reserved line', () => {
+    // Stock-Count 22 · case 7: the reservations left the stock
+    const wrapper = mount(MovementItemSummary, { props: { item: movementItem({ stock: '50.000' }), loading: false } })
 
-    expect(reserved.get('[data-part="reserved"]').text().replace(/\s+/g, ' ')).toBe('Reservado para produção: 45 kg · Livre: 5 kg')
-    expect(free.find('[data-part="reserved"]').exists()).toBe(false)
+    expect(wrapper.find('[data-part="reserved"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Reservado')
   })
 })

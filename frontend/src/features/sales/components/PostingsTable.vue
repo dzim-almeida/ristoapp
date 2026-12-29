@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarDays, EllipsisVertical, Eye, Plus } from '@lucide/vue'
+import { CalendarDays, CircleX, EllipsisVertical, Eye, Plus } from '@lucide/vue'
 import { computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
@@ -16,7 +16,7 @@ import {
 
 import { POSTING_ROUTE_NAME } from '../constants'
 import type { PostingListEntry } from '../types'
-import { formatDateTime, formatPercent, formatPeriod, originLabel, shortfallLabel } from '../utils'
+import { formatDateTime, formatPercent, formatPeriod, originLabel } from '../utils'
 import PostingStatusBadge from './PostingStatusBadge.vue'
 
 const {
@@ -39,7 +39,14 @@ const {
   canPost?: boolean
 }>()
 
-const emit = defineEmits<{ open: [posting: PostingListEntry]; newPosting: []; clearFilters: []; retry: [] }>()
+const emit = defineEmits<{
+  open: [posting: PostingListEntry]
+  /** "Cancelar lançamento" of the row menu (Sales 21 D2): only a confirmed posting. */
+  cancel: [posting: PostingListEntry]
+  newPosting: []
+  clearFilters: []
+  retry: []
+}>()
 
 // The posting page arrives with Sales 14: a link to a missing route throws (D4)
 const router = useRouter()
@@ -93,19 +100,11 @@ const columns: TableColumn[] = [
       <template #cell-coverage="{ row }">
         <span class="flex flex-col items-end gap-0.5">
           <span data-part="revenue" class="font-semibold text-text tabular-nums">{{ formatPercent(row.revenue_percent) }}</span>
-          <span data-part="units" class="text-2xs whitespace-nowrap text-text-muted uppercase">{{ formatPercent(row.units_percent) }} unidades</span>
+          <span data-part="units" class="text-2xs whitespace-nowrap text-text-muted">{{ formatPercent(row.units_percent) }} unidades</span>
         </span>
       </template>
       <template #cell-items="{ row }">
-        <span class="flex flex-col items-end gap-0.5">
-          <span data-part="items" class="font-semibold text-text tabular-nums">{{ row.items_count }}</span>
-          <span
-            data-part="shortfall"
-            :class="['text-2xs whitespace-nowrap uppercase', row.items_with_shortfall > 0 ? 'text-amber' : 'text-text-muted']"
-          >
-            {{ shortfallLabel(row.items_with_shortfall) }}
-          </span>
-        </span>
+        <span data-part="items" class="font-semibold text-text tabular-nums">{{ row.items_count }}</span>
       </template>
       <template #cell-status="{ row }">
         <PostingStatusBadge :status="row.status" />
@@ -123,6 +122,9 @@ const columns: TableColumn[] = [
               <BaseIconButton :icon="EllipsisVertical" :label="`Ações para ${row.code}`" />
             </template>
             <BaseDropdownMenuItem :icon="Eye" @select="emit('open', row)">Ver lançamento</BaseDropdownMenuItem>
+            <BaseDropdownMenuItem v-if="row.status === 'confirmed'" :icon="CircleX" @select="emit('cancel', row)">
+              Cancelar lançamento
+            </BaseDropdownMenuItem>
           </BaseDropdownMenu>
         </div>
       </template>
@@ -137,7 +139,12 @@ const columns: TableColumn[] = [
             <BaseButton variant="secondary" @click="emit('clearFilters')">Limpar filtros</BaseButton>
           </template>
         </BaseEmptyState>
-        <BaseEmptyState v-else title="Nenhum lançamento ainda." description="Envie o relatório do caixa para começar." as="h3">
+        <BaseEmptyState
+          v-else
+          title="Nenhum lançamento ainda."
+          description="Lance as vendas do caixa para a contagem comparar o consumo."
+          as="h3"
+        >
           <template v-if="canPost" #actions>
             <BaseButton :leading-icon="Plus" @click="emit('newPosting')">Novo Lançamento</BaseButton>
           </template>

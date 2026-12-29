@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Item, ItemFormValues } from '../types'
-import { toBaseUnitChangePayload } from './base-unit-change.schema'
+import type { Item } from '../types'
 import { itemEditValues, toUpdateItemPayload } from './item-edit.schema'
-import { itemFormDefaults } from './item-form.schema'
 import { historyEntrySchema, itemSchema } from './item.schema'
 import { packageFormSchema } from './package-form.schema'
 
@@ -13,6 +11,7 @@ const ITEM: Item = {
   sku: null,
   description: null,
   category: { id: 'd23fab43-c70f-473b-ac39-629e6694bb38', name: 'Secos', is_active: true },
+  group: { id: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b', name: 'Geral', is_system: false },
   unit: 'kg',
   base_unit: 'g',
   min_stock: '5.000',
@@ -24,9 +23,7 @@ const ITEM: Item = {
   stock_value: '129.00',
   is_active: true,
   is_newly_created: true,
-  reserved_quantity: '0.000',
-  free_quantity: '0.000',
-  reservations: [],
+  last_counted_at: null,
   kind: 'raw',
   correction_factor: '1.00',
   is_resale: false,
@@ -104,32 +101,8 @@ describe('item detail schemas', () => {
     const result = schema.safeParse({ name: 'lata', factorQuantity: '1.2', factorUnit: 'kg' })
     expect(result.success).toBe(false)
     expect(result.error?.issues).toEqual([
-      expect.objectContaining({ message: 'Este insumo já tem uma embalagem com este nome.', path: ['name'] }),
+      expect.objectContaining({ message: 'Este insumo já tem um fardo com este nome.', path: ['name'] }),
     ])
     expect(schema.safeParse({ name: 'Saco', factorQuantity: '5', factorUnit: 'kg' }).success).toBe(true)
-  })
-
-  it('builds the base unit change body of Inventory 04 §4.5', () => {
-    // case 06
-    const values: ItemFormValues = {
-      ...itemFormDefaults(),
-      unit: 'un',
-      minStock: '10',
-      maxStock: '60',
-      packages: [{ name: 'Caixa', factorQuantity: '12', factorUnit: 'un' }],
-      initialQuantity: '2',
-      initialUnit: { kind: 'package', index: 0 },
-      costMode: 'total',
-      initialCost: '96.00',
-    }
-
-    expect(toBaseUnitChangePayload(values)).toEqual({
-      unit: 'un',
-      min_stock: '10',
-      max_stock: '60',
-      packages: [{ name: 'Caixa', factor: { quantity: '12', unit: 'un' } }],
-      initial_stock: { quantity: '2', package_index: 0 },
-      initial_cost: { total_value: '96.00' },
-    })
   })
 })

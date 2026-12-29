@@ -104,11 +104,11 @@ describe('ProductSearch', () => {
   it('shows the marking error under the field', async () => {
     // Sales 13 · case 08 (the marking itself: ManualEntryPanel.test.ts)
     wrapper = mount(ProductSearch, {
-      props: { lines: [], error: 'Só insumos brutos ativos em unidades (un) podem ser itens de revenda.' },
+      props: { lines: [], error: 'Só insumos comprados ativos em unidades (un) podem ser itens de revenda.' },
       global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }]] },
     })
     await flushPromises()
-    expect(wrapper.get('[data-part="mark-error"]').text()).toBe('Só insumos brutos ativos em unidades (un) podem ser itens de revenda.')
+    expect(wrapper.get('[data-part="mark-error"]').text()).toBe('Só insumos comprados ativos em unidades (un) podem ser itens de revenda.')
   })
 
   it('offers "Tentar novamente" after a network error, and says when nothing was found', async () => {

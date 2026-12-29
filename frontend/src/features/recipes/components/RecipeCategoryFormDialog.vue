@@ -8,11 +8,15 @@ import { BaseAlert, BaseButton, BaseDialog, BaseField, BaseInput } from '@/share
 
 import { useSaveRecipeCategory } from '../composables/useSaveRecipeCategory'
 import { RECIPE_CATEGORY_NAME_MAX, recipeCategoryFormSchema } from '../schemas/category.schema'
-import type { RecipeCategory, RecipeCategoryFormValues } from '../types'
+import type { RecipeCategory, RecipeCategoryFormValues, RecipeGroup } from '../types'
 
-const { category = null } = defineProps<{
+const { category = null, group, otherGroupNotice = false } = defineProps<{
   /** null = new category; otherwise rename this one. */
   category?: RecipeCategory | null
+  /** The group a new category is born in (Tech-spec 21 §9); ignored when renaming. */
+  group: RecipeGroup
+  /** Renaming a category that is in both groups: says the name changes in both. */
+  otherGroupNotice?: boolean
 }>()
 
 const open = defineModel<boolean>('open', { required: true })
@@ -42,7 +46,7 @@ const form = useForm({
     generalError.value = null
     const name = value.name.trim()
     try {
-      const saved = await save(category?.id ?? null, name)
+      const saved = await save(category?.id ?? null, name, group)
       emit('saved', saved, category === null)
       open.value = false
     } catch (error) {
@@ -60,7 +64,7 @@ const form = useForm({
         nameInput.value?.$el.querySelector('input')?.focus()
         return
       }
-      // CATEGORY_LIMIT_REACHED, FORBIDDEN_ROLE, network, 5xx
+      // RECIPE_GROUP_CATEGORY_LIMIT_REACHED, CATEGORY_LIMIT_REACHED, FORBIDDEN_ROLE, network, 5xx
       generalError.value = apiError.message
     }
   },
@@ -108,6 +112,9 @@ function onSubmit(): void {
   >
     <form :id="FORM_ID" novalidate class="flex flex-col gap-5" @submit.prevent="onSubmit">
       <BaseAlert v-if="generalError" tone="danger" live>{{ generalError }}</BaseAlert>
+      <BaseAlert v-if="category && otherGroupNotice" tone="info">
+        Esta categoria está em Pratos e em Produção: o novo nome vale nos dois grupos.
+      </BaseAlert>
 
       <form.Field name="name">
         <template #default="{ field }">

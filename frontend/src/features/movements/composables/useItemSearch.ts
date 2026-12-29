@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { refDebounced } from '@vueuse/core'
-import { computed, type Ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
 
 import type { ComboboxOption } from '@/shared/components'
 import { formatDecimal } from '@/shared/utils/decimal'
@@ -14,17 +14,20 @@ export function toComboboxOption(item: ItemOption): ComboboxOption {
   return {
     value: item.id,
     label: item.sku ? `${item.name} · ${item.sku}` : item.name,
-    description: `${item.category.name} · Saldo ${formatDecimal(item.stock)} ${UNIT_LABELS[item.unit]}`,
+    description: `${item.category?.name ?? 'Sem categoria'} · Saldo ${formatDecimal(item.stock)} ${UNIT_LABELS[item.unit]}`,
   }
 }
 
-/** Suggestions of active items after a 300 ms pause, from 2 letters on (§7.1). */
-export function useItemSearch(term: Ref<string>) {
+/**
+ * Suggestions of active items after a 300 ms pause, from 2 letters on (§7.1). The raw items only,
+ * unless the kind allows any (Transactions 21: a semi-prepared item leaves its "Sem lote").
+ */
+export function useItemSearch(term: Ref<string>, kind: Ref<'raw' | 'any'> = ref('raw')) {
   const debounced = refDebounced(computed(() => term.value.trim()), SEARCH_DEBOUNCE_MS)
   const enabled = computed(() => debounced.value.length >= ITEM_SEARCH_MIN)
   const query = useQuery({
-    queryKey: computed(() => movementsKeys.itemSearch(debounced.value)),
-    queryFn: () => movementsService.searchItems(debounced.value),
+    queryKey: computed(() => movementsKeys.itemSearch(debounced.value, kind.value)),
+    queryFn: () => movementsService.searchItems(debounced.value, kind.value),
     enabled,
     placeholderData: keepPreviousData,
   })

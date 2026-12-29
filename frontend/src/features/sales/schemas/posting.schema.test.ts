@@ -5,7 +5,7 @@ import { postingListSchema, postingsSummarySchema, salesStatusSchema, settingsSc
 
 describe('sales response schemas', () => {
   it('accepts the fixtures as the API answers them', () => {
-    // Sales 10 · case 01
+    // Sales 10 · case 01; Sales 21 · case 2 (no shortfall fields)
     for (const entry of POSTINGS) expect(postingListSchema.safeParse(entry).success).toBe(true)
     expect(postingsSummarySchema.parse(SUMMARY).consumption_value).toBe('18432.50')
     expect(salesStatusSchema.parse(salesStatus()).days_behind).toBe(9)
@@ -15,12 +15,18 @@ describe('sales response schemas', () => {
 
   it('refuses a response missing a field', () => {
     // Sales 10 · case 01
-    const { items_with_shortfall: _gone, ...entry } = posting()
-    const { open_shortfall_items: _items, ...summary } = SUMMARY
+    const { items_count: _gone, ...entry } = posting()
+    const { consumption_value: _value, ...summary } = SUMMARY
 
     expect(postingListSchema.safeParse(entry).success).toBe(false)
     expect(postingsSummarySchema.safeParse(summary).success).toBe(false)
     expect(salesStatusSchema.safeParse({ ...salesStatus(), overdue: undefined }).success).toBe(false)
     expect(settingsSchema.safeParse({ rhythm: 'yearly' }).success).toBe(false)
+  })
+
+  it('takes the list and the cards of Sales 20, with no shortfall fields', () => {
+    // Sales 21 · case 2
+    expect(postingsSummarySchema.parse({ ...SUMMARY, open_shortfall_items: 7 })).not.toHaveProperty('open_shortfall_items')
+    expect(postingListSchema.parse({ ...posting(), items_with_shortfall: 3 })).not.toHaveProperty('items_with_shortfall')
   })
 })

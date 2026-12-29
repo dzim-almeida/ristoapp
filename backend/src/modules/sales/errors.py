@@ -69,8 +69,8 @@ def file_already_posted(posting_id: uuid.UUID, code: str, confirmed_at: datetime
 
 # --- pairing (Sales 03) -----------------------------------------------------------------------
 
-RECIPE_TARGET_MESSAGE = "Escolha uma ficha ativa de prato final."
-ITEM_TARGET_MESSAGE = "Escolha um insumo bruto ativo."
+RECIPE_TARGET_MESSAGE = "Escolha uma ficha ativa de prato."
+ITEM_TARGET_MESSAGE = "Escolha um insumo comprado ativo."
 ITEM_NOT_IN_UNITS_MESSAGE = "O item de revenda precisa estar em unidades (un)."
 ITEM_NOT_RESALE_MESSAGE = "Este insumo não é um item de revenda."
 
@@ -100,7 +100,7 @@ def period_too_long() -> AppError:
 
 def item_not_markable() -> AppError:
     return _unprocessable(
-        "ITEM_NOT_MARKABLE", "Só insumos brutos ativos em unidades (un) podem ser itens de revenda.", "item_id"
+        "ITEM_NOT_MARKABLE", "Só insumos comprados ativos em unidades (un) podem ser itens de revenda.", "item_id"
     )
 
 
@@ -129,23 +129,6 @@ def duplicated_line(index: int) -> AppError:
     return _unprocessable("DUPLICATED_LINE", "Este item já foi adicionado.", f"lines.{index}")
 
 
-# --- shortfalls (Sales 07) ----------------------------------------------------------------------
-
-
-def shortfall_not_found() -> AppError:
-    return NotFoundError(code="SHORTFALL_NOT_FOUND", message="Não há divergência pendente para este insumo.")
-
-
-def shortfall_not_covered() -> AppError:
-    return ConflictError(
-        code="SHORTFALL_NOT_COVERED",
-        message=(
-            "O estoque guardado e válido ainda não cobre esta divergência. "
-            "Registre uma Entrada ou um Ajuste e tente de novo."
-        ),
-    )
-
-
 # --- reversal and history (Sales 08) ------------------------------------------------------------
 
 
@@ -155,8 +138,3 @@ def posting_not_found() -> AppError:
 
 def posting_already_reversed() -> AppError:
     return ConflictError(code="POSTING_ALREADY_REVERSED", message="Este lançamento já foi estornado.")
-
-
-def invalid_password() -> AppError:
-    # Never 401: the frontend reads 401 as an expired session (Sales 08 D2), as the ledger reversal
-    return _unprocessable("INVALID_PASSWORD", "Senha incorreta.", "password")

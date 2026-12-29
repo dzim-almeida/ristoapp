@@ -46,8 +46,8 @@ const FIELDS = [
   <section class="flex flex-col gap-5" aria-labelledby="semi-prepared-stock-title">
     <BaseSectionHeader
       id="semi-prepared-stock-title"
-      title="Estoque do insumo semi-preparado"
-      description="O insumo semi-preparado é criado ao salvar. Depois, saldo, mínimo e máximo são geridos no estoque."
+      title="Estoque do insumo produzido"
+      description="O insumo produzido é criado ao salvar. Depois, saldo, mínimo e máximo são geridos no estoque."
       :icon="Warehouse"
     />
     <div class="grid grid-cols-1 gap-5 md:grid-cols-3">

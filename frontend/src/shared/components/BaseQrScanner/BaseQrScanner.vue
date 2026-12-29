@@ -10,8 +10,10 @@ const props = withDefaults(
     active: boolean
     /** Keeps the camera on without reading (a dialog over it, a request in flight). */
     paused?: boolean
+    /** Whether this role types the label code (the admin does): picks the no-camera message. */
+    canTypeCode?: boolean
   }>(),
-  { paused: false },
+  { paused: false, canTypeCode: true },
 )
 
 const emit = defineEmits<{ decode: [text: string] }>()
@@ -22,17 +24,27 @@ const SCAN_INTERVAL_MS = 200
 /** The same QR is read again only after this long out of sight (D2). */
 const REPEAT_AFTER_MS = 2000
 
-const MESSAGES: Record<QrScannerState, string> = {
+const MESSAGES: Record<Exclude<QrScannerState, 'unavailable' | 'insecure'>, string> = {
   idle: '',
   requesting: 'Permitindo o uso da câmera…',
   scanning: 'Aponte a câmera para o QR Code da etiqueta. A leitura é contínua.',
   denied: 'A câmera foi bloqueada. Libere nas configurações do navegador ou use Digitar código.',
-  unavailable: 'Este aparelho não tem câmera disponível. Use Digitar código.',
-  insecure: 'Este aparelho não tem câmera disponível. Use Digitar código.',
 }
 
+/** Without a camera (or outside HTTPS): the admin types the code; the other roles call the admin. */
+const NO_CAMERA_MESSAGES = {
+  admin: 'Este aparelho não tem câmera disponível. Use Digitar código.',
+  operator: 'Este aparelho não tem câmera disponível. Chame o administrador para ler a etiqueta.',
+} as const
+
 const state = ref<QrScannerState>('idle')
-const message = computed(() => MESSAGES[state.value])
+const message = computed(() => {
+  const current = state.value
+  if (current === 'unavailable' || current === 'insecure') {
+    return props.canTypeCode ? NO_CAMERA_MESSAGES.admin : NO_CAMERA_MESSAGES.operator
+  }
+  return MESSAGES[current]
+})
 const blocked = computed(() => ['denied', 'unavailable', 'insecure'].includes(state.value))
 
 const video = useTemplateRef<HTMLVideoElement>('video')

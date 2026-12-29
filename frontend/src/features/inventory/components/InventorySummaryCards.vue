@@ -2,18 +2,20 @@
 import { Layers, Package, TriangleAlert, Wallet } from "@lucide/vue";
 import { computed } from "vue";
 
-import { BaseStatCard } from "@/shared/components";
+import { BaseBadge, BaseStatCard } from "@/shared/components";
 import { formatMoney } from "@/shared/utils/decimal";
 
 import type { ItemsSummary } from "../types";
 
-const { summary, loading, error, showValue } = defineProps<{
+const { summary, loading, error, showValue, filtered = false } = defineProps<{
   summary: ItemsSummary | null;
   loading: boolean;
   /** The error itself shows once, in place of the table: the cards only show "—". */
   error: boolean;
   /** The value card is hidden from cooks (decision 16). */
   showValue: boolean;
+  /** A group is in the filter: the numbers are the group's, and each card says so (Inventory 49 §7.3). */
+  filtered?: boolean;
 }>();
 
 const unavailable = computed(() => error || !summary);
@@ -39,7 +41,12 @@ const value = <T,>(read: (data: ItemsSummary) => T): T | string =>
           :icon="Wallet"
           tone="brand"
           :loading="loading"
-        />
+          :class="filtered ? 'border-primary-soft-border!' : undefined"
+        >
+          <template v-if="filtered" #caption>
+            <BaseBadge size="sm" tone="brand" :icon="Layers">Filtrado</BaseBadge>
+          </template>
+        </BaseStatCard>
       </li>
       <li>
         <BaseStatCard
@@ -47,7 +54,12 @@ const value = <T,>(read: (data: ItemsSummary) => T): T | string =>
           :value="value((data) => data.active_items)"
           :icon="Package"
           :loading="loading"
-        />
+          :class="filtered ? 'border-primary-soft-border!' : undefined"
+        >
+          <template v-if="filtered" #caption>
+            <BaseBadge size="sm" tone="brand" :icon="Layers">Filtrado</BaseBadge>
+          </template>
+        </BaseStatCard>
       </li>
       <li>
         <!-- An indicator as the others: the level filter has "Abaixo do mínimo" (revision 3) -->
@@ -57,7 +69,12 @@ const value = <T,>(read: (data: ItemsSummary) => T): T | string =>
           :icon="TriangleAlert"
           tone="amber"
           :loading="loading"
-        />
+          :class="filtered ? 'border-primary-soft-border!' : undefined"
+        >
+          <template v-if="filtered" #caption>
+            <BaseBadge size="sm" tone="brand" :icon="Layers">Filtrado</BaseBadge>
+          </template>
+        </BaseStatCard>
       </li>
       <li>
         <BaseStatCard
@@ -65,7 +82,12 @@ const value = <T,>(read: (data: ItemsSummary) => T): T | string =>
           :value="value((data) => data.active_categories)"
           :icon="Layers"
           :loading="loading"
-        />
+          :class="filtered ? 'border-primary-soft-border!' : undefined"
+        >
+          <template v-if="filtered" #caption>
+            <BaseBadge size="sm" tone="brand" :icon="Layers">Filtrado</BaseBadge>
+          </template>
+        </BaseStatCard>
       </li>
     </ul>
   </div>

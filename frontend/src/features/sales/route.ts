@@ -4,11 +4,13 @@ import type { RouteRecordRaw } from 'vue-router'
 
 import {
   NEW_POSTING_ROUTE_NAME,
+  NOTICE_QUERY,
   PAIRING_ROUTE_NAME,
   POSTING_ROUTE_NAME,
   REVIEW_ROUTE_NAME,
   SALES_HISTORY_ROUTE_NAME,
   SALES_ROUTE_NAME,
+  SHORTFALLS_NOTICE,
   SHORTFALLS_ROUTE_NAME,
 } from './constants'
 
@@ -44,11 +46,11 @@ export const salesRoutes: RouteRecordRaw[] = [
         component: () => import('./views/ReviewView.vue'),
         meta: { title: 'Conferência' },
       },
+      // The shortfalls are gone (Sales 21 D3): old links land on the history with a notice
       {
         path: 'divergencias',
         name: SHORTFALLS_ROUTE_NAME,
-        component: () => import('./views/ShortfallsView.vue'),
-        meta: { title: 'Divergências' },
+        redirect: { name: SALES_HISTORY_ROUTE_NAME, query: { [NOTICE_QUERY]: SHORTFALLS_NOTICE } },
       },
       // Static segments (novo, divergencias) win over the parameter
       {

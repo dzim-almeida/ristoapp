@@ -3,6 +3,7 @@ none of them commits: the transaction belongs to the use case."""
 
 import uuid
 from datetime import datetime
+from decimal import Decimal
 
 from sqlalchemy import Text, case, cast, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
@@ -10,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.inventory.public import normalize_name
 from src.modules.production.database.model import (
+    CancelKind,
     OrderStatus,
     ProductionOrder,
     ProductionOrderCounter,
@@ -64,6 +66,27 @@ async def get_order_items(
         .execution_options(populate_existing=True)
     )
     return list(await session.scalars(stmt))
+
+
+async def pending_items_of(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID, for_update: bool = False
+) -> list[tuple[ProductionOrderItem, ProductionOrder]]:
+    """The requirement of an item in every pending order, by order (Production 26). for_update locks the
+    orders in the order of the id."""
+    stmt = (
+        select(ProductionOrderItem, ProductionOrder)
+        .join(ProductionOrder, ProductionOrder.id == ProductionOrderItem.order_id)
+        .where(
+            ProductionOrderItem.company_id == company_id,
+            ProductionOrderItem.item_id == item_id,
+            ProductionOrder.status == OrderStatus.PENDING,
+        )
+        .order_by(ProductionOrder.id)
+        .execution_options(populate_existing=True)
+    )
+    if for_update:
+        stmt = stmt.with_for_update(of=ProductionOrder)
+    return [(row, order) for row, order in (await session.execute(stmt)).all()]
 
 
 # --- reads (Production 03) --------------------------------------------------------------------
@@ -161,22 +184,6 @@ async def shelf_lives_of(
     return rows
 
 
-async def items_of_orders(
-    session: AsyncSession, *, company_id: uuid.UUID, order_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, list[ProductionOrderItem]]:
-    if not order_ids:
-        return {}
-    stmt = (
-        select(ProductionOrderItem)
-        .where(ProductionOrderItem.company_id == company_id, ProductionOrderItem.order_id.in_(order_ids))
-        .order_by(ProductionOrderItem.order_id, ProductionOrderItem.position)
-    )
-    rows: dict[uuid.UUID, list[ProductionOrderItem]] = {}
-    for row in await session.scalars(stmt):
-        rows.setdefault(row.order_id, []).append(row)
-    return rows
-
-
 async def mode_used_by_orders(session: AsyncSession, *, company_id: uuid.UUID, mode_id: uuid.UUID) -> bool:
     copied = select(ProductionOrderShelfLife.id).where(
         ProductionOrderShelfLife.company_id == company_id, ProductionOrderShelfLife.conservation_mode_id == mode_id
@@ -185,3 +192,64 @@ async def mode_used_by_orders(session: AsyncSession, *, company_id: uuid.UUID, m
         ProductionOrder.company_id == company_id, ProductionOrder.conservation_mode_id == mode_id
     )
     return bool(await session.scalar(select(copied.exists() | chosen.exists())))
+
+
+# --- what the stock count reads (Production 20) -----------------------------------------------
+
+
+async def completed_requirements(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID], end: datetime
+) -> list[tuple[uuid.UUID, datetime, Decimal]]:
+    """(item, completion, required quantity) of the orders completed up to `end`."""
+    stmt = (
+        select(ProductionOrderItem.item_id, ProductionOrder.closed_at, ProductionOrderItem.required_base)
+        .join(ProductionOrder, ProductionOrder.id == ProductionOrderItem.order_id)
+        .where(
+            ProductionOrderItem.company_id == company_id,
+            ProductionOrder.company_id == company_id,
+            ProductionOrder.status == OrderStatus.COMPLETED,
+            ProductionOrder.closed_at <= end,
+            ProductionOrderItem.item_id.in_(item_ids),
+        )
+    )
+    return [tuple(row) for row in (await session.execute(stmt)).all()]
+
+
+async def _closed_orders(
+    session: AsyncSession, *conditions, company_id: uuid.UUID, start: datetime | None, end: datetime
+) -> list[ProductionOrder]:
+    stmt = select(ProductionOrder).where(
+        ProductionOrder.company_id == company_id, ProductionOrder.closed_at <= end, *conditions
+    )
+    if start is not None:
+        stmt = stmt.where(ProductionOrder.closed_at > start)
+    return list(await session.scalars(stmt.order_by(ProductionOrder.closed_at, ProductionOrder.id)))
+
+
+async def completed_orders(
+    session: AsyncSession, *, company_id: uuid.UUID, start: datetime | None, end: datetime
+) -> list[ProductionOrder]:
+    return await _closed_orders(
+        session, ProductionOrder.status == OrderStatus.COMPLETED, company_id=company_id, start=start, end=end
+    )
+
+
+async def cancelled_with_loss(
+    session: AsyncSession, *, company_id: uuid.UUID, start: datetime | None, end: datetime
+) -> list[ProductionOrder]:
+    return await _closed_orders(
+        session, ProductionOrder.cancel_kind == CancelKind.LOSS, company_id=company_id, start=start, end=end
+    )
+
+
+async def orders_open_at(session: AsyncSession, *, company_id: uuid.UUID, moment: datetime) -> list[ProductionOrder]:
+    stmt = (
+        select(ProductionOrder)
+        .where(
+            ProductionOrder.company_id == company_id,
+            ProductionOrder.created_at <= moment,
+            or_(ProductionOrder.closed_at.is_(None), ProductionOrder.closed_at > moment),
+        )
+        .order_by(ProductionOrder.created_at, ProductionOrder.id)
+    )
+    return list(await session.scalars(stmt))

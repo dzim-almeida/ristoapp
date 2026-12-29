@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 14 |
 | Bloqueia     | Tech-spec 10, Inventory 17, Tech-spec 11 |
-| Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 40, 52, 81, 83, 89, 90; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 1; preview `Modos de Conservação (Light).svg` e `Novo Modo de Conservação (Light).svg` em [`previews/`](../../../docs/production/previews/README.md) |
+| Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 40, 52, 81, 83, 89, 90; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 1; preview `Modos de Conservação (Light).svg` e `Novo Modo de Conservação (Light).svg` em `previews/` (removido do repositório) |
 
 ---
 
@@ -22,43 +22,34 @@ Dar a cada empresa um cadastro de **modos de conservação** (onde um preparo é
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Tabela `conservation_modes`, model, migração, repositório, schemas, serviço, rotas e erros.
-- Contrato público: `ConservationModeInfo`, `get_conservation_modes`.
-- Limite de 10 modos ativos por empresa (decisão 52).
-- Recusa de teto abaixo do prazo de fichas que usam o modo (decisão 90), pela contagem que o `recipes` informa ao chamar o contrato (§6.6).
+**Dentro:** tabela `conservation_modes`, model, migração, repositório, schemas, serviço, rotas e erros; contrato público (`ConservationModeInfo`, `get_conservation_modes`); limite de 10 modos ativos por empresa (decisão 52); recusa de teto abaixo do prazo de fichas que usam o modo (decisão 90), pela contagem que o `recipes` informa ao chamar o contrato (§6.6).
 
-**Fora do escopo**
-- Prazos na ficha e o selo "Sem validade": Tech-spec 10.
-- Lotes e etiquetas: Inventory 17 e 19.
-- Tela "Modos de conservação": Tech-spec 11 (fica em Fichas Técnicas, decisão 83).
+**Fora:** prazos na ficha e o selo "Sem validade" (Tech-spec 10); lotes e etiquetas (Inventory 17 e 19); tela "Modos de conservação" (Tech-spec 11, em Fichas Técnicas, decisão 83).
 
 ## 3. Arquivos afetados
 
+Em `backend/`:
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `backend/src/modules/inventory/database/model.py` | alterar | `ConservationMode` (§6.1) |
-| `backend/alembic/versions/<rev>_inventory_create_conservation_modes.py` | criar | Tabela, constraints, índice e o `CHECK entity_type_valid` da auditoria com `conservation_mode` (§6.2) |
-| `backend/src/modules/inventory/constants.py` | alterar | `CONSERVATION_MODE_NAME_MAX_LENGTH = 40`, `TEMPERATURE_RANGE_MAX_LENGTH = 40`, `CONSERVATION_MODES_ACTIVE_MAX = 10`, `SHELF_LIFE_HOURS_MAX = 8760`, `SUGGESTED_CONSERVATION_MODES` (§6.3) |
-| `backend/src/modules/inventory/database/repository.py` | alterar | `list_conservation_modes`, `get_conservation_mode`, `count_active_conservation_modes`, `find_conservation_mode_by_normalized_name`, `add_conservation_mode`, `delete_conservation_mode`, `get_conservation_modes_by_ids` (§6.4) |
-| `backend/src/modules/inventory/schemas/conservation_modes.py` | criar | Schemas da §5 |
-| `backend/src/modules/inventory/services/conservation_modes.py` | criar | Casos de uso e contrato (§6.5, §6.6) |
-| `backend/src/modules/inventory/routers/conservation_modes.py` | criar | Rotas da §4 |
-| `backend/src/modules/inventory/errors.py` | alterar | Fábricas da §4.3 |
-| `backend/src/modules/inventory/public.py` | alterar | Reexporta `ConservationModeInfo`, `ShelfLife`, `ShelfLifeUnit`, `ShelfLifeOut`, `shelf_life_out`, `get_conservation_modes`, `ConservationModeUsage`, `register_usage_check` (§6.6); a ficha usa os mesmos tipos de prazo (Tech-spec 10) |
-| `backend/src/main.py` | alterar | `include_router` do router novo (o prefixo `/api/v1/inventory` já está em `NO_STORE_PREFIXES`) |
-| `backend/alembic/env.py` | conferir | O model fica no mesmo `model.py` do `inventory`, já importado |
-| `backend/tests/test_architecture.py` | alterar | `INVENTORY_PUBLIC_API` com os nomes novos |
-| `backend/tests/modules/inventory/conftest.py` | alterar | Fábrica `make_conservation_mode` |
-| `backend/tests/modules/inventory/test_conservation_modes.py` | criar | Casos 01 a 22 |
-| `backend/tests/modules/inventory/test_conservation_modes_public.py` | criar | Casos 23 a 26 |
+| `src/modules/inventory/database/model.py` | alterar | `ConservationMode` (§6.1) |
+| `alembic/versions/<rev>_inventory_create_conservation_modes.py` | criar | Tabela, constraints, índice e o `CHECK entity_type_valid` da auditoria com `conservation_mode` (§6.2) |
+| `.../constants.py` | alterar | `CONSERVATION_MODE_NAME_MAX_LENGTH = 40`, `TEMPERATURE_RANGE_MAX_LENGTH = 40`, `CONSERVATION_MODES_ACTIVE_MAX = 10`, `SHELF_LIFE_HOURS_MAX = 8760`, `SUGGESTED_CONSERVATION_MODES` (§6.3) |
+| `.../database/repository.py` | alterar | `list_conservation_modes`, `get_conservation_mode`, `count_active_conservation_modes`, `find_conservation_mode_by_normalized_name`, `add_conservation_mode`, `delete_conservation_mode`, `get_conservation_modes_by_ids` (§6.4) |
+| `.../schemas/conservation_modes.py` | criar | Schemas da §5 |
+| `.../services/conservation_modes.py` | criar | Casos de uso e contrato (§6.5, §6.6) |
+| `.../routers/conservation_modes.py` | criar | Rotas da §4 |
+| `.../errors.py` | alterar | Fábricas da §4.3 |
+| `.../public.py` | alterar | Reexporta `ConservationModeInfo`, `ShelfLife`, `ShelfLifeUnit`, `ShelfLifeOut`, `shelf_life_out`, `get_conservation_modes`, `ConservationModeUsage`, `register_usage_check` (§6.6); a ficha usa os mesmos tipos de prazo (Tech-spec 10) |
+| `src/main.py` | alterar | `include_router` (o prefixo `/api/v1/inventory` já está em `NO_STORE_PREFIXES`) |
+| `alembic/env.py` | conferir | O model fica no mesmo `model.py` do `inventory`, já importado |
+| `tests/test_architecture.py` | alterar | `INVENTORY_PUBLIC_API` com os nomes novos |
+| `tests/modules/inventory/conftest.py` | alterar | Fábrica `make_conservation_mode` |
+| `tests/modules/inventory/test_conservation_modes.py` | criar | Casos 01 a 22 |
+| `.../test_conservation_modes_public.py` | criar | Casos 23 a 26 |
 | `.agent/rules/backend-architecture.md` | alterar | §4: o contrato do `inventory` com os modos |
 
-Conferido no código:
-- O desenho repete o das categorias do estoque (`services/categories.py`): `_get_locked`, `_flush_name` para o nome único, sugeridas "só as que faltam, tudo ou nada contra o limite" (`create_suggested_categories`), `CATEGORY_LIMIT_REACHED` contado sem trava; a corrida no limite é aceita do mesmo jeito (§7 D3).
-- A escrita das categorias usa `AdminContext` e a leitura `CurrentContext`, ambos do `auth/public.py` (`routers/categories.py`); os modos fazem igual.
-- O `CHECK entity_type_valid` de `inventory_audit_logs` lista os valores de `AuditEntityType` (`model.py`): o valor novo `conservation_mode` exige recriar esse `CHECK` na migração.
-- Nenhum teste existente muda; os nomes dos arquivos de teste não repetem nenhum de `tests/`.
+Conferido no código: o desenho repete o das categorias do estoque (`services/categories.py`): `_get_locked`, `_flush_name` para o nome único, sugeridas "só as que faltam, tudo ou nada contra o limite" (`create_suggested_categories`), `CATEGORY_LIMIT_REACHED` contado sem trava (a corrida no limite é aceita do mesmo jeito, D3). A escrita das categorias usa `AdminContext` e a leitura `CurrentContext`, ambos do `auth/public.py`; os modos fazem igual. O `CHECK entity_type_valid` de `inventory_audit_logs` lista os valores de `AuditEntityType`: o valor novo `conservation_mode` exige recriá-lo na migração. Nenhum teste existente muda; os nomes dos arquivos de teste não repetem nenhum de `tests/`.
 
 ## 4. Contrato da API
 
@@ -69,7 +60,7 @@ Prefixo `/api/v1/inventory`. Leitura para todos os papéis; escrita só admin (`
 | Método e rota | Papéis | Sucesso | Corpo |
 |---------------|--------|---------|-------|
 | `GET /conservation-modes` | todos | `200` | `PaginatedResponse[ConservationModeOut]`; query `ListConservationModesQuery` |
-| `GET /conservation-modes/options` | todos | `200` | `SuccessResponse[list[ConservationModeOptionOut]]`, só ativos, por nome (lista sem paginação: limite de 10, regra `api-contract` §4.7) |
+| `GET /conservation-modes/options` | todos | `200` | `SuccessResponse[list[ConservationModeOptionOut]]`, só ativos, por nome (sem paginação: limite de 10, `api-contract` §4.7) |
 | `POST /conservation-modes` | admin | `201` | `SuccessResponse[ConservationModeOut]` |
 | `POST /conservation-modes/suggested` | admin | `200` | `SuccessResponse[SuggestedConservationModesOut]` |
 | `PATCH /conservation-modes/{mode_id}` | admin | `200` | `SuccessResponse[ConservationModeOut]` |
@@ -84,8 +75,7 @@ Prefixo `/api/v1/inventory`. Leitura para todos os papéis; escrita só admin (`
 - Prazo padrão e teto: inteiro, em horas ou dias, de 1 hora a 365 dias; teto opcional; prazo padrão ≤ teto.
 - Ativar o 11º modo ativo (no cadastro, na reativação ou nas sugeridas) → `409 CONSERVATION_MODE_LIMIT_REACHED`.
 - **Teto abaixo das fichas** (decisão 90): baixar o teto (ou criá-lo) abaixo do prazo de alguma ficha que usa o modo → `409 SHELF_LIFE_CEILING_BELOW_RECIPES`, com `details` listando as fichas.
-- Excluir modo usado por alguma ficha, OP ou lote → `409 CONSERVATION_MODE_IN_USE` (a mensagem sugere inativar).
-- Inativar nunca é barrado: fichas, OPs e lotes que já usam o modo seguem iguais (decisão 52).
+- Excluir modo usado por alguma ficha, OP ou lote → `409 CONSERVATION_MODE_IN_USE` (a mensagem sugere inativar). Inativar nunca é barrado: fichas, OPs e lotes que já usam o modo seguem iguais (decisão 52).
 
 ### 4.3. Erros
 
@@ -100,114 +90,25 @@ Prefixo `/api/v1/inventory`. Leitura para todos os papéis; escrita só admin (`
 
 ## 5. Schemas
 
-```python
-class ShelfLifeUnit(StrEnum):
-    HOURS = "hours"
-    DAYS = "days"
+`ShelfLifeUnit` (`StrEnum`): `hours`, `days`.
 
-
-class ShelfLifeRequest(BaseModel):
-    """A period typed as hours or days; stored in hours (D1)."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    value: Annotated[int, Field(ge=1)]
-    unit: ShelfLifeUnit
-
-    @model_validator(mode="after")
-    def within_limit(self) -> Self:  # 1 hour to 365 days
-        ...
-
-
-class ShelfLifeOut(BaseModel):
-    value: int
-    unit: ShelfLifeUnit  # days when the hours divide by 24, else hours (D1)
-    hours: int
-
-
-class CreateConservationModeRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    name: ConservationModeName  # clean_name, 1 to 40
-    temperature_range: TemperatureRange  # trimmed, 1 to 40, printed on the label ("até 4 °C")
-    default_shelf_life: ShelfLifeRequest
-    max_shelf_life: ShelfLifeRequest | None = None
-
-
-class UpdateConservationModeRequest(BaseModel):
-    """Partial; `max_shelf_life: null` removes the ceiling."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    name: ConservationModeName | None = None
-    temperature_range: TemperatureRange | None = None
-    default_shelf_life: ShelfLifeRequest | None = None
-    max_shelf_life: ShelfLifeRequest | None = None
-
-
-class UpdateConservationModeStatusRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    is_active: bool
-
-
-class ListConservationModesQuery(PaginationParams):
-    search: SearchText = None  # name, without accents
-    status: CategoryStatus | None = None  # active · inactive; none = both, as ListCategoriesQuery
-
-
-class ConservationModeOut(BaseModel):
-    id: uuid.UUID
-    name: str
-    temperature_range: str
-    default_shelf_life: ShelfLifeOut
-    max_shelf_life: ShelfLifeOut | None
-    is_active: bool
-    recipe_count: int  # recipes that use it now ("Fichas" column)
-    created_at: datetime
-    updated_at: datetime
-
-
-class ConservationModeOptionOut(BaseModel):
-    id: uuid.UUID
-    name: str
-    temperature_range: str
-    default_shelf_life: ShelfLifeOut
-    max_shelf_life: ShelfLifeOut | None
-
-
-class SuggestedConservationModesOut(BaseModel):
-    created: list[ConservationModeOut]
-    skipped: list[str]  # names that already existed
-```
+| Schema | Campos |
+|--------|--------|
+| `ShelfLifeRequest` | `extra="forbid"`; período digitado em horas ou dias, guardado em horas (D1): `value` (inteiro ≥ 1), `unit`; validador `within_limit`: de 1 hora a 365 dias |
+| `ShelfLifeOut` | `value`, `unit` (`days` quando as horas dividem por 24, senão `hours`, D1), `hours` |
+| `CreateConservationModeRequest` | `extra="forbid"`; `name` (`clean_name`, 1 a 40), `temperature_range` (aparada, 1 a 40; impressa na etiqueta, "até 4 °C"), `default_shelf_life`, `max_shelf_life` (opcional) |
+| `UpdateConservationModeRequest` | Parcial; `name`, `temperature_range`, `default_shelf_life`, `max_shelf_life`; `max_shelf_life: null` remove o teto |
+| `UpdateConservationModeStatusRequest` | `is_active: bool` |
+| `ListConservationModesQuery(PaginationParams)` | `search` (nome, sem acento), `status` (`CategoryStatus`: active · inactive; nenhum = os dois, como `ListCategoriesQuery`) |
+| `ConservationModeOut` | `id`, `name`, `temperature_range`, `default_shelf_life`, `max_shelf_life` (opcional), `is_active`, `recipe_count` (fichas que o usam agora, coluna "Fichas"), `created_at`, `updated_at` |
+| `ConservationModeOptionOut` | `id`, `name`, `temperature_range`, `default_shelf_life`, `max_shelf_life` |
+| `SuggestedConservationModesOut` | `created: list[ConservationModeOut]`, `skipped: list[str]` (nomes que já existiam) |
 
 ## 6. Especificação técnica
 
 ### 6.1. Model
 
-```python
-class ConservationMode(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
-    """Where a preparation is kept (production decision 52). The label prints name and range."""
-
-    __tablename__ = "conservation_modes"
-    __table_args__ = (
-        UniqueConstraint("company_id", "normalized_name", name="uq_conservation_modes_company_name"),
-        CheckConstraint("name <> '' AND temperature_range <> ''", name="texts_not_blank"),
-        CheckConstraint(f"default_shelf_life_hours BETWEEN 1 AND {SHELF_LIFE_HOURS_MAX}", name="default_valid"),
-        CheckConstraint(
-            f"max_shelf_life_hours IS NULL OR max_shelf_life_hours BETWEEN default_shelf_life_hours AND {SHELF_LIFE_HOURS_MAX}",
-            name="max_valid",
-        ),
-        Index("ix_conservation_modes_company_active", "company_id", "is_active"),
-    )
-
-    name: Mapped[str] = mapped_column(String(CONSERVATION_MODE_NAME_MAX_LENGTH), nullable=False)
-    normalized_name: Mapped[str] = mapped_column(String(CONSERVATION_MODE_NAME_MAX_LENGTH), nullable=False)
-    temperature_range: Mapped[str] = mapped_column(String(TEMPERATURE_RANGE_MAX_LENGTH), nullable=False)
-    default_shelf_life_hours: Mapped[int] = mapped_column(Integer, nullable=False)
-    max_shelf_life_hours: Mapped[int | None] = mapped_column(Integer)
-    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
-```
+**`ConservationMode`** (`conservation_modes`; UUID, timestamp, tenant, audit): onde um preparo é guardado (decisão 52 da produção); a etiqueta imprime nome e faixa. `UniqueConstraint(company_id, normalized_name)` (`uq_conservation_modes_company_name`); `CHECK`s `texts_not_blank` (`name <> '' AND temperature_range <> ''`), `default_valid` (`default_shelf_life_hours BETWEEN 1 AND SHELF_LIFE_HOURS_MAX`) e `max_valid` (`max_shelf_life_hours IS NULL OR BETWEEN default_shelf_life_hours AND SHELF_LIFE_HOURS_MAX`); índice `ix_conservation_modes_company_active (company_id, is_active)`. Colunas: `name` e `normalized_name` (`CONSERVATION_MODE_NAME_MAX_LENGTH`), `temperature_range` (`TEMPERATURE_RANGE_MAX_LENGTH`), `default_shelf_life_hours` (`Integer`), `max_shelf_life_hours` (`Integer`, nulo), `is_active` (`server_default true`).
 
 ### 6.2. Migração
 
@@ -215,16 +116,7 @@ class ConservationMode(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMi
 
 ### 6.3. Sugeridos
 
-```python
-SUGGESTED_CONSERVATION_MODES = (
-    # (name, temperature_range, default hours, max hours) — RDC 216: 4.8.17 and 4.8.15 (decision 52)
-    ("Refrigerado", "até 4 °C", 72, 120),
-    ("Congelado", "−18 °C ou menos", 720, None),
-    ("Quente", "acima de 60 °C", 4, 6),
-)
-```
-
-A citação da norma fica só no código; a tela não mostra (V8).
+`SUGGESTED_CONSERVATION_MODES` (nome, faixa, horas padrão, horas teto; RDC 216 itens 4.8.17 e 4.8.15, decisão 52): "Refrigerado", "até 4 °C", 72, 120; "Congelado", "−18 °C ou menos", 720, sem teto; "Quente", "acima de 60 °C", 4, 6. A citação da norma fica só no código; a tela não mostra (V8).
 
 ### 6.4. Repositório
 
@@ -232,51 +124,19 @@ Consultas sempre por `company_id`. `recipe_count` vem do contrato da §6.6 (o `i
 
 ### 6.5. Serviço
 
-- `create_conservation_mode`, `create_suggested_conservation_modes` (só os que faltam, tudo ou nada contra o limite), `update_conservation_mode`, `set_conservation_mode_status`, `delete_conservation_mode`, `list_conservation_modes`, `list_conservation_mode_options`.
-- Escrita com o modo travado (`for_update`), auditoria em `inventory_audit_logs` com `AuditEntityType` novo `conservation_mode` (como categorias), log `inventory_conservation_mode_*` sem textos digitados.
-- `delete`: recusado se algum consumidor registrado (§6.6) responder uso, ou se algum lote usar o modo (Inventory 17 acrescenta essa conferência).
+`create_conservation_mode`, `create_suggested_conservation_modes` (só os que faltam, tudo ou nada contra o limite), `update_conservation_mode`, `set_conservation_mode_status`, `delete_conservation_mode`, `list_conservation_modes`, `list_conservation_mode_options`. Escrita com o modo travado (`for_update`), auditoria em `inventory_audit_logs` com `AuditEntityType` novo `conservation_mode` (como categorias), log `inventory_conservation_mode_*` sem textos digitados. `delete`: recusado se algum consumidor registrado (§6.6) responder uso, ou se algum lote usar o modo (a Inventory 17 acrescenta essa conferência).
 
 ### 6.6. Contrato público e uso pelas fichas
 
-O `inventory` não importa o `recipes` (decisão 81; `rules/backend-architecture.md` §4). Para contar fichas e conferir o teto, o contrato recebe uma função de consulta registrada pelo `recipes` na inicialização:
+O `inventory` não importa o `recipes` (decisão 81; `rules/backend-architecture.md` §4). Para contar fichas e conferir o teto, o contrato recebe uma função de consulta registrada pelo `recipes` na inicialização. DTOs (`dataclass(frozen=True, slots=True)`):
 
-```python
-@dataclass(frozen=True, slots=True)
-class ShelfLife:
-    hours: int
+| Tipo | Campos |
+|------|--------|
+| `ShelfLife` | `hours` |
+| `ConservationModeInfo` | `id`, `name`, `temperature_range`, `default_shelf_life` (`ShelfLife`), `max_shelf_life` (`ShelfLife \| None`), `is_active` |
+| `ConservationModeUsage` | O que um consumidor informa de um modo: `in_use`, `count` (fichas que o usam), `above` (`list[(nome da ficha, horas)]` com prazo acima de um teto proposto) |
 
-
-@dataclass(frozen=True, slots=True)
-class ConservationModeInfo:
-    id: uuid.UUID
-    name: str
-    temperature_range: str
-    default_shelf_life: ShelfLife
-    max_shelf_life: ShelfLife | None
-    is_active: bool
-
-
-@dataclass(frozen=True, slots=True)
-class ConservationModeUsage:
-    """What one consumer module reports about a mode."""
-
-    in_use: bool
-    count: int  # recipes using it
-    above: list[tuple[str, int]]  # (recipe name, hours) with a shelf life above a proposed ceiling
-
-
-UsageCheck = Callable[[AsyncSession, SecurityContext, uuid.UUID, int | None], Awaitable[ConservationModeUsage]]
-
-
-def register_usage_check(check: UsageCheck) -> None: ...
-
-
-async def get_conservation_modes(
-    session: AsyncSession, ctx: SecurityContext, mode_ids: Collection[uuid.UUID]
-) -> dict[uuid.UUID, ConservationModeInfo]: ...
-```
-
-Até a Tech-spec 10 registrar a consulta, não há consumidor: `recipe_count = 0` e nenhuma recusa por ficha.
+`UsageCheck = Callable[[AsyncSession, SecurityContext, UUID, int | None], Awaitable[ConservationModeUsage]]`; `register_usage_check(check)`; `get_conservation_modes(session, ctx, mode_ids) -> dict[UUID, ConservationModeInfo]`. Até a Tech-spec 10 registrar a consulta, não há consumidor: `recipe_count = 0` e nenhuma recusa por ficha.
 
 ## 7. Decisões desta spec
 

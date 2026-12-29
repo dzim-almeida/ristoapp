@@ -10,7 +10,7 @@ Sete objetivos definem a fase; ela está concluída quando todos os critérios d
 | --- | --- | --- | --- |
 | 1 | Cadastrar insumos sem duplicidade | Formulário de insumo com busca de nome parecido e pop-up "cadastrar outro" | Nome normalizado idêntico é bloqueado; nomes semelhantes geram aviso; "Sim" no pop-up abre formulário limpo |
 | 2 | Dar ao restaurante controle das próprias categorias | Cadastro de categorias, com atalho no formulário de insumo | Categoria criada sem sair do cadastro; com insumos vinculados, só pode ser inativada |
-| 3 | Aceitar quantidades e preços na unidade que o operador usa | Entrada em kg, g, l, ml, un ou embalagem, convertida para a unidade base | "10 latas de 1,2 kg" grava 12.000 g; conversão entre grandezas só por embalagem com fator |
+| 3 | Aceitar quantidades e preços na unidade que o operador usa | Entrada em kg, g, l, ml, un ou fardo, convertida para a unidade base | "10 latas de 1,2 kg" grava 12.000 g; conversão entre grandezas só por fardo com fator |
 | 4 | Fazer o estoque nascer valorado | Custo inicial obrigatório e regra de valoração por insumo | Insumo com quantidade > 0 não salva sem custo; listagem mostra valor em R$ pela regra escolhida |
 | 5 | Garantir um saldo rastreável desde o primeiro registro | Tabela de movimentações com lançamento `SALDO_INICIAL` | Saldo da listagem = soma dos lançamentos; `UPDATE` e `DELETE` bloqueados no banco |
 | 6 | Preservar histórico em vez de apagar dados | Status ativo/inativo, exclusão e troca de unidade base controladas | Exclusão e troca de unidade só para insumo recém-criado; troca via estorno, sem editar o lançamento original |

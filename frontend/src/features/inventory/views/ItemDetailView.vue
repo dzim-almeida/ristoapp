@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ArrowLeft, Box, Save, TrendingUp } from '@lucide/vue'
+import { ArrowLeft, Info, Save, TrendingUp } from '@lucide/vue'
 import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
 import {
+  BaseActionBar,
   BaseAlert,
   BaseBadge,
   BaseButton,
@@ -16,17 +17,22 @@ import {
   BaseSkeleton,
 } from '@/shared/components'
 
+import CostAdjustmentDialog from '../components/CostAdjustmentDialog.vue'
 import ItemActionsButton from '../components/ItemActionsButton.vue'
 import ItemDetailsSection from '../components/ItemDetailsSection.vue'
 import ItemHistoryList from '../components/ItemHistoryList.vue'
 import ItemLotsSection from '../components/ItemLotsSection.vue'
 import ItemPackagesList from '../components/ItemPackagesList.vue'
-import ItemReservations from '../components/ItemReservations.vue'
+import ItemSuppliersCard from '../components/ItemSuppliersCard.vue'
 import ItemSummaryCards from '../components/ItemSummaryCards.vue'
 import PackageFormDialog from '../components/PackageFormDialog.vue'
 import StockLevelBadge from '../components/StockLevelBadge.vue'
 import StockRangeFields from '../components/StockRangeFields.vue'
 import { useCategoryOptions } from '../composables/useCategoryOptions'
+import { useGroupOptions } from '../composables/useGroupOptions'
+import { categoryLabel } from '../utils'
+import { useCookItem } from '../composables/useCookItem'
+import { useCostAdjustment } from '../composables/useCostAdjustment'
 import { useItem } from '../composables/useItem'
 import { useItemForm, type ItemFieldErrors } from '../composables/useItemForm'
 import { useItemHistory } from '../composables/useItemHistory'
@@ -35,15 +41,16 @@ import { useRecipeByItem } from '../composables/useRecipeByItem'
 import { usePackageActions, type PackageOutcome } from '../composables/usePackageActions'
 import { useSimilarItems } from '../composables/useSimilarItems'
 import { useUpdateItem } from '../composables/useUpdateItem'
-import { useSalesStatus } from '../composables/useSalesStatus'
 import {
   ITEM_FORM_FIELD_ORDER,
+  LOTS_ROUTE_NAME,
   NOTICE_MS,
   UNIT_CHANGE_HINT,
+  UNIT_LABELS,
   UNIT_OPTIONS,
 } from '../constants'
-import { INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
-import { itemEditSchema, itemEditValues, toUpdateItemPayload } from '../schemas/item-edit.schema'
+import { INVENTORY_OVERVIEW_ROUTE_NAME, ITEM_DETAIL_ROUTE_NAME } from '../route'
+import { itemEditSchemaFor, itemEditValues, toUpdateItemPayload } from '../schemas/item-edit.schema'
 import { itemFormDefaults, readInventoryNotice, sameQuantity } from '../schemas/item-form.schema'
 import type { HistoryContext, Item, ItemPackage, Unit } from '../types'
 import { convertDisplayQuantity, normalizeName } from '../utils'
@@ -56,12 +63,20 @@ const auth = useAuthStore()
 const canEdit = computed(() => auth.hasRole('admin', 'stockist'))
 const isAdmin = computed(() => auth.hasRole('admin'))
 const showCosts = computed(() => !auth.hasRole('cook'))
-// The stale balance caption (Inventory 26): admin and stockist only, silent on a failure
-const salesStatus = useSalesStatus()
 
 const id = computed(() => itemId)
-const { query, item, notFound, loadError } = useItem(id)
-const categoryOptions = useCategoryOptions()
+// The cook's detail asks only the name, unit, group, category and kind (Inventory 41 §9, decision 122)
+const cookMode = computed(() => !canEdit.value)
+const { query, item, notFound, loadError } = useItem(id, computed(() => !cookMode.value))
+const cookQuery = useCookItem(id, cookMode)
+const categoryOptions = useCategoryOptions(computed(() => !cookMode.value))
+const groupOptions = useGroupOptions()
+
+// --- change of unit (Inventory 64 §7.3 and §7.4) -------------------------------------------
+/** The item that took the place of this one: this page only reads then, for good. */
+const replacedBy = computed(() => item.value?.replaced_by ?? null)
+const canWrite = computed(() => canEdit.value && !replacedBy.value)
+const lostPackages = computed(() => new Intl.ListFormat('pt-BR', { type: 'conjunction' }).format(item.value?.previous_packages ?? []))
 
 // --- semi-prepared item (Inventory 13 §6.3) ------------------------------------------------
 const isSemiPrepared = computed(() => item.value?.kind === 'semi_prepared')
@@ -85,12 +100,14 @@ function say(message: string, tone: 'success' | 'danger' = 'success'): void {
 }
 onScopeDispose(() => clearTimeout(noticeTimer))
 
-// Brought by the base unit change: read once and removed (as Inventory 07 §9.8)
+// Brought by the change of unit: read once and removed (as Inventory 07 §9.8)
 const brought = readInventoryNotice(history.state)
 if (brought) {
   say(brought)
   history.replaceState({ ...history.state, inventoryNotice: undefined }, '')
 }
+
+const historyPage = ref(1)
 
 // --- edition (§9.3, §10.1) -----------------------------------------------------------------
 const formElement = useTemplateRef<HTMLFormElement>('formElement')
@@ -99,7 +116,7 @@ const alert = ref<string | null>(null)
 const serverErrors = ref<ItemFieldErrors>({})
 
 const form = useItemForm({
-  schema: itemEditSchema,
+  schema: itemEditSchemaFor(() => item.value),
   defaultValues: itemFormDefaults(),
   onSubmit: async (values) => {
     const current = item.value
@@ -135,13 +152,21 @@ function startFrom(saved: Item): void {
 }
 
 // The form starts from the item when it arrives; later answers of other actions (packages,
-// rule) do not wipe what is being typed
-let loadedFor: string | null = null
+// rule) do not wipe what is being typed. Once replaced nothing is typed any more, and the name
+// is another: the form starts again (Inventory 64)
+let loadedFor: { id: string; replaced: boolean } | null = null
 watch(
   item,
   (current) => {
-    if (!current || loadedFor === current.id) return
-    loadedFor = current.id
+    if (!current) return
+    const replaced = Boolean(current.replaced_by)
+    if (loadedFor?.id === current.id && loadedFor.replaced === replaced) return
+    // The link between the two items keeps this page open: what was said is about the other one
+    if (loadedFor && loadedFor.id !== current.id) {
+      notice.value = null
+      historyPage.value = 1
+    }
+    loadedFor = { id: current.id, replaced }
     startFrom(current)
   },
   { immediate: true },
@@ -177,7 +202,7 @@ const { exact, similar } = useSimilarItems(name, { excludeItemId: id, enabled: n
 const sameQuantityUnits = computed<Unit[]>(() =>
   item.value ? UNIT_OPTIONS.map((option) => option.value).filter((unit) => sameQuantity(unit, item.value!.unit)) : [],
 )
-const unitHint = computed(() => (canEdit.value && item.value?.is_newly_created && item.value.is_active ? UNIT_CHANGE_HINT : undefined))
+const unitHint = computed(() => (isAdmin.value && canWrite.value && !isSemiPrepared.value && item.value?.is_active ? UNIT_CHANGE_HINT : undefined))
 
 async function focusField(field: string): Promise<void> {
   await nextTick()
@@ -207,9 +232,13 @@ async function handleOutcome(outcome: LifecycleOutcome): Promise<void> {
   say(outcome.notice, outcome.tone)
 }
 
-async function onAction(action: 'deactivate' | 'reactivate' | 'delete'): Promise<void> {
+async function onAction(action: 'adjust-cost' | 'deactivate' | 'reactivate' | 'delete'): Promise<void> {
   const current = item.value
   if (!current) return
+  if (action === 'adjust-cost') {
+    costDialogOpen.value = true
+    return
+  }
   if (action === 'reactivate') await handleOutcome(await lifecycle.reactivate(current))
   else lifecycle.request(action, current)
 }
@@ -223,6 +252,14 @@ const lifecycleOpen = computed({
 
 async function confirmLifecycle(): Promise<void> {
   await handleOutcome(await lifecycle.confirm())
+}
+
+// --- average cost adjustment (Inventory 61) ------------------------------------------------
+const costAdjustment = useCostAdjustment()
+const costDialogOpen = ref(false)
+
+function onCostAdjusted(outcome: { notice: string; tone: 'success' | 'danger' } | null): void {
+  if (outcome) say(outcome.notice, outcome.tone)
 }
 
 // --- packages (§9.5) -----------------------------------------------------------------------
@@ -255,27 +292,51 @@ async function confirmPackageDelete(): Promise<void> {
 }
 
 // --- history (§9.6) ------------------------------------------------------------------------
-const historyPage = ref(1)
-const historyQuery = useItemHistory(id, historyPage)
+const historyQuery = useItemHistory(id, historyPage, computed(() => !cookMode.value))
 const historyError = computed(() => (historyQuery.error.value ? toApiError(historyQuery.error.value).message : null))
 
 const historyContext = computed<HistoryContext>(() => ({
   baseUnit: item.value?.base_unit ?? 'g',
   categoryName: (categoryId) =>
     categoryOptions.data.value?.find((option) => option.id === categoryId)?.name ??
-    (item.value?.category.id === categoryId ? item.value.category.name : null),
+    (item.value?.category?.id === categoryId ? item.value.category.name : null),
+  groupName: (groupId) =>
+    groupOptions.data.value?.find((option) => option.id === groupId)?.name ??
+    (item.value?.group.id === groupId ? item.value.group.name : null),
 }))
 
 const supportLine = computed(() => {
   const current = item.value
   if (!current) return ''
-  const category = current.category.is_active ? current.category.name : `${current.category.name} (inativa)`
-  return current.sku ? `${category} · SKU ${current.sku}` : category
+  // Group · category (when there is one) · SKU (Inventory 49 §8.4)
+  const parts = [current.group.name, current.category ? categoryLabel(current.category) : null, current.sku ? `SKU ${current.sku}` : null]
+  return parts.filter(Boolean).join(' · ')
 })
 </script>
 
 <template>
-  <section aria-labelledby="item-detail-title" class="mx-auto flex max-w-5xl flex-col gap-6">
+  <!-- The cook's detail: name, unit, category and kind only (Inventory 41 §10.2) -->
+  <section v-if="cookMode" aria-labelledby="item-detail-title" class="mx-auto flex max-w-5xl flex-col gap-6">
+    <BaseAlert v-if="cookQuery.isError.value" tone="danger" live>Não foi possível carregar o insumo.</BaseAlert>
+    <p v-else-if="!cookQuery.data.value" class="text-sm text-text-muted">Carregando o insumo…</p>
+    <template v-else>
+      <header class="flex flex-col gap-1">
+        <h1 id="item-detail-title" class="text-2xl font-semibold text-text">{{ cookQuery.data.value.name }}</h1>
+        <p class="text-sm text-text-muted">
+          {{ [cookQuery.data.value.unit, cookQuery.data.value.group.name, cookQuery.data.value.category?.name].filter(Boolean).join(' · ') }} ·
+          {{ cookQuery.data.value.kind === 'semi_prepared' ? 'Produzido' : 'Comprado' }}
+        </p>
+      </header>
+      <RouterLink
+        v-if="cookQuery.data.value.kind === 'semi_prepared'"
+        :to="{ name: LOTS_ROUTE_NAME }"
+        class="self-start text-sm font-semibold text-primary hover:underline"
+      >
+        Ver lotes
+      </RouterLink>
+    </template>
+  </section>
+  <section v-else aria-labelledby="item-detail-title" class="mx-auto flex max-w-5xl flex-col gap-6">
     <div>
       <!-- BaseButton is always a <button>: RouterLink custom gives it the navigation -->
       <RouterLink v-slot="{ navigate }" :to="{ name: INVENTORY_OVERVIEW_ROUTE_NAME }" custom>
@@ -321,10 +382,6 @@ const supportLine = computed(() => {
     <template v-else>
       <header class="flex flex-wrap items-start justify-between gap-4">
         <div class="min-w-0">
-          <p class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-primary uppercase">
-            <Box class="size-3.5" aria-hidden="true" />
-            Módulo de suprimentos
-          </p>
           <div class="mt-1 flex flex-wrap items-center gap-3">
             <h1 id="item-detail-title" class="text-2xl font-bold tracking-tight break-words text-text">{{ item.name }}</h1>
             <!-- The level is a status, as "Inativo": by the name, not among the numbers -->
@@ -333,15 +390,41 @@ const supportLine = computed(() => {
             <BaseBadge v-if="!item.is_active" size="sm" uppercase>Inativo</BaseBadge>
           </div>
           <p data-part="support-line" class="mt-1 text-sm text-text-muted">{{ supportLine }}</p>
+          <p v-if="item.replaces" data-part="replaces" class="mt-1 text-sm text-text-muted">
+            Substituiu
+            <RouterLink
+              :to="{ name: ITEM_DETAIL_ROUTE_NAME, params: { itemId: item.replaces.id } }"
+              class="font-semibold text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+            >{{ item.replaces.name }}</RouterLink>
+          </p>
         </div>
-        <ItemActionsButton v-if="canEdit && !isSemiPrepared" :item="item" :disabled="lifecycle.busy.value" @request="onAction" />
+        <ItemActionsButton v-if="canWrite && !isSemiPrepared" :item="item" :can-change-unit="isAdmin" :disabled="lifecycle.busy.value" @request="onAction" />
       </header>
 
-      <BaseAlert v-if="notice" :tone="notice.tone" live>{{ notice.message }}</BaseAlert>
+      <BaseAlert v-if="notice" :floating="notice.tone === 'success'" :tone="notice.tone" live>{{ notice.message }}</BaseAlert>
 
-      <ItemSummaryCards :item="item" :show-costs="showCosts" :recipe="recipe" :stale-balance="salesStatus.showMarker.value ? salesStatus.state.value : null" />
-      <!-- Every role: quantities only (Inventory 15) -->
-      <ItemReservations :item="item" />
+      <BaseAlert v-if="replacedBy" data-part="replaced-by" tone="warning">
+        Este insumo foi substituído por {{ replacedBy.name }} ({{ UNIT_LABELS[replacedBy.unit] }}) e fica só para consulta.
+        <template #actions>
+          <RouterLink v-slot="{ navigate }" :to="{ name: ITEM_DETAIL_ROUTE_NAME, params: { itemId: replacedBy.id } }" custom>
+            <BaseButton variant="secondary" size="sm" @click="navigate">Abrir {{ replacedBy.name }}</BaseButton>
+          </RouterLink>
+        </template>
+      </BaseAlert>
+      <!-- It stays until an active package exists, also after leaving and coming back (Inventory 64 D4) -->
+      <BaseAlert v-if="lostPackages && canWrite" data-part="lost-packages" tone="warning">
+        Os fardos não passaram para a unidade nova: {{ lostPackages }}. Cadastre os que ainda usa.
+        <template #actions>
+          <BaseButton variant="secondary" size="sm" @click="openPackage(null)">Cadastrar fardo</BaseButton>
+        </template>
+      </BaseAlert>
+
+      <ItemSummaryCards :item="item" :show-costs="showCosts" :recipe="recipe" />
+      <!-- The raw item only goes down in a count (Inventory 32, I02) -->
+      <BaseAlert v-if="item.kind === 'raw' && !replacedBy" data-part="raw-balance-note" :icon="Info">
+        O saldo do comprado é o da última contagem mais as entradas depois dela. O consumo do dia a dia só aparece na próxima
+        contagem.
+      </BaseAlert>
       <!-- Inventory 20: the lots of a semi-prepared item, every role -->
       <ItemLotsSection v-if="isSemiPrepared" :item="item" />
 
@@ -356,9 +439,9 @@ const supportLine = computed(() => {
               :submitted="submitted"
               :exact="exact"
               :similar="similar"
-              :can-manage-categories="isAdmin"
+              :can-manage-groups="isAdmin"
               :units="sameQuantityUnits"
-              :readonly="!canEdit"
+              :readonly="!canWrite"
               :current-category="item.category"
               :unit-hint="unitHint"
               :name-locked="isSemiPrepared"
@@ -375,28 +458,36 @@ const supportLine = computed(() => {
                 description="Mínimo e máximo usados no nível de estoque."
                 :icon="TrendingUp"
               />
-              <StockRangeFields :form="form" :server-errors="serverErrors" :submitted="submitted" :readonly="!canEdit" @edited="onEdited" />
+              <BaseAlert v-if="item.stock_level === 'pending_limits' && canWrite" tone="warning">
+                Defina o mínimo e o máximo para que o sistema calcule o nível de estoque deste insumo.
+              </BaseAlert>
+              <StockRangeFields :form="form" :server-errors="serverErrors" :submitted="submitted" :readonly="!canWrite" @edited="onEdited" />
             </section>
-
-            <footer v-if="canEdit" class="flex flex-col-reverse gap-3 border-t border-divider pt-6 sm:flex-row sm:justify-end">
-              <BaseButton variant="secondary" :disabled="!dirty || isPending" @click="discard">Descartar alterações</BaseButton>
-              <BaseButton type="submit" :leading-icon="Save" :loading="isPending" :disabled="!dirty || exact !== null">
-                Salvar alterações
-              </BaseButton>
-            </footer>
           </div>
         </BaseCard>
+
+        <!-- The bar sticks to the window while the page is taller (UI 18) -->
+        <BaseActionBar v-if="canWrite" class="mt-6" label="Ações do insumo">
+          <template #end>
+            <BaseButton variant="secondary" size="sm" :disabled="!dirty || isPending" @click="discard">Descartar alterações</BaseButton>
+            <BaseButton type="submit" size="sm" :leading-icon="Save" :loading="isPending" :disabled="!dirty || exact !== null">
+              Salvar alterações
+            </BaseButton>
+          </template>
+        </BaseActionBar>
       </form>
 
       <BaseCard v-if="isSemiPrepared" size="lg" as="div">
         <p data-part="no-packages" class="text-sm text-text-muted">
-          Insumos semi-preparados não têm embalagens: a quantidade é controlada na unidade da ficha técnica.
+          Insumos produzidos não têm fardos: a quantidade é controlada na unidade da ficha técnica.
         </p>
+        <p data-part="no-suppliers" class="mt-2 text-sm text-text-muted">Insumos produzidos não têm fornecedor.</p>
       </BaseCard>
-      <BaseCard v-else size="lg" as="div">
+      <!-- The packages and the suppliers of a replaced item are the ones of the new item -->
+      <BaseCard v-else-if="!replacedBy" size="lg" as="div">
         <ItemPackagesList
           :item="item"
-          :can-edit="canEdit"
+          :can-edit="canWrite"
           :disabled="packages.busy.value"
           @add="openPackage(null)"
           @edit="openPackage"
@@ -404,6 +495,9 @@ const supportLine = computed(() => {
           @remove="(current) => packages.requestDelete(item!, current)"
         />
       </BaseCard>
+
+      <!-- Inventory 56: independent of the form's "Salvar alterações" (D3) -->
+      <ItemSuppliersCard v-if="!isSemiPrepared && !replacedBy" :item="item" @notice="say" />
 
       <BaseCard size="lg" as="div">
         <ItemHistoryList
@@ -417,8 +511,17 @@ const supportLine = computed(() => {
         />
       </BaseCard>
 
+      <CostAdjustmentDialog
+        v-if="canWrite && !isSemiPrepared"
+        v-model:open="costDialogOpen"
+        :item="item"
+        :submit="(body) => costAdjustment.submit(item!, body)"
+        :busy="costAdjustment.busy.value"
+        @done="onCostAdjusted"
+      />
+
       <PackageFormDialog
-        v-if="canEdit"
+        v-if="canWrite"
         v-model:open="packageDialogOpen"
         :item="item"
         :current="editingPackage"

@@ -50,12 +50,37 @@ describe('useRecipesFilters', () => {
     expect(replace).toHaveBeenLastCalledWith({ query: { busca: 'molho' } })
   })
 
-  it('clears every filter', async () => {
-    const { api, replace } = await setup('/fichas-tecnicas?busca=a&tipo=prato&status=ativas&saude=alerta&pagina=2')
+  it('keeps search and status and clears category and health when the tab changes', async () => {
+    // Tech-spec 21 case 5 (D2)
+    const { api, replace } = await setup(
+      '/fichas-tecnicas?busca=mol&status=ativas&saude=alerta&pagina=3&categoria=7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e',
+    )
+
+    await api.setType('sub_recipe')
+
+    expect(replace).toHaveBeenLastCalledWith({ query: { busca: 'mol', status: 'ativas', tipo: 'sub-receita' } })
+  })
+
+  it('goes back to the dishes tab without writing the default', async () => {
+    const { api, replace } = await setup('/fichas-tecnicas?tipo=sub-receita&busca=mol')
+
+    await api.setType('final_dish')
+
+    expect(replace).toHaveBeenLastCalledWith({ query: { busca: 'mol' } })
+  })
+
+  it('clears every filter but keeps the tab, which is not a filter', async () => {
+    const { api, replace } = await setup('/fichas-tecnicas?busca=a&tipo=sub-receita&status=ativas&pagina=2')
     expect(api.hasActiveFilters.value).toBe(true)
 
     await api.clear()
 
-    expect(replace).toHaveBeenLastCalledWith({ query: {} })
+    expect(replace).toHaveBeenLastCalledWith({ query: { tipo: 'sub-receita' } })
+  })
+
+  it('has no active filter on a tab alone', async () => {
+    const { api } = await setup('/fichas-tecnicas?tipo=sub-receita')
+
+    expect(api.hasActiveFilters.value).toBe(false)
   })
 })

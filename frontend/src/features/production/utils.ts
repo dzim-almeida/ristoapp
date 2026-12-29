@@ -1,7 +1,7 @@
 import { addDecimal, compareDecimal, formatDecimal, multiplyDecimal } from '@/shared/utils/decimal'
 
 import { UNIT_LABELS } from './constants'
-import type { DayPeriod, LotStatus, Period, PeriodPreset, Unit } from './types'
+import type { AnyLot, AnyLotListItem, DayPeriod, Lot, LotListItem, LotStatus, Period, PeriodPreset, Unit } from './types'
 
 /** "0.750" + "kg" → "0,75 kg"; "15.000" + "l" → "15 L" (no trailing zeros, V8). */
 export function formatQuantity(value: string, unit: Unit): string {
@@ -209,29 +209,6 @@ export function predictedExpiry(
   return { expiresAt: byRecipe, limitedBy: null, byRecipe }
 }
 
-const SHORTCUT_SIZES = [2, 5, 10]
-
-/** Portions of a lot (decision 60): 2, 5 and 10 that are fewer than the stored ones, and "Todas". */
-export function portionShortcuts(stored: number): { count: number; label: string }[] {
-  if (stored <= 0) return []
-  return [
-    ...SHORTCUT_SIZES.filter((size) => size < stored).map((size) => ({ count: size, label: `${size} porções` })),
-    { count: stored, label: `Todas · ${stored}` },
-  ]
-}
-
-/** A whole lot (decision 60): 2, 5 and 10 of its unit that are less than the stored, and "Tudo". */
-export function quantityShortcuts(stored: string, unit: Unit): { quantity: string; label: string }[] {
-  if (!(Number(stored) > 0)) return []
-  return [
-    ...SHORTCUT_SIZES.filter((size) => size < Number(stored)).map((size) => ({
-      quantity: String(size),
-      label: formatQuantity(String(size), unit),
-    })),
-    { quantity: stored, label: `Tudo · ${formatQuantity(stored, unit)}` },
-  ]
-}
-
 /** "A", "A e B", "A, B e C". */
 export function joinLabels(labels: string[]): string {
   if (labels.length <= 1) return labels[0] ?? ''
@@ -243,4 +220,74 @@ export function balancePercent(balance: string, initial: string): number {
   const total = Number(initial)
   if (!(total > 0)) return 0
   return Math.min(100, Math.max(0, Math.round((Number(balance) / total) * 100)))
+}
+
+// --- readings and lots without stock (Production 21) ------------------------------------------
+
+const DAY_MONTH = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' })
+const HOUR_MINUTE = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' })
+
+/** "05/12", in the browser's time zone. */
+export function dayMonth(iso: string): string {
+  return DAY_MONTH.format(new Date(iso))
+}
+
+/** "14:30", in the browser's time zone. */
+export function hourMinute(iso: string): string {
+  return HOUR_MINUTE.format(new Date(iso))
+}
+
+/** Admin and stockist get the balance; the cook and the device get portions only (Inventory 31). */
+export function isManagerLot<T extends AnyLot | AnyLotListItem>(lot: T): lot is Extract<T, Lot | LotListItem> {
+  return 'balance' in lot
+}
+
+/** "7 de 10 porções de 0,5 kg"; a whole lot: "Lote inteiro" or "Lote inteiro · usado". */
+export function lotPortionsText(lot: {
+  portioning: 'whole' | 'portions'
+  labels_in_stock: number
+  portion_count: number | null
+  portion_quantity: string | null
+  item: { unit: Unit }
+}): string {
+  if (lot.portioning === 'whole' || lot.portion_count === null) return lot.labels_in_stock > 0 ? 'Lote inteiro' : 'Lote inteiro · usado'
+  const noun = lot.portion_count === 1 ? 'porção' : 'porções'
+  const size = lot.portion_quantity === null ? '' : ` de ${formatQuantity(lot.portion_quantity, lot.item.unit)}`
+  return `${lot.labels_in_stock} de ${lot.portion_count} ${noun}${size}`
+}
+
+/** Whole hours since an instant, rounded down (the D06 warning). */
+export function hoursSince(iso: string, now: Date): number {
+  return Math.max(0, Math.floor((now.getTime() - new Date(iso).getTime()) / HOUR_MS))
+}
+
+const IN_STOCK: ReadonlySet<string> = new Set(['stored', 'label_pending'])
+
+/**
+ * The admin's "7 de 10 porções de 0,5 kg e 1 sobra de 0,2 kg" (D05), from the portions of the
+ * lot: the portions still in stock, then the remainders and leftovers in stock.
+ */
+export function managerPortionsText(lot: Lot): string {
+  const inStock = lot.portions.filter((portion) => IN_STOCK.has(portion.status))
+  const base = lotPortionsText({
+    portioning: lot.portioning,
+    labels_in_stock: inStock.filter((portion) => portion.kind === 'portion' || portion.kind === 'whole').length,
+    portion_count: lot.portion_count,
+    portion_quantity: lot.portion_quantity,
+    item: lot.item,
+  })
+  const spare = inStock.filter((portion) => portion.kind === 'remainder' || portion.kind === 'leftover')
+  if (spare.length === 0) return base
+  const total = spare.reduce((sum, portion) => addDecimal(sum, portion.quantity, 3), '0')
+  return `${base} e ${spare.length} ${spare.length === 1 ? 'sobra' : 'sobras'} de ${formatQuantity(total, lot.item.unit)}`
+}
+
+/** Something of the lot is still in stock: the balance for the admin, the labels for the cook. */
+export function lotHasStock(lot: AnyLot | AnyLotListItem): boolean {
+  return isManagerLot(lot) ? compareDecimal(lot.balance, '0') > 0 : lot.labels_in_stock > 0
+}
+
+/** What a discard takes out: the kg for the admin, the portions for the cook (Production 21). */
+export function lotStockText(lot: AnyLot | AnyLotListItem): string {
+  return isManagerLot(lot) ? formatQuantity(lot.balance, lot.item.unit) : lotPortionsText(lot)
 }

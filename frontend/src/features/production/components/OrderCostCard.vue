@@ -10,7 +10,7 @@ import type { Order } from '../types'
 const { order } = defineProps<{ order: Order }>()
 
 const unit = computed(() => UNIT_LABELS[order.unit])
-const perUnit = (value: string | null) => (value === null ? '—' : `R$ ${formatDecimal(value, { minPlaces: 2, maxPlaces: 2 })} / ${unit.value}`)
+const perUnit = (value: string | null | undefined) => (value == null ? '—' : `R$ ${formatDecimal(value, { minPlaces: 2, maxPlaces: 2 })} / ${unit.value}`)
 </script>
 
 <template>
@@ -25,12 +25,15 @@ const perUnit = (value: string | null) => (value === null ? '—' : `R$ ${format
     <dl v-if="order.status === 'completed'" class="mt-4 grid gap-4 sm:grid-cols-2">
       <div data-part="real-cost" class="rounded-xl bg-surface-muted p-4">
         <dt class="text-xs font-semibold tracking-wider text-text-muted uppercase">Custo real</dt>
-        <dd class="mt-1 text-2xl font-bold text-text tabular-nums">{{ formatMoney(order.real_cost) }}</dd>
+        <dd class="mt-1 text-2xl font-bold text-text tabular-nums">{{ formatMoney(order.real_cost ?? null) }}</dd>
         <dd class="text-xs text-text-body tabular-nums">{{ perUnit(order.real_unit_cost) }}</dd>
+        <dd v-if="order.real_missing_cost" data-part="real-missing-cost" class="mt-2 text-2xs font-semibold text-amber">
+          Custo incompleto: algum insumo está sem custo e contou como zero.
+        </dd>
       </div>
       <div data-part="theoretical-cost" class="rounded-xl bg-surface-muted p-4">
         <dt class="text-xs font-semibold tracking-wider text-text-muted uppercase">Custo teórico da ficha</dt>
-        <dd class="mt-1 text-2xl font-bold text-text tabular-nums">{{ formatMoney(order.theoretical_cost) }}</dd>
+        <dd class="mt-1 text-2xl font-bold text-text tabular-nums">{{ formatMoney(order.theoretical_cost ?? null) }}</dd>
         <dd class="text-xs text-text-body tabular-nums">{{ perUnit(order.theoretical_unit_cost) }}</dd>
         <dd class="mt-2 text-2xs text-text-muted">Só insumos, sem mão de obra.</dd>
         <dd v-if="order.theoretical_missing_cost" data-part="missing-cost" class="mt-1 text-2xs text-amber">
@@ -41,7 +44,7 @@ const perUnit = (value: string | null) => (value === null ? '—' : `R$ ${format
     <dl v-else class="mt-4">
       <div data-part="loss-cost" class="rounded-xl bg-surface-muted p-4">
         <dt class="text-xs font-semibold tracking-wider text-text-muted uppercase">Valor da perda</dt>
-        <dd class="mt-1 text-2xl font-bold text-danger-text tabular-nums">{{ formatMoney(order.loss_cost) }}</dd>
+        <dd class="mt-1 text-2xl font-bold text-danger-text tabular-nums">{{ formatMoney(order.loss_cost ?? null) }}</dd>
       </div>
     </dl>
   </section>

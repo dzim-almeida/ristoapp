@@ -10,8 +10,8 @@ PRODUCT_NAME_MAX_LENGTH = 200
 COLUMN_NAME_MAX_LENGTH = 80
 FILE_NAME_MAX_LENGTH = 200  # the file name kept with the posting (Sales 02)
 FILE_HASH_LENGTH = 64  # SHA-256, lowercase hexadecimal
-REVERSAL_REASON_MIN_LENGTH = 10  # decision 8, as the ledger reversal (inventory constants)
-REVERSAL_REASON_MAX_LENGTH = 400  # the ledger reason holds up to 500 with the prefix (Sales 08)
+REVERSAL_REASON_MIN_LENGTH = 10  # decision 8
+REVERSAL_REASON_MAX_LENGTH = 400
 # Copies of the recipe and of the item, sized as in their modules
 RECIPE_CODE_MAX_LENGTH = 20
 RECIPE_NAME_MAX_LENGTH = 120
@@ -54,17 +54,11 @@ MANUAL_QUANTITY_MAX = Decimal("999999.999")
 # Review (Sales 05)
 PRODUCTS_MAX = IMPORT_MAX_ROWS
 
-# Confirmation (Sales 06)
-POSTING_REASON = "Vendas de {start} a {end}"  # the ledger reason, PT-BR, dates as dd/mm/yyyy
-
-# Shortfalls (Sales 07)
-RESOLUTION_REASON = "Resolução de divergência · {code}"  # the ledger reason, PT-BR
-SHORTFALLS_SEARCH_MAX_LENGTH = 120
-SHORTFALLS_CODES_SHOWN = 3
-
 # Reversal and history (Sales 08)
-REVERSAL_REASON = "Estorno de {code}: {reason}"  # the ledger reason of each reversal line, PT-BR
 POSTINGS_SEARCH_MAX_LENGTH = 120
+
+# Reading for the stock count (Sales 20; count decision 131)
+SALES_PERIOD_MAX_DAYS = 366
 
 # Sales status and rhythm (Sales 09; decision 30): code constants, not settings (D6)
 RHYTHM_DAYS = {"daily": 1, "weekly": 7, "monthly": 30}

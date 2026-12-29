@@ -15,7 +15,7 @@ Nenhum saldo muda sem deixar rastro. Toda adição ou retirada de mercadoria vir
 - **Estorno** de lançamentos errados pelo administrador, com senha e justificativa.
 - **Custo médio móvel** como único critério de valoração do estoque; o preço da última compra vira informação de apoio.
 
-**Fora desta fase** (registrado no acordo §7): lotes, validade e PVPS; transferência entre praças; embalagem comercial no lançamento; identificador do dispositivo; papel "Gerente"; limite de tentativas de senha; prazo e fechamento de período; estorno parcial; motivos em lista fixa e relatórios por motivo; comparação "vs. ontem"; cozinheiro lançando ou consultando movimentações.
+**Fora desta fase** (registrado no acordo §7): lotes, validade e PVPS; transferência entre praças; fardo comercial no lançamento; identificador do dispositivo; papel "Gerente"; limite de tentativas de senha; prazo e fechamento de período; estorno parcial; motivos em lista fixa e relatórios por motivo; comparação "vs. ontem"; cozinheiro lançando ou consultando movimentações.
 
 ## 2. Conceitos
 

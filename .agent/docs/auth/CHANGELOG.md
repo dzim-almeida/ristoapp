@@ -2,6 +2,12 @@
 
 > Entradas anteriores a 2026-09-25: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-29 — `develop` trazida para a `feat/auth`
+**Módulos afetados:** auth (docs, migração)
+### Alterado
+- Merge da `develop` (compras, contagem de estoque, custo médio, specs condensadas) antes do PR. Conflitos só em docs: este CHANGELOG, o índice `learn/README.md` e as notas de revisão das Specs 02, 10 e 15, resolvidos mantendo os dois lados (texto condensado da `develop` mais as notas da série de recuperação e troca de senha).
+- Migração de junção `f119b0841ec0`, sem operação: a `1af3ac05cf25` (Auth 19) e a ponta `3ae8ca4c588e` da `develop` saíam da mesma `6eefddedecbd`, e o `alembic upgrade head` dos testes recusaria as duas pontas.
+
 ## 2026-12-28 — E-mails no layout compartilhado (CORE-04)
 **Módulos afetados:** auth (backend), core
 ### Alterado
@@ -83,6 +89,11 @@
 - `tests/modules/auth/test_own_password_change.py` e `test_auth_emails.py`.
 ### Decisões
 - `public.py` não mudou: nenhum outro módulo usa a rota.
+
+## 2026-12-03 — Guard: papéis de cada rota do caminho (Inventory 34)
+**Módulos afetados:** auth (frontend), inventory e movements (rotas)
+### Corrigido
+- O guard juntava os `roles` de todas as rotas do caminho: com a mãe `estoque` para admin e estoquista, a filha "Categorias" (só admin) abriria ao estoquista. Agora cada rota do caminho que declara `roles` precisa aceitar o papel do usuário (`hasRequiredRoles` em `features/auth/route.ts`), com casos por papel em `route.test.ts`.
 
 ## 2026-11-17 — Guard sem sessão nas rotas do aparelho
 **Módulos afetados:** auth (frontend), `App.vue`, operational (consumidor)

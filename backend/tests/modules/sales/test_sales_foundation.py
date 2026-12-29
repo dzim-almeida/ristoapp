@@ -13,7 +13,6 @@ TABLES = {
     "sale_postings",
     "sale_posting_products",
     "sale_posting_lines",
-    "sale_shortfall_resolutions",
     "sale_product_links",
     "sale_column_profiles",
     "sale_posting_counters",
@@ -40,14 +39,15 @@ def test_the_router_is_the_admin_s():
     assert [cell.cell_contents for cell in dependency.dependency.__closure__] == [frozenset({"admin"})]
 
 
-def test_the_public_contract_is_empty():
-    """Case 15."""
-    assert public.__all__ == []
+def test_the_public_contract_exposes_no_model():
+    """Case 15; Sales 20: the readings of the stock count (the list is in test_architecture)."""
+    assert public.__all__
     assert not [value for value in vars(public).values() if isinstance(value, type) and issubclass(value, Base)]
 
 
-def test_the_seven_tables_are_registered():
+def test_the_tables_are_registered():
     """Case 16."""
     import src.modules.sales.database.model  # noqa: F401
 
     assert TABLES <= set(Base.metadata.tables)
+    assert "sale_shortfall_resolutions" not in Base.metadata.tables  # Sales 20

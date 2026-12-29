@@ -22,11 +22,11 @@ const ITEM_TITLES: Record<HistoryEntry['action'], string> = {
 }
 
 const PACKAGE_VERBS: Record<HistoryEntry['action'], string> = {
-  create: 'cadastrada',
-  update: 'alterada',
-  deactivate: 'inativada',
-  reactivate: 'reativada',
-  delete: 'excluída',
+  create: 'cadastrado',
+  update: 'alterado',
+  deactivate: 'inativado',
+  reactivate: 'reativado',
+  delete: 'excluído',
 }
 
 /** Field order of the detail lines; unknown fields come after them. */
@@ -34,6 +34,7 @@ const FIELD_ORDER = [
   'name',
   'sku',
   'description',
+  'group_id',
   'category_id',
   'unit',
   'base_unit',
@@ -43,6 +44,8 @@ const FIELD_ORDER = [
   'is_resale',
   'valuation_method',
   'factor',
+  'is_active',
+  'replaced_by_id',
 ]
 
 const text = (value: unknown): string => (value === null || value === undefined || value === '' ? '—' : String(value))
@@ -71,9 +74,17 @@ function line(field: string, change: Change, changes: Changes, context: HistoryC
       return `SKU: ${text(change.from)} → ${text(change.to)}`
     case 'description':
       return 'Descrição alterada'
+    case 'group_id': {
+      const from = typeof change.from === 'string' ? context.groupName(change.from) : null
+      const to = typeof change.to === 'string' ? context.groupName(change.to) : null
+      return from && to ? `Grupo: ${from} → ${to}` : 'Grupo alterado'
+    }
     case 'category_id': {
-      const from = typeof change.from === 'string' ? context.categoryName(change.from) : null
-      const to = typeof change.to === 'string' ? context.categoryName(change.to) : null
+      // null is "no category": the category is optional (Inventory 47)
+      const name = (value: unknown): string | null =>
+        value === null ? 'sem categoria' : typeof value === 'string' ? context.categoryName(value) : null
+      const from = name(change.from)
+      const to = name(change.to)
       return from && to ? `Categoria: ${from} → ${to}` : 'Categoria alterada'
     }
     case 'unit':
@@ -92,6 +103,10 @@ function line(field: string, change: Change, changes: Changes, context: HistoryC
       return `Regra de valoração: ${valuationLabel(change.from)} → ${valuationLabel(change.to)}`
     case 'factor':
       return `Fator: ${quantity(change.from, context.baseUnit)} → ${quantity(change.to, context.baseUnit)}`
+    case 'is_active':
+      return `Situação: ${change.from === true ? 'Ativo' : 'Inativo'} → ${change.to === true ? 'Ativo' : 'Inativo'}`
+    case 'replaced_by_id':
+      return 'Substituído por um insumo na unidade nova'
     default:
       // A field the backend added and the screen does not know yet
       return `${field} alterado`
@@ -110,7 +125,7 @@ function updateLines(changes: Changes | null, context: HistoryContext): string[]
 export function describeHistoryEntry(entry: HistoryEntry, context: HistoryContext): HistoryText {
   const changes = entry.changes as Changes | null
   if (entry.entity_type === 'package') {
-    const title = `Embalagem ${entry.entity_name} ${PACKAGE_VERBS[entry.action]}`
+    const title = `Fardo ${entry.entity_name} ${PACKAGE_VERBS[entry.action]}`
     if (entry.action === 'create') {
       const factor = changes?.factor?.to
       return { title, details: factor === undefined ? [] : [`Contém ${quantity(factor, context.baseUnit)}`] }

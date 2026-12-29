@@ -40,7 +40,7 @@ async def test_history_lists_newest_first_with_deleted_packages(committed_compan
     """Inventory 04 · case 55; Inventory 09 · case 07 (an old valuation rule change stays as
     logged). Real commits: each request gets its own now()."""
     admin, cook = committed_company["admin"], committed_company["cook"]
-    body = item_payload(category_id=str(committed_company["category"].id))
+    body = item_payload(category_id=str(committed_company["category"].id), group_id=str(committed_company["group"].id))
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         item = (await client.post(ITEMS_URL, json=body, headers=admin)).json()["data"]
         item_id = item["id"]
@@ -82,9 +82,8 @@ async def test_history_lists_newest_first_with_deleted_packages(committed_compan
     assert entries[3]["changes"] == {"name": {"from": "Milho em conserva", "to": "Milho verde"}}
     assert {e["action"] for e in entries[4:]} == {"create"}
     assert as_admin["meta"]["total_items"] == 7
-    # Inventory 04 · case 56: the cook reads the same entries
-    assert as_cook.status_code == 200
-    assert as_cook.json() == as_admin
+    # Inventory 04 · case 56, revised by Inventory 33: the history is closed to the cook
+    assert as_cook.status_code == 403
 
 
 async def test_history_is_paginated(client, as_admin, created_item):

@@ -11,9 +11,9 @@ O aparelho é pareado por um código de uso único e passa a falar com a API por
 | Entrada | Responsabilidade |
 |---------|------------------|
 | `public.py` | Contrato público do módulo |
-| `routers/` | Rotas: `devices` (admin), `reading` (leituras do aparelho), `declared` (gravações sem PIN, com cozinheiro declarado) e `protected` (ações com cozinheiro e PIN) |
+| `routers/` | Rotas: `devices` (admin), `reading` (leituras do aparelho), `declared` (gravações sem PIN, com cozinheiro declarado) e `protected` (ações com cozinheiro e PIN, inclusive o lote de etiquetas, a perda declarada pelo insumo e a perda pelo lote) |
 | `schemas.py` | Corpos de entrada e saída do módulo |
-| `services/` | Casos de uso: `devices`, `pins`, `operators`, `actions` (gravações do aparelho, com o cozinheiro por trás) e `events` (histórico só-inserção dos aparelhos) |
+| `services/` | Casos de uso: `devices`, `pins`, `operators`, `actions` (gravações do aparelho, com o cozinheiro por trás), `labels` (lote de etiquetas, tudo ou nada) e `events` (histórico só-inserção dos aparelhos) |
 | `database/` | Models (aparelhos, códigos e tentativas de pareamento, eventos, PINs, bloqueios e seleções de operador) e o repository |
 | `dependencies.py` | `get_operational_device`, `get_device_read_context` e `get_counter_session` |
 | `security.py` | Código de pareamento, token do aparelho e cookie do aparelho (hash e HMAC) |

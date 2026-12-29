@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Printer, Tag } from '@lucide/vue'
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import { BaseBadge, BaseButton, BaseIconTile } from '@/shared/components'
@@ -12,6 +13,7 @@ import { useProductionApi } from '../composables/useProductionApi'
 
 const { routeName } = useProductionApi()
 const { lot, unit } = defineProps<{ lot: OrderLot; unit: Unit }>()
+const labels = computed(() => (lot.label_count === 1 ? '1 etiqueta' : `${lot.label_count} etiquetas`))
 </script>
 
 <template>
@@ -22,7 +24,7 @@ const { lot, unit } = defineProps<{ lot: OrderLot; unit: Unit }>()
         <BaseIconTile :icon="Tag" tone="brand" size="sm" />
         <div>
           <h2 id="order-lot-title" class="text-base font-semibold text-text">Lote gerado</h2>
-          <p class="text-xs text-text-muted">Saldo, validade e etiquetas do que esta produção rendeu.</p>
+          <p class="text-xs text-text-muted">Validade e etiquetas do que esta produção rendeu.</p>
         </div>
       </div>
       <!-- Prints every printable label in the lot detail (Production 08 §5) -->
@@ -56,10 +58,11 @@ const { lot, unit } = defineProps<{ lot: OrderLot; unit: Unit }>()
         <dd class="mt-1 text-sm font-medium text-text">{{ lot.conservation_mode.name }} · {{ lot.conservation_mode.temperature_range }}</dd>
       </div>
       <div>
-        <dt class="text-2xs font-semibold tracking-wider text-text-muted uppercase">Saldo · etiquetas</dt>
-        <dd class="mt-1 text-sm font-medium text-text">
-          {{ formatQuantity(lot.balance, unit) }} · {{ lot.label_count === 1 ? '1 etiqueta' : `${lot.label_count} etiquetas` }}
-          <span v-if="lot.origin_unlotted" class="block text-xs font-normal text-text-muted">Origem sem lote</span>
+        <!-- The kg left only to admin and stockist (count decision 122) -->
+        <dt class="text-2xs font-semibold tracking-wider text-text-muted uppercase">{{ lot.balance === undefined ? 'Etiquetas' : 'Saldo · etiquetas' }}</dt>
+        <dd data-part="lot-balance" class="mt-1 text-sm font-medium text-text">
+          {{ lot.balance === undefined ? labels : `${formatQuantity(lot.balance, unit)} · ${labels}` }}
+          <span v-if="lot.origin_unlotted" class="block text-xs font-normal text-text-muted">Origem não informada</span>
         </dd>
       </div>
     </dl>

@@ -4,7 +4,7 @@ import { computed } from 'vue'
 
 import { BaseDateRangePicker, BaseFilterBar, BaseInput, BaseSelect, type DateRange, type SelectOption } from '@/shared/components'
 
-import { ORIGIN_OPTIONS, PERIOD_OPTIONS, SEARCH_MAX, TYPE_OPTIONS } from '../constants'
+import { DEFAULT_PERIOD, ORIGIN_OPTIONS, PERIOD_OPTIONS, SEARCH_MAX, TYPE_OPTIONS } from '../constants'
 import type { CategoryOption, MovementOrigin, MovementTypeFilter, PeriodPreset } from '../types'
 
 const { type, origin, categoryId, period, range, maxDay, categories } = defineProps<{
@@ -48,7 +48,7 @@ const periodOptions: SelectOption[] = PERIOD_OPTIONS
         type="search"
         :leading-icon="Search"
         :maxlength="SEARCH_MAX"
-        placeholder="Pesquisar por item, código ou usuário..."
+        placeholder="Buscar por insumo, código ou usuário…"
         aria-label="Pesquisar movimentações"
         clearable
         clear-label="Limpar busca"
@@ -84,9 +84,9 @@ const periodOptions: SelectOption[] = PERIOD_OPTIONS
       :model-value="period"
       :options="periodOptions"
       label="Filtrar por período"
-      :highlighted="period !== 'hoje'"
+      :highlighted="period !== DEFAULT_PERIOD"
       class="md:w-44"
-      @update:model-value="emit('update:period', ($event ?? 'hoje') as PeriodPreset)"
+      @update:model-value="emit('update:period', ($event ?? DEFAULT_PERIOD) as PeriodPreset)"
     />
     <BaseDateRangePicker
       v-if="period === 'personalizado'"

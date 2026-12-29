@@ -1,3 +1,4 @@
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount } from '@vue/test-utils'
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { createPinia, setActivePinia } from 'pinia'
@@ -9,6 +10,7 @@ import { installAuthGuard } from './features/auth/route'
 import { authService } from './features/auth/service'
 import type { AuthResponse } from './features/auth/types'
 import { tabTitle } from './router'
+import { requestLabelReading } from './shared/composables/useLabelReading'
 
 const page = (text: string) => ({ template: `<p data-part="page">${text}</p>` })
 
@@ -58,7 +60,7 @@ afterEach(() => {
 })
 
 async function openApp(path: string) {
-  const wrapper = mount(App, { global: { plugins: [router] } })
+  const wrapper = mount(App, { global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient() }]] } })
   mounted.push(wrapper)
   await router.push(path).catch(() => {})
   await flushPromises()
@@ -68,7 +70,7 @@ async function openApp(path: string) {
 describe('App', () => {
   it('shows the splash while the session is unknown', async () => {
     vi.spyOn(authService, 'refresh').mockReturnValue(new Promise(() => {}))
-    const wrapper = mount(App, { global: { plugins: [router] } })
+    const wrapper = mount(App, { global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient() }]] } })
     mounted.push(wrapper)
 
     void router.push('/estoque') // never settles: the refresh does not answer
@@ -94,6 +96,20 @@ describe('App', () => {
 
     expect(wrapper.get('[data-part="page"]').text()).toBe('Parear')
     expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('opens the dialogs of the bridges outside the layout, with their tooltips', async () => {
+    // Production 21 Revisão 5: the hosts sit outside the MainLayout, and the dialog's close
+    // button has a tooltip; without a provider of their own the dialog never opened
+    vi.spyOn(authService, 'refresh').mockResolvedValue(authResponse())
+    const errors = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await openApp('/estoque')
+
+    void requestLabelReading()
+    await flushPromises()
+
+    expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain('Ler etiqueta')
+    expect(errors.mock.calls.some(([message]) => String(message).includes('Unhandled error'))).toBe(false)
   })
 
   it('announces the page title after each navigation', async () => {

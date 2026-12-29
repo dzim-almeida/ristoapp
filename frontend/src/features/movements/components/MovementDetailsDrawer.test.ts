@@ -7,7 +7,8 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { OUTGOING, PRODUCTION_OUTPUT, SALE_CONSUMPTION, movement } from '../fixtures'
+import { PRODUCTION_NOT_REVERSIBLE, PURCHASE_NOT_REVERSIBLE, PURCHASE_ROUTE_NAME } from '../constants'
+import { COMPENSATION, COST_ADJUSTMENT, OUTGOING, PRODUCTION_OUTPUT, PURCHASE_ENTRY, SALE_CONSUMPTION, UNIT_CHANGE, movement } from '../fixtures'
 import type { Movement } from '../types'
 import MovementDetailsDrawer from './MovementDetailsDrawer.vue'
 
@@ -83,6 +84,51 @@ describe('MovementDetailsDrawer', () => {
     expect(onReverse).toHaveBeenCalledWith(OUTGOING)
   })
 
+  it('shows a cost adjustment with its own labels and without "Estornar"', async () => {
+    // Transactions 24 · case 5
+    useAuthStore().setSession({
+      access_token: 't',
+      token_type: 'bearer',
+      user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
+      company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'admin' },
+    })
+    const panel = await openDrawer(COST_ADJUSTMENT)
+
+    expect(panel.textContent).toContain('Ajuste de custo')
+    expect(panel.querySelector('[data-part="quantity"]')?.textContent).toBe('—')
+    expect(panel.textContent).toContain('Custo médio novo')
+    expect(panel.textContent).toContain('R$ 40,00 / kg')
+    expect(panel.textContent).toContain('Diferença no estoque')
+    expect(panel.querySelector('[data-part="total-value"]')?.textContent).toBe('-R$ 100,00')
+    expect(panel.textContent).not.toContain('Custo unitário')
+    expect([...panel.querySelectorAll('button')].some((node) => node.textContent?.trim() === 'Estornar')).toBe(false)
+  })
+
+  it('shows a change of unit with its signs and without "Estornar"', async () => {
+    // Inventory 64 · case 18
+    useAuthStore().setSession({
+      access_token: 't',
+      token_type: 'bearer',
+      user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
+      company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'admin' },
+    })
+    const panel = await openDrawer(UNIT_CHANGE)
+
+    expect(panel.textContent).toContain('Troca de unidade')
+    expect(panel.querySelector('[data-part="quantity"]')?.textContent).toBe('-10 kg')
+    expect(panel.querySelector('[data-part="total-value"]')?.textContent).toBe('-R$ 500,00')
+    expect([...panel.querySelectorAll('button')].some((node) => node.textContent?.trim() === 'Estornar')).toBe(false)
+  })
+
+  it('says which reversal a compensation closes', async () => {
+    // Transactions 26 · case 7
+    const panel = await openDrawer(COMPENSATION)
+
+    expect(panel.textContent).toContain('Compensa o estorno')
+    expect(panel.querySelector('[data-part="link"]')?.textContent).toBe('MV-2A3B4C5D')
+    expect(panel.querySelector('[data-part="total-value"]')?.textContent).toBe('+R$ 250,00')
+  })
+
   it('shows the production order and why an admin cannot reverse its line', async () => {
     // Transactions 12 · case 05; Transactions 17 · case 13
     useAuthStore().setSession({
@@ -109,7 +155,7 @@ describe('MovementDetailsDrawer', () => {
     expect(dialog.textContent).toContain('Ordem de produção')
     expect(dialog.querySelector('[data-part="order-link"]')!.getAttribute('href')).toBe(`/producao/${PRODUCTION_OUTPUT.reference!.id}`)
     expect(dialog.querySelector('[data-part="not-reversible"]')!.textContent?.trim()).toBe(
-      'Lançamentos de ordens de produção não podem ser estornados. Corrija o saldo com um Ajuste.',
+      PRODUCTION_NOT_REVERSIBLE,
     )
     expect([...dialog.querySelectorAll('button')].some((node) => node.textContent?.trim() === 'Estornar')).toBe(false)
   })
@@ -142,7 +188,7 @@ describe('MovementDetailsDrawer', () => {
 
       expect(dialog.querySelector('[data-part="reference-label"]')!.textContent?.trim()).toBe('Lançamento de vendas')
       expect(dialog.querySelector('[data-part="posting-code"]')!.textContent).toBe('VD-2026-001')
-      expect(dialog.querySelector('[data-type="sale_consumption"]')!.textContent).toBe('Consumo por venda')
+      expect(dialog.querySelector('[data-type="sale_consumption"]')!.textContent).toBe('Consumo de vendas')
       expect(dialog.querySelector('[data-part="not-reversible"]')!.textContent?.trim()).toBe(
         'Lançamentos de vendas só podem ser estornados pelo lançamento inteiro, na tela de Vendas.',
       )
@@ -156,6 +202,38 @@ describe('MovementDetailsDrawer', () => {
 
       expect(dialog.querySelector('[data-part="posting-code"]')!.textContent).toBe('VD-2026-001')
       expect(dialog.querySelector('[data-part="not-reversible"]')).toBeNull()
+    })
+  })
+
+  describe('an Entrada of a purchase (Transactions 22)', () => {
+    it('names the purchase, links it and says it is reversed only through the purchase', async () => {
+      // Transactions 22 · case 06
+      useAuthStore().setSession({
+        access_token: 't',
+        token_type: 'bearer',
+        user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
+        company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'admin' },
+      })
+      const stub = { render: () => null }
+      const router = createRouter({
+        history: createMemoryHistory(),
+        routes: [
+          { path: '/', component: stub },
+          { path: '/compras/:purchaseId', name: PURCHASE_ROUTE_NAME, component: stub },
+        ],
+      })
+      await router.push('/')
+      wrapper = mount(
+        { render: () => h(BaseTooltipProvider, () => h(MovementDetailsDrawer, { open: true, movement: PURCHASE_ENTRY })) },
+        { attachTo: document.body, global: { plugins: [router] } },
+      )
+      await flushPromises()
+      const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+
+      expect(dialog.querySelector('[data-part="reference-label"]')!.textContent?.trim()).toBe('Compra')
+      expect(dialog.querySelector('[data-part="purchase-link"]')!.textContent?.trim()).toBe('CP-0042')
+      expect(dialog.querySelector('[data-part="not-reversible"]')!.textContent?.trim()).toBe(PURCHASE_NOT_REVERSIBLE)
+      expect([...dialog.querySelectorAll('button')].some((node) => node.textContent?.trim() === 'Estornar')).toBe(false)
     })
   })
 })

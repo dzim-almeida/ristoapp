@@ -6,21 +6,28 @@ import {
   categoryOptionSchema,
   itemOptionSchema,
   movementItemSchema,
-  movementLotSchema,
   movementSchema,
   movementsSummarySchema,
+  reversalPreviewSchema,
 } from './schemas/movement.schema'
+import { lossItemOptionSchema, savedLossSchema } from './schemas/declared-loss.schema'
+import { entrySupplierSchema } from './schemas/item-supplier.schema'
 import type {
   CategoryOption,
+  DeclareLossPayload,
+  EntrySupplier,
+  LossItemOption,
+  SavedLoss,
+  UpdateLossPayload,
   CreateMovementPayload,
   ItemOption,
   Movement,
   MovementItem,
-  MovementLot,
   MovementsQuery,
   MovementsSummary,
   Paginated,
   Period,
+  ReversalPreview,
 } from './types'
 
 const listEnvelope = paginatedEnvelope(movementSchema)
@@ -29,8 +36,11 @@ const categoryOptionsEnvelope = successEnvelope(categoryOptionSchema.array())
 const itemOptionsEnvelope = paginatedEnvelope(itemOptionSchema)
 const itemEnvelope = successEnvelope(movementItemSchema)
 const movementEnvelope = successEnvelope(movementSchema)
-const lotListEnvelope = paginatedEnvelope(movementLotSchema)
-const lotEnvelope = successEnvelope(movementLotSchema)
+const reversalPreviewEnvelope = successEnvelope(reversalPreviewSchema)
+const entrySuppliersEnvelope = successEnvelope(entrySupplierSchema.array())
+
+const savedLossEnvelope = successEnvelope(savedLossSchema)
+const lossItemsEnvelope = paginatedEnvelope(lossItemOptionSchema)
 
 const periodParams = (period: Period) => ({ created_from: period.createdFrom, created_to: period.createdTo })
 
@@ -44,6 +54,7 @@ export function toListParams(query: MovementsQuery): Record<string, string | num
   const search = query.search.trim()
   if (search) params.search = search
   if (query.type) params.movement_type = query.type
+  if (query.itemKind) params.item_kind = query.itemKind
   if (query.origin) params.origin = query.origin
   if (query.categoryId) params.category_id = query.categoryId
   return params
@@ -66,10 +77,11 @@ export const movementsService = {
     return categoryOptionsEnvelope.parse(data).data
   },
 
-  /** Suggestions of the modal: active items only, by name or SKU (decision 34). */
-  async searchItems(term: string): Promise<ItemOption[]> {
+  /** Suggestions of the Entrada: active raw items only, by name or SKU (decision 34, J03). */
+  /** The raw items of an Entrada; any active item (the semi-prepared too) for Saída, Perda and Ajuste. */
+  async searchItems(term: string, kind: 'raw' | 'any' = 'raw'): Promise<ItemOption[]> {
     const { data } = await http.get<unknown>('/inventory/items', {
-      params: { search: term, status: 'active', page_size: ITEM_SEARCH_SIZE },
+      params: { search: term, status: 'active', ...(kind === 'raw' ? { kind: 'raw' } : {}), page_size: ITEM_SEARCH_SIZE },
     })
     return itemOptionsEnvelope.parse(data).data
   },
@@ -79,9 +91,21 @@ export const movementsService = {
     return itemEnvelope.parse(data).data
   },
 
+  /** The suppliers linked to the item, active first (Inventory 53); the drawer keeps the active ones. */
+  async listItemSuppliers(itemId: string): Promise<EntrySupplier[]> {
+    const { data } = await http.get<unknown>(`/inventory/items/${encodeURIComponent(itemId)}/suppliers`)
+    return entrySuppliersEnvelope.parse(data).data
+  },
+
   async createMovement(payload: CreateMovementPayload): Promise<Movement> {
     const { data } = await http.post<unknown>('/inventory/movements', payload)
     return movementEnvelope.parse(data).data
+  },
+
+  /** What the reversal would leave, without writing anything (Transactions 25 §4.1). Admin only. */
+  async getReversalPreview(movementId: string): Promise<ReversalPreview> {
+    const { data } = await http.get<unknown>(`/inventory/movements/${encodeURIComponent(movementId)}/reversal/preview`)
+    return reversalPreviewEnvelope.parse(data).data
   },
 
   /** Admin only, with the admin's own password and a justification (Transactions 04). */
@@ -89,22 +113,30 @@ export const movementsService = {
     const { data } = await http.post<unknown>(`/inventory/movements/${encodeURIComponent(movementId)}/reversal`, payload)
     return movementEnvelope.parse(data).data
   },
+}
 
-  // --- lots (Transactions 14) -----------------------------------------------------------------
-
-  /** The lots of a semi-prepared item, by expiry (D1). */
-  async listItemLots(itemId: string): Promise<MovementLot[]> {
-    const { data } = await http.get<unknown>('/inventory/lots', { params: { item_id: itemId, page: 1, page_size: 100 } })
-    return lotListEnvelope.parse(data).data
+/** The writes of a declared loss (Inventory 29) and the items of its form (the shared device uses them). */
+export const declaredLossesService = {
+  /** Raw items only: the semi-prepared one is read by its label (DECLARED_LOSS_RAW_ONLY). */
+  async searchItems(term: string): Promise<LossItemOption[]> {
+    const { data } = await http.get<unknown>('/inventory/items', {
+      params: { search: term, status: 'active', kind: 'raw', page_size: ITEM_SEARCH_SIZE },
+    })
+    return lossItemsEnvelope.parse(data).data
   },
 
-  async getLotByCode(code: string): Promise<MovementLot> {
-    const { data } = await http.get<unknown>('/inventory/lots/by-code', { params: { code } })
-    return lotEnvelope.parse(data).data
+  async declare(payload: DeclareLossPayload): Promise<SavedLoss> {
+    const { data } = await http.post<unknown>('/inventory/declared-losses', payload)
+    return savedLossEnvelope.parse(data).data
   },
 
-  async getLot(lotId: string): Promise<MovementLot> {
-    const { data } = await http.get<unknown>(`/inventory/lots/${encodeURIComponent(lotId)}`)
-    return lotEnvelope.parse(data).data
+  async update(lossId: string, payload: UpdateLossPayload): Promise<SavedLoss> {
+    const { data } = await http.patch<unknown>(`/inventory/declared-losses/${encodeURIComponent(lossId)}`, payload)
+    return savedLossEnvelope.parse(data).data
+  },
+
+  /** Cancels, never deletes: the loss stays as "Cancelada" (Inventory 29 D3). */
+  async cancel(lossId: string): Promise<void> {
+    await http.delete(`/inventory/declared-losses/${encodeURIComponent(lossId)}`)
   },
 }

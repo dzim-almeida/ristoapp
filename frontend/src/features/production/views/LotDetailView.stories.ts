@@ -7,8 +7,8 @@ import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { lotKeys } from '../constants'
-import { LOT, LOT_ID, LOT_INPUTS, LOT_LABELS, LOT_MOVEMENTS, PRODUCTION_TEST_ROUTES } from '../fixtures'
+import { lotKeys, productionKeys } from '../constants'
+import { LOT, LOT_ID, LOT_LABELS, LOT_MOVEMENTS, LOT_ORDER, PRODUCTION_TEST_ROUTES } from '../fixtures'
 import type { Lot } from '../types'
 import LotDetailView from './LotDetailView.vue'
 
@@ -16,7 +16,7 @@ function filledClient(lot: Lot): QueryClient {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
   client.setQueryData(lotKeys.lot(LOT_ID), lot)
   client.setQueryData(lotKeys.labels(LOT_ID), LOT_LABELS)
-  client.setQueryData(lotKeys.inputs(LOT_ID), LOT_INPUTS)
+  client.setQueryData(productionKeys.order(lot.reference_id), LOT_ORDER)
   client.setQueryData(lotKeys.movements(LOT_ID, 1), LOT_MOVEMENTS)
   return client
 }

@@ -1,13 +1,13 @@
-// "Descartar lote" (Production 08 §9.3, decision 69): the Perda "Validade vencida" of the whole
-// balance of an expired lot. Every role; never automatic.
+// "Descartar vencido" (Production 23 §10.4, decision 163): the whole balance of an expired lot, as a
+// loss "Validade vencida", with the justification of who discards. Every role; never automatic.
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { computed } from 'vue'
 
 import { toApiError, type ApiError } from '@/shared/api/errors'
 
 import { lotKeys, productionKeys } from '../constants'
-import type { Lot, OperatorIdentity } from '../types'
-import { isPinError } from './usePinErrors'
+import type { AnyLot, OperatorIdentity } from '../types'
+import { isPinError } from '@/shared/composables/usePinErrors'
 import { useProductionApi } from './useProductionApi'
 
 export function useDiscardLot() {
@@ -15,15 +15,19 @@ export function useDiscardLot() {
   const queryClient = useQueryClient()
   // The operator only on the device: who confirms with the PIN (Production 19)
   const mutation = useMutation({
-    mutationFn: ({ lotId, operator }: { lotId: string; operator?: OperatorIdentity }) =>
-      operator ? api.discardLot(lotId, operator) : api.discardLot(lotId),
+    mutationFn: ({ lotId, justification, operator }: { lotId: string; justification: string; operator?: OperatorIdentity }) =>
+      operator ? api.discardLot(lotId, { justification }, operator) : api.discardLot(lotId, { justification }),
     gcTime: 0,
   })
 
   /** The lot after the discard, or the refusal (LOT_NOT_EXPIRED, LOT_DEPLETED; `pin` on the device). */
-  async function discard(lotId: string, operator?: OperatorIdentity): Promise<{ lot: Lot } | { error: string; pin?: ApiError }> {
+  async function discard(
+    lotId: string,
+    justification: string,
+    operator?: OperatorIdentity,
+  ): Promise<{ lot: AnyLot } | { error: string; pin?: ApiError }> {
     try {
-      const lot = await mutation.mutateAsync({ lotId, operator })
+      const lot = await mutation.mutateAsync({ lotId, justification, operator })
       queryClient.setQueryData(key(lotKeys.lot(lotId)), lot)
       void queryClient.invalidateQueries({ queryKey: key(['inventory']) })
       void queryClient.invalidateQueries({ queryKey: key(productionKeys.all) })

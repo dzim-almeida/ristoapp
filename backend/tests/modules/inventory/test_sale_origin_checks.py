@@ -7,16 +7,7 @@ import pytest
 from sqlalchemy import insert, update
 from sqlalchemy.exc import IntegrityError
 
-from src.modules.auth.public import CompanyRole, SecurityContext
-from src.modules.inventory.database.model import StockLot, StockMovement, StockReservation
-from src.modules.inventory.public import (
-    InventoryContractError,
-    ReservationLine,
-    ReservationRequest,
-    StockOrigin,
-    StockReference,
-    reserve_stock,
-)
+from src.modules.inventory.database.model import StockLot, StockMovement
 from src.modules.inventory.services.labels import movement_label
 
 pytestmark = pytest.mark.anyio
@@ -79,30 +70,14 @@ async def test_the_database_accepts_a_sale_line_and_its_reversal(db_session, ite
     await db_session.execute(insert(StockMovement).values(**reversal))
 
 
-async def test_reservations_and_lots_stay_production_only(db_session, item, make_reservation, make_lot, make_item):
-    """Case 10."""
-    reservation = await make_reservation(item, quantity="1000")
+async def test_lots_stay_production_only(db_session, make_lot, make_item):
+    """Case 10 (the reservations left with the Stock-Count 22)."""
     semi = await make_item(name="Molho", kind="semi_prepared")
     lot = await make_lot(semi, code="OP-2026-090", quantity=1000)
 
     with pytest.raises(IntegrityError):
         async with db_session.begin_nested():
-            await db_session.execute(update(StockReservation).where(StockReservation.id == reservation.id).values(origin="sales"))
-    with pytest.raises(IntegrityError):
-        async with db_session.begin_nested():
             await db_session.execute(update(StockLot).where(StockLot.id == lot.id).values(origin="sales"))
-
-
-async def test_reserve_stock_refuses_a_sales_reference(db_session, item, admin_a, company_a):
-    """Case 11."""
-    ctx = SecurityContext(user_id=admin_a[0].id, company_id=company_a.id, role=CompanyRole.ADMIN, name="Admin A")
-    request = ReservationRequest(
-        reference=StockReference(origin=StockOrigin.SALES, id=uuid.uuid4(), code="VD-2026-001"),
-        lines=[ReservationLine(item_id=item.id, quantity=Decimal(1000))],
-    )
-
-    with pytest.raises(InventoryContractError):
-        await reserve_stock(db_session, ctx, [request])
 
 
 def test_the_labels_of_the_sale_lines():

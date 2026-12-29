@@ -10,17 +10,18 @@ const cards = (props: Record<string, unknown>) =>
     .map((card) => card.text())
 
 describe('MovementsSummaryCards', () => {
-  it('shows the four cards of the period', () => {
-    // Transactions 05 · case 08
+  it('shows the four cards of the period with the J01 labels', () => {
+    // Transactions 05 · case 08; labels of Transactions 20 §5.1
     const [purchases, outgoing, waste, reversals] = cards({})
 
-    expect(purchases).toContain('Total de entradas')
+    expect(purchases).toContain('Entradas no mês')
     expect(purchases).toContain('R$ 1.500,00')
-    expect(outgoing).toContain('Saídas')
+    expect(outgoing).toContain('Saídas no mês')
     expect(outgoing).toContain('R$ 899,00')
-    expect(waste).toContain('Perdas / Desperdício')
+    expect(waste).toContain('Descartes no mês')
     expect(waste).toContain('R$ 50,00')
-    expect(reversals).toContain('Estornos realizados')
+    expect(reversals).toContain('Estornos')
+    expect(purchases).not.toContain('compras recebidas')
     expect(reversals).toContain('12 estornos')
   })
 

@@ -1,8 +1,10 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { h, nextTick } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
+import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { LOW_YIELD, orderDetail, PENDING, PRODUCTION_TEST_ROUTES } from '../fixtures'
@@ -12,6 +14,19 @@ import OperatorCard from './OperatorCard.vue'
 import OrdersTable from './OrdersTable.vue'
 
 let wrapper: VueWrapper | undefined
+
+/** The admin of the app: the write actions of the menus show (Production 23 §1.5). */
+function adminSession() {
+  setActivePinia(createPinia())
+  useAuthStore().setSession({
+    access_token: 't',
+    token_type: 'bearer',
+    user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Restaurante Bella Massa', role: 'admin' },
+  })
+}
+
+beforeEach(() => adminSession())
 
 afterEach(() => {
   wrapper?.unmount()
@@ -68,6 +83,7 @@ describe('CompleteOrderForm', () => {
     input.element.value = '14'
     await input.trigger('input')
     await input.trigger('change')
+    await wrapper.findAll('[role="radio"]')[0]!.trigger('click')
 
     ;(wrapper.vm as unknown as { submit: () => void }).submit()
     await nextTick()
@@ -75,6 +91,28 @@ describe('CompleteOrderForm', () => {
     const [[payload]] = wrapper.emitted('confirm') as [[Record<string, unknown>]]
     expect(payload).toMatchObject({ actual_quantity: '14.000', portioning: { kind: 'whole' } })
     if (order.shelf_lives[0]) expect(payload.conservation_mode_id).toBe(order.shelf_lives[0].conservation_mode_id)
+  })
+
+  it('starts with no portioning chosen and emits nothing until the cook chooses it', async () => {
+    // Verification 2026-12-04, F5: no default, so a distracted click does not make an unportioned lot
+    wrapper = mount(CompleteOrderForm, { props: { order: orderDetail() }, attachTo: document.body })
+    const input = wrapper.get<HTMLInputElement>('input[name="actualQuantity"]')
+    input.element.value = '14'
+    await input.trigger('input')
+    await input.trigger('change')
+    const radios = () => wrapper!.findAll('[role="radio"]')
+    expect(radios().map((radio) => radio.attributes('aria-checked'))).toEqual(['false', 'false'])
+
+    ;(wrapper.vm as unknown as { submit: () => void }).submit()
+    await nextTick()
+    expect(wrapper.emitted('confirm')).toBeUndefined()
+    expect(wrapper.get('[data-part="portioning-error"]').text()).toBe('Escolha "Lote inteiro" ou "Porcionar".')
+
+    await radios()[0]!.trigger('click')
+    ;(wrapper.vm as unknown as { submit: () => void }).submit()
+    await nextTick()
+    expect(wrapper.find('[data-part="portioning-error"]').exists()).toBe(false)
+    expect(wrapper.emitted('confirm')).toEqual([[expect.objectContaining({ portioning: { kind: 'whole' } })]])
   })
 
   it('emits nothing without the yield', async () => {

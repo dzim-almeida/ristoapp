@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { importResult, MANUAL_OPTIONS, manualLine, pairingProduct, pairingProducts, postingItem, POSTINGS, posting, previewItem, previewItems, shortfall, shortfallPosting } from './fixtures'
+import { importResult, MANUAL_OPTIONS, manualLine, pairingProduct, pairingProducts, POSTINGS, posting, previewItem, previewItems, RESALE_ITEM_ID } from './fixtures'
 import type { PairingProduct } from './types'
 import {
   addDays,
@@ -22,7 +22,6 @@ import {
   formatShortPeriod,
   originLabel,
   periodStart,
-  shortfallLabel,
   countFilled,
   filledLabel,
   isAdded,
@@ -30,20 +29,14 @@ import {
   optionSubtitle,
   toManualLines,
   typeLabel,
-  balanceBefore,
   buildPostingRequest,
   formatDateAt,
+  filterExpectedItems,
   formatQuantity,
-  itemSituation,
-  lotLabel,
-  lowCount,
-  postingShortfallText,
-  problemCount,
-  shortfallText,
-  afterBalance,
-  coverageNote,
-  distribute,
-  reasonLabel,
+  formatUnitCost,
+  itemKindOf,
+  itemSubtitle,
+  resaleItemIds,
 } from './utils'
 
 describe('sales utils', () => {
@@ -64,13 +57,11 @@ describe('sales utils', () => {
     expect(formatPercent(null)).toBe('—')
   })
 
-  it('names the origin and the shortfalls of a line', () => {
+  it('names the origin of a line', () => {
     // Sales 10 · case 03
     expect(POSTINGS.map(originLabel).slice(0, 3)).toEqual(['Excel · 169 produtos', 'CSV · 171 produtos', 'Manual · 12 itens'])
     expect(originLabel(posting({ source: 'manual', file_format: null, products_count: 1 }))).toBe('Manual · 1 item')
     expect(originLabel(posting({ file_format: 'csv', products_count: 1 }))).toBe('CSV · 1 produto')
-    expect(shortfallLabel(3)).toBe('3 com divergência')
-    expect(shortfallLabel(0)).toBe('sem divergência')
     expect(daysAgoLabel(1)).toBe('há 1 dia')
     expect(daysAgoLabel(9)).toBe('há 9 dias')
   })
@@ -252,83 +243,66 @@ describe('review and result utils (Sales 14)', () => {
     expect(buildPostingRequest({ source: 'manual', period: null, imported: null, manualLines: [manualLine()] })).toBeNull()
   })
 
-  it('adds back what goes out for the balance before', () => {
-    // Sales 14 · case 03
-    expect(formatQuantity(balanceBefore(previewItem()), 'kg')).toBe('6,4 kg')
-  })
-
-  it('tells the situation of each item', () => {
-    // Sales 14 · case 04
-    const [shortfall, low, expired] = previewItems()
-    expect(itemSituation(shortfall!)).toBe('shortfall')
-    expect(itemSituation(expired!)).toBe('only_expired')
-    expect(itemSituation(low!)).toBe('below_minimum')
-    expect(itemSituation(previewItems()[6]!)).toBe('posted')
-    expect(itemSituation(postingItem({ below_minimum: true }))).toBe('below_minimum')
-  })
-
-  it('counts the problems and the low ones', () => {
-    // Sales 14 · case 05
-    expect(problemCount(previewItems())).toBe(6)
-    expect(lowCount(previewItems())).toBe(3)
-    const many = [
-      ...Array.from({ length: 3 }, (_, index) => previewItem({ item_id: `s${index}` })),
-      ...Array.from({ length: 5 }, (_, index) => previewItem({ item_id: `b${index}`, shortfall: '0.000', reason: null })),
-    ]
-    expect(problemCount(many)).toBe(8)
-    expect(lowCount(many)).toBe(5)
-  })
-
   it('writes quantities with a comma and a real minus', () => {
     // Sales 14 · case 06
     expect(formatQuantity('-8.7', 'kg')).toBe('−8,7 kg')
     expect(formatQuantity('0', 'l')).toBe('0 L')
     expect(formatQuantity('6.4', 'kg')).toBe('6,4 kg')
-    expect(shortfallText(previewItem())).toBe('faltam 2,3 kg')
-    expect(shortfallText(previewItem(), 'result')).toBe('faltaram 2,3 kg')
-    expect(shortfallText(previewItem({ reason: 'ONLY_EXPIRED' }))).toBe('só havia lote vencido')
-    expect(postingShortfallText(postingItem({ shortfall: '2.300', resolved: '1.500' }))).toBe('faltam 0,8 kg ainda')
-    expect(postingShortfallText(postingItem({ shortfall: '2.300', resolved: '2.300' }))).toBe('resolvida')
   })
 
-  it('names the lot of a semi-prepared item', () => {
-    // Sales 14 · case 07
-    const now = new Date(2026, 10, 18, 12)
-    const lot = (code: string | null, expires: Date | null) => ({ lot_id: null, code, expires_at: expires?.toISOString() ?? null, quantity: '1.000' })
-    expect(lotLabel([lot('OP-2026-084', new Date(2026, 10, 20, 12))], now)).toBe('lote OP-2026-084 (vence 20/11)')
-    expect(lotLabel([lot('OP-2026-071', new Date(2026, 10, 1, 12))], now)).toBe('lote OP-2026-071 vencido')
-    expect(lotLabel([lot(null, null)], now)).toBe('Sem lote')
-    expect(lotLabel([], now)).toBe('Sem lote')
+  it('writes the date and hour of a posting', () => {
     expect(formatDateAt(new Date(2026, 10, 10, 9, 12).toISOString())).toBe('10/11/2026 às 09:12')
   })
 })
 
-describe('shortfall utils (Sales 15)', () => {
-  const two = shortfall({
-    pending: '1.700',
-    coverable: '1.500',
-    postings: [shortfallPosting({ code: 'VD-001', pending: '1.200' }), shortfallPosting({ code: 'VD-002', pending: '0.500' })],
-  })
-
-  it('shares the write-off from the oldest posting', () => {
-    // Sales 15 · case 03
-    expect(distribute(two).map(({ posting, writeOff, remains }) => [posting.code, writeOff, remains])).toEqual([
-      ['VD-001', '1.200', '0.000'],
-      ['VD-002', '0.300', '0.200'],
+describe('expected consumption utils (Sales 21)', () => {
+  it('names the kind of an item: raw, resale or semi-prepared', () => {
+    // Sales 21 · cases 7 and 10
+    expect(itemSubtitle(previewItem(), false)).toBe('Proteínas · comprado')
+    expect(itemSubtitle(previewItem({ category: 'Bebidas' }), true)).toBe('Bebidas · revenda')
+    expect(itemSubtitle(previewItem({ kind: 'semi_prepared' }), true)).toBe('Produzido')
+    expect([itemKindOf(previewItem(), false), itemKindOf(previewItem(), true), itemKindOf(previewItem({ kind: 'semi_prepared' }), false)]).toEqual([
+      'raw',
+      'resale',
+      'semi_prepared',
     ])
   })
 
-  it('stops at the first posting not fully covered', () => {
-    // Sales 15 · case 04
-    expect(distribute({ ...two, coverable: '1.000' }).map(({ writeOff }) => writeOff)).toEqual(['1.000', '0.000'])
+  it('filters by name, without accents or case, and by kind', () => {
+    // Sales 21 · case 7 (D5)
+    const items = previewItems()
+    const resale = (item: { item_id: string }) => item.item_id === RESALE_ITEM_ID
+    expect(filterExpectedItems(items, { search: 'MUCARELA', kind: null }, resale).map((item) => item.name)).toEqual(['Queijo muçarela'])
+    expect(filterExpectedItems(items, { search: '', kind: 'resale' }, resale).map((item) => item.name)).toEqual(['Chopp claro 350 ml'])
+    expect(filterExpectedItems(items, { search: 'molho', kind: 'semi_prepared' }, resale)).toHaveLength(2)
+    expect(filterExpectedItems(items, { search: '  ', kind: null }, resale)).toHaveLength(items.length)
   })
 
-  it('writes the partial note, the balance after and the reasons', () => {
-    // Sales 15 · case 05
-    expect(coverageNote(shortfall({ coverable: '1.500' }))).toBe('Cobre 1,5 kg dos 2,3 kg')
-    expect(coverageNote(shortfall())).toBeNull()
-    expect(coverageNote(shortfall({ coverable: '0.000' }))).toBeNull()
-    expect(afterBalance(shortfall())).toBe('7.700')
-    expect([reasonLabel('NO_STOCK'), reasonLabel('ONLY_EXPIRED'), reasonLabel('MIXED')]).toEqual(['SEM SALDO', 'SÓ LOTE VENCIDO', 'VÁRIOS MOTIVOS'])
+  it('writes the average cost by unit, or "—"', () => {
+    // Sales 21 §9
+    expect(formatUnitCost('25.0000', 'kg')).toBe('R$ 25,00/kg')
+    expect(formatUnitCost('32', 'l')).toBe('R$ 32,00/L')
+    expect(formatUnitCost(null, 'un')).toBe('—')
+  })
+
+  it('takes the resale items from the pairing and from the manual entry', () => {
+    // Sales 21 §9
+    const chopp = pairingProduct({ code: '2001', key: '2001', status: 'linked' })
+    chopp.link = {
+      id: '4c5d6e7f-8091-4aab-9c2d-3e4f5a6b7c01',
+      code: '2001',
+      key: '2001',
+      name: 'CHOPP',
+      target_kind: 'resale_item',
+      recipe: null,
+      item: { id: RESALE_ITEM_ID, name: 'Chopp claro 350 ml', unit: 'un', is_active: true },
+      warning: null,
+    }
+    const manual = manualLine({ kind: 'resale_item', id: 'f0000000-0000-4000-8000-000000000001' })
+
+    expect([...resaleItemIds({ pairing: [chopp, pairingProduct()], manualLines: [manual, manualLine()] })]).toEqual([
+      RESALE_ITEM_ID,
+      'f0000000-0000-4000-8000-000000000001',
+    ])
   })
 })

@@ -107,8 +107,9 @@ async def test_costing_300_recipes(db_session, ctx, volume_scenario):
     """Tech-spec 02 · case 32: 300 recipes with 10 lines each, under 2 s on the local test database."""
     ids = volume_scenario
 
+    # The second one uses a sub-recipe, never bought: only then the lineage of the items is read (Inventory 62)
     with count_queries(db_session) as one:
-        await compute_costs(db_session, ctx, ids[:1])
+        await compute_costs(db_session, ctx, ids[1:2])
     started = time.perf_counter()
     with count_queries(db_session) as statements:
         costs = await compute_costs(db_session, ctx, ids)

@@ -4,11 +4,16 @@ import { computed } from 'vue'
 import { formatDecimal } from '@/shared/utils/decimal'
 
 import { UNIT_LABELS } from '../constants'
-import type { Lot } from '../types'
-import { balancePercent, expiryText, formatDateTime, formatQuantity } from '../utils'
+import type { AnyLot } from '../types'
+import { balancePercent, expiryText, formatDateTime, formatQuantity, isManagerLot, lotPortionsText, managerPortionsText } from '../utils'
 import { LOT_BAR, LOT_STATUS_PRESENTATION } from './lot-presentation'
 
-const { lot, now = new Date() } = defineProps<{ lot: Lot; now?: Date }>()
+const { lot, now = new Date() } = defineProps<{ lot: AnyLot; now?: Date }>()
+
+// SALDO ATUAL in kg: admin and stockist get the lot with balance (D05); the cook and the device
+// see the portions (D03, D04)
+const manager = computed(() => (isManagerLot(lot) ? lot : null))
+const portionsText = computed(() => (isManagerLot(lot) ? managerPortionsText(lot) : lotPortionsText(lot)))
 
 const quantity = (value: string) => formatQuantity(value, lot.item.unit)
 const period = computed(() => {
@@ -22,24 +27,27 @@ const portioning = computed(() => {
     return { value: 'Lote inteiro', hint: labelsNoun(lot.label_count) }
   }
   const value = `${lot.portion_count} × ${formatDecimal(lot.portion_quantity)} ${UNIT_LABELS[lot.item.unit]}`
-  const remainder = lot.remainder_quantity && Number(lot.remainder_quantity) > 0 ? `+ restante de ${quantity(lot.remainder_quantity)} · ` : ''
+  const rest = isManagerLot(lot) ? lot.remainder_quantity : null
+  const remainder = rest && Number(rest) > 0 ? `+ restante de ${quantity(rest)} · ` : ''
   return { value, hint: `${remainder}${labelsNoun(lot.label_count)}` }
 })
 </script>
 
 <template>
-  <!-- Frame 535-2: four cards; the balance shows stored and separated (decision 85) -->
+  <!-- D03 to D05: the balance in kg only for admin and stockist; the portions for everyone -->
   <dl data-part="lot-summary" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-    <div class="flex flex-col gap-1 rounded-xl border border-border/80 bg-surface p-5">
+    <div v-if="manager" data-part="lot-balance" class="flex flex-col gap-1 rounded-xl border border-border/80 bg-surface p-5">
       <dt class="text-2xs font-semibold tracking-wider text-text-muted uppercase">Saldo atual</dt>
-      <dd class="text-xl font-bold text-text tabular-nums">{{ quantity(lot.balance) }}</dd>
+      <dd class="text-xl font-bold text-text tabular-nums">{{ quantity(manager.balance) }}</dd>
       <dd class="mt-1 h-1 overflow-hidden rounded-full bg-surface-subtle" aria-hidden="true">
-        <span :class="['block h-full rounded-full', LOT_BAR[lot.status]]" :style="{ width: `${balancePercent(lot.balance, lot.initial_quantity)}%` }" />
+        <span :class="['block h-full rounded-full', LOT_BAR[lot.status]]" :style="{ width: `${balancePercent(manager.balance, manager.initial_quantity)}%` }" />
       </dd>
-      <dd class="text-xs text-text-muted">de {{ quantity(lot.initial_quantity) }} produzidos</dd>
-      <dd data-part="stored-separated" class="text-xs text-text-muted">
-        Guardado {{ quantity(lot.stored_quantity) }} · Separado {{ quantity(lot.separated_quantity) }}
-      </dd>
+      <dd data-part="lot-portions" class="text-xs text-text-muted">{{ portionsText }}</dd>
+    </div>
+    <div v-else data-part="lot-portions-card" class="flex flex-col gap-1 rounded-xl border border-border/80 bg-surface p-5">
+      <dt class="text-2xs font-semibold tracking-wider text-text-muted uppercase">Porções</dt>
+      <dd data-part="lot-portions" class="text-xl font-bold text-text tabular-nums">{{ portionsText }}</dd>
+      <dd class="text-xs text-text-muted">em estoque</dd>
     </div>
     <div class="flex flex-col gap-1 rounded-xl border border-border/80 bg-surface p-5">
       <dt class="text-2xs font-semibold tracking-wider text-text-muted uppercase">Validade</dt>

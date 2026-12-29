@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, NotebookText, Plus } from '@lucide/vue'
+import { ArrowLeft, Plus } from '@lucide/vue'
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
@@ -107,10 +107,6 @@ const explanationOpen = computed({
             </BaseButton>
           </RouterLink>
         </div>
-        <p class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-primary uppercase">
-          <NotebookText class="size-3.5" aria-hidden="true" />
-          Módulo culinário
-        </p>
         <h1 id="conservation-modes-page-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Modos de conservação</h1>
         <p class="mt-1 text-sm text-text-muted">
           Onde cada preparo é guardado. A faixa sai impressa na etiqueta, e o teto limita o prazo das fichas.
@@ -119,7 +115,7 @@ const explanationOpen = computed({
       <BaseButton :leading-icon="Plus" class="w-full sm:w-auto" @click="openCreate">Novo modo</BaseButton>
     </header>
 
-    <BaseAlert v-if="actions.notice.value" :tone="actions.noticeTone.value" live>{{ actions.notice.value }}</BaseAlert>
+    <BaseAlert v-if="actions.notice.value" :floating="actions.noticeTone.value === 'success'" :tone="actions.noticeTone.value" live>{{ actions.notice.value }}</BaseAlert>
 
     <div class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
       <h2 id="conservation-modes-title" tabindex="-1" class="sr-only">Modos</h2>

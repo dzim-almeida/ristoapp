@@ -10,7 +10,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends, status
 from fastapi.exceptions import RequestValidationError
-from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
+from pydantic import TypeAdapter, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
@@ -18,8 +18,8 @@ from src.core.schemas import SuccessResponse
 from src.modules.auth.public import verify_origin
 from src.modules.inventory import public as inventory
 from src.modules.operational.dependencies import CounterSession, DeviceContext
-from src.modules.operational.schemas import ProtectedOperator
-from src.modules.operational.services import actions, pins
+from src.modules.operational.schemas import LabelBatchOut, LabelBatchRequest, ProtectedOperator
+from src.modules.operational.services import actions, labels, pins
 from src.modules.operational.services.actions import DeviceActionContext
 from src.modules.operational.services.devices import OperationalDeviceContext
 from src.modules.production import public as production
@@ -28,10 +28,6 @@ router = APIRouter(prefix="/api/v1/operational", tags=["operational"], dependenc
 
 _OPERATOR_FIELDS = ("operator_id", "pin")
 _CANCELLATION_TAGS = frozenset({"unused", "loss"})
-
-
-class _NoFields(BaseModel):
-    model_config = ConfigDict(extra="forbid")
 
 
 def _protected_body(schema: Any, tags: frozenset[str] = frozenset()) -> Callable[..., tuple[ProtectedOperator, Any]]:
@@ -75,14 +71,14 @@ async def _confirm(
     return await actions.protected(session, device, validated, action, **details)
 
 
-@router.post("/production/orders/{order_id}/completion", response_model=SuccessResponse[production.ClosedOrderOut])
+@router.post("/production/orders/{order_id}/completion", response_model=SuccessResponse[production.AnyClosedOrderOut])
 async def complete_order(
     order_id: uuid.UUID,
     device: DeviceContext,
     body: Annotated[tuple[ProtectedOperator, Any], Depends(_protected_body(production.CompletionRequest))],
     counter_session: CounterSession,
     session: AsyncSession = Depends(get_db),
-) -> SuccessResponse[production.ClosedOrderOut]:
+) -> SuccessResponse[production.AnyClosedOrderOut]:
     """Who confirms with the PIN is the final responsible (decision 47)."""
     operator, payload = body
     author = await _confirm(session, counter_session, device, operator, "complete_order", order_id=order_id)
@@ -90,7 +86,7 @@ async def complete_order(
     return SuccessResponse(data=closed)
 
 
-@router.post("/production/orders/{order_id}/cancellation", response_model=SuccessResponse[production.ClosedOrderOut])
+@router.post("/production/orders/{order_id}/cancellation", response_model=SuccessResponse[production.AnyClosedOrderOut])
 async def cancel_order(
     order_id: uuid.UUID,
     device: DeviceContext,
@@ -99,7 +95,7 @@ async def cancel_order(
     ],
     counter_session: CounterSession,
     session: AsyncSession = Depends(get_db),
-) -> SuccessResponse[production.ClosedOrderOut]:
+) -> SuccessResponse[production.AnyClosedOrderOut]:
     """Both kinds ask for the PIN; kind=loss is the "Registrar perda" of the production (F10)."""
     operator, payload = body
     author = await _confirm(session, counter_session, device, operator, "cancel_order", order_id=order_id, kind=payload.kind)
@@ -107,32 +103,68 @@ async def cancel_order(
     return SuccessResponse(data=closed)
 
 
-@router.post("/inventory/lots/{lot_id}/discard", response_model=SuccessResponse[inventory.LotOut])
+@router.post("/inventory/lots/{lot_id}/discard", response_model=SuccessResponse[inventory.AnyLotOut])
 async def discard_lot(
     lot_id: uuid.UUID,
     device: DeviceContext,
-    body: Annotated[tuple[ProtectedOperator, Any], Depends(_protected_body(_NoFields))],
+    body: Annotated[tuple[ProtectedOperator, Any], Depends(_protected_body(inventory.DiscardRequest))],
     counter_session: CounterSession,
     session: AsyncSession = Depends(get_db),
-) -> SuccessResponse[inventory.LotOut]:
-    operator, _ = body
+) -> SuccessResponse[inventory.AnyLotOut]:
+    operator, payload = body
     author = await _confirm(session, counter_session, device, operator, "discard_lot", lot_id=lot_id)
-    return SuccessResponse(data=await inventory.discard_lot(session, author.security, lot_id, device_id=author.device_id))
+    return SuccessResponse(
+        data=await inventory.discard_lot(session, author.security, lot_id, payload, device_id=author.device_id)
+    )
+
+
+@router.post("/inventory/lots/{lot_id}/losses", response_model=SuccessResponse[inventory.AnyLotOut])
+async def register_lot_loss(
+    lot_id: uuid.UUID,
+    device: DeviceContext,
+    body: Annotated[tuple[ProtectedOperator, Any], Depends(_protected_body(inventory.LotLossRequest))],
+    counter_session: CounterSession,
+    session: AsyncSession = Depends(get_db),
+) -> SuccessResponse[inventory.AnyLotOut]:
+    """Count decision 162: the labels lost, or the whole pot, with the cook's PIN. The inventory
+    commits, as in discard_lot; the cook gets LotCookOut. The justification stays out of the event."""
+    operator, payload = body
+    author = await _confirm(session, counter_session, device, operator, "lot_loss", lot_id=lot_id)
+    return SuccessResponse(
+        data=await inventory.register_lot_loss(session, author.security, lot_id, payload, device_id=author.device_id)
+    )
+
+
+# --- labels and the loss of a raw item (Operational 09) ------------------------------------------------
+
+
+@router.post("/labels/batch", status_code=status.HTTP_201_CREATED, response_model=SuccessResponse[LabelBatchOut])
+async def label_batch(
+    device: DeviceContext,
+    body: Annotated[tuple[ProtectedOperator, Any], Depends(_protected_body(LabelBatchRequest))],
+    counter_session: CounterSession,
+    session: AsyncSession = Depends(get_db),
+) -> SuccessResponse[LabelBatchOut]:
+    """Readings, returns and leftovers of the dialog, with one PIN at the end, all or nothing."""
+    operator, payload = body
+    kinds = [operation.kind for operation in payload.operations]
+    author = await _confirm(
+        session, counter_session, device, operator, "label_batch",
+        uses=kinds.count("use"), returns=kinds.count("return"), leftovers=kinds.count("leftover"),
+    )  # fmt: skip
+    return SuccessResponse(data=await labels.apply_batch(session, author, payload))
 
 
 @router.post(
-    "/inventory/separations/expired-losses",
-    status_code=status.HTTP_201_CREATED,
-    response_model=SuccessResponse[inventory.LotOut],
+    "/inventory/declared-losses", status_code=status.HTTP_201_CREATED, response_model=SuccessResponse[inventory.DeclaredLossOut]
 )
-async def register_expired_loss(
+async def declare_loss(
     device: DeviceContext,
-    body: Annotated[tuple[ProtectedOperator, Any], Depends(_protected_body(inventory.ExpiredLossRequest))],
+    body: Annotated[tuple[ProtectedOperator, Any], Depends(_protected_body(inventory.DeclareLossRequest))],
     counter_session: CounterSession,
     session: AsyncSession = Depends(get_db),
-) -> SuccessResponse[inventory.LotOut]:
-    """One lot per call and one PIN per lot (decision 53)."""
+) -> SuccessResponse[inventory.DeclaredLossOut]:
     operator, payload = body
-    author = await _confirm(session, counter_session, device, operator, "expired_loss", lot_id=payload.lot_id)
-    lot = await inventory.register_expired_loss(session, author.security, payload, device_id=author.device_id)
-    return SuccessResponse(data=lot)
+    author = await _confirm(session, counter_session, device, operator, "declare_loss", item_id=payload.item_id)
+    loss = await inventory.register_declared_loss(session, author.security, payload, device_id=author.device_id)
+    return SuccessResponse(data=loss)

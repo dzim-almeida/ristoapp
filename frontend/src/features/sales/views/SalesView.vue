@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { CalendarDays, Plus, Receipt } from '@lucide/vue'
-import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { CalendarDays, Info, Plus } from '@lucide/vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseTableFooter } from '@/shared/components'
@@ -12,17 +12,26 @@ import PostingsSummaryCards from '../components/PostingsSummaryCards.vue'
 import PostingsTable from '../components/PostingsTable.vue'
 import RhythmDialog from '../components/RhythmDialog.vue'
 import SalesGuidanceCards from '../components/SalesGuidanceCards.vue'
-import ShortfallsNotice from '../components/ShortfallsNotice.vue'
+import ReversePostingDialog, { type CancelTarget } from '../components/ReversePostingDialog.vue'
 import { usePostings } from '../composables/usePostings'
 import { usePostingsFilters } from '../composables/usePostingsFilters'
 import { usePostingsSummary } from '../composables/usePostingsSummary'
 import { useSalesSettings, useSavedRhythm } from '../composables/useSalesSettings'
 import { useSalesStatus } from '../composables/useSalesStatus'
-import { NEW_POSTING_ROUTE_NAME, POSTING_ROUTE_NAME, POSTINGS_PAGE_SIZE, RHYTHM_LABELS } from '../constants'
-import type { PostingListEntry, PostingsQuery, Rhythm } from '../types'
+import {
+  NEW_POSTING_ROUTE_NAME,
+  NOTICE_QUERY,
+  POSTING_ROUTE_NAME,
+  POSTINGS_PAGE_SIZE,
+  RHYTHM_LABELS,
+  SHORTFALLS_GONE,
+  SHORTFALLS_NOTICE,
+} from '../constants'
+import type { PostingDetail, PostingListEntry, PostingsQuery, Rhythm } from '../types'
 import { periodStart } from '../utils'
 
 const router = useRouter()
+const route = useRoute()
 const { filters, searchText, hasActiveFilters, applySearch, setStatus, setSource, setPeriod, setPage, clear } =
   usePostingsFilters()
 
@@ -66,9 +75,37 @@ function openPosting(posting: PostingListEntry): void {
   void router.push({ name: POSTING_ROUTE_NAME, params: { postingId: posting.id } })
 }
 
+// --- notices -----------------------------------------------------------------------------------
+type Notice = { text: string; tone: 'success' | 'info'; part: string }
+const notice = ref<Notice | null>(null)
+
+// An old shortfalls link (Sales 21 D3): say why, once, and leave the URL clean
+onMounted(() => {
+  if (route.query[NOTICE_QUERY] !== SHORTFALLS_NOTICE) return
+  notice.value = { text: SHORTFALLS_GONE, tone: 'info', part: 'shortfalls-gone' }
+  const { [NOTICE_QUERY]: _dropped, ...rest } = route.query
+  void router.replace({ query: rest })
+})
+
+// --- cancellation (Sales 21 D2) ------------------------------------------------------------------
+const cancelling = ref<CancelTarget | null>(null)
+const cancelOpen = ref(false)
+
+function askCancel(posting: PostingListEntry): void {
+  cancelling.value = posting
+  cancelOpen.value = true
+}
+
+function cancelled(posting: PostingDetail): void {
+  notice.value = { text: `Lançamento ${posting.code} cancelado. O estoque não mudou.`, tone: 'info', part: 'notice' }
+}
+
+function cancelGone(text: string): void {
+  notice.value = { text, tone: 'info', part: 'notice' }
+}
+
 // --- rhythm ------------------------------------------------------------------------------------
 const rhythmOpen = ref(false)
-const notice = ref<string | null>(null)
 
 function openRhythm(): void {
   settings.resetError()
@@ -78,7 +115,7 @@ function openRhythm(): void {
 async function saveRhythm(next: Rhythm): Promise<void> {
   if (!(await settings.save(next))) return
   rhythmOpen.value = false
-  notice.value = 'Ritmo atualizado.'
+  notice.value = { text: 'Ritmo atualizado.', tone: 'success', part: 'notice' }
 }
 </script>
 
@@ -86,13 +123,10 @@ async function saveRhythm(next: Rhythm): Promise<void> {
   <section aria-labelledby="sales-title" class="flex flex-col gap-6">
     <header class="flex flex-wrap items-center justify-between gap-4">
       <div>
-        <!-- The module line of the other pages (user request 2026-11-20) -->
-        <p data-part="module" class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-primary uppercase">
-          <Receipt class="size-3.5" aria-hidden="true" />
-          Módulo de vendas
-        </p>
         <h1 id="sales-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Vendas</h1>
-        <p class="mt-1 text-sm text-text-muted">Lance as vendas do caixa e acompanhe a baixa de estoque dos insumos.</p>
+        <p class="mt-1 max-w-2xl text-sm text-text-muted">
+          Lance as vendas do caixa. Elas não baixam o estoque: a contagem compara o consumo real com o esperado por elas.
+        </p>
       </div>
       <div data-part="header-actions" class="flex flex-wrap gap-3">
         <BaseButton variant="secondary" :leading-icon="CalendarDays" class="w-full sm:w-auto" @click="openRhythm">
@@ -102,14 +136,17 @@ async function saveRhythm(next: Rhythm): Promise<void> {
       </div>
     </header>
 
-    <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
+    <BaseAlert
+      v-if="notice"
+      :tone="notice.tone === 'info' ? 'neutral' : 'success'"
+      :icon="notice.tone === 'info' ? Info : undefined"
+      live
+      :data-part="notice.part"
+    >
+      {{ notice.text }}
+    </BaseAlert>
     <PostingReminder v-if="status.data.value" :status="status.data.value" @post="newPosting" />
 
-    <ShortfallsNotice
-      v-if="summary.data.value"
-      :items="summary.data.value.open_shortfall_items"
-      :postings="summary.data.value.open_shortfall_postings"
-    />
     <PostingsSummaryCards :summary="summary.data.value ?? null" :loading="summary.isPending.value" :error="summary.isError.value" />
 
     <div class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
@@ -133,6 +170,7 @@ async function saveRhythm(next: Rhythm): Promise<void> {
         :has-filters="hasActiveFilters"
         :can-post="canPost"
         @open="openPosting"
+        @cancel="askCancel"
         @new-posting="newPosting"
         @clear-filters="clear"
         @retry="retry"
@@ -150,6 +188,7 @@ async function saveRhythm(next: Rhythm): Promise<void> {
 
     <SalesGuidanceCards />
 
+    <ReversePostingDialog v-if="cancelling" v-model:open="cancelOpen" :posting="cancelling" @reversed="cancelled" @gone="cancelGone" />
     <RhythmDialog v-model:open="rhythmOpen" :rhythm="rhythm" :saving="settings.saving.value" :error="settings.error.value" @save="saveRhythm" />
   </section>
 </template>

@@ -32,7 +32,6 @@ export const LOT_DOT: Record<LotStatus, string> = {
 
 export const PORTION_STATUS_PRESENTATION: Record<PortionStatus, { label: string; tone: BadgeTone }> = {
   stored: { label: 'Guardada', tone: 'success' },
-  separated: { label: 'Separada', tone: 'info' },
   used: { label: 'Usada', tone: 'neutral' },
   replaced: { label: 'Substituída', tone: 'neutral' },
   label_pending: { label: 'Etiqueta pendente', tone: 'amber' },

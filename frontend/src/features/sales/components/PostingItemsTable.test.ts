@@ -1,32 +1,43 @@
-import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
 import { h } from 'vue'
 
-import { BaseTooltipProvider } from '@/shared/components'
+import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
-import { postingDetail, postingItem } from '../fixtures'
+import { postingDetail } from '../fixtures'
 import PostingItemsTable from './PostingItemsTable.vue'
 
+let wrapper: VueWrapper | undefined
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+})
+
+const rowOf = (name: string) => wrapper!.findAll('tbody tr').find((row) => row.text().includes(name))!
+
 describe('PostingItemsTable', () => {
-  it('shows what was written off, the shortfalls and six rows a page', async () => {
-    // Sales 14 · case 12
-    const items = [...postingDetail().items, postingItem({ item_id: '00000000-0000-4000-8000-000000000099', name: 'Sal' })]
-    const wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(PostingItemsTable, { items })) }, { attachTo: document.body })
-    const rows = () => wrapper.findAll('tbody tr')
+  it('shows INSUMO, ESPERADO and VALOR, six rows a page (frame K03)', async () => {
+    // Sales 21 · case 10
+    wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(PostingItemsTable, { items: postingDetail().items })) }, { attachTo: document.body })
 
-    expect(rows()).toHaveLength(6)
-    expect(rows()[0]!.findAll('td').map((cell) => cell.text())).toEqual(['Farinha de trigoSecos', '−11,3 kg', 'R$ 113,00', '28,7 kg', 'Baixado'])
-    const chicken = rows().find((row) => row.text().includes('Frango'))!
-    expect(chicken.text()).toContain('Divergência')
-    expect(chicken.text()).toContain('faltaram 2,3 kg')
-    expect(rows().find((row) => row.text().includes('Chopp'))!.get('[data-part="subtitle"]').text()).toBe('Revenda · Bebidas')
-    expect(rows().find((row) => row.text().includes('Molho da casa'))!.get('[data-part="subtitle"]').text()).toBe('Semi-preparado')
-    expect(wrapper.text()).toContain('Página 1 de 2')
-    expect(wrapper.text()).toContain('Exibindo 8 insumos')
+    expect(wrapper.findAll('thead th').map((header) => header.text())).toEqual(['Insumo', 'Esperado', 'Valor'])
+    expect(wrapper.findAll('tbody tr')).toHaveLength(6)
+    expect(rowOf('Frango (peito)').get('[data-part="subtitle"]').text()).toBe('Proteínas · comprado')
+    expect(rowOf('Frango (peito)').get('[data-part="expected"]').text()).toBe('8,7 kg')
+    expect(rowOf('Frango (peito)').get('[data-part="value"]').text()).toBe('R$ 217,50')
+    expect(rowOf('Chopp claro 350 ml').get('[data-part="subtitle"]').text()).toBe('Bebidas · revenda')
+    expect(wrapper.text()).not.toMatch(/Saldo|Custo médio|divergência/)
+    expect(wrapper.get('[data-part="range"]').text()).toBe('Exibindo 1 a 6 de 7 insumos')
 
-    await wrapper.findAll('nav button').at(-1)!.trigger('click')
+    const kind = wrapper.findAllComponents(BaseSelect).find((select) => select.props('label') === 'Filtrar por tipo')!
+    kind.vm.$emit('update:modelValue', 'semi_prepared')
     await flushPromises()
-    expect(rows().map((row) => row.text())).toHaveLength(2)
-    wrapper.unmount()
+    expect(wrapper.findAll('tbody tr').map((row) => row.get('[data-part="name"]').text())).toEqual(['Molho da casa'])
+
+    kind.vm.$emit('update:modelValue', null)
+    await wrapper.get('input[type="search"]').setValue('frango')
+    await flushPromises()
+    expect(wrapper.findAll('tbody tr')).toHaveLength(1)
   })
 })

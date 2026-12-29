@@ -1,3 +1,4 @@
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { createPinia, setActivePinia } from 'pinia'
@@ -8,6 +9,7 @@ import { createMemoryHistory, RouterView, type Router, type RouteRecordRaw } fro
 import { installAuthGuard } from './features/auth/route'
 import { DEVICE_PRODUCTION_HOME_ROUTE_NAME } from './features/production/route'
 import { authService } from './features/auth/service'
+import { purchaseService, supplierService } from './features/purchasing/service'
 import type { AuthResponse } from './features/auth/types'
 import { CHUNK_RELOAD_KEY, createAppRouter, NOT_FOUND_ROUTE_NAME, routes, scrollBehavior } from './router'
 import { DEVICE_HOME_ROUTE_NAME, HOME_ROUTE_NAME } from './shared/layout/MainLayout/navigation'
@@ -33,6 +35,11 @@ const withoutSession = () => vi.spyOn(authService, 'refresh').mockRejectedValue(
 /** The routes of the signed-in area (children of the MainLayout). */
 const shellChildren = () => routes.find((route) => route.path === '/')!.children!
 const moduleRoutes = () => shellChildren().filter((route) => route.meta?.nav)
+/** The sidebar of a role, in its order: the routes without roles and the ones of the role. */
+const menu = (role: 'admin' | 'stockist' | 'cook') =>
+  moduleRoutes()
+    .filter((route) => !route.meta?.roles || route.meta.roles.includes(role))
+    .sort((a, b) => a.meta!.nav!.order - b.meta!.nav!.order)
 
 /** Every `component: () => import(...)` of the routes, children included. */
 function lazyPages(records: RouteRecordRaw[]): (() => Promise<unknown>)[] {
@@ -67,8 +74,9 @@ afterEach(() => {
 const current = () => router.currentRoute.value
 
 describe('routes', () => {
-  it('has the nine modules with name, title, icon and unique order', () => {
-    // NAV-01 case 01; Tech-spec 05 adds Fichas Técnicas, Production 04 adds Produções, Sales 10 adds Vendas
+  it('has the nine modules with name, title, icon and an order unique for each role', () => {
+    // NAV-01 case 01; Tech-spec 05 adds Fichas Técnicas, Production 04 adds Produções, Sales 10 adds
+    // Vendas. Transactions 21 takes out Minhas movimentações: the cook has no movements item (§6)
     const modules = moduleRoutes()
 
     expect(modules).toHaveLength(9)
@@ -77,17 +85,23 @@ describe('routes', () => {
       expect(route.meta?.title).toBeTruthy()
       expect(route.meta?.nav?.icon).toBeTruthy()
     }
-    const orders = modules.map((route) => route.meta!.nav!.order)
-    expect(new Set(orders).size).toBe(9)
+    for (const role of ['admin', 'stockist', 'cook'] as const) {
+      const orders = menu(role).map((route) => route.meta!.nav!.order)
+      expect(new Set(orders).size).toBe(orders.length)
+    }
   })
 
   it('orders the sidebar as in the Figma', () => {
     // NAV-01 case 02; Production 04 · case 14
-    const labels = [...moduleRoutes()]
-      .sort((a, b) => a.meta!.nav!.order - b.meta!.nav!.order)
-      .map((route) => route.meta!.title)
+    const labels = menu('admin').map((route) => route.meta!.title)
 
     expect(labels).toEqual(['Painel', 'Estoque', 'Fichas Técnicas', 'Produções', 'Movimentações', 'Vendas', 'Contagem', 'Compras', 'Configurações'])
+  })
+
+  it('gives the cook Estoque (Inventory 41), Contagem (Stock-Count 57) and no movements item (Transactions 21 §6)', () => {
+    // Inventory 41 §6 puts Estoque back in the cook's menu; Transactions 21 takes out "Minhas movimentações"
+    expect(menu('cook').map((route) => route.meta!.title)).toEqual(['Painel', 'Estoque', 'Fichas Técnicas', 'Produções', 'Contagem'])
+    expect(menu('stockist').map((route) => route.meta!.title)).toContain('Movimentações')
   })
 
   it('loads every page and the layout on demand', () => {
@@ -114,6 +128,35 @@ describe('router', () => {
     await router.push('/')
 
     expect(current().name).toBe(HOME_ROUTE_NAME)
+  })
+
+  it('gives the cook the Contagem item, which opens his counts (Stock-Count 57 · case 07)', async () => {
+    // Stock-Count 57 revises the decision 13 of the Stock-Count 07: the cook counts his own cards
+    const contagem = moduleRoutes().find((route) => route.meta?.title === 'Contagem')!
+    expect(contagem.meta?.roles).toEqual(['admin', 'stockist', 'cook'])
+    expect(menu('cook').map((route) => route.meta!.title)).toContain('Contagem')
+    vi.spyOn(authService, 'refresh').mockResolvedValue({ ...SESSION, company: { ...SESSION.company, role: 'cook' } })
+
+    await router.push('/contagem')
+
+    expect(current().path).toBe('/contagem/minhas')
+  })
+
+  it.each(['admin', 'stockist', 'cook'] as const)('sends the %s to the not-found page in /minhas-movimentacoes, which is gone', async (role) => {
+    // Transactions 21 §6: the old link falls into the not-found page of the app
+    vi.spyOn(authService, 'refresh').mockResolvedValue({ ...SESSION, company: { ...SESSION.company, role } })
+
+    await router.push('/minhas-movimentacoes')
+
+    expect(current().name).toBe(NOT_FOUND_ROUTE_NAME)
+  })
+
+  it('opens Contagem on the overview for the stockist', async () => {
+    vi.spyOn(authService, 'refresh').mockResolvedValue({ ...SESSION, company: { ...SESSION.company, role: 'stockist' } })
+
+    await router.push('/contagem')
+
+    expect(current().name).toBe('contagem-visao-geral')
   })
 
   it('sends a module to the login with the way back when there is no session', async () => {
@@ -219,6 +262,21 @@ describe('device area', () => {
   it('keeps the device routes out of the signed-in area', () => {
     expect(shellChildren().some((route) => route.meta?.device)).toBe(false)
   })
+
+  it('orders the device menu as the A01: Ler etiqueta, Produções, Lotes e Validade, Insumos, Fichas Técnicas (no Movimentações)', async () => {
+    // Operational 10 · case 29
+    const menu = router
+      .getRoutes()
+      .filter((record) => record.meta.device && record.meta.nav && typeof record.name === 'string')
+      .sort((a, b) => a.meta.nav!.order - b.meta.nav!.order)
+      .map((record) => record.meta.title)
+    expect(menu).toEqual(['Ler etiqueta', 'Produções', 'Lotes e Validade', 'Insumos', 'Fichas Técnicas'])
+
+    // Lotes moved out of Produções; the names did not change (D5)
+    withoutSession()
+    await router.push('/dispositivo/lotes')
+    expect(current().name).toBe('dispositivo-producao-lotes')
+  })
 })
 
 describe('missing page file after a deploy', () => {
@@ -295,14 +353,18 @@ describe('MainLayout with the real routes', () => {
     vi.unstubAllGlobals()
   })
 
-  async function open(path: string): Promise<void> {
-    withSession()
+  async function open(path: string, accessRole: 'admin' | 'stockist' | null = null): Promise<void> {
+    // The purchase list loads its page when it opens and links to 'compras-nova', a route Purchasing 06 adds (Purchasing 05 D9)
+    if (!router.hasRoute('compras-nova')) router.addRoute({ path: '/compras/nova', name: 'compras-nova', component: { render: () => null } })
+    vi.spyOn(purchaseService, 'listPurchases').mockResolvedValue({ data: [], meta: { page: 1, page_size: 20, total_items: 0, total_pages: 0 } })
+    if (accessRole === 'stockist') vi.spyOn(authService, 'refresh').mockResolvedValue({ ...SESSION, company: { ...SESSION.company, role: 'stockist' } })
+    else withSession()
     await router.push(path)
     mounted = mount(RouterView, {
       attachTo: document.body,
       global: {
-        plugins: [router],
-        provide: { [CURRENT_USER as symbol]: computed(() => ({ ...SESSION.user, role: null })) },
+        plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }]],
+        provide: { [CURRENT_USER as symbol]: computed(() => ({ ...SESSION.user, role: null, accessRole })) },
       },
     })
     await vi.waitFor(() => expect(document.querySelector('main')).not.toBeNull())
@@ -319,11 +381,22 @@ describe('MainLayout with the real routes', () => {
 
   it('marks the open module in the sidebar and in the breadcrumb', async () => {
     // NAV-01 case 17; Transactions 05 case 18: /movimentacoes is no longer provisional
-    await open('/compras')
+    await open('/compras', 'admin') // the item is for admin and stockist (Purchasing 05)
 
     expect(activeItems()).toEqual(['Compras'])
     expect(breadcrumb()).toEqual(['Início', 'Compras'])
-    expect(document.querySelector('main h1')?.textContent?.trim()).toBe('Compras em desenvolvimento')
+    expect(document.querySelector('main h1')?.textContent?.trim()).toBe('Compras') // Purchasing 05: no longer the placeholder
+  })
+
+  it('opens the suppliers inside Compras for the stockist, with Compras active (Purchasing 14 · case 17)', async () => {
+    vi.spyOn(supplierService, 'listSuppliers').mockResolvedValue({ data: [], meta: { page: 1, page_size: 20, total_items: 0, total_pages: 0 } })
+
+    await open('/compras/fornecedores', 'stockist')
+
+    expect(document.querySelector('main h1')?.textContent?.trim()).toBe('Fornecedores')
+    expect(activeItems()).toEqual(['Compras'])
+    expect(breadcrumb()).toEqual(['Início', 'Compras', 'Fornecedores'])
+    expect(document.title).toBe('Fornecedores · RistoApp')
   })
 
   it('has no active item on the not found page', async () => {

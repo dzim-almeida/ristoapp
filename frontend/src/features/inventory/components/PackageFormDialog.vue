@@ -59,7 +59,7 @@ const form = useForm({
     generalError.value = null
     const result = await save(item, current, value)
     if ('item' in result) {
-      emit('saved', `Embalagem ${value.name.trim()} ${current ? 'alterada' : 'cadastrada'}.`)
+      emit('saved', `Fardo ${value.name.trim()} ${current ? 'alterado' : 'cadastrado'}.`)
       open.value = false
     } else if ('fields' in result) {
       serverErrors.value = result.fields
@@ -143,7 +143,7 @@ function onSubmit(): void {
 <template>
   <BaseDialog
     v-model:open="open"
-    :title="current ? 'Editar embalagem' : 'Nova embalagem'"
+    :title="current ? 'Editar fardo' : 'Novo fardo'"
     :icon="current ? Pencil : Package"
     size="md"
   >
@@ -152,7 +152,7 @@ function onSubmit(): void {
 
       <form.Field name="name">
         <template #default="{ field }">
-          <BaseField label="Nome da embalagem" :error="message(field, 'name')" required>
+          <BaseField label="Nome do fardo" :error="message(field, 'name')" required>
             <BaseInput
               ref="nameInput"
               :model-value="field.state.value"

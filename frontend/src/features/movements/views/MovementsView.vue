@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ArrowLeftRight, Plus } from '@lucide/vue'
+import { Plus, Upload } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
@@ -16,8 +16,9 @@ import ReversalDialog from '../components/ReversalDialog.vue'
 import { useCategoryOptions } from '../composables/useCategoryOptions'
 import { useMovements } from '../composables/useMovements'
 import { useMovementsFilters } from '../composables/useMovementsFilters'
+import { useMovementPreset } from '../composables/useMovementPreset'
 import { useMovementsSummary } from '../composables/useMovementsSummary'
-import { MOVEMENTS_PAGE_SIZE, TYPE_FILTERS } from '../constants'
+import { MANUAL_MOVEMENT_GONE, MOVEMENTS_PAGE_SIZE, TYPE_FILTERS } from '../constants'
 import type { Movement, MovementsQuery, Period } from '../types'
 import { createdNotice, movementsNoun, periodRange, todayText } from '../utils'
 
@@ -40,14 +41,19 @@ const {
 const period = computed<Period>(() =>
   periodRange(filters.value.period, new Date(), { from: filters.value.from, to: filters.value.to }),
 )
-const query = computed<MovementsQuery>(() => ({
-  search: filters.value.search,
-  type: filters.value.type ? TYPE_FILTERS[filters.value.type] : null,
-  origin: filters.value.origin,
-  categoryId: filters.value.categoryId,
-  period: period.value,
-  page: filters.value.page,
-}))
+const query = computed<MovementsQuery>(() => {
+  const typeFilter = filters.value.type ? TYPE_FILTERS[filters.value.type] : null
+  return {
+    search: filters.value.search,
+    type: typeFilter?.type ?? null,
+    itemKind: typeFilter?.itemKind ?? null,
+    // "Consumo em produção" is the Saída of an order: its origin wins over the origin filter
+    origin: typeFilter?.origin ?? filters.value.origin,
+    categoryId: filters.value.categoryId,
+    period: period.value,
+    page: filters.value.page,
+  }
+})
 
 const movements = useMovements(query)
 const summary = useMovementsSummary(period)
@@ -57,6 +63,9 @@ const page = computed(() => movements.data.value)
 const loadError = computed(() => (movements.error.value ? toApiError(movements.error.value).message : null))
 const range = computed(() => ({ start: filters.value.from, end: filters.value.to }))
 const today = todayText(new Date())
+
+// The one list of the page: the entries, the outputs, the losses and the adjustments (Transactions 21)
+const subtitle = 'Acompanhe as entradas, as saídas, as perdas e os ajustes do estoque, e o que a contagem, a etiqueta e a produção registraram.'
 
 // The page asked is past the end (old link): go to the last one
 watch(page, (current) => {
@@ -73,42 +82,34 @@ function openDetails(movement: Movement): void {
   detailsOpen.value = true
 }
 
-// --- "Nova Movimentação" (Transactions 06) ----------------------------------------------------
+// --- "Nova movimentação" (Transactions 06, 20 and 21) ------------------------------------------
 const auth = useAuthStore()
-// The route already keeps the cook out (decision 32); the button follows the same rule
+// The route already keeps the cook out (decision 32); the buttons follow the same rule
 const canMove = computed(() => auth.hasRole('admin', 'stockist'))
 const newOpen = ref(false)
-
-// "Registrar Saída" of the lot page: ?novo=saida&insumo=…&lote=… opens the panel filled (Transactions 14 §5)
-const route = useRoute()
 const router = useRouter()
-const firstOf = (value: unknown) => (Array.isArray(value) ? value[0] : value)
-const preset = ref<{ itemId: string; lotId: string | null } | null>(null)
+// The import page leaves its confirmation in the history state of the redirect
+const importNotice = router.options.history.state.movementImportNotice
+const notice = ref<{ text: string; tone: 'success' | 'neutral' | 'danger' } | null>(
+  typeof importNotice === 'string' ? { text: importNotice, tone: 'success' } : null,
+)
+// A reload keeps the history state: the notice is cleared once it is read
+if (typeof importNotice === 'string') router.options.history.replace(router.currentRoute.value.fullPath, { movementImportNotice: undefined })
+
+// The old shortcuts ?novo=saida and ?novo=ajuste open nothing: the page says why (D4)
+const { refused } = useMovementPreset(canMove)
 watch(
-  () => [route.query.novo, route.query.insumo, route.query.lote],
-  () => {
-    const itemId = firstOf(route.query.insumo)
-    if (firstOf(route.query.novo) !== 'saida' || typeof itemId !== 'string' || !canMove.value) return
-    const lotId = firstOf(route.query.lote)
-    preset.value = { itemId, lotId: typeof lotId === 'string' ? lotId : null }
-    newOpen.value = true
+  refused,
+  (isRefused) => {
+    if (!isRefused) return
+    notice.value = { text: MANUAL_MOVEMENT_GONE, tone: 'danger' }
+    refused.value = false
   },
   { immediate: true },
 )
-// The query leaves the URL when the panel closes
-watch(newOpen, (isOpen) => {
-  if (isOpen || !preset.value) return
-  preset.value = null
-  const query = { ...route.query }
-  delete query.novo
-  delete query.insumo
-  delete query.lote
-  void router.replace({ query })
-})
-const notice = ref<{ text: string; tone: 'success' | 'neutral' } | null>(null)
 
-function onCreated(movement: Movement): void {
-  notice.value = { text: createdNotice(movement), tone: 'success' }
+function onCreated(movement: Movement, lastCountedAt: string | null): void {
+  notice.value = { text: createdNotice(movement, lastCountedAt), tone: 'success' }
 }
 
 // --- reversal (Transactions 07) ----------------------------------------------------------------
@@ -133,19 +134,18 @@ function onGone(text: string): void {
   <section aria-labelledby="movements-title" class="flex flex-col gap-6">
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <p class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-primary uppercase">
-          <ArrowLeftRight class="size-3.5" aria-hidden="true" />
-          Módulo de suprimentos
-        </p>
         <h1 id="movements-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Movimentações</h1>
-        <p class="mt-1 text-sm text-text-muted">Acompanhe as entradas, saídas, perdas e ajustes do estoque.</p>
+        <p class="mt-1 text-sm text-text-muted">{{ subtitle }}</p>
       </div>
-      <div v-if="canMove" data-part="header-actions" class="flex flex-wrap gap-3">
-        <BaseButton :leading-icon="Plus" class="w-full sm:w-auto" @click="newOpen = true">Nova Movimentação</BaseButton>
+      <div v-if="canMove" data-part="header-actions" class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+        <RouterLink v-slot="{ navigate }" :to="{ name: 'movimentacoes-importar' }" custom>
+          <BaseButton variant="secondary" :leading-icon="Upload" @click="navigate">Importar movimentações</BaseButton>
+        </RouterLink>
+        <BaseButton :leading-icon="Plus" @click="newOpen = true">Nova movimentação</BaseButton>
       </div>
     </header>
 
-    <BaseAlert v-if="notice" :tone="notice.tone" live>{{ notice.text }}</BaseAlert>
+    <BaseAlert v-if="notice" :floating="notice.tone === 'success'" :tone="notice.tone" live>{{ notice.text }}</BaseAlert>
 
     <MovementsSummaryCards
       :summary="summary.data.value ?? null"
@@ -199,6 +199,6 @@ function onGone(text: string): void {
 
     <MovementDetailsDrawer v-model:open="detailsOpen" :movement="selected" @reverse="openReversal" />
     <ReversalDialog v-model:open="reversalOpen" :movement="reversing" @reversed="onReversed" @gone="onGone" />
-    <MovementDrawer v-if="canMove" v-model:open="newOpen" :preset="preset" @created="onCreated" />
+    <MovementDrawer v-if="canMove" v-model:open="newOpen" @created="onCreated" />
   </section>
 </template>

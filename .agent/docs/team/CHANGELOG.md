@@ -1,5 +1,12 @@
 # Team — Histórico de alterações
 
+## 2026-12-25 — Nova senha provisória não reabre a exclusão (correção)
+**Módulos afetados:** team, auth (backend)
+### Corrigido
+- Quem já tinha feito o primeiro acesso voltava a ser excluível depois de receber nova senha provisória: era apagado de vez ou, com registros de negócio, o `DELETE` respondia `500`. Agora responde `409 MEMBER_ALREADY_VERIFIED` (`delete_pending_member` também olha `terms_accepted_at`).
+### Pendente
+- A tela ainda mostra "Excluir" para esse membro (status `pending`); ao confirmar, aparece a mensagem do `409`. Escondê-la exige um campo novo na API.
+
 ## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
 **Módulos afetados:** team (frontend), components
 ### Alterado

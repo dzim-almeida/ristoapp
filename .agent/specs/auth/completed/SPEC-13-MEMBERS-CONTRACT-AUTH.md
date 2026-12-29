@@ -8,68 +8,38 @@
 | Bloqueia     | Spec 14, Team 01, Team 02, Team 03 |
 | Referência   | [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../../docs/team/claude/MEMORY.md) decisões 1, 2, 3, 9, 12, 13, 15, 16, 29; [preocupações operacionais](../../../docs/team/PREOCUPACOES-OPERACIONAIS.md) §4 |
 
-> **Revisão 1 (2026-10-01) — implementação:** (1) a implementação ficou em `members.py`, com o `public.py` só reexportando (opção recomendada na §3). (2) A `uq_company_members_user_id` tornou impossíveis três testes existentes, que esta spec não listava: o caso 10 da Spec 02 (dois vínculos aceitos) foi invertido e virou o caso 05 desta spec; os casos 13 e 14 da Spec 05 (escolha do vínculo mais antigo) continuam rodando com a fixture `multi_company`, que remove a constraint dentro da transação do teste. Por isso o critério "login continua passando sem mudança" vale com essa ressalva. Decisão do usuário. (3) Funções internas novas no repository: `get_email_company_link`, `get_member`, `list_members`, `count_active_members_by_role`, `lock_active_admins`, `revoke_company_user_tokens` e `delete_user`.
-
----
+> **Revisão 1 (2026-10-01) — implementação:** (1) implementação em `members.py`, com o `public.py` só reexportando (opção recomendada na §3). (2) A `uq_company_members_user_id` tornou impossíveis três testes existentes que esta spec não listava: o caso 10 da Spec 02 (dois vínculos aceitos) foi invertido e virou o caso 05 desta spec; os casos 13 e 14 da Spec 05 (vínculo mais antigo) continuam rodando com a fixture `multi_company`, que remove a constraint dentro da transação do teste; por isso o critério "login continua passando sem mudança" vale com essa ressalva. Decisão do usuário. (3) Funções internas novas no repository: `get_email_company_link`, `get_member`, `list_members`, `count_active_members_by_role`, `lock_active_admins`, `revoke_company_user_tokens` e `delete_user`.
 
 ## 1. Objetivo
 
-Preparar o módulo `auth` para que o módulo `team` cadastre e gerencie funcionários **sem tocar em credenciais nem em models do `auth`**. Esta spec entrega:
-
-1. as colunas de senha provisória em `users` e a regra "um funcionário, uma empresa" no banco;
-2. a geração da senha provisória;
-3. as funções do `public.py` que o `team` vai chamar.
-
-Nenhum endpoint novo. Nenhuma mudança de comportamento no cadastro, login, refresh ou logout.
+Preparar o `auth` para o módulo `team` cadastrar e gerenciar funcionários **sem tocar em credenciais nem em models do `auth`**: (1) colunas de senha provisória em `users` e a regra "um funcionário, uma empresa" no banco; (2) geração da senha provisória; (3) funções do `public.py` que o `team` vai chamar. Nenhum endpoint novo; nenhuma mudança de comportamento em cadastro, login, refresh ou logout.
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Colunas `must_change_password`, `temporary_password_expires_at`, `temporary_password_issued_at` e `temporary_password_issued_by` em `users`, com constraints.
-- `UNIQUE(user_id)` em `company_members` (`uq_company_members_user_id`).
-- Migração com conferência prévia de duplicados.
-- `generate_temporary_password()` e a validade de 7 dias.
-- Funções e DTOs do `public.py` para o `team` (seção 6).
-- Atualização do teste de arquitetura e da regra de backend com a nova superfície do contrato.
-- Correção do contrato do `/auth/refresh` no `docs/auth/README.md` (seção 8).
+**Dentro:** colunas `must_change_password`, `temporary_password_expires_at`, `temporary_password_issued_at` e `temporary_password_issued_by` em `users`, com constraints; `UNIQUE(user_id)` em `company_members` (`uq_company_members_user_id`); migração com conferência prévia de duplicados; `generate_temporary_password()` e validade de 7 dias; funções e DTOs do `public.py` para o `team` (§6); atualização do teste de arquitetura e da regra de backend com a nova superfície; correção do contrato do `/auth/refresh` no `docs/auth/README.md` (§8).
 
-**Fora do escopo**
-- Login com etapa de troca de senha, `/auth/change-password`, recusa de senha provisória vencida (Spec 14).
-- Endpoints `/api/v1/team/*`, regras do último admin e da autoedição, códigos de erro HTTP do `team` (Team 01 a 03).
-- Aparelho da cozinha com PIN, login sem e-mail, liberação do e-mail de ex-funcionário ([preocupações operacionais](../../../docs/team/PREOCUPACOES-OPERACIONAIS.md) §1 a §3).
+**Fora:** login com etapa de troca de senha, `/auth/change-password`, recusa de senha provisória vencida (Spec 14); endpoints `/api/v1/team/*`, regras do último admin e da autoedição, códigos de erro HTTP do `team` (Team 01 a 03); aparelho da cozinha com PIN, login sem e-mail, liberação do e-mail de ex-funcionário ([preocupações operacionais](../../../docs/team/PREOCUPACOES-OPERACIONAIS.md) §1 a §3).
 
-**Janela entre esta spec e a Spec 14:** um usuário com `must_change_password = true` ainda conseguiria entrar pelo login atual. Na prática isso não acontece, porque ninguém cria esse usuário antes da Team 02, que depende da Spec 14 pela ordem do acordo.
-
----
+**Janela entre esta spec e a Spec 14:** um usuário com `must_change_password = true` ainda entraria pelo login atual; na prática não acontece (ninguém cria esse usuário antes da Team 02, que depende da Spec 14 pela ordem do acordo).
 
 ## 3. Arquivos afetados
 
-```
-backend/
-├── src/modules/auth/
-│   ├── public.py                     # ALTERAR — DTOs, exceções e funções de membros (§6)
-│   ├── members.py                    # CRIAR — implementação das funções do contrato (§6.4)
-│   ├── constants.py                  # ALTERAR — TEMPORARY_PASSWORD_TTL_DAYS e alfabeto (§5)
-│   ├── security/
-│   │   └── password.py               # ALTERAR — generate_temporary_password() (§5)
-│   └── database/
-│       ├── model.py                  # ALTERAR — colunas e constraints (§4)
-│       └── repository.py             # ALTERAR — consultas de membros (§6.5)
-├── alembic/versions/
-│   └── <rev>_auth_add_member_onboarding.py   # CRIAR (§4.3)
-└── tests/
-    ├── test_architecture.py          # ALTERAR — nova superfície do contrato
-    └── modules/auth/
-        ├── test_models.py            # ALTERAR — constraints novas
-        ├── test_temporary_password.py # CRIAR
-        └── test_members_contract.py  # CRIAR
-docs/auth/README.md                   # ALTERAR — contrato do /auth/refresh (§8)
-rules/backend-architecture.md         # ALTERAR — §4, lista do contrato atual do auth
-```
+| Arquivo | Ação |
+|---------|------|
+| `backend/src/modules/auth/public.py` | alterar (DTOs, exceções e funções de membros, §6) |
+| `backend/src/modules/auth/members.py` | criar (implementação das funções do contrato, §6.4) |
+| `backend/src/modules/auth/constants.py` | alterar (`TEMPORARY_PASSWORD_TTL_DAYS` e alfabeto, §5) |
+| `backend/src/modules/auth/security/password.py` | alterar (`generate_temporary_password()`, §5) |
+| `backend/src/modules/auth/database/model.py` | alterar (colunas e constraints, §4) |
+| `backend/src/modules/auth/database/repository.py` | alterar (consultas de membros, §6.5) |
+| `backend/alembic/versions/<rev>_auth_add_member_onboarding.py` | criar (§4.3) |
+| `backend/tests/test_architecture.py` | alterar (nova superfície do contrato) |
+| `backend/tests/modules/auth/test_models.py` | alterar (constraints novas) |
+| `backend/tests/modules/auth/test_temporary_password.py`, `test_members_contract.py` | criar |
+| `docs/auth/README.md` | alterar (contrato do `/auth/refresh`, §8) |
+| `rules/backend-architecture.md` | alterar (§4, lista do contrato atual do `auth`) |
 
-**Por que um `members.py` separado:** o `public.py` continua sendo só a vitrine (reexporta tipos e funções), como é hoje. A implementação das funções de membros fica em `members.py`, no mesmo nível do `service.py`, porque não é caso de uso HTTP do `auth` e não faz `commit`. Alternativa: escrever as funções direto no `public.py`. Fica a critério da revisão.
-
----
+`members.py` separado: o `public.py` continua sendo só a vitrine (reexporta tipos e funções); a implementação fica no nível do `service.py`, porque não é caso de uso HTTP do `auth` e não faz `commit` (alternativa: escrever direto no `public.py`; a critério da revisão).
 
 ## 4. Banco de dados
 
@@ -78,178 +48,75 @@ rules/backend-architecture.md         # ALTERAR — §4, lista do contrato atual
 | Coluna | Tipo | Nulo | Padrão | Significado |
 |--------|------|------|--------|-------------|
 | `must_change_password` | `boolean` | não | `false` | `true` enquanto o usuário não trocar a senha provisória |
-| `temporary_password_expires_at` | `timestamptz` | sim | — | Validade da senha provisória atual. Preenchida só quando `must_change_password = true` |
-| `temporary_password_issued_at` | `timestamptz` | sim | — | Quando a **última** senha provisória foi gerada. Fica preenchida depois da troca, como histórico |
+| `temporary_password_expires_at` | `timestamptz` | sim | — | Validade da senha provisória atual; preenchida só com `must_change_password = true` |
+| `temporary_password_issued_at` | `timestamptz` | sim | — | Quando a **última** senha provisória foi gerada; fica preenchida depois da troca, como histórico |
 | `temporary_password_issued_by` | `uuid` (FK `users.id`, `ON DELETE SET NULL`) | sim | — | Admin que gerou a última senha provisória |
 
-**Constraints novas**
-
-| Nome | Regra | Motivo |
-|------|-------|--------|
-| `ck_users_temporary_password_expiry` | `must_change_password = (temporary_password_expires_at IS NOT NULL)` | Não existe senha provisória sem validade, nem validade sobrando depois da troca |
+| Constraint | Regra | Motivo |
+|------------|-------|--------|
+| `ck_users_temporary_password_expiry` | `must_change_password = (temporary_password_expires_at IS NOT NULL)` | Sem senha provisória sem validade, nem validade sobrando após a troca |
 | `ck_users_temporary_password_issued` | `NOT must_change_password OR temporary_password_issued_at IS NOT NULL` | Toda senha provisória pendente tem data de emissão |
 
-**Usuários existentes** (admins do `/auth/register` e do seed) ficam com `must_change_password = false` e as outras três colunas nulas. Nada muda para eles.
-
-**`issued_by` com `SET NULL`:** um admin não costuma ser excluído (usuários são desativados, Spec 08 I1), mas a exclusão de pendente (Team 03) apaga usuários. Com `SET NULL`, o histórico de quem foi gerado por ele não impede a exclusão.
-
-**`issued_by` não é `AuditMixin`:** o `AuditMixin` é para tabelas de negócio com `created_by` obrigatório. Aqui a coluna é opcional e só diz respeito à senha provisória.
+Usuários existentes (admins do `/auth/register` e do seed) ficam com `must_change_password = false` e as outras três nulas. `issued_by` com `SET NULL`: admins costumam ser desativados, não excluídos (Spec 08 I1), mas a exclusão de pendente (Team 03) apaga usuários; com `SET NULL` o histórico não impede a exclusão. `issued_by` não é `AuditMixin` (esse é para tabelas de negócio com `created_by` obrigatório; aqui é opcional e só da senha provisória).
 
 ### 4.2. `company_members` — uma empresa por funcionário
 
-```python
-UniqueConstraint("user_id", name="uq_company_members_user_id"),
-```
-
-- Regra da [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md) §2.5. Fecha a corrida entre dois cadastros e protege contra um vínculo extra criado por qualquer outro caminho.
-- A constraint composta `uq_company_members_user_company` **continua**. Fica redundante enquanto a nova existir, e volta a ser a regra quando o multiempresa for retomado (ADR-001 §4.3: basta remover `uq_company_members_user_id`).
-- A Spec 02 evitou esse nome porque ele "confunde" com a composta. Agora ele descreve exatamente a regra.
-- O `UNIQUE` cria um índice em `user_id`, o que também acelera as buscas por usuário.
+`UniqueConstraint("user_id", name="uq_company_members_user_id")`. Regra da [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md) §2.5: fecha a corrida entre dois cadastros e protege contra vínculo extra por qualquer outro caminho. A composta `uq_company_members_user_company` **continua** (redundante enquanto a nova existir; volta a ser a regra no multiempresa, ADR-001 §4.3: basta remover `uq_company_members_user_id`). A Spec 02 evitou esse nome por "confundir" com a composta; agora ele descreve exatamente a regra. O `UNIQUE` cria índice em `user_id` (acelera buscas por usuário).
 
 ### 4.3. Migração
 
-Mensagem: `auth: add member onboarding`. Seguir a skill `migration`.
-
-1. **Conferir duplicados antes de criar o `UNIQUE`.** Se algum usuário já tiver mais de um vínculo (ex.: um banco de dev com dados manuais), a migração para com uma mensagem clara, em vez de um erro genérico de constraint:
-
-   ```python
-   op.execute(sa.text("""
-       DO $$
-       BEGIN
-           IF EXISTS (
-               SELECT 1 FROM company_members GROUP BY user_id HAVING count(*) > 1
-           ) THEN
-               RAISE EXCEPTION 'company_members has users with more than one membership; '
-                               'resolve them before applying uq_company_members_user_id (ADR-001)';
-           END IF;
-       END $$;
-   """))
-   ```
-
-2. `add_column` das quatro colunas. `must_change_password` com `server_default=sa.false()`, o que preenche as linhas existentes sem o processo de três passos.
+Mensagem `auth: add member onboarding`; seguir a skill `migration`.
+1. **Conferir duplicados antes do `UNIQUE`:** `DO $$ ... IF EXISTS (SELECT 1 FROM company_members GROUP BY user_id HAVING count(*) > 1) THEN RAISE EXCEPTION 'company_members has users with more than one membership; resolve them before applying uq_company_members_user_id (ADR-001)'; ...` (mensagem clara em vez de erro genérico de constraint, ex.: banco de dev com dados manuais).
+2. `add_column` das quatro colunas; `must_change_password` com `server_default=sa.false()` (preenche as linhas existentes sem o processo de três passos).
 3. FK `fk_users_temporary_password_issued_by_users` (`ON DELETE SET NULL`).
 4. As duas `CheckConstraint`s e o `UniqueConstraint`.
 5. `downgrade()` remove tudo na ordem inversa.
 
-Validar num banco novo (a suíte já faz isso) **e** num banco que já estava no head anterior (skill `migration` §2, regra 6).
-
----
+Validar num banco novo (a suíte já faz) **e** num banco já no head anterior (skill `migration` §2, regra 6).
 
 ## 5. Senha provisória — `security/password.py` e `constants.py`
 
-```python
-# constants.py
-TEMPORARY_PASSWORD_TTL_DAYS = 7
-TEMPORARY_PASSWORD_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # without 0/O, 1/I/L
-TEMPORARY_PASSWORD_GROUPS = 3
-TEMPORARY_PASSWORD_GROUP_SIZE = 4
-```
-
-```python
-# security/password.py
-import secrets
-
-def generate_temporary_password() -> str:
-    """Return a random password like 'K7QM-9XRT-4HWZ' (about 59 bits of entropy)."""
-    groups = (
-        "".join(secrets.choice(TEMPORARY_PASSWORD_ALPHABET) for _ in range(TEMPORARY_PASSWORD_GROUP_SIZE))
-        for _ in range(TEMPORARY_PASSWORD_GROUPS)
-    )
-    return "-".join(groups)
-
-
-def temporary_password_expires_at(now: datetime | None = None) -> datetime:
-    return (now or datetime.now(UTC)) + timedelta(days=TEMPORARY_PASSWORD_TTL_DAYS)
-```
+`constants.py`: `TEMPORARY_PASSWORD_TTL_DAYS = 7`; `TEMPORARY_PASSWORD_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"` (sem `0/O`, `1/I/L`); `TEMPORARY_PASSWORD_GROUPS = 3`; `TEMPORARY_PASSWORD_GROUP_SIZE = 4`. `security/password.py`: `generate_temporary_password()` (3 grupos de 4 símbolos de `secrets.choice`, unidos por `-`, ex.: `K7QM-9XRT-4HWZ`) e `temporary_password_expires_at(now=None)` (`now` UTC + `TEMPORARY_PASSWORD_TTL_DAYS`).
 
 | Regra | Detalhe |
 |-------|---------|
 | Fonte aleatória | Só `secrets` (nunca `random`) |
-| Alfabeto | 31 símbolos: letras maiúsculas sem `I`, `L`, `O` e dígitos de 2 a 9. Fácil de ler em voz alta e de digitar num tablet |
-| Formato | 3 grupos de 4, separados por hífen: 14 caracteres. 12 × log2(31) ≈ **59 bits** |
-| Os hífens fazem parte da senha | O funcionário digita exatamente o que vê. Nada de normalização especial no login |
+| Alfabeto | 31 símbolos: maiúsculas sem `I`, `L`, `O` e dígitos de 2 a 9 (legível em voz alta e no tablet) |
+| Formato | 3 grupos de 4, separados por hífen: 14 caracteres; 12 × log2(31) ≈ **59 bits** |
+| Hífens fazem parte da senha | O funcionário digita exatamente o que vê; sem normalização especial no login |
 | Política de senha | 14 caracteres passa nas regras da Spec 03 §5.1 (8 a 128, não só espaços) |
 | Hash | Mesmo `hash_password` (Argon2id, fora do event loop) |
-| Validade | 7 dias (`TEMPORARY_PASSWORD_TTL_DAYS`). Constante de código, não variável de ambiente. A recusa da senha vencida é da Spec 14 |
-| Nunca em log | A senha em texto só existe na memória da requisição e na resposta ao admin. Nenhum log, mensagem de erro ou `repr` de DTO a contém (§6.2) |
-
----
+| Validade | 7 dias; constante de código, não variável de ambiente; a recusa da senha vencida é da Spec 14 |
+| Nunca em log | A senha em texto só existe na memória da requisição e na resposta ao admin; nenhum log, mensagem de erro ou `repr` de DTO a contém (§6.2) |
 
 ## 6. Contrato público para o `team`
 
 ### 6.1. Princípios
 
 Valem as regras de `rules/backend-architecture.md` §4:
-
-- **Nenhum model do ORM sai do `auth`.** As funções devolvem dataclasses congeladas.
-- **Nenhuma função faz `commit`.** A transação é do service do `team`. Nos pontos de corrida, a função usa um **savepoint** (`session.begin_nested()`), para que a sessão continue utilizável depois de um erro esperado.
-- **Toda função que recebe `member_id` também recebe `company_id`** e filtra pelos dois. Membro de outra empresa é tratado como inexistente (`None`), e o `team` responde `404` (Spec 08 §5.2, Regra 3).
-- **Sem regra de negócio do `team`.** Último admin, autoedição e quem pode gerar senha são decididos pelo `team`. O `auth` só garante o que é dele: credenciais, consistência das colunas e isolamento por empresa.
-- **Sem conceitos HTTP.** Erros esperados saem como exceções de domínio (§6.3). O `team` converte cada uma no seu `AppError`.
+- **Nenhum model do ORM sai do `auth`:** as funções devolvem dataclasses congeladas.
+- **Nenhuma função faz `commit`:** a transação é do service do `team`; nos pontos de corrida a função usa **savepoint** (`session.begin_nested()`), para a sessão continuar utilizável após um erro esperado.
+- **Toda função com `member_id` também recebe `company_id`** e filtra pelos dois; membro de outra empresa é inexistente (`None`) e o `team` responde `404` (Spec 08 §5.2, Regra 3).
+- **Sem regra de negócio do `team`:** último admin, autoedição e quem pode gerar senha são do `team`; o `auth` garante só credenciais, consistência das colunas e isolamento por empresa.
+- **Sem conceitos HTTP:** erros esperados saem como exceções de domínio (§6.3); o `team` converte cada uma no seu `AppError`.
 
 ### 6.2. DTOs
 
-```python
-@dataclass(frozen=True, slots=True)
-class MemberInfo:
-    member_id: uuid.UUID
-    user_id: uuid.UUID
-    name: str
-    email: str
-    phone: str | None
-    role: CompanyRole
-    is_active: bool              # company_members.is_active
-    must_change_password: bool   # pending first access
-    joined_at: datetime
-
-
-@dataclass(frozen=True, slots=True)
-class IssuedTemporaryPassword:
-    member: MemberInfo
-    temporary_password: str = field(repr=False)   # never in logs or reprs
-
-
-class EmailStatus(StrEnum):
-    AVAILABLE = "available"
-    SAME_COMPANY = "same_company"
-    OTHER_COMPANY = "other_company"
-
-
-class MemberStatusFilter(StrEnum):
-    ACTIVE = "active"        # active membership, first access done
-    PENDING = "pending"      # active membership, must_change_password = true
-    INACTIVE = "inactive"    # membership deactivated
-
-
-@dataclass(frozen=True, slots=True)
-class MemberFilters:
-    role: CompanyRole | None = None
-    status: MemberStatusFilter | None = None
-    search: str | None = None
-```
-
-- O `EmailStatus` usa nomes do `auth`. O `team` traduz para os valores da API dele (`available`, `already_member`, `email_in_use`, decisão 6).
-- `repr=False` na senha impede que ela apareça num traceback ou num log de objeto.
-- O status "pendente" é derivado (`is_active` + `must_change_password`). Um membro pendente **desativado** entra em `INACTIVE`.
+- `MemberInfo` (`dataclass(frozen=True, slots=True)`): `member_id: UUID`, `user_id: UUID`, `name`, `email`, `phone: str | None`, `role: CompanyRole`, `is_active: bool` (`company_members.is_active`), `must_change_password: bool` (primeiro acesso pendente), `joined_at: datetime`.
+- `IssuedTemporaryPassword` (congelado): `member: MemberInfo`, `temporary_password: str = field(repr=False)` (nunca em logs ou reprs; também impede a senha em traceback).
+- `EmailStatus(StrEnum)`: `AVAILABLE = "available"`, `SAME_COMPANY = "same_company"`, `OTHER_COMPANY = "other_company"` (o `team` traduz para os valores da API dele: `available`, `already_member`, `email_in_use`, decisão 6).
+- `MemberStatusFilter(StrEnum)`: `ACTIVE` (vínculo ativo, primeiro acesso feito), `PENDING` (vínculo ativo, `must_change_password = true`), `INACTIVE` (vínculo desativado). "Pendente" é derivado (`is_active` + `must_change_password`); membro pendente **desativado** entra em `INACTIVE`.
+- `MemberFilters` (congelado): `role: CompanyRole | None`, `status: MemberStatusFilter | None`, `search: str | None` (todos `None` por padrão).
 
 ### 6.3. Exceções de domínio
 
-```python
-class MemberContractError(Exception): ...
-class EmailAlreadyInUseError(MemberContractError): ...
-class MemberAlreadyVerifiedError(MemberContractError): ...
-```
-
-| Exceção | Lançada por | O `team` responde |
-|---------|-------------|-------------------|
-| `EmailAlreadyInUseError` | `create_member_user`, quando o `INSERT` cai em `uq_users_email` (cadastro simultâneo) | `409 EMAIL_ALREADY_REGISTERED` (decisão 14) |
-| `MemberAlreadyVerifiedError` | `delete_pending_member`, quando o usuário já trocou a senha | `409 MEMBER_ALREADY_VERIFIED` |
+`MemberContractError(Exception)` (base); `EmailAlreadyInUseError(MemberContractError)`: lançada por `create_member_user` quando o `INSERT` cai em `uq_users_email` (cadastro simultâneo); o `team` responde `409 EMAIL_ALREADY_REGISTERED` (decisão 14). `MemberAlreadyVerifiedError(MemberContractError)`: lançada por `delete_pending_member` quando o usuário já trocou a senha; o `team` responde `409 MEMBER_ALREADY_VERIFIED`.
 
 ### 6.4. Funções — `members.py`, reexportadas pelo `public.py`
 
 | Função | O que faz | Usada em |
 |--------|-----------|----------|
-| `get_email_status(session, *, email, company_id) -> EmailStatus` | Procura o e-mail em `users` e, se existir, o vínculo dele | Team 02 |
+| `get_email_status(session, *, email, company_id) -> EmailStatus` | Procura o e-mail em `users` e, se existir, o vínculo | Team 02 |
 | `create_member_user(session, *, company_id, name, email, phone, role, issued_by) -> IssuedTemporaryPassword` | Cria usuário + vínculo com senha provisória | Team 02 |
 | `get_member(session, *, company_id, member_id, for_update=False) -> MemberInfo \| None` | Busca um membro da empresa | Team 03 |
 | `list_members(session, *, company_id, filters, params) -> tuple[list[MemberInfo], int]` | Lista paginada com filtros e busca | Team 01 |
@@ -262,130 +129,46 @@ class MemberAlreadyVerifiedError(MemberContractError): ...
 | `delete_pending_member(session, *, company_id, member_id) -> bool` | Exclui o usuário pendente | Team 03 (decisão 13) |
 | `revoke_member_sessions(session, *, user_id, company_id) -> None` | Revoga os refresh tokens do usuário nessa empresa | Uso interno de `set_member_active`; exposta para casos futuros do `team` |
 
-Os comportamentos que importam:
+**`get_email_status`:** recebe o e-mail **já normalizado** (`NormalizedEmail` no schema do `team`; a `ck_users_email_lowercase` garante o banco em minúsculas). Uma consulta: `users` com `LEFT JOIN company_members`; sem usuário → `AVAILABLE`; vínculo com `company_id` → `SAME_COMPANY`; senão (outra empresa, ou usuário sem vínculo) → `OTHER_COMPANY`. Vínculo **inativo** na mesma empresa também é `SAME_COMPANY` (o e-mail continua ocupado).
 
-#### `get_email_status`
+**`create_member_user`:** `generate_temporary_password()`; `hash_password` **antes** de qualquer lock ou insert (Argon2 lento não deve segurar linha travada, como na Spec 04 §6.4); `async with session.begin_nested()`: `add_user(User(name, email, phone, password_hash, must_change_password=True, temporary_password_expires_at=<now+7d>, temporary_password_issued_at=now, temporary_password_issued_by=issued_by))` e `add_member(CompanyMember(user_id, company_id, role=role.value))`; `IntegrityError` com constraint `uq_users_email` → `EmailAlreadyInUseError` (`from None`, para a mensagem do Postgres com o e-mail não ir ao traceback); outras sobem. `terms_accepted_at`/`terms_version` ficam nulos (o aceite é na troca de senha, Spec 14, decisão 17; a `ck_users_terms_consistency` aceita os dois nulos). Violação de `uq_company_members_user_id` aqui é impossível (usuário recém-criado); se ocorrer, sobe como `500` (decisão 14). Devolve `IssuedTemporaryPassword`.
 
-- Recebe o e-mail **já normalizado** (o schema do `team` usa `NormalizedEmail`, Spec 03 §8.3). A constraint `ck_users_email_lowercase` garante que o banco também está em minúsculas.
-- Uma consulta: `users` com `LEFT JOIN company_members`. Sem usuário → `AVAILABLE`; vínculo com `company_id` → `SAME_COMPANY`; caso contrário (outra empresa, ou usuário sem vínculo) → `OTHER_COMPANY`.
-- O vínculo **inativo** na mesma empresa também é `SAME_COMPANY`: o e-mail continua ocupado.
+**`get_member` e `list_members`:** sempre `WHERE company_members.company_id = :company_id` (`get_member` também por `member_id`); `for_update=True` trava a linha do vínculo **e** a do usuário (`FOR UPDATE OF company_members, users`) para as operações da Team 03 que relêem e alteram. `list_members`: ordenação **ativos primeiro**, depois `joined_at` crescente e `company_members.id` de desempate (decisão 21); `search` em `users.name` e `users.email` com `ILIKE`, **escapando `%`, `_` e `\`** (`escape="\\"`); paginação com `PaginationParams.offset`/`page_size` (CORE-01); devolve `(itens, total)`.
 
-#### `create_member_user`
+**`set_member_active`:** atualiza `company_members.is_active` e, ao passar para `false`, chama `revoke_member_sessions` na mesma transação (decisão 3); reativar não cria nem restaura sessão (o funcionário entra pelo login).
 
-```python
-async def create_member_user(session, *, company_id, name, email, phone, role, issued_by):
-    temporary_password = generate_temporary_password()
-    password_hash = await hash_password(temporary_password)   # before any lock or insert
-    now = datetime.now(UTC)
-    try:
-        async with session.begin_nested():
-            user = await repository.add_user(session, User(
-                name=name, email=email, phone=phone, password_hash=password_hash,
-                must_change_password=True,
-                temporary_password_expires_at=temporary_password_expires_at(now),
-                temporary_password_issued_at=now,
-                temporary_password_issued_by=issued_by,
-            ))
-            member = await repository.add_member(session, CompanyMember(
-                user_id=user.id, company_id=company_id, role=role.value,
-            ))
-    except IntegrityError as exc:
-        if _constraint_name(exc) == "uq_users_email":
-            raise EmailAlreadyInUseError from None
-        raise
-    return IssuedTemporaryPassword(member=_to_member_info(user, member), temporary_password=temporary_password)
-```
+**`update_member_profile`:** atualiza `users.name` e `users.phone` do dono do vínculo; o e-mail (login) não muda; com uma empresa por funcionário (ADR-001), a edição afeta só essa empresa.
 
-- **Hash antes do insert**, pelo mesmo motivo do cadastro (Spec 04 §6.4): o Argon2 é lento e não deve segurar linha travada.
-- `terms_accepted_at`/`terms_version` ficam nulos. O aceite acontece na troca de senha (Spec 14, decisão 17). A `ck_users_terms_consistency` aceita os dois nulos.
-- `from None` evita que a mensagem do Postgres (com o e-mail) vá parar no traceback.
-- Uma violação de `uq_company_members_user_id` aqui é impossível (o usuário acabou de nascer). Se acontecer, sobe como erro inesperado (`500`), como diz a decisão 14.
+**`reset_temporary_password`:** gera senha e hash **antes** de travar; depois `get_member(..., for_update=True)`, grava o hash novo, `must_change_password = true`, nova validade, `issued_at = now` e `issued_by`; revoga **todas** as sessões do usuário (`revoke_all_user_tokens`, Spec 06), não só as da empresa (quem perdeu a senha não deve continuar logado em lugar nenhum); vale para pendente ou verificado; quem pode pedir (todos, menos o próprio admin) é do `team` (decisão 15).
 
-#### `get_member` e `list_members`
+**`delete_pending_member`:** `get_member(..., for_update=True)`; sem membro → `False`; dentro do lock reconfere `must_change_password`: `false` → `MemberAlreadyVerifiedError` (o usuário trocou a senha entre a tela e o clique); `DELETE FROM users WHERE id = :user_id` (o cascade da Spec 02 apaga vínculo e tokens); `RESTRICT` não atrapalha (um pendente nunca teve sessão normal, logo não criou registros de negócio; acordo §3.2).
 
-- Sempre `WHERE company_members.company_id = :company_id`. `get_member` também filtra pelo `member_id`.
-- `for_update=True` trava a linha do vínculo **e** a do usuário (`FOR UPDATE OF company_members, users`), para as operações da Team 03 que relêem e alteram.
-- `list_members`: ordenação **ativos primeiro**, depois `joined_at` crescente e `company_members.id` como desempate (decisão 21). `search` busca em `users.name` e `users.email` com `ILIKE`, **escapando `%`, `_` e `\`** (`escape="\\"`). Paginação com `PaginationParams.offset`/`page_size` (CORE-01); devolve `(itens, total)`.
-
-#### `set_member_active`
-
-- Atualiza `company_members.is_active` e, quando passa para `false`, chama `revoke_member_sessions` na mesma transação (decisão 3).
-- Reativar não cria nem restaura sessão. O funcionário entra de novo pelo login.
-
-#### `update_member_profile`
-
-- Atualiza `users.name` e `users.phone` do usuário dono do vínculo. O e-mail não muda (é o login).
-- Com uma empresa por funcionário, editar o usuário só afeta essa empresa (ADR-001).
-
-#### `reset_temporary_password`
-
-- Gera senha e hash **antes** de travar a linha. Depois: `get_member(..., for_update=True)`, grava o hash novo, `must_change_password = true`, nova validade, `issued_at = now` e `issued_by`.
-- Revoga **todas** as sessões do usuário (`revoke_all_user_tokens`, Spec 06), não só as da empresa: quem perdeu a senha não deve continuar logado em lugar nenhum.
-- Vale para membro pendente ou verificado. Quem pode pedir (todos, menos o próprio admin) é regra do `team` (decisão 15).
-
-#### `delete_pending_member`
-
-- `get_member(..., for_update=True)`. Sem membro → `False`.
-- Dentro do lock, confere `must_change_password` de novo. Se for `false` → `MemberAlreadyVerifiedError` (o usuário trocou a senha entre a tela e o clique).
-- `DELETE FROM users WHERE id = :user_id`. O cascade da Spec 02 apaga o vínculo e os refresh tokens.
-- `RESTRICT` não atrapalha: um pendente nunca teve sessão normal, então não criou registros de negócio (acordo §3.2).
-
-#### `revoke_member_sessions`
-
-```python
-update(RefreshToken)
-.where(RefreshToken.user_id == user_id,
-       RefreshToken.company_id == company_id,
-       RefreshToken.revoked_at.is_(None))
-.values(revoked_at=func.now(), updated_at=func.now())
-```
-
-Mesmo cuidado do `revoke_all_user_tokens` (Spec 06 §6.4): só tokens ainda não revogados e `updated_at` explícito no `UPDATE` em massa.
+**`revoke_member_sessions`:** `UPDATE refresh_tokens SET revoked_at = now(), updated_at = now() WHERE user_id = :u AND company_id = :c AND revoked_at IS NULL` (mesmo cuidado do `revoke_all_user_tokens`, Spec 06 §6.4).
 
 ### 6.5. Repository
 
-As consultas e escritas acima ficam em `database/repository.py`, com o filtro de `company_id` lá dentro, como manda a regra de backend §2. O `members.py` monta os DTOs e decide a ordem das operações. Funções já existentes (`add_user`, `add_member`, `revoke_all_user_tokens`) são reaproveitadas.
+Consultas e escritas acima ficam em `database/repository.py`, com o filtro de `company_id` lá dentro (regra de backend §2); `members.py` monta os DTOs e decide a ordem das operações; `add_user`, `add_member` e `revoke_all_user_tokens` são reaproveitadas.
 
 ### 6.6. Superfície do `public.py` depois desta spec
 
-```python
-# existing
-SecurityContext, CurrentContext, AdminContext, get_security_context, require_roles, CompanyRole
-# new (Spec 13)
-MemberInfo, IssuedTemporaryPassword, EmailStatus, MemberStatusFilter, MemberFilters,
-MemberContractError, EmailAlreadyInUseError, MemberAlreadyVerifiedError,
-get_email_status, create_member_user, get_member, list_members,
-count_active_members_by_role, lock_active_admins, update_member_role,
-set_member_active, update_member_profile, reset_temporary_password,
-delete_pending_member, revoke_member_sessions
-```
-
-`hash_password` e `generate_temporary_password` **não** entram no contrato: o `team` nunca manipula senha (decisão 2).
-
----
+Existente: `SecurityContext`, `CurrentContext`, `AdminContext`, `get_security_context`, `require_roles`, `CompanyRole`. Nova (Spec 13): `MemberInfo`, `IssuedTemporaryPassword`, `EmailStatus`, `MemberStatusFilter`, `MemberFilters`, `MemberContractError`, `EmailAlreadyInUseError`, `MemberAlreadyVerifiedError`, `get_email_status`, `create_member_user`, `get_member`, `list_members`, `count_active_members_by_role`, `lock_active_admins`, `update_member_role`, `set_member_active`, `update_member_profile`, `reset_temporary_password`, `delete_pending_member`, `revoke_member_sessions`. `hash_password` e `generate_temporary_password` **não** entram no contrato (o `team` nunca manipula senha, decisão 2).
 
 ## 7. Decisões desta spec
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | Quatro colunas em `users`, sem tabela nova | A senha provisória é estado da credencial, que é do `users`. Uma tabela de histórico só se justifica quando houver auditoria geral |
-| D2 | `issued_at`/`issued_by` guardam só a **última** emissão | Responde "quem redefiniu a senha do João?" e alimenta o aviso ao funcionário, se aprovado (preocupações §4, solução B), sem uma tabela de histórico |
+| D1 | Quatro colunas em `users`, sem tabela nova | A senha provisória é estado da credencial, que é do `users`; tabela de histórico só com auditoria geral |
+| D2 | `issued_at`/`issued_by` guardam só a **última** emissão | Responde "quem redefiniu a senha do João?" e alimenta o aviso ao funcionário, se aprovado (preocupações §4, solução B), sem tabela de histórico |
 | D3 | `UNIQUE(user_id)` no banco, mantendo a composta | ADR-001 §2.5; volta ao multiempresa removendo uma constraint |
 | D4 | Exceções de domínio no contrato, não `AppError` | O `auth` não decide o código HTTP do `team`; o `team` mantém os códigos no próprio `errors.py` |
-| D5 | Savepoint (`begin_nested`) nos inserts com corrida | A sessão do `team` continua utilizável depois de `EmailAlreadyInUseError`, sem `rollback` da transação inteira |
-| D6 | `reset_temporary_password` revoga **todas** as sessões | Redefinir senha significa "essa pessoa não deve continuar logada com a credencial antiga" |
+| D5 | Savepoint (`begin_nested`) nos inserts com corrida | A sessão do `team` continua utilizável após `EmailAlreadyInUseError`, sem `rollback` da transação inteira |
+| D6 | `reset_temporary_password` revoga **todas** as sessões | Redefinir a senha = "essa pessoa não deve continuar logada com a credencial antiga" |
 | D7 | Senha com hífens e alfabeto sem ambíguos | Decisão 9; legível em voz alta e no tablet |
-| D8 | Contrato completo nesta spec, e não função por função nas specs do `team` | O acordo (§5) agrupa o contrato aqui; as Team 01 a 03 só consomem. Contrapartida: funções testadas antes de terem rota |
-
----
+| D8 | Contrato completo nesta spec, não função por função nas specs do `team` | O acordo (§5) agrupa o contrato aqui; Team 01 a 03 só consomem; contrapartida: funções testadas antes de terem rota |
 
 ## 8. Correção no `docs/auth/README.md`
 
-O README diz que o `POST /auth/refresh` devolve só `access_token` e `token_type`. Desde a Spec 06 (§2) ele devolve o **`AuthResponse` completo**, dentro do envelope da CORE-01. Trocar o exemplo de resposta do `/refresh` pelo mesmo do `/login`, com uma linha apontando para a Spec 06 §2.
-
-O README é do time (o agente só propõe, `docs/README.md`). A aprovação desta spec vale como aprovação dessa correção.
-
----
+O README diz que `POST /auth/refresh` devolve só `access_token` e `token_type`; desde a Spec 06 (§2) devolve o **`AuthResponse` completo**, dentro do envelope da CORE-01. Trocar o exemplo de resposta do `/refresh` pelo do `/login`, com uma linha apontando para a Spec 06 §2. O README é do time (o agente só propõe, `docs/README.md`); a aprovação desta spec vale como aprovação da correção.
 
 ## 9. Critérios de aceite
 

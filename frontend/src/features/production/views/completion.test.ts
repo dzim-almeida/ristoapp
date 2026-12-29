@@ -25,13 +25,11 @@ import type { Order, OrderItem } from '../types'
 import NewProductionView from './NewProductionView.vue'
 import OrderDetailView from './OrderDetailView.vue'
 
-// Production 10: the completion with shelf life and separation, the labels, the order and Nova Produção
+// Production 10: the completion with shelf life, the labels, the order and Nova Produção (no
+// separation since Production 21: the readings of the order limit the expiry)
 
 const REFRIGERADO = { conservation_mode_id: '0b8f2c1e-4d5a-4b6c-8d7e-9f0a1b2c3d41', name: 'Refrigerado', temperature_range: 'até 4 °C', shelf_life: { value: 3, unit: 'days' as const, hours: 72 } }
 const CONGELADO = { conservation_mode_id: '0b8f2c1e-4d5a-4b6c-8d7e-9f0a1b2c3d42', name: 'Congelado', temperature_range: '−18 °C ou menos', shelf_life: { value: 30, unit: 'days' as const, hours: 720 } }
-
-const FUNDO_LOT = { id: '7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e87', code: 'OP-2026-087', item_name: 'Fundo de Legumes', expires_at: '2026-11-04T23:00:00Z' }
-const CALDO_LOT = { id: '7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e89', code: 'OP-2026-089', item_name: 'Caldo de Frango', expires_at: '2026-11-05T21:00:00Z' }
 
 function semi(name: string, fields: Partial<OrderItem>): OrderItem {
   return orderItem('tomate', {
@@ -41,20 +39,10 @@ function semi(name: string, fields: Partial<OrderItem>): OrderItem {
   })
 }
 
-const COVERED = semi('Fundo de Legumes', {
-  separated_quantity: '2.000',
-  missing_quantity: '0.000',
-  planned_lots: [{ lot: FUNDO_LOT, quantity: '2.000', portions_label: 'Porção 1 de 6' }],
-})
-const SHORT = semi('Caldo de Frango', { separated_quantity: '0.000', missing_quantity: '1.000', suggested_lot: CALDO_LOT })
+const FUNDO_LOT = { id: '7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e87', code: 'OP-2026-087', item_name: 'Fundo de Legumes', expires_at: '2026-11-04T23:00:00Z' }
 
-/** The Molho of 10 L: Fundo separated, Caldo short (the preview "Cobertura do Separado"). */
-const PENDING_WITH_SEPARATION: Order = orderDetail({
-  planned_quantity: '10.000',
-  shelf_lives: [REFRIGERADO, CONGELADO],
-  separation_status: 'missing',
-  items: [COVERED, SHORT, orderItem('tomate')],
-})
+/** Fundo de Legumes of the recipe: the order no longer carries the readings (Production 23 §7). */
+const READ_FUNDO = semi('Fundo de Legumes', { read_quantity: null })
 
 let wrapper: VueWrapper | undefined
 let router: Router
@@ -65,7 +53,7 @@ async function mountDetail(order: Order) {
     access_token: 't',
     token_type: 'bearer',
     user: { id: '99999999-9999-4999-8999-999999999999', name: 'Ana Souza', email: 'ana@ristoapp.com.br' },
-    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Restaurante Bella Massa', role: 'cook' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Restaurante Bella Massa', role: 'stockist' },
   })
   router = createRouter({
     history: createMemoryHistory(),
@@ -101,6 +89,20 @@ async function openCompletion(order: Order) {
   await mountDetail(order)
   await pageButton('Concluir produção')!.trigger('click')
   await flushPromises()
+  await chooseWholeLot()
+}
+
+/** No portioning comes chosen (F5): the tests that complete a whole lot choose it. */
+async function chooseWholeLot() {
+  const radio = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] [role="radio"]')].find((node) => node.textContent?.trim() === 'Lote inteiro')!
+  radio.click()
+  await flushPromises()
+}
+
+/** "Concluir" of the app's dialog: one step, the check of the labels read only with a semi (157). */
+async function confirmCompletion() {
+  dialogButton('Concluir')!.click()
+  await flushPromises()
 }
 
 async function portion(quantity: string, count: string) {
@@ -130,7 +132,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('CompleteOrderDialog with shelf life and separation', () => {
+describe('CompleteOrderDialog with shelf life', () => {
   it('starts on the first copied mode with its period', async () => {
     // case 1
     await openCompletion(orderDetail({ shelf_lives: [REFRIGERADO, CONGELADO] }))
@@ -156,7 +158,7 @@ describe('CompleteOrderDialog with shelf life and separation', () => {
     await openCompletion(orderDetail({ shelf_lives: [REFRIGERADO], planned_quantity: '10.000' }))
     await typeDecimal('actualQuantity', '9,5')
     await portion('2', '5')
-    dialogButton('Concluir produção')!.click()
+    dialogButton('Concluir')!.click()
     await flushPromises()
 
     expect(complete).not.toHaveBeenCalled()
@@ -180,46 +182,6 @@ describe('CompleteOrderDialog with shelf life and separation', () => {
     expect(summary.querySelector('[data-part="shorter-expiry"]')).toBeNull()
   })
 
-  it('foresees the expiry limited by a planned lot', async () => {
-    // case 6
-    await openCompletion(orderDetail({ shelf_lives: [REFRIGERADO], items: [COVERED, orderItem('tomate')] }))
-    await typeDecimal('actualQuantity', '15')
-    const summary = dialog().querySelector('[data-part="completion-summary"]')!
-    expect(summary.querySelector('[data-part="shorter-expiry"]')!.textContent).toBe('Menor prazo')
-    expect(summary.querySelector('[data-part="limited-by"]')!.textContent).toContain('Limitada pelo Fundo de Legumes OP-2026-087.')
-  })
-
-  it('shows the covered items with their lots and the short one with the suggestion', async () => {
-    // case 7
-    await openCompletion(PENDING_WITH_SEPARATION)
-
-    const [covered, short] = [...dialog().querySelectorAll('[data-part="coverage-item"]')]
-    expect(covered!.textContent).toContain('OP-2026-087')
-    expect(covered!.textContent).toContain('Porção 1 de 6')
-    expect(short!.textContent).toContain('0 L de 1 L · falta separar 1 L')
-    expect(short!.textContent).toContain('Sugestão: OP-2026-089')
-    expect(dialogButton('Ler ou digitar')).toBeDefined()
-  })
-
-  it('keeps "Concluir" off with the reason while something is short', async () => {
-    // case 8
-    await openCompletion(PENDING_WITH_SEPARATION)
-    await typeDecimal('actualQuantity', '10')
-
-    expect(dialog().querySelector('[data-part="block-reason"]')!.textContent).toBe('Separe 1 L de Caldo de Frango para concluir.')
-    expect(dialogButton('Concluir produção')!.disabled).toBe(true)
-  })
-
-  it('opens the separate dialog on the suggested lot and reloads after separating', async () => {
-    // cases 7 and 8 (D2)
-    const byCode = vi.spyOn(productionService, 'getLotByCode').mockRejectedValue(new ApiError(404, 'LOT_NOT_FOUND', 'x'))
-    await openCompletion(PENDING_WITH_SEPARATION)
-    dialogButton('Ler ou digitar')!.click()
-    await flushPromises()
-
-    expect(byCode).toHaveBeenCalledWith('OP-2026-089')
-  })
-
   it('still asks to confirm a deviation above 20%', async () => {
     // case 9
     await openCompletion(orderDetail({ shelf_lives: [REFRIGERADO] }))
@@ -240,30 +202,13 @@ describe('CompleteOrderDialog with shelf life and separation', () => {
     await openCompletion(orderDetail({ shelf_lives: [REFRIGERADO, CONGELADO], planned_quantity: '10.000' }))
     await typeDecimal('actualQuantity', '9,5')
     await portion('2', '4')
-    dialogButton('Concluir produção')!.click()
-    await flushPromises()
+    await confirmCompletion()
 
     expect(complete).toHaveBeenCalledWith(PENDING.id, {
       actual_quantity: '9.500',
       conservation_mode_id: REFRIGERADO.conservation_mode_id,
       portioning: { kind: 'portions', portion_quantity: '2.000', portion_unit: 'l', portion_count: 4 },
     })
-  })
-
-  it('reloads and shows what is missing on SEPARATED_STOCK_INSUFFICIENT', async () => {
-    // case 10
-    const error = new ApiError(409, 'SEPARATED_STOCK_INSUFFICIENT', 'Separe os semi-preparados antes de concluir.', {}, [
-      { field: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c02', message: 'Fundo de Legumes: faltam 2 L separados' },
-    ])
-    vi.spyOn(productionService, 'completeOrder').mockRejectedValue(error)
-    await openCompletion(orderDetail({ shelf_lives: [REFRIGERADO], items: [COVERED, orderItem('tomate')] }))
-    const getOrder = vi.mocked(productionService.getOrder)
-    await typeDecimal('actualQuantity', '15')
-    dialogButton('Concluir produção')!.click()
-    await flushPromises()
-
-    expect(dialog().textContent).toContain('Fundo de Legumes: faltam 2 L separados')
-    expect(getOrder.mock.calls.length).toBeGreaterThan(1)
   })
 
   it('shows the alert with the recipe link for an order of before the lots', async () => {
@@ -274,8 +219,7 @@ describe('CompleteOrderDialog with shelf life and separation', () => {
     await openCompletion(orderDetail())
     expect(dialog().querySelector('[data-part="no-modes"]')).not.toBeNull()
     await typeDecimal('actualQuantity', '15')
-    dialogButton('Concluir produção')!.click()
-    await flushPromises()
+    await confirmCompletion()
 
     expect(dialog().textContent).toContain('Cadastre a validade na ficha técnica para concluir esta produção.')
     expect(dialog().querySelector('[data-part="recipe-link"]')!.getAttribute('href')).toBe(`/fichas-tecnicas/${PENDING.recipe.id}`)
@@ -295,6 +239,7 @@ describe('LabelsPreviewDialog', () => {
       balance: '9.500',
       limited_by: null,
       origin_unlotted: false,
+      origin_corrected: false,
     }
     vi.spyOn(productionService, 'completeOrder').mockResolvedValue({
       id: PENDING.id,
@@ -310,8 +255,7 @@ describe('LabelsPreviewDialog', () => {
     const record = vi.spyOn(productionService, 'registerLabelPrints').mockResolvedValue(labels)
     await openCompletion(orderDetail({ shelf_lives: [REFRIGERADO], planned_quantity: '10.000' }))
     await typeDecimal('actualQuantity', '9,5')
-    dialogButton('Concluir produção')!.click()
-    await flushPromises()
+    await confirmCompletion()
 
     expect(dialog().textContent).toContain('Pré-visualização das etiquetas')
     expect(dialog().textContent).toContain('Produção concluída. O lote OP-2026-084 entrou no estoque com 9,5 L.')
@@ -330,21 +274,17 @@ describe('LabelsPreviewDialog', () => {
   })
 })
 
-describe('OrderDetailView with separation and lot', () => {
-  it('shows the copied shelf life, the read button, the separated column and the pending footer', async () => {
+describe('OrderDetailView with shelf life and lot', () => {
+  it('shows the copied shelf life and no separation', async () => {
     // case 12
-    await mountDetail(PENDING_WITH_SEPARATION)
+    await mountDetail(orderDetail({ shelf_lives: [REFRIGERADO, CONGELADO], items: [READ_FUNDO, orderItem('tomate')] }))
 
     expect(wrapper!.get('[data-part="shelf-life-card"]').text()).toContain('Refrigerado · 3 dias')
     expect(wrapper!.get('[data-part="shelf-life-card"]').text()).toContain('Também aceita: Congelado · 30 dias')
-    expect(pageButton('Ler ou digitar código')).toBeDefined()
-    expect(wrapper!.get('[data-part="separation-hint"]').text()).toContain('Caldo de Frango OP-2026-089')
-    const rows = wrapper!.findAll('tbody tr')
-    expect(rows[0]!.get('[data-part="separation-status"]').text()).toBe('Separado')
-    expect(rows[1]!.get('[data-part="separation-status"]').text()).toBe('Falta separar 1 L')
-    expect(rows[1]!.get('[data-part="separated"]').text()).toBe('0 L')
-    expect(rows[2]!.text()).toContain('—')
-    expect(wrapper!.get('[data-part="separation-pending"]').text()).toBe('Separação pendente')
+    for (const part of ['separation-hint', 'separation-status', 'separated', 'separation-pending']) {
+      expect(wrapper!.find(`[data-part="${part}"]`).exists()).toBe(false)
+    }
+    expect(pageButton('Ler ou digitar código')).toBeUndefined()
   })
 
   it('shows the lot of a completed order and the lots consumed', async () => {
@@ -364,8 +304,9 @@ describe('OrderDetailView with separation and lot', () => {
         balance: '9.500',
         limited_by: FUNDO_LOT,
         origin_unlotted: false,
+        origin_corrected: false,
       },
-      items: [semi('Fundo de Legumes', { balance_quantity: null, status: null, consumed_lots: [{ lot: FUNDO_LOT, quantity: '2.000', portions_label: null }] })],
+      items: [semi('Fundo de Legumes', { consumed_lots: [{ lot: FUNDO_LOT, quantity: '2.000' }] })],
     })
     await mountDetail(completed)
 
@@ -379,7 +320,7 @@ describe('OrderDetailView with separation and lot', () => {
   })
 })
 
-describe('NewProductionView with shelf life and separation', () => {
+describe('NewProductionView with shelf life', () => {
   async function mountNew() {
     useAuthStore().setSession({
       access_token: 't',
@@ -427,14 +368,17 @@ describe('NewProductionView with shelf life and separation', () => {
     expect(warning.get('a').attributes('href')).toBe(`/fichas-tecnicas/${blocked.id}`)
   })
 
-  it('shows "Separado" with "—" for raw items, the note and the shelf life of the card', async () => {
-    // case 15
+  it('shows the lots to use first and the shelf life of the card, without stock', async () => {
+    // case 15; Production 21 · case 8
     vi.useRealTimers()
     vi.spyOn(productionService, 'searchSubRecipes').mockResolvedValue([])
     vi.spyOn(productionService, 'getRecipe').mockResolvedValue(CHOSEN_MOLHO)
     vi.spyOn(productionService, 'previewOrders').mockResolvedValue(
       preview([
-        previewItem('caldo', { name: 'Fundo de Legumes', unit: 'l', separated_quantity: '2.000', item: { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c04', name: 'Fundo de Legumes', unit: 'l', kind: 'semi_prepared', is_active: true } }),
+        previewItem('caldo', {
+          item: { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c04', name: 'Fundo de Legumes', unit: 'l', kind: 'semi_prepared', is_active: true },
+          use_first: [FUNDO_LOT],
+        }),
         previewItem('tomate'),
       ]),
     )
@@ -445,8 +389,9 @@ describe('NewProductionView with shelf life and separation', () => {
     await flushPromises()
 
     expect(wrapper!.get('[data-part="shelf-life"]').text()).toBe('Refrigerado 3 dias')
-    const separated = wrapper!.findAll('tbody tr').map((row) => row.find('[data-part="separated"]').exists() ? row.get('[data-part="separated"]').text() : null)
-    expect(separated).toEqual(['2 L', null])
-    expect(wrapper!.get('[data-part="separated-note"]').text()).toContain('"Separado" mostra o que já está pronto para uso.')
+    const rows = wrapper!.findAll('tbody tr')
+    expect(rows[0]!.get('[data-part="use-first"]').text()).toContain('OP-2026-087 vence')
+    expect(rows[1]!.get('[data-part="use-first"]').text()).toBe('—')
+    expect(wrapper!.find('[data-part="separated-note"]').exists()).toBe(false)
   })
 })

@@ -52,7 +52,7 @@ const INPUT_CARDS = [
   <section class="flex flex-col gap-5" aria-labelledby="sub-recipe-financials-title">
     <BaseSectionHeader
       id="sub-recipe-financials-title"
-      title="Dados Financeiros do Insumo Semi-preparado"
+      title="Dados Financeiros do Insumo Produzido"
       description="Controle de custos do lote de produção, custo por unidade/dose e formação de custo base para pratos."
       :icon="CircleDollarSign"
     />

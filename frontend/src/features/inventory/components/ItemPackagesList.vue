@@ -32,7 +32,7 @@ const FIXED: Record<BaseUnit, string[]> = {
 }
 
 const full = computed(() => item.packages.length >= ITEM_LIMITS.packagesMax)
-const countText = computed(() => (item.packages.length === 1 ? '1 embalagem' : `${item.packages.length} embalagens`))
+const countText = computed(() => (item.packages.length === 1 ? '1 fardo' : `${item.packages.length} fardos`))
 </script>
 
 <template>
@@ -40,7 +40,7 @@ const countText = computed(() => (item.packages.length === 1 ? '1 embalagem' : `
     <BaseSectionHeader
       id="item-packages-title"
       title="Como este insumo é comprado?"
-      description="Cadastre as embalagens de compra. Cada uma é convertida automaticamente para a unidade de estoque."
+      description="Cadastre os fardos de compra. Cada um é convertido automaticamente para a unidade de estoque."
       :icon="Package"
     />
 
@@ -57,11 +57,11 @@ const countText = computed(() => (item.packages.length === 1 ? '1 embalagem' : `
     </div>
 
     <div class="flex items-center justify-between">
-      <p class="text-xs font-semibold tracking-wider text-text-body uppercase">Embalagens de compra</p>
+      <p class="text-xs font-semibold tracking-wider text-text-body uppercase">Fardos de compra</p>
       <p class="text-xs text-text-muted">{{ countText }}</p>
     </div>
 
-    <p v-if="item.packages.length === 0" class="text-sm text-text-muted">Nenhuma embalagem cadastrada.</p>
+    <p v-if="item.packages.length === 0" class="text-sm text-text-muted">Nenhum fardo cadastrado.</p>
     <ul v-else class="flex flex-col gap-3">
       <li
         v-for="current in item.packages"
@@ -81,11 +81,11 @@ const countText = computed(() => (item.packages.length === 1 ? '1 embalagem' : `
         <div class="flex items-center gap-2">
           <BaseBadge v-if="current.in_use" tone="neutral" size="sm">Em uso</BaseBadge>
           <template v-if="canEdit">
-            <BaseIconButton :icon="Pencil" :label="`Editar embalagem ${current.name}`" :disabled="disabled" @click="emit('edit', current)" />
+            <BaseIconButton :icon="Pencil" :label="`Editar fardo ${current.name}`" :disabled="disabled" @click="emit('edit', current)" />
             <BaseButton
               variant="secondary"
               size="sm"
-              :aria-label="`${current.is_active ? 'Inativar' : 'Reativar'} embalagem ${current.name}`"
+              :aria-label="`${current.is_active ? 'Inativar' : 'Reativar'} fardo ${current.name}`"
               :disabled="disabled"
               @click="emit('toggle', current)"
             >
@@ -95,7 +95,7 @@ const countText = computed(() => (item.packages.length === 1 ? '1 embalagem' : `
             <BaseIconButton
               v-if="!current.in_use"
               :icon="Trash2"
-              :label="`Excluir embalagem ${current.name}`"
+              :label="`Excluir fardo ${current.name}`"
               :disabled="disabled"
               @click="emit('remove', current)"
             />
@@ -113,7 +113,7 @@ const countText = computed(() => (item.packages.length === 1 ? '1 embalagem' : `
       @click="emit('add')"
     >
       <Plus class="size-4" aria-hidden="true" />
-      Adicionar embalagem
+      Adicionar fardo
     </button>
   </section>
 </template>

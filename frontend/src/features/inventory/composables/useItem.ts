@@ -14,13 +14,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 /** An id that is not a UUID is "not found" without asking the API (Inventory 08 §5). */
 export const isItemId = (value: string): boolean => UUID.test(value)
 
-/** The item of the detail page (Inventory 08 §8.2). */
-export function useItem(itemId: Ref<string>) {
+/** The item of the detail page (Inventory 08 §8.2). `enabled` is off for the cook (Inventory 41). */
+export function useItem(itemId: Ref<string>, enabled: Ref<boolean> = computed(() => true)) {
   const valid = computed(() => isItemId(itemId.value))
   const query = useQuery({
     queryKey: computed(() => inventoryKeys.item(itemId.value)),
     queryFn: () => inventoryService.getItem(itemId.value),
-    enabled: valid,
+    enabled: computed(() => valid.value && enabled.value),
   })
 
   const apiError = computed(() => (query.error.value ? toApiError(query.error.value) : null))

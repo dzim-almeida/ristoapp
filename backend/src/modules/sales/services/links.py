@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.public import SecurityContext
-from src.modules.inventory.public import get_stock_items, mark_resale
+from src.modules.inventory.public import get_stock_items, hold_item_references, mark_resale
 from src.modules.recipes.public import get_production_recipes
 from src.modules.sales import errors
 from src.modules.sales.database import repository
@@ -60,6 +60,7 @@ async def _write_link(
 async def save_link(session: AsyncSession, ctx: SecurityContext, payload: LinkIn) -> LinkOut:
     """Creates or replaces the link of a code, committed at once (D5). The resale mark and the
     link go together or not at all (D6)."""
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     async with session.begin_nested():
         link = await _write_link(
             session,
@@ -77,6 +78,7 @@ async def save_link(session: AsyncSession, ctx: SecurityContext, payload: LinkIn
 
 async def delete_link(session: AsyncSession, ctx: SecurityContext, link_id: uuid.UUID) -> None:
     """Postings already confirmed keep their copies in sale_posting_products."""
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     link = await repository.get_link(session, company_id=ctx.company_id, link_id=link_id)
     if link is None:
         raise errors.link_not_found()
@@ -87,6 +89,7 @@ async def delete_link(session: AsyncSession, ctx: SecurityContext, link_id: uuid
 
 async def accept_suggestions(session: AsyncSession, ctx: SecurityContext, rows: Sequence[ProductRowIn]) -> AcceptedOut:
     """Applies the high-confidence suggestions, all or nothing (D4). A "review" one never is."""
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     resolved = await pairing.resolve_products(session, ctx, rows)
     chosen = [
         product
@@ -142,6 +145,7 @@ async def undo_links(session: AsyncSession, ctx: SecurityContext, rows: Sequence
     """Deletes the links of the codes, of any kind, all or nothing (Sales 18). The rows are resolved
     first, so repeated keys are refused before anything is deleted; the result brings the
     suggestions of the products back to pending (D4)."""
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     await pairing.resolve_products(session, ctx, rows)
     in_rows = {normalize_product_code(row.code) for row in rows}
     keys = sorted({normalize_product_code(code) for code in codes} & in_rows)

@@ -5,9 +5,9 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import event
+from sqlalchemy import event, func
 
-from tests.modules.inventory.conftest import ITEMS_URL, TO_UNITS, error
+from tests.modules.inventory.conftest import error
 
 pytestmark = pytest.mark.anyio
 
@@ -15,9 +15,9 @@ URL = "/api/v1/inventory/movements"
 
 
 @pytest.fixture
-async def ledger(client, as_admin, as_stockist, make_item, make_category, add_balance) -> dict:
-    """Filé mignon (Carnes) and Arroz (Secos, the default category) with a balance each, then,
-    by the route: purchase and outgoing movement of the filet, waste of the rice."""
+async def ledger(client, as_admin, make_item, make_category, add_balance, add_movement) -> dict:
+    """Filé mignon (Carnes) and Arroz (Secos, the default category) with a balance each, then a
+    purchase by the route and, from before Inventory 29, a Saída of the filet and a Perda of the rice."""
     carnes = await make_category(name="Carnes")
     filet = await make_item(name="Filé mignon", sku="PROD-0012", category=carnes)
     rice = await make_item(name="Arroz", sku="SEC-0001")
@@ -32,10 +32,16 @@ async def ledger(client, as_admin, as_stockist, make_item, make_category, add_ba
     purchase = await post(
         as_admin, movement_type="purchase", item_id=str(filet.id), quantity="15", unit="kg", cost={"unit_price": "100.00"}
     )
-    outgoing = await post(
-        as_stockist, movement_type="production_use", item_id=str(filet.id), quantity="10", unit="kg", reason="Jantar"
-    )
-    waste = await post(as_admin, movement_type="waste", item_id=str(rice.id), quantity="2", unit="kg", reason="Mofo")
+    async def old(item, movement_type, grams, **fields):
+        line = await add_movement(
+            item, movement_type=movement_type, quantity=str(-grams), input_unit="g", created_at=func.clock_timestamp(),
+            effective_at=datetime.now(UTC),  # the route dates the purchase by this clock
+            **({"reason": "Antes"} | fields),
+        )  # fmt: skip
+        return {"id": str(line.id), "code": "MV-" + line.id.hex[:8].upper()}
+
+    outgoing = await old(filet, "production_use", 10000, actor_name="Estoquista A")
+    waste = await old(rice, "waste", 2000)
     return {"filet": filet, "rice": rice, "carnes": carnes, "purchase": purchase, "outgoing": outgoing, "waste": waste}
 
 
@@ -80,9 +86,8 @@ async def test_filters_by_type(client, as_admin, ledger):
     assert _ids(body) == [ledger["waste"]["id"]]
 
 
-async def test_reversal_filter_includes_the_base_unit_change(client, as_admin, ledger, created_item, add_movement):
+async def test_reversal_filter_includes_the_one_of_an_initial_balance(client, as_admin, ledger, reversed_balance, add_movement):
     """Transactions 03 · case 04."""
-    await client.post(f"{ITEMS_URL}/{created_item['id']}/base-unit-change", json=TO_UNITS, headers=as_admin)
     purchase = uuid.UUID(ledger["purchase"]["id"])
     await add_movement(
         ledger["filet"], movement_type="reversal", reversal_of_id=purchase, quantity="-15000", input_unit="g"
@@ -206,18 +211,12 @@ async def test_reversed_line_and_its_reversal(client, as_admin, ledger, add_move
     )
 
 
-async def test_base_unit_change_lines_have_no_balance_after(client, as_admin, created_item):
-    """Transactions 03 · case 15."""
-    await client.post(f"{ITEMS_URL}/{created_item['id']}/base-unit-change", json=TO_UNITS, headers=as_admin)
-
+async def test_a_reversed_initial_balance_has_no_balance_after(client, as_admin, created_item, reversed_balance):
+    """Transactions 03 · case 15: the pair may be in the base unit the item no longer has."""
     lines = (await _list(client, as_admin, item_id=created_item["id"]))["data"]
 
-    new_balance, reversal, original = lines
-    assert (new_balance["movement_type"], new_balance["balance_after"], new_balance["quantity_unit"]) == (
-        "initial_balance",
-        "24.000",
-        "Caixa",
-    )
+    by_type = {line["movement_type"]: line for line in lines}
+    reversal, original = by_type["reversal"], by_type["initial_balance"]
     assert (reversal["balance_after"], original["balance_after"]) == (None, None)
     assert (original["quantity"], original["quantity_unit"]) == ("10.000", "Lata")
 
@@ -263,3 +262,15 @@ async def test_a_page_costs_a_fixed_number_of_queries(client, as_admin, make_ite
 
     assert small > 0
     assert small == large
+
+
+async def test_lines_follow_the_date_shown(client, as_admin, make_item, add_movement):
+    """F13 (2026-12-04): a line written later with an earlier date of the fact goes below the others."""
+    item = await make_item()
+    today = await add_movement(item, effective_at=datetime(2026, 12, 4, 15, 34, tzinfo=UTC))
+    received_before = await add_movement(item, effective_at=datetime(2026, 12, 4, 15, 30, tzinfo=UTC))
+    received_after = await add_movement(item, effective_at=datetime(2026, 12, 4, 15, 35, tzinfo=UTC))
+
+    body = await _list(client, as_admin)
+
+    assert _ids(body) == [str(received_after.id), str(today.id), str(received_before.id)]

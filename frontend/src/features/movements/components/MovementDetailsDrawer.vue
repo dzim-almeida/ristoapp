@@ -6,15 +6,24 @@ import { RouterLink } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import { BaseButton, BaseDrawer } from '@/shared/components'
 
-import { LOT_ROUTE_NAME, PRODUCTION_NOT_REVERSIBLE, SALE_NOT_REVERSIBLE, UNIT_LABELS } from '../constants'
+import {
+  COUNT_NOT_REVERSIBLE,
+  LOT_ROUTE_NAME,
+  PRODUCTION_NOT_REVERSIBLE,
+  PURCHASE_NOT_REVERSIBLE,
+  SALE_NOT_REVERSIBLE,
+  UNIT_LABELS,
+} from '../constants'
 import type { Movement } from '../types'
 import {
-  formatAbsoluteMoney,
   formatDateTime,
   formatQuantity,
   formatSignedQuantity,
   formatUnitCost,
+  isCostAdjustment,
   itemLabel,
+  movementQuantityText,
+  movementValueText,
 } from '../utils'
 import MovementReference from './MovementReference.vue'
 import MovementTypeBadge from './MovementTypeBadge.vue'
@@ -41,10 +50,20 @@ function requestReversal(): void {
 const notReversibleNote = computed(() => {
   if (movement?.origin === 'production') return PRODUCTION_NOT_REVERSIBLE
   if (movement?.origin === 'sales') return SALE_NOT_REVERSIBLE
+  if (movement?.origin === 'stock_count') return COUNT_NOT_REVERSIBLE
+  if (movement?.origin === 'purchasing') return PURCHASE_NOT_REVERSIBLE
   return null
 })
 
-const description = computed(() => (movement ? `${movement.code} · ${formatDateTime(movement.created_at)}` : ''))
+const REFERENCE_LABELS = {
+  sales: 'Lançamento de vendas',
+  stock_count: 'Contagem',
+  purchasing: 'Compra',
+  production: 'Ordem de produção',
+} as const
+const referenceLabel = (origin: keyof typeof REFERENCE_LABELS): string => REFERENCE_LABELS[origin]
+
+const description = computed(() => (movement ? `${movement.code} · ${formatDateTime(movement.effective_at)}` : ''))
 const balanceAfter = computed(() =>
   movement?.balance_after != null ? formatQuantity(movement.balance_after, UNIT_LABELS[movement.item.unit] ?? '') : '—',
 )
@@ -61,24 +80,25 @@ const balanceAfter = computed(() =>
   >
     <dl v-if="movement" data-part="details" class="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm">
       <dt class="text-text-muted">Tipo</dt>
-      <dd><MovementTypeBadge :type="movement.movement_type" :origin="movement.origin" /></dd>
+      <dd><MovementTypeBadge :type="movement.movement_type" :origin="movement.origin" :kind="movement.item.kind" /></dd>
       <dt class="text-text-muted">Insumo</dt>
       <dd class="font-semibold text-text">{{ itemLabel(movement) }}</dd>
       <dt class="text-text-muted">Categoria</dt>
       <dd class="text-text-body">{{ movement.item.category_name }}</dd>
       <dt class="text-text-muted">Quantidade</dt>
-      <dd class="text-text-body tabular-nums">{{ formatSignedQuantity(movement.quantity, movement.quantity_unit) }}</dd>
-      <dt class="text-text-muted">Custo unitário</dt>
+      <dd data-part="quantity" class="text-text-body tabular-nums">{{ movementQuantityText(movement) }}</dd>
+      <!-- Inventory 60: a cost adjustment sets the cost; its value is the stock value difference -->
+      <dt class="text-text-muted">{{ isCostAdjustment(movement) ? 'Custo médio novo' : 'Custo unitário' }}</dt>
       <dd class="text-text-body tabular-nums">{{ formatUnitCost(movement.unit_cost, movement.quantity_unit) ?? '—' }}</dd>
-      <dt class="text-text-muted">Valor total</dt>
-      <dd class="text-text-body tabular-nums">{{ formatAbsoluteMoney(movement.total_value) }}</dd>
+      <dt class="text-text-muted">{{ isCostAdjustment(movement) ? 'Diferença no estoque' : 'Valor total' }}</dt>
+      <dd data-part="total-value" class="text-text-body tabular-nums">{{ movementValueText(movement) }}</dd>
       <dt class="text-text-muted">Saldo depois</dt>
       <dd data-part="balance-after" class="text-text-body tabular-nums">{{ balanceAfter }}</dd>
       <dt class="text-text-muted">Lançado por</dt>
       <dd class="text-text-body">{{ movement.actor_name }}</dd>
       <template v-if="movement.reference && movement.origin">
         <dt data-part="reference-label" class="text-text-muted">
-          {{ movement.origin === 'sales' ? 'Lançamento de vendas' : 'Ordem de produção' }}
+          {{ referenceLabel(movement.origin) }}
         </dt>
         <dd>
           <MovementReference :reference="movement.reference" :origin="movement.origin" class="font-semibold" />
@@ -114,6 +134,11 @@ const balanceAfter = computed(() =>
       <template v-if="movement.reversed_by">
         <dt class="text-text-muted">Estornado por</dt>
         <dd data-part="link" class="font-mono font-semibold text-primary">{{ movement.reversed_by.code }}</dd>
+      </template>
+      <!-- Transactions 26: the line the system wrote to close the value of a reversal -->
+      <template v-if="movement.compensates">
+        <dt class="text-text-muted">Compensa o estorno</dt>
+        <dd data-part="link" class="font-mono font-semibold text-primary">{{ movement.compensates.code }}</dd>
       </template>
     </dl>
 
