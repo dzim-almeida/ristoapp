@@ -25,6 +25,12 @@ Ordem da série no [acordo do `auth`](../../docs/auth/ACORDO.md) §5.
 | CORE-03 | [`SPEC-03-EMAIL-CORE.md`](./completed/SPEC-03-EMAIL-CORE.md) | Backend | Concluída | `core/email` (mensagem, interface, motores `console`, `memory` e `resend`), variáveis `EMAIL_*` e checagem de produção |
 | CORE-04 | [`SPEC-04-EMAIL-LAYOUT-CORE.md`](./completed/SPEC-04-EMAIL-LAYOUT-CORE.md) | Backend | Concluída | Layout único dos e-mails (logo, corpo, rodapé, pré-cabeçalho), `EMAIL_REPLY_TO` e `EMAIL_LOGO_URL`; os dois e-mails do `auth` passam a usá-lo |
 
+### Specs avulsas
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| CORE-05 | [`SPEC-05-PING-CORE.md`](./completed/SPEC-05-PING-CORE.md) | Backend | Concluída | `GET /ping`, sem banco, para o agendador que mantém a API acordada; não substitui o `/health` |
+
 ## 2. Dependências
 
 CORE-01 não depende de nada. Ela **altera** o formato de resposta das specs de auth 04 a 09 (notas de revisão nessas specs).

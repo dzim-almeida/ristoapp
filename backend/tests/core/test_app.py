@@ -2,6 +2,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from src.core.config import get_settings
+from src.core.database.session import get_db
 
 ALLOWED_ORIGIN = "http://localhost:5173"
 
@@ -70,3 +71,54 @@ async def test_docs_are_available_outside_production(client):
     response = await client.get("/openapi.json")
 
     assert response.status_code == 200
+
+
+@pytest.fixture
+async def no_database_client():
+    """The app with a get_db that always fails: any route that asks for a session breaks."""
+    from src.main import create_app
+
+    def broken_get_db():
+        raise RuntimeError("database used")
+
+    app = create_app()
+    app.dependency_overrides[get_db] = broken_get_db
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        yield ac
+
+
+@pytest.mark.anyio
+async def test_ping_answers_without_authentication(no_database_client):
+    """CORE-05 · case 1."""
+    response = await no_database_client.get("/ping")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+@pytest.mark.anyio
+async def test_ping_never_uses_the_database(no_database_client):
+    """CORE-05 · case 2: /health breaks in the same app, so the broken get_db is really in place."""
+    response = await no_database_client.get("/ping")
+
+    assert response.status_code == 200
+    with pytest.raises(RuntimeError, match="database used"):
+        await no_database_client.get("/health")
+
+
+@pytest.mark.anyio
+async def test_ping_is_available_in_production(production_app):
+    """CORE-05 · case 3."""
+    async with AsyncClient(transport=ASGITransport(app=production_app), base_url="http://test") as ac:
+        response = await ac.get("/ping")
+
+    assert response.status_code == 200
+
+
+@pytest.mark.anyio
+async def test_ping_refuses_other_methods(no_database_client):
+    """CORE-05 · case 4."""
+    response = await no_database_client.post("/ping")
+
+    assert response.status_code == 405
+    assert response.json()["error"]["code"] == "METHOD_NOT_ALLOWED"
