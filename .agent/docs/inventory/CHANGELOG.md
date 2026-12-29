@@ -2,6 +2,16 @@
 
 > Entradas anteriores a 2026-12-18: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-29 — Script de correção de insumos por planilha
+**Módulos afetados:** inventory (script de operação; usa os serviços de tech-spec e stock-count). Sem migração; funciona com a head `9c1e5a7f3b28`.
+### Adicionado
+- `backend/scripts/sheet_correction.py`: aplica, numa única empresa e com o SKU como chave, um plano revisado (`plano-insumos.csv` e `plano-fichas.csv`) de nome, troca simples (kg↔g, l↔ml), troca de grandeza (pela troca de unidade da Inventory 62), custo médio, saldo, inativação e linhas de ficha que passam de um insumo para outro. Grava só pelos serviços, como "Sistema", com o motivo "Correção por planilha dd/mm/aaaa".
+- Sem `--apply`, só o relatório, numa transação somente leitura, com as trocas de grandeza em destaque (fichas que mudam, fardos que se perdem, bloqueios). Com `--apply`, pede o id da empresa de novo.
+- Ordem por fases para a empresa inteira: fichas, nomes (ordem calculada pelo nome único), trocas, preço, saldo, inativação e fichas que dependem de uma troca. Cada fase relê o banco: insumo fora do plano e fora do corrigido é pulado inteiro, e rodar de novo retoma o que faltou. Uma entrada de saldo que mexe no custo por arredondamento é seguida de um ajuste que devolve o custo.
+- CSV de conferência por SKU: antes, depois, o que foi feito, o que ficou pendente e o motivo.
+### Verificado
+- `tests/modules/inventory/test_sheet_correction.py` (dados sintéticos, Postgres local) e ensaio do comando num banco local na head de produção.
+
 ## 2026-12-23 — Troca da unidade de medida por um insumo novo (Inventory 62, 63 e 64)
 **Módulos afetados:** inventory (backend e frontend); tech-spec, purchasing, production, stock-count e sales (backend); transactions (tipo de lançamento novo). Migração `9c1e5a7f3b28`. [ADR-004](./adr/ADR-004-TROCA-DE-UNIDADE-E-CUSTO-MANUAL.md).
 ### Adicionado

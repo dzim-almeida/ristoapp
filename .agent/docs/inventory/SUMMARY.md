@@ -82,6 +82,7 @@ _Última atualização: 2026-12-23 (Inventory 62 a 64, troca da unidade de medid
 - Ordem no tempo dentro de um teste com `db_session`: `now()` empata em toda a transação; compare por id ou use `committed_company`.
 
 ## Pendências conhecidas
+- **Correção por planilha (2026-12-29):** o usuário roda `python -m scripts.sheet_correction` na produção (primeiro numa branch do Neon), relatório antes de `--apply`. Estoque mínimo e máximo e os fardos ficam fora do script.
 - **Troca de unidade (2026-12-23):** não há desfazer. Fardos são cadastrados de novo, por decisão do usuário. Chave estrangeira nova para `inventory_items` precisa ser classificada em `tests/test_item_references_guard.py`, senão a suíte falha.
 - **Inventory 60 (2026-12-22):** `alembic downgrade` da migração `e3a91c5d7b20` não testado (pede confirmação). O cartão "Custo médio" do detalhe segue dizendo "média das entradas" depois de um ajuste.
 - Inventory 59 (2026-12-20): navegador e pilha real não verificados (cadastro com fornecedores contra o backend da Inventory 58).
