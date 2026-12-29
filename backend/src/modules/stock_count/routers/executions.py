@@ -1,24 +1,28 @@
-"""Routes of the executions and of the routine occurrences (Stock-Count 04 §4)."""
+"""Routes of the executions (Stock-Count 04 §4; the routine occurrences left in Stock-Count 52)."""
 
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
 from src.core.schemas import PaginatedResponse, PaginationParams, SuccessResponse
 from src.modules.auth.public import AdminContext
-from src.modules.stock_count.dependencies import StockCountMemberContext, member_dependency
+from src.modules.stock_count.dependencies import (
+    StockCountCardContext,
+    StockCountMemberContext,
+    card_dependency,
+)
 from src.modules.stock_count.schemas.executions import (
     AssignRequest,
     CancelRequest,
+    CookExecutionListOut,
+    CookExecutionOut,
     CreateExecutionRequest,
     ExecutionListOut,
     ExecutionOut,
     ListExecutionsQuery,
-    OccurrenceCancelRequest,
-    OccurrenceRequest,
     PreviewOut,
     SelectionBody,
 )
@@ -40,15 +44,15 @@ from src.modules.stock_count.schemas.results import (
 from src.modules.stock_count.schemas.report import CountReportOut
 from src.modules.stock_count.services import closings, executions, report, reversal, review, validation
 
-router = APIRouter(prefix="/api/v1/stock-count", tags=["stock-count"], dependencies=[member_dependency])
+router = APIRouter(prefix="/api/v1/stock-count", tags=["stock-count"], dependencies=[card_dependency])
 
 
-@router.get("/executions", response_model=PaginatedResponse[ExecutionListOut])
+@router.get("/executions", response_model=PaginatedResponse[ExecutionListOut | CookExecutionListOut])
 async def list_executions(
-    ctx: StockCountMemberContext,
+    ctx: StockCountCardContext,
     query: Annotated[ListExecutionsQuery, Query()],
     session: AsyncSession = Depends(get_db),
-) -> PaginatedResponse[ExecutionListOut]:
+) -> PaginatedResponse[ExecutionListOut | CookExecutionListOut]:
     items, total = await executions.list_executions(session, ctx, query)
     return PaginatedResponse.build(items, total, query)
 
@@ -68,10 +72,10 @@ async def create_execution(
     return SuccessResponse(data=await executions.create_ad_hoc(session, ctx, body))
 
 
-@router.get("/executions/{execution_id}", response_model=SuccessResponse[ExecutionOut])
+@router.get("/executions/{execution_id}", response_model=SuccessResponse[ExecutionOut | CookExecutionOut])
 async def get_execution(
-    execution_id: uuid.UUID, ctx: StockCountMemberContext, session: AsyncSession = Depends(get_db)
-) -> SuccessResponse[ExecutionOut]:
+    execution_id: uuid.UUID, ctx: StockCountCardContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ExecutionOut | CookExecutionOut]:
     return SuccessResponse(data=await executions.get_execution(session, ctx, execution_id))
 
 
@@ -91,36 +95,9 @@ async def assign_execution(
 
 @router.post("/executions/{execution_id}/cancel", response_model=SuccessResponse[ExecutionOut])
 async def cancel_execution(
-    execution_id: uuid.UUID, body: CancelRequest, ctx: StockCountMemberContext, session: AsyncSession = Depends(get_db)
+    execution_id: uuid.UUID, body: CancelRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[ExecutionOut]:
     return SuccessResponse(data=await executions.cancel(session, ctx, execution_id, body))
-
-
-# 201 when the occurrence is created, 200 when it already existed (resend)
-@router.post("/routines/{routine_id}/occurrences", response_model=SuccessResponse[ExecutionOut])
-async def start_occurrence(
-    routine_id: uuid.UUID,
-    body: OccurrenceRequest,
-    ctx: StockCountMemberContext,
-    response: Response,
-    session: AsyncSession = Depends(get_db),
-) -> SuccessResponse[ExecutionOut]:
-    execution, created = await executions.start_occurrence(session, ctx, routine_id, body)
-    response.status_code = status.HTTP_201_CREATED if created else status.HTTP_200_OK
-    return SuccessResponse(data=execution)
-
-
-@router.post("/routines/{routine_id}/occurrences/cancel", response_model=SuccessResponse[ExecutionOut])
-async def cancel_occurrence(
-    routine_id: uuid.UUID,
-    body: OccurrenceCancelRequest,
-    ctx: AdminContext,
-    response: Response,
-    session: AsyncSession = Depends(get_db),
-) -> SuccessResponse[ExecutionOut]:
-    execution, created = await executions.cancel_occurrence(session, ctx, routine_id, body)
-    response.status_code = status.HTTP_201_CREATED if created else status.HTTP_200_OK
-    return SuccessResponse(data=execution)
 
 
 # --- review, validation and correction (Stock-Count 06) ---------------------------------------

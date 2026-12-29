@@ -4,7 +4,7 @@ import uuid
 
 import pytest
 
-from tests.modules.stock_count.conftest import error, save_parts, start_count, unit
+from tests.modules.stock_count.conftest import error, save_parts, start_count, submit_count, unit
 from tests.modules.team.conftest import create_member
 from tests.modules.stock_count.test_validation_api.helpers import (  # noqa: F401
     EXECUTIONS_URL,
@@ -75,16 +75,17 @@ async def test_a_recount_reassigns(client, as_admin, stockist_a, submitted, db_s
     await recount(client, as_admin, submitted["execution"], submitted["items"][0], responsible_id=str(stockist_a[0].id))
 
     detail = (await client.get(f"{EXECUTIONS_URL}/{submitted['execution']['id']}", headers=as_admin)).json()["data"]
-    assert detail["responsible"]["name"] == "Estoquista A"
+    [card] = detail["groups"]  # the recount reassigns the card of the item, not the count (Stock-Count 51)
+    assert (detail["responsible"]["name"], card["responsible"]["name"]) == ("Admin A", "Estoquista A")
     [event] = await events(db_session, submitted["execution"], "assigned")
-    assert event.details == {"from": "Admin A", "to": "Estoquista A"}
+    assert event.details == {"card": card["name"], "from": "Admin A", "to": "Estoquista A"}
 
 
 async def test_an_invalid_recount_responsible(client, as_admin, cook_a, submitted, db_session, company_a):
-    """Case 40."""
+    """Case 40: a cook can hold a card now (Stock-Count 51), an inactive person cannot."""
     gone, _ = await create_member(db_session, company_a, name="Saiu", role="stockist", is_active=False)
 
-    for person in (cook_a[0], gone):
+    for person in (gone,):
         response = await recount(client, as_admin, submitted["execution"], submitted["items"][0], responsible_id=str(person.id))
         assert (response.status_code, error(response)["code"], error(response)["field"]) == (
             422, "RECOUNT_RESPONSIBLE_INVALID", "responsible_id",
@@ -98,7 +99,7 @@ async def test_recounts_that_are_not_allowed(client, as_admin, pantry):
 
     not_submitted = await recount(client, as_admin, execution, items[0])
     await client.post(f"{item_url(execution, items[1])}/exclude", json={"version": 1, "reason": "Fora do estoque hoje"}, headers=as_admin)
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
+    await submit_count(client, as_admin, execution)
     excluded = await recount(client, as_admin, execution, items[1])
 
     for response in (not_submitted, excluded):
@@ -164,7 +165,7 @@ async def test_a_batch_recount_refuses_an_item_that_cannot_be_recounted(client, 
     execution, items = await start_count(client, as_admin, [pantry["meat"], pantry["rice"]])
     await save_parts(client, as_admin, execution, items[0], unit("8", "kg"))
     await client.post(f"{item_url(execution, items[1])}/exclude", json={"version": 1, "reason": "Fora do estoque hoje"}, headers=as_admin)
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
+    await submit_count(client, as_admin, execution)
 
     response = await recount_batch(client, as_admin, execution, items)
 
@@ -179,8 +180,8 @@ async def test_a_batch_recount_reassigns_once(client, as_admin, stockist_a, subm
 
     assert response.status_code == 200
     detail = (await client.get(f"{EXECUTIONS_URL}/{execution['id']}", headers=as_admin)).json()["data"]
-    assert detail["responsible"]["id"] == str(stockist_a[0].id)
-    assert len(await events(db_session, execution, "assigned")) == 1
+    assert [card["responsible"]["id"] for card in detail["groups"]] == [str(stockist_a[0].id)]
+    assert len(await events(db_session, execution, "assigned")) == 1  # once per card
 
 
 async def test_a_batch_recount_needs_items_and_a_known_item(client, as_admin, submitted):

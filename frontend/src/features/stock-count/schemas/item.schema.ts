@@ -61,8 +61,11 @@ export const itemSchema = z.object({
 /** ItemOpenOut: the reference balance in the display unit, for the open count only. */
 export const itemOpenSchema = itemSchema.extend({ expected: decimalTextSchema })
 
-/** The open one first: an ItemOut would drop `expected`. */
-export const executionItemSchema = z.union([itemOpenSchema, itemSchema])
+/** CookItemOut (Stock-Count 50 §5): never `expected` nor the other open counts of the item. */
+export const cookItemSchema = itemSchema.omit({ other_executions: true })
+
+/** The open one first (it keeps `expected`), then ItemOut, then the cook's: each wider one would drop a field. */
+export const executionItemSchema = z.union([itemOpenSchema, itemSchema, cookItemSchema])
 
 /** CountLabelOut (Stock-Count 15): a label in a count, never its quantity (decision 110). */
 export const countLabelSchema = z.object({

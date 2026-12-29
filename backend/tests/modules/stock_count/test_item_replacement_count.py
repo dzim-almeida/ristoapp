@@ -161,7 +161,7 @@ async def test_a_count_made_before_is_not_undone(client, db_session, count_ctx, 
     await db_session.commit()
     lines = select(func.count()).select_from(StockMovement)
     before = await db_session.scalar(lines)
-    correction = await client.post(f"{EXECUTIONS_URL}/{execution['id']}/corrections", json={"start": True}, headers=headers)
+    correction = await client.post(f"{EXECUTIONS_URL}/{execution['id']}/corrections", json={"name": "Correção", "start": True}, headers=headers)
     for refused in (await reverse(client, headers, execution), correction):
         assert (refused.status_code, error(refused)["code"]) == (409, "COUNT_ITEM_REPLACED"), refused.text
         assert error(refused)["message"] == (
@@ -217,7 +217,7 @@ async def test_the_fingerprint_follows_the_groups_and_the_counts(client, db_sess
 
 
 async def test_the_lock_of_the_references_comes_first(
-    client, db_session, admin_password, make_routine, stock, sauce, portioned  # noqa: F811
+    client, db_session, admin_password, stock, sauce, portioned  # noqa: F811
 ):
     """Case 10: every write of §6.3."""
     headers = admin_password["headers"]
@@ -233,14 +233,7 @@ async def test_the_lock_of_the_references_comes_first(
         return client.post(f"{EXECUTIONS_URL}/{path}", json=body, headers=headers)
 
     rice, tomato_id = stock["Arroz"], str(stock["Tomate"].id)
-    group = await first(client.post(f"{STOCK_COUNT_URL}/groups", json={"name": "Secos", "item_ids": [tomato_id]}, headers=headers))
-    await first(client.patch(f"{STOCK_COUNT_URL}/groups/{group['id']}", json={"item_ids": [str(rice.id)]}, headers=headers))
-    routine = await make_routine("Todos", all_items=True)
-    occurrence = await first(
-        client.post(f"{STOCK_COUNT_URL}/routines/{routine.id}/occurrences", json={"scheduled_for": today().isoformat()}, headers=headers)
-    )
-    await first(post(f"{occurrence['id']}/cancel", reason="Motivo qualquer"))
-    draft = await first(client.post(EXECUTIONS_URL, json={"scope": "items", "item_ids": [tomato_id, str(rice.id)]}, headers=headers))
+    draft = await first(client.post(EXECUTIONS_URL, json={"name": "Contagem", "scope": "items", "item_ids": [tomato_id, str(rice.id)]}, headers=headers))
     await first(post(f"{draft['id']}/start"))
     rows = await _items(client, headers, draft)
     path = f"{draft['id']}/items/{rows['Tomate']['id']}"
@@ -261,7 +254,7 @@ async def test_the_lock_of_the_references_comes_first(
     await measured(client, headers, draft, row, unit("9", "kg"))
     await submit(client, headers, draft)
     await first(post(f"{draft['id']}/validate", purchases_attested=True))
-    correction = await first(post(f"{draft['id']}/corrections", start=False))
+    correction = await first(post(f"{draft['id']}/corrections", name="Correção", start=False))
     await first(post(f"{correction['id']}/cancel", reason="Motivo qualquer"))
     await first(post(f"{draft['id']}/reversal", password=ADMIN_PASSWORD, reason=REASON))
     labels, [row] = await start_count(client, headers, [sauce])

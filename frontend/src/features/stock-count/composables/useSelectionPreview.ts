@@ -3,7 +3,7 @@ import { refDebounced } from '@vueuse/core'
 import { computed, type Ref } from 'vue'
 
 import { PREVIEW_DEBOUNCE_MS, stockCountKeys } from '../constants'
-import type { SelectionBody } from '../schemas/ad-hoc-form.schema'
+import type { SelectionBody } from '../schemas/new-count-form.schema'
 import { stockCountService } from '../service'
 
 /** The deduplicated summary of the ad hoc selection (§8): 400 ms after the last change; off while empty. */

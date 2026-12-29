@@ -16,13 +16,14 @@ export function useCreateCorrection() {
       SELECTION_INVALID: 'Algum item da seleção não existe ou está inativo.',
       SELECTION_EMPTY: 'Nenhum insumo ativo na seleção.',
       RESPONSIBLE_INVALID: 'Escolha um administrador ou estoquista ativo.',
+      VALIDATION_ERROR: 'Dê um nome à contagem, com até 80 caracteres.',
     },
     'Não foi possível criar a contagem corretiva. Tente novamente.',
   )
 
   async function create(
     executionId: string,
-    values: { itemIds: string[]; responsibleId: string | null; modality: Modality; instructions: string },
+    values: { name: string; itemIds: string[]; responsibleId: string | null; modality: Modality; instructions: string },
   ): Promise<boolean> {
     const ok = await action.perform(executionId, toCorrectionBody(correctionFormSchema.parse(values)))
     if (!ok) {

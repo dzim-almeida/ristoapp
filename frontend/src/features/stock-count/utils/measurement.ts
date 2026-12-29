@@ -40,7 +40,7 @@ export function groupDone(group: Pick<GroupProgress, 'total' | 'counted' | 'excl
 }
 
 /** The group that follows `groupId` in the order of the list (by position); null at the last one or when it is not in the list. */
-export function groupAfter(groups: GroupProgress[], groupId: string): GroupProgress | null {
+export function groupAfter<T extends Pick<GroupProgress, 'id' | 'position'>>(groups: T[], groupId: string): T | null {
   const ordered = [...groups].sort((a, b) => a.position - b.position)
   const index = ordered.findIndex((group) => group.id === groupId)
   return index === -1 ? null : (ordered[index + 1] ?? null)

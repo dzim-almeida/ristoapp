@@ -88,7 +88,6 @@ async def _requests(kitchen: Kitchen, rng: random.Random, world: dict) -> list: 
         lambda: send("PATCH", f"{LISTS}/{world['list']['id']}", {
             "expected_updated_at": world["list"]["updated_at"], "item_ids": [tomato, item],
         }),
-        lambda: send("PATCH", f"{COUNTS}/groups/{world['group']['id']}", {"item_ids": [item, tomato]}),
         lambda: send("POST", f"{ORDERS}/{world['order']['id']}/completion", {"actual_quantity": "2"}),
         lambda: send("POST", f"{COUNTS}/executions/{world['count']['id']}/start"),
     ]  # fmt: skip
@@ -96,7 +95,7 @@ async def _requests(kitchen: Kitchen, rng: random.Random, world: dict) -> list: 
         lambda: send("POST", f"{RECIPES}/recipes", kitchen.recipe_body((item, "0.150"))),
         lambda: send("POST", PURCHASES, kitchen.purchase_body(item, supplier_id=supplier)),
         lambda: send("POST", LISTS, kitchen.list_body(item)),
-        lambda: send("POST", f"{COUNTS}/groups", kitchen.group_body(item, tomato)),
+        lambda: send("POST", f"{COUNTS}/executions", {"name": "Contagem", "scope": "items", "item_ids": [item, tomato]}),
         lambda: send("POST", ORDERS, {"lines": [{"recipe_id": base["id"], "quantity": "0.5"}]}),
         lambda: send("POST", f"{INVENTORY}/movements", kitchen.movement_body(item)),
         lambda: send("POST", f"{INVENTORY}/movements", kitchen.movement_body(item, "purchase", "1")),
@@ -120,7 +119,7 @@ async def _round(kitchen: Kitchen, shared: dict, number: int) -> dict:  # noqa: 
         "draft": await kitchen.done("POST", PURCHASES, kitchen.purchase_body(item, supplier_id=supplier)),
         "dish": await kitchen.recipe((item, "0.200")),
         "list": await kitchen.done("POST", LISTS, kitchen.list_body(item)),
-        "group": await kitchen.done("POST", f"{COUNTS}/groups", kitchen.group_body(item)),
+        "group": await kitchen.count_group(item),
         "order": await kitchen.order(base),
         "count": await kitchen.count(item, start=False),
     }  # fmt: skip
@@ -231,7 +230,7 @@ async def _validation(kitchen, item):  # noqa: F811
     [row] = await kitchen.done("GET", f"{path}/items")
     body = {"version": row["version"], "measurements": [{"quantity": "9", "unit": "kg"}]}
     await kitchen.done("PATCH", f"{path}/items/{row['id']}", body)
-    await kitchen.done("POST", f"{path}/submit")
+    await kitchen.finalize(execution['id'])
     return "POST", f"{path}/validate", {"purchases_attested": True}
 
 
@@ -337,7 +336,7 @@ async def _volume(kitchen: Kitchen, item, *, recipes: int, purchases: int, lists
     dish = await kitchen.recipe((item, "0.200"))
     purchase = await kitchen.done("POST", PURCHASES, kitchen.purchase_body(item))
     purchase_list = await kitchen.done("POST", LISTS, kitchen.list_body(item))
-    group = await kitchen.done("POST", f"{COUNTS}/groups", kitchen.group_body(item))
+    group = await kitchen.count_group(item)
     named = {"name": "source.name || ' ' || g", "normalized_name": "source.normalized_name || ' ' || g"}
     async with kitchen.factory() as session:
         for table, source, child, parent, times, extra in (
@@ -400,14 +399,14 @@ async def test_an_item_with_a_long_history(kitchen, capsys):  # noqa: F811
 
 async def _closing(kitchen: Kitchen) -> dict:  # noqa: F811
     """Every item measured at its book."""
-    execution = await kitchen.done("POST", f"{COUNTS}/executions", {"scope": "all", "start": True})
+    execution = await kitchen.done("POST", f"{COUNTS}/executions", {"name": "Fechamento", "scope": "all", "start": True})
     path = f"{COUNTS}/executions/{execution['id']}"
     for row in await kitchen.done("GET", f"{path}/items?page_size=100"):
         unit = row["item"]["unit"]
         stock = (await kitchen.done("GET", f"{INVENTORY}/items/{row['item']['id']}"))["stock"]
         body = {"version": row["version"], "measurements": [{"quantity": stock, "unit": unit}]}
         await kitchen.done("PATCH", f"{path}/items/{row['id']}", body)
-    await kitchen.done("POST", f"{path}/submit")
+    await kitchen.finalize(execution['id'])
     return await kitchen.done("POST", f"{path}/validate", {"purchases_attested": True})
 
 

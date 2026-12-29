@@ -15,7 +15,7 @@ import ReportConsumptionTable from '../components/ReportConsumptionTable.vue'
 import { useExecution } from '../composables/useExecution'
 import { useReport } from '../composables/useReport'
 import { CMV_ROUTE_NAME, RESULT_ROUTE_NAME } from '../constants'
-import { executionOriginText } from '../utils'
+import { executionTitle } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -36,7 +36,7 @@ const partial = computed(() => data.value?.cycle_status === 'not_a_closing' && d
 const subtitle = computed(() => {
   if (data.value?.cycle_status === 'closed') return 'CMV fechado: soma do consumo de cada insumo no ciclo.'
   if (partial.value) return 'Contagem parcial · consumo dos itens contados, entre a medição anterior e a atual.'
-  return detail.data.value ? executionOriginText(detail.data.value) : ''
+  return detail.data.value ? executionTitle(detail.data.value) : ''
 })
 const resultRoute = computed(() => ({ name: RESULT_ROUTE_NAME, params: { executionId: executionId.value } }))
 // "Ver CMV por período" opens on the cycle of the report, as free dates (Stock-Count 24 and 32)

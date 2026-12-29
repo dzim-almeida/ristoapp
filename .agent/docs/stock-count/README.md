@@ -28,6 +28,8 @@ Detalhe e exemplos: [COMO-FUNCIONA](./COMO-FUNCIONA.md).
 | [ACORDO-CONTAGEM-E-ETIQUETA](./ACORDO-CONTAGEM-E-ETIQUETA.md) | Decisões 81 a 178: baixa pela contagem e pela etiqueta, CMV por ciclo, revisões 1 a 10 | Fechado; implementado |
 | [ADR-002](./adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) | Bruto baixado pela contagem, semi-preparado pela etiqueta | Aceita; revista em parte pela ADR-003 |
 | [ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) | Ciclo de fechamento comum e CMV por ciclo, sem estimativa | Aceita; implementada |
+| [ACORDO-REMODELAGEM-CONTAGEM](./ACORDO-REMODELAGEM-CONTAGEM.md) | Decisões 184 a 203: rotinas arquivadas, nome da contagem, cartão por grupo, cozinheiro e finalização pelo admin | Em discussão; dúvidas D1 a D8 com o usuário |
+| [ADR-004](./adr/ADR-004-REMODELAGEM-CONTAGEM.md) | Arquitetura da remodelagem: arquivo de rotina, grupos de contagem fora de uso, responsável por cartão e papel cozinheiro | Proposta; aguarda aprovação |
 
 As decisões têm numeração própria e são citadas pelas specs. Os números são estáveis: uma decisão substituída fica no texto com a marca da revisão.
 

@@ -8,30 +8,35 @@ import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
 import { BaseActionBar, BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/components'
 
+import AssignCardDialog from '../components/AssignCardDialog.vue'
 import AssignDialog from '../components/AssignDialog.vue'
 import CancelExecutionDialog from '../components/CancelExecutionDialog.vue'
 import CountLabelReadingDialog from '../components/CountLabelReadingDialog.vue'
 import EventTimeline from '../components/EventTimeline.vue'
-import ExecutionHeaderCard from '../components/ExecutionHeaderCard.vue'
 import ExecutionActions from '../components/ExecutionActions.vue'
+import ExecutionHeaderCard from '../components/ExecutionHeaderCard.vue'
 import ExecutionStatusBanner from '../components/ExecutionStatusBanner.vue'
+import FinalizeDialog from '../components/FinalizeDialog.vue'
 import GroupProgressCard from '../components/GroupProgressCard.vue'
 import OverlapNotice from '../components/OverlapNotice.vue'
 import ProgressSummary from '../components/ProgressSummary.vue'
 import StatusBadge from '../components/StatusBadge.vue'
-import SubmitDialog from '../components/SubmitDialog.vue'
+import SubmitCardDialog from '../components/SubmitCardDialog.vue'
 import SubmitPendingDialog from '../components/SubmitPendingDialog.vue'
+import { useAssignCard } from '../composables/useAssignCard'
 import { useAssignExecution } from '../composables/useAssignExecution'
 import { useCancelExecution } from '../composables/useCancelExecution'
 import { useExecution } from '../composables/useExecution'
 import { useExecutionEvents } from '../composables/useExecutionEvents'
+import { useFinalizeExecution } from '../composables/useFinalizeExecution'
 import { useResponsibles } from '../composables/useResponsibles'
 import { usePhone } from '../composables/useScreen'
 import { useStartExecution } from '../composables/useStartExecution'
-import { useSubmitExecution } from '../composables/useSubmitExecution'
+import { useSubmitCard } from '../composables/useSubmitCard'
 import { ALL_ITEMS_GROUP, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
 import { stockCountService } from '../service'
-import { executionOriginText, groupStatus, labelTotals } from '../utils'
+import type { Card } from '../types'
+import { canAssignCard, canSubmitCard, cardMissing, cardState, executionTitle, isCardResponsible, labelTotals, pendingCards } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -45,11 +50,15 @@ const executionId = computed(() => (typeof route.params.executionId === 'string'
 const detail = useExecution(computed(() => executionId.value || null))
 const execution = computed(() => detail.data.value ?? null)
 const responsibles = useResponsibles(isAdmin)
+// The cards also go to the cook; the same cache as the count's responsible (Stock-Count 56 §8.7)
+const cardResponsibles = useResponsibles(isAdmin, { withCooks: true })
 // The trail here too: the responsible changes on this screen (Stock-Count 14 §6.1)
 const events = useExecutionEvents(executionId, computed(() => execution.value !== null))
 
 const starting = useStartExecution()
-const submitting = useSubmitExecution()
+const finalizing = useFinalizeExecution()
+const submittingCard = useSubmitCard()
+const assigningCard = useAssignCard()
 const assigning = useAssignExecution()
 const cancelling = useCancelExecution()
 
@@ -61,29 +70,52 @@ if (notice.value) router.options.history.replace(route.fullPath, { ...router.opt
 const notFound = computed(() => detail.isError.value && toApiError(detail.error.value).code === 'EXECUTION_NOT_FOUND')
 const loadFailed = computed(() => detail.isError.value && !notFound.value)
 
-const isResponsible = computed(() => execution.value?.responsible.id === auth.user?.id)
+const userId = computed(() => auth.user?.id)
+/** The responsible of the count: who starts it (Stock-Count 51 D5). */
+const isResponsible = computed(() => execution.value?.responsible.id === userId.value)
 const status = computed(() => execution.value?.status ?? null)
 const working = computed(() => status.value === 'draft' || status.value === 'in_progress')
-/** "Enviar" or "Iniciar": the responsible acts; the admin sees it disabled with the way (D6). */
-const showPrimary = computed(() => working.value && (isResponsible.value || isAdmin.value))
-const primaryDisabled = computed(() => !isResponsible.value)
+const hasCards = computed(() => (execution.value?.groups.length ?? 0) > 0)
+/** "Iniciar": the responsible acts; the admin sees it disabled with the way (D6). */
+const canStart = computed(() => status.value === 'draft' && (isResponsible.value || isAdmin.value))
+const startDisabled = computed(() => !isResponsible.value)
+/** The footer of a count in progress: the admin finalizes; the others only read how many cards are sent (193). */
+const inProgress = computed(() => status.value === 'in_progress')
 const canReview = computed(() => isAdmin.value && status.value === 'awaiting_validation' && router.hasRoute(REVIEW_ROUTE_NAME))
-/** The stockist reads the result once the count is sent (Stock-Count 12 §5). */
+/** The stockist reads the result once the count is finalized (Stock-Count 12 §5). */
 const canSeeResult = computed(
   () => !isAdmin.value && (status.value === 'awaiting_validation' || status.value === 'completed') && router.hasRoute(RESULT_ROUTE_NAME),
 )
-const title = computed(() => (execution.value ? executionOriginText(execution.value) : ''))
+const showFooter = computed(() => canStart.value || inProgress.value || canReview.value || canSeeResult.value)
+const title = computed(() => (execution.value ? executionTitle(execution.value) : ''))
 
-// --- groups: one card per frozen group, or one for every item (D9) --------------------------------
-/** The next group still open, measured in the order of the list: "Continuar em {grupo}" (E02n). */
-const nextGroup = computed(() => (execution.value?.status === 'in_progress' ? execution.value.groups.find((group) => groupStatus(group) !== 'complete') ?? null : null))
-const groups = computed(() => {
+// --- cards: one per frozen item group, or one for every item (D9) --------------------------------
+/** The cards of the user first, then the others; each block in the frozen order (D3). */
+const cards = computed<Card[]>(() => {
   const current = execution.value
   if (!current) return []
-  if (current.groups.length > 0) return [...current.groups].sort((a, b) => a.position - b.position)
-  const { total, counted, excluded } = current.progress
-  return [{ id: ALL_ITEMS_GROUP, name: 'Insumos da contagem', position: 1, total, counted, excluded }]
+  const ordered = [...current.groups].sort((a, b) => a.position - b.position)
+  return [...ordered.filter((card) => isCardResponsible(card, userId.value)), ...ordered.filter((card) => !isCardResponsible(card, userId.value))]
 })
+/** The single card of a count without cards: the progress of the whole count. */
+const plainCard = computed(() => {
+  const current = execution.value
+  if (!current || hasCards.value) return null
+  const { total, counted, excluded } = current.progress
+  return { name: 'Insumos da contagem', total, counted, excluded }
+})
+/** The first card of the user still open, in the order of the list: "Continuar em {cartão}" (E02n). */
+const nextCard = computed(() =>
+  inProgress.value ? (cards.value.find((card) => isCardResponsible(card, userId.value) && ['pending', 'partial'].includes(cardState(card))) ?? null) : null,
+)
+const unsentCards = computed(() => pendingCards(execution.value?.groups ?? []))
+/** "{n} de {m} cartões enviados." (the stockist also reads who finalizes). */
+const cardsText = computed(() => {
+  const total = execution.value?.groups.length ?? 0
+  const text = unsentCards.value.length === 0 ? 'Todos os cartões foram enviados.' : `${submittedCount.value} de ${total} cartões enviados.`
+  return isAdmin.value ? text : `${text} O administrador finaliza a contagem.`
+})
+const submittedCount = computed(() => (execution.value?.groups.length ?? 0) - unsentCards.value.length)
 // --- labels: summed from the items (Stock-Count 19 §9.1) -------------------------------------------
 const allItems = useQuery({
   queryKey: computed(() => stockCountKeys.allItems(executionId.value)),
@@ -91,15 +123,22 @@ const allItems = useQuery({
   enabled: computed(() => execution.value !== null && execution.value.status !== 'draft'),
 })
 const labels = computed(() => (allItems.data.value ? labelTotals(allItems.data.value) : null))
-function groupLabels(groupId: string) {
+function cardLabels(cardId: string) {
   if (!labels.value) return null
-  if (groupId === ALL_ITEMS_GROUP) return labels.value.total
-  return labels.value.byGroup.get(groupId) ?? { labels: 0, pots: 0 }
+  if (cardId === ALL_ITEMS_GROUP) return labels.value.total
+  return labels.value.byGroup.get(cardId) ?? { labels: 0, pots: 0 }
 }
-/** "Ler etiquetas": the responsible, while measuring, with a semi-prepared item in the count. */
-const canReadLabels = computed(
-  () => isResponsible.value && status.value === 'in_progress' && (allItems.data.value ?? []).some((item) => item.item.kind === 'semi_prepared'),
-)
+/**
+ * "Ler etiquetas": while measuring, whoever has a card not sent with a semi-prepared item (Stock-Count 56 §8.1);
+ * a count without cards keeps the rule of the responsible of the count.
+ */
+const canReadLabels = computed(() => {
+  if (!inProgress.value) return false
+  const semi = (allItems.data.value ?? []).filter((item) => item.item.kind === 'semi_prepared')
+  if (!hasCards.value) return isResponsible.value && semi.length > 0
+  const mine = new Set((execution.value?.groups ?? []).filter((card) => card.submitted_at === null && isCardResponsible(card, userId.value)).map((card) => card.id))
+  return semi.some((item) => item.groups.some((group) => mine.has(group.id)))
+})
 const readingOpen = ref(false)
 
 function openGroup(groupId: string, pendingOnly = false): void {
@@ -109,37 +148,89 @@ function openGroup(groupId: string, pendingOnly = false): void {
 // --- actions --------------------------------------------------------------------------------------
 const assignOpen = ref(false)
 // The errors of the dialogs stay in them while they are open
+const submitCardTarget = ref<Card | null>(null)
+const assignCardTarget = ref<Card | null>(null)
+const finalizeOpen = ref(false)
 const alert = computed(
-  () => starting.error.value ?? submitting.error.value ?? cancelling.error.value ?? (assignOpen.value ? null : assigning.error.value) ?? null,
+  () =>
+    starting.error.value ??
+    finalizing.error.value ??
+    submittingCard.error.value ??
+    cancelling.error.value ??
+    (assignOpen.value ? null : assigning.error.value) ??
+    (assignCardTarget.value ? null : assigningCard.error.value) ??
+    null,
 )
 
 async function start(): Promise<void> {
   notice.value = await starting.start(executionId.value)
 }
 
-// D5: the pending count is known; the API is not asked to say it
+// D5: the pending count is known; the API is not asked to say it (count without cards)
 const pendingNames = useQuery({
   queryKey: computed(() => stockCountKeys.pendingItems(executionId.value)),
   queryFn: () => stockCountService.listExecutionItems(executionId.value, { groupId: null, status: 'pending', search: '', page: 1, pageSize: 6 }),
-  enabled: submitting.pendingDialog,
+  enabled: finalizing.pendingDialog,
 })
-const submitOpen = ref(false)
-function submit(): void {
+function finalize(): void {
   if (!execution.value) return
-  if (execution.value.progress.pending > 0) {
-    submitting.pendingDialog.value = true
+  // A count without cards still says what is missing before the dialog; with cards the button is off until they are all sent
+  if (!hasCards.value && execution.value.progress.pending > 0) {
+    finalizing.pendingDialog.value = true
     return
   }
-  submitOpen.value = true
+  finalizeOpen.value = true
 }
-async function confirmSubmit(): Promise<void> {
-  notice.value = await submitting.submit(executionId.value)
-  submitOpen.value = false
+async function confirmFinalize(): Promise<void> {
+  notice.value = await finalizing.finalize(executionId.value)
+  finalizeOpen.value = false
 }
 function viewPending(): void {
-  submitting.pendingDialog.value = false
-  const first = groups.value.find((group) => groupStatus(group) !== 'complete') ?? groups.value[0]
+  finalizing.pendingDialog.value = false
+  const first = cards.value.find((card) => cardMissing(card) > 0) ?? cards.value[0]
   if (first) openGroup(first.id, true)
+  else openGroup(ALL_ITEMS_GROUP, true)
+}
+
+async function confirmSubmitCard(): Promise<void> {
+  const card = submitCardTarget.value
+  if (!card) return
+  notice.value = await submittingCard.submit(executionId.value, card)
+  // The server found items left (the cache was old): the dialog names them instead of the alert
+  if (submittingCard.pendingDialog.value) {
+    submittingCard.pendingDialog.value = false
+    pendingCardTarget.value = card
+  }
+  submitCardTarget.value = null
+}
+/** "Enviar cartão" on the progress card: with items left, it only names them; the API is not called (§8.6). */
+const pendingCardTarget = ref<Card | null>(null)
+const cardPendingNames = useQuery({
+  queryKey: computed(() => [...stockCountKeys.pendingItems(executionId.value), pendingCardTarget.value?.id ?? ''] as const),
+  queryFn: () =>
+    stockCountService.listExecutionItems(executionId.value, { groupId: pendingCardTarget.value?.id ?? null, status: 'pending', search: '', page: 1, pageSize: 6 }),
+  enabled: computed(() => pendingCardTarget.value !== null),
+})
+function submitCard(card: Card): void {
+  if (cardMissing(card) > 0) {
+    pendingCardTarget.value = card
+    return
+  }
+  submitCardTarget.value = card
+}
+function viewCardPending(): void {
+  const card = pendingCardTarget.value
+  pendingCardTarget.value = null
+  if (card) openGroup(card.id, true)
+}
+async function assignCard(responsibleId: string): Promise<void> {
+  const card = assignCardTarget.value
+  if (!card || !auth.user) return
+  const result = await assigningCard.assign(executionId.value, card, responsibleId, auth.user.id)
+  if (result) {
+    notice.value = result
+    assignCardTarget.value = null
+  }
 }
 
 async function assign(responsibleId: string): Promise<void> {
@@ -205,18 +296,18 @@ async function cancel(reason: string): Promise<void> {
         <div class="flex flex-wrap items-center gap-3">
           <h1 id="execution-title" class="text-2xl font-bold tracking-tight text-text">{{ title }}</h1>
           <span data-part="code" class="rounded-md border border-border bg-surface-muted px-2 py-0.5 font-mono text-xs text-text-body">{{ execution.code }}</span>
-          <StatusBadge kind="execution" :status="execution.status" />
+          <StatusBadge :status="execution.status" />
         </div>
         <div class="flex items-center gap-3">
           <BaseButton v-if="canReadLabels" variant="secondary" :leading-icon="ScanLine" @click="readingOpen = true">Ler etiquetas da contagem</BaseButton>
-          <ExecutionActions :execution="execution" :is-admin="isAdmin" :is-responsible="isResponsible" @assign="assignOpen = true" @cancel="cancelOpen = true" />
+          <ExecutionActions :execution="execution" :is-admin="isAdmin" @assign="assignOpen = true" @cancel="cancelOpen = true" />
         </div>
       </header>
 
       <ProgressSummary v-if="phone" bar :progress="execution.progress" :groups="execution.groups" />
       <BaseAlert v-if="notice" floating tone="success" live>{{ notice }}</BaseAlert>
       <BaseAlert v-if="alert" tone="danger" live>{{ alert }}</BaseAlert>
-      <ExecutionStatusBanner :execution="execution" :is-responsible="isResponsible" :is-admin="isAdmin" @assume="assume" />
+      <ExecutionStatusBanner :execution="execution" :is-responsible="isResponsible" :is-admin="isAdmin" :user-id="userId" @assume="assume" />
 
       <ExecutionHeaderCard :execution="execution" :now="now" />
       <OverlapNotice v-if="working" :overlaps="execution.overlaps" />
@@ -225,82 +316,141 @@ async function cancel(reason: string): Promise<void> {
         :groups="execution.groups"
         :last-saved-at="execution.last_saved_at"
         :hide-total="phone"
-        :next-group="nextGroup?.name ?? null"
-        @continue="nextGroup && openGroup(nextGroup.id)"
+        :next-group="nextCard?.name ?? null"
+        @continue="nextCard && openGroup(nextCard.id)"
       />
 
       <section aria-labelledby="groups-title" class="flex flex-col gap-4">
-        <div>
-          <h2 id="groups-title" class="text-lg font-semibold text-text">Grupos</h2>
+        <div v-if="hasCards">
+          <h2 id="groups-title" class="text-lg font-semibold text-text">Cartões</h2>
           <p class="mt-0.5 text-sm text-text-muted">
-            Abra um grupo para medir os insumos. "Ler etiquetas" vale para a contagem inteira.
+            Cada cartão é um grupo de insumo. O responsável mede e envia o cartão. A leitura de etiquetas (no topo) vale para os seus cartões.
           </p>
         </div>
+        <h2 v-else id="groups-title" class="text-lg font-semibold text-text">Insumos</h2>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           <GroupProgressCard
-            v-for="group in groups"
-            :key="group.id"
-            :group="group"
-            :labels="groupLabels(group.id)"
-            :highlighted="group.id === nextGroup?.id"
-            @open="openGroup(group.id)"
+            v-if="plainCard"
+            :card="plainCard"
+            plain
+            :labels="cardLabels(ALL_ITEMS_GROUP)"
+            :highlighted="false"
+            :now="now"
+            @open="openGroup(ALL_ITEMS_GROUP)"
+          />
+          <GroupProgressCard
+            v-for="card in cards"
+            :key="card.id"
+            :card="card"
+            :labels="cardLabels(card.id)"
+            :highlighted="card.id === nextCard?.id"
+            :mine="isCardResponsible(card, userId)"
+            :can-submit="canSubmitCard(card, execution, userId, isAdmin)"
+            :can-assign="canAssignCard(card, execution, isAdmin)"
+            :now="now"
+            @open="openGroup(card.id)"
+            @submit="submitCard(card)"
+            @assign="assignCardTarget = card"
           />
         </div>
       </section>
 
       <EventTimeline
         :events="events.data.value?.data ?? []"
-        :origin="executionOriginText(execution)"
+        :origin="executionTitle(execution)"
         :now="now"
         :loading="events.isPending.value"
         :error="events.isError.value"
         @retry="events.refetch()"
       />
 
-      <!-- The primary action of the count at the foot of the page: start, send, review or see the result (UI 18).
-           The pending count says what is left to send (E02n) -->
-      <BaseActionBar v-if="showPrimary || canReview || canSeeResult" data-part="primary-action" label="Ações da contagem">
-        <template v-if="(showPrimary && execution.status !== 'draft') || primaryDisabled" #status>
-          <span v-if="execution.status !== 'draft'" data-part="submit-missing" class="block">
-            {{ execution.progress.pending > 0 ? `Faltam ${execution.progress.pending} ${execution.progress.pending === 1 ? 'insumo' : 'insumos'} para enviar a contagem.` : 'Todos os insumos estão contados.' }}
+      <!-- The primary action of the count at the foot of the page: start, finalize, review or see the result (UI 18).
+           The admin finalizes; the stockist only reads how many cards are sent (Stock-Count 56 §8.1) -->
+      <BaseActionBar v-if="showFooter" data-part="primary-action" label="Ações da contagem">
+        <template v-if="inProgress || (canStart && startDisabled)" #status>
+          <template v-if="inProgress && hasCards">
+            <span data-part="submit-missing" class="block">
+              {{ cardsText }}
+            </span>
+            <span v-if="isAdmin && unsentCards.length > 0" data-part="missing-cards" class="block text-xs text-text-muted">
+              Faltam enviar: {{ unsentCards.map((card) => card.name).join(', ') }}.
+            </span>
+          </template>
+          <span v-else-if="inProgress" data-part="submit-missing" class="block">
+            {{ execution.progress.pending > 0 ? `Faltam ${execution.progress.pending} ${execution.progress.pending === 1 ? 'insumo' : 'insumos'} para finalizar a contagem.` : 'Todos os insumos estão contados.' }}
           </span>
-          <span v-if="primaryDisabled" data-part="primary-hint" class="block text-xs text-text-muted">
-            {{ execution.status === 'draft' ? 'Assuma a contagem para iniciar.' : 'Assuma a contagem para enviar.' }}
-          </span>
+          <span v-if="canStart && startDisabled" data-part="primary-hint" class="block text-xs text-text-muted">Assuma a contagem para iniciar.</span>
         </template>
         <template #end>
-          <template v-if="showPrimary">
-            <BaseButton v-if="execution.status === 'draft'" size="sm" :leading-icon="Play" :disabled="primaryDisabled" :loading="starting.pending.value" @click="start">
-              Iniciar contagem
-            </BaseButton>
-            <BaseButton v-else size="sm" :leading-icon="Check" :disabled="primaryDisabled" :loading="submitting.pending.value" @click="submit">Enviar contagem</BaseButton>
-          </template>
+          <BaseButton v-if="canStart" size="sm" :leading-icon="Play" :disabled="startDisabled" :loading="starting.pending.value" @click="start">
+            Iniciar contagem
+          </BaseButton>
+          <BaseButton
+            v-else-if="inProgress && isAdmin"
+            size="sm"
+            :leading-icon="Check"
+            :disabled="hasCards && unsentCards.length > 0"
+            :loading="finalizing.pending.value"
+            @click="finalize"
+          >
+            Finalizar contagem
+          </BaseButton>
           <BaseButton v-else-if="canReview" size="sm" :leading-icon="ClipboardCheck" @click="router.push({ name: REVIEW_ROUTE_NAME, params: { executionId } })">
             Conferir contagem
           </BaseButton>
-          <BaseButton v-else variant="secondary" size="sm" :leading-icon="ClipboardCheck" @click="router.push({ name: RESULT_ROUTE_NAME, params: { executionId } })">
+          <BaseButton v-else-if="canSeeResult" variant="secondary" size="sm" :leading-icon="ClipboardCheck" @click="router.push({ name: RESULT_ROUTE_NAME, params: { executionId } })">
             Ver resultado
           </BaseButton>
         </template>
       </BaseActionBar>
 
       <SubmitPendingDialog
-        v-model:open="submitting.pendingDialog.value"
+        v-model:open="finalizing.pendingDialog.value"
+        subject="count"
         :pending-count="execution.progress.pending"
         :items="(pendingNames.data.value?.data ?? []).map((item) => ({ name: item.item.name, semi: item.item.kind === 'semi_prepared' }))"
         :loading="pendingNames.isPending.value"
         @view-pending="viewPending"
       />
-      <SubmitDialog
-        v-model:open="submitOpen"
+      <SubmitPendingDialog
+        :open="pendingCardTarget !== null"
+        subject="card"
+        :pending-count="pendingCardTarget ? cardMissing(pendingCardTarget) : 0"
+        :items="(cardPendingNames.data.value?.data ?? []).map((item) => ({ name: item.item.name, semi: item.item.kind === 'semi_prepared' }))"
+        :loading="cardPendingNames.isPending.value"
+        @update:open="(value: boolean) => { if (!value) pendingCardTarget = null }"
+        @view-pending="viewCardPending"
+      />
+      <FinalizeDialog
+        v-model:open="finalizeOpen"
         :code="execution.code"
         :subtitle="`${title} · ${execution.progress.counted} ${execution.progress.counted === 1 ? 'insumo' : 'insumos'}`"
         :items="execution.progress.counted"
         :labels="labels?.total"
         :cut-at="execution.cut_at"
         :now="now"
-        :pending="submitting.pending.value"
-        @confirm="confirmSubmit"
+        :pending="finalizing.pending.value"
+        @confirm="confirmFinalize"
+      />
+      <SubmitCardDialog
+        v-if="submitCardTarget"
+        :open="true"
+        :card="submitCardTarget"
+        :foreign="!isCardResponsible(submitCardTarget, userId)"
+        :pending="submittingCard.pending.value"
+        @update:open="(value: boolean) => { if (!value) submitCardTarget = null }"
+        @confirm="confirmSubmitCard"
+      />
+      <AssignCardDialog
+        v-if="isAdmin && auth.user && assignCardTarget"
+        :open="true"
+        :card="assignCardTarget"
+        :responsibles="cardResponsibles.data.value ?? []"
+        :self-id="auth.user.id"
+        :pending="assigningCard.pending.value"
+        :error="assigningCard.error.value"
+        @update:open="(value: boolean) => { if (!value) assignCardTarget = null }"
+        @confirm="assignCard"
       />
       <CountLabelReadingDialog v-if="canReadLabels || readingOpen" v-model:open="readingOpen" :execution-id="executionId" />
       <AssignDialog

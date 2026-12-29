@@ -15,6 +15,10 @@ import {
 export const executionListSchema = z.object({
   id: z.uuid(),
   code: z.string(),
+  /** Null for counts opened before Stock-Count 49 and by routine occurrences (Pr3). */
+  name: z.string().nullable(),
+  /** The name, else the code: the server's rule (ADR-004 §2.5). Every screen shows this one. */
+  display_name: z.string(),
   /** "closing" fecha o ciclo; "regular" é parcial; "late" é tardia de um fechamento (Stock-Count 29). */
   kind: z.enum(['closing', 'regular', 'late']),
   /** The closing a late count completes: "Tardia de CT-NNNN" (Stock-Count 32 §10.1). */
@@ -45,7 +49,7 @@ export const executionListSchema = z.object({
   corrected_by: codeRefSchema.nullable(),
   /** %, 2 places, from awaiting validation on (Stock-Count 06). */
   accuracy: z.string().regex(/^\d+(\.\d+)?$/).nullable(),
-  /** The first submission: the cut of the week (Stock-Count 15, decision 119). */
+  /** The first finalization: the cut of the week (remodeling decision 204; Stock-Count 15, decision 119). */
   cut_at: instantSchema.nullable(),
   /** Once validated (decision 115). */
   completeness: z.enum(['complete', 'partial']).nullable(),

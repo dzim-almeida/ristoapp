@@ -36,7 +36,8 @@ describe('AssignDialog', () => {
   it('assumes with the own id, or assigns to the one chosen', async () => {
     // Stock-Count 10 · case 26
     await open()
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('CT-0031 · Em andamento · Hoje o responsável é Marcos Silva.')
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Atribuir a contagem CT-0031')
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Os cartões não mudam')
     expect(confirmButton().disabled).toBe(true)
 
     option('Assumir a contagem').click()

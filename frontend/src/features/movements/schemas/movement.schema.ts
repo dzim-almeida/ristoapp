@@ -106,7 +106,7 @@ export const itemOptionSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   sku: z.string().nullable(),
-  category: z.object({ name: z.string() }),
+  category: z.object({ name: z.string() }).nullable(), // optional since Inventory 47
   unit: unitSchema,
   stock: decimalTextSchema,
 })

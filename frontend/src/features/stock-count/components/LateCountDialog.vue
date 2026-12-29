@@ -6,8 +6,10 @@ import { computed, ref, watch } from 'vue'
 
 import { BaseAlert, BaseButton, BaseCheckbox, BaseDialog, BaseField, BaseSelect, type SelectOption } from '@/shared/components'
 
+import { RESPONSIBLE_ROLE_LABELS } from '../constants'
 import { lateCountFormSchema, type LateCountFormValues } from '../schemas/late-count-form.schema'
 import type { Modality, Responsible } from '../types'
+import CountNameField from './CountNameField.vue'
 import ModalityCards from './ModalityCards.vue'
 
 const { code, missing, responsibles, selfId, pending = false, error = null } = defineProps<{
@@ -23,22 +25,24 @@ const { code, missing, responsibles, selfId, pending = false, error = null } = d
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ confirm: [values: LateCountFormValues] }>()
 
+const name = ref('')
 const responsibleId = ref<string | null>(selfId)
 const modality = ref<Modality>('blind')
 const start = ref(false)
 
-const ROLE_LABELS: Record<Responsible['role'], string> = { admin: 'Administrador', stockist: 'Estoquista' }
-const options = computed<SelectOption[]>(() => responsibles.map((person) => ({ value: person.id, label: `${person.name} (${ROLE_LABELS[person.role]})` })))
+const options = computed<SelectOption[]>(() => responsibles.map((person) => ({ value: person.id, label: `${person.name} (${RESPONSIBLE_ROLE_LABELS[person.role]})` })))
 const plural = computed(() => (missing === 1 ? 'insumo' : 'insumos'))
+const valid = computed(() => lateCountFormSchema.safeParse({ name: name.value, responsibleId: responsibleId.value, modality: modality.value, start: start.value }).success)
 
 function confirm(): void {
-  const values = { responsibleId: responsibleId.value, modality: modality.value, start: start.value }
+  const values = { name: name.value.trim(), responsibleId: responsibleId.value, modality: modality.value, start: start.value }
   if (lateCountFormSchema.safeParse(values).success) emit('confirm', values)
 }
 
-// Each opening starts as the admin, blind, not started
+// Each opening starts without a name, as the admin, blind, not started
 watch(open, (isOpen) => {
   if (!isOpen) return
+  name.value = ''
   responsibleId.value = selfId
   modality.value = 'blind'
   start.value = false
@@ -54,6 +58,7 @@ watch(open, (isOpen) => {
     :dismissible="!pending"
   >
     <div class="flex flex-col gap-4">
+      <CountNameField v-model="name" />
       <p data-part="missing-count" class="text-sm font-semibold text-text">Faltam {{ missing }} {{ plural }} sem medição.</p>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <BaseField label="Responsável">
@@ -69,7 +74,7 @@ watch(open, (isOpen) => {
     </div>
     <template #footer>
       <BaseButton variant="secondary" :disabled="pending" @click="open = false">Voltar</BaseButton>
-      <BaseButton :loading="pending" @click="confirm">Criar contagem tardia</BaseButton>
+      <BaseButton :disabled="!valid" :loading="pending" @click="confirm">Criar contagem tardia</BaseButton>
     </template>
   </BaseDialog>
 </template>

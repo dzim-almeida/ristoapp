@@ -8,14 +8,12 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from src.modules.stock_count.database.model import StockCountExecutionGroup
-from tests.modules.stock_count.conftest import STOCK_COUNT_URL, start_count, today
-from tests.modules.stock_count.routine_helpers import ROUTINES_URL, create, routine_body
+from tests.modules.stock_count.conftest import STOCK_COUNT_URL, start_count
 from tests.modules.stock_count.test_cmv_complete_count_api import (
     complete_count,
     pantry,  # noqa: F401
     preview_all,
     set_cmv,
-    start_routine,
 )
 
 pytestmark = pytest.mark.anyio
@@ -79,16 +77,6 @@ async def test_the_preview_of_the_complete_count_lists_the_groups(client, as_adm
     assert preview["item_count"] == 3
 
 
-async def test_the_all_items_routine_divides_by_the_same_groups(client, as_admin, admin_a, drinks):
-    """Case 04."""
-    routine = await create(client, as_admin, routine_body([], admin_a, all_items=True))
-
-    started = await start_routine(client, as_admin, routine)
-
-    assert cards(await detail_of(client, as_admin, started.json()["data"])) == [("Bebidas", 1), ("Secos", 2)]
-    assert routine["id"] and ROUTINES_URL and today()
-
-
 async def test_the_system_group_and_groups_without_countable_items(client, as_admin, drinks, make_item_group, make_item, make_category):
     """Case 05: Produção (system) is a card; a marked group with only an inactive item without balance is not."""
     production = await make_item_group(name="Produção", is_system=True)
@@ -102,11 +90,11 @@ async def test_the_system_group_and_groups_without_countable_items(client, as_ad
     assert [name for name, _ in cards(await detail_of(client, as_admin, created))] == ["Bebidas", "Produção", "Secos"]
 
 
-async def test_a_partial_count_by_items_stays_a_single_list(client, as_admin, drinks):
-    """Case 06: only the complete count is divided by the item groups."""
-    execution, _ = await start_count(client, as_admin, [drinks])
+async def test_a_partial_count_by_items_has_a_card_per_item_group(client, as_admin, drinks, pantry):  # noqa: F811
+    """Case 06 (Stock-Count 52): every scope is divided by the item groups, as the complete count is."""
+    execution, _ = await start_count(client, as_admin, [drinks, pantry["rice"]])
 
-    assert (await detail_of(client, as_admin, execution))["groups"] == []
+    assert cards(await detail_of(client, as_admin, execution)) == [("Bebidas", 1), ("Secos", 1)]
 
 
 async def test_another_company_has_its_own_cards(client, as_admin, as_admin_b, drinks, make_item_group, make_item, make_category, company_b):

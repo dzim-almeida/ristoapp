@@ -3,27 +3,43 @@ import { describe, expect, it } from 'vitest'
 
 import { EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from '@/features/stock-count/constants'
 
-import { EXECUTIONS, NOW, execution } from '@/features/stock-count/test-support/fixtures'
+import { EXECUTIONS, NOW, execution, oldRoutineExecution } from '@/features/stock-count/test-support/fixtures'
 import {
   accuracyBand,
   executionDate,
   executionDestination,
   executionKindChip,
   executionNotes,
-  executionOriginText,
+  executionOriginNote,
   executionStage,
+  executionTitle,
 } from './executions'
 
 describe('execution texts', () => {
-  it('names the origin', () => {
-    expect(EXECUTIONS.map(executionOriginText)).toEqual([
-      'Bebidas e Bar',
-      'Contagem avulsa',
-      'Descartáveis e Embalagens',
-      'Estoque Semanal Geral',
-      'Carnes e Proteínas',
-      'Contagem corretiva',
+  it('titles a count by its display name', () => {
+    // Stock-Count 54 · case 18
+    expect(EXECUTIONS.map(executionTitle)).toEqual([
+      'Câmara fria — sexta',
+      'Bebidas do bar',
+      'Descartáveis e embalagens',
+      'CT-0028',
+      'Carnes e proteínas',
+      'Corretiva de Vodka',
     ])
+    expect(executionTitle(oldRoutineExecution())).toBe('CT-0040')
+  })
+
+  it('has no origin note for a named count', () => {
+    // Stock-Count 54 · case 19
+    expect(executionOriginNote(execution())).toBeNull()
+    expect(executionOriginNote(execution({ origin: 'correction' }))).toBeNull()
+  })
+
+  it('names the origin of a count without a name', () => {
+    // Stock-Count 54 · case 20
+    expect(executionOriginNote(oldRoutineExecution())).toBe('Rotina Semanal')
+    expect(executionOriginNote(oldRoutineExecution({ origin: 'ad_hoc', routine: null }))).toBe('Contagem avulsa')
+    expect(executionOriginNote(oldRoutineExecution({ origin: 'correction', routine: null }))).toBe('Contagem corretiva')
   })
 
   it('lists the notes in the order of the frame', () => {

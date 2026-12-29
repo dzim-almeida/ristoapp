@@ -164,6 +164,18 @@ describe('useMeasurementAutosave', () => {
     expect(api.state.value).toBe('error')
   })
 
+  it('asks the screen to read the execution again when the card is of another person (CARD_NOT_YOURS)', async () => {
+    // Stock-Count 56 · case 31
+    vi.spyOn(stockCountService, 'saveMeasurements').mockRejectedValue(new ApiError(403, 'CARD_NOT_YOURS', 'Este cartão é de Carla Lima.'))
+    const { api } = setup()
+
+    api.edit([row('1')])
+    await vi.advanceTimersByTimeAsync(600)
+
+    expect(changed).toBe(1)
+    expect(api.state.value).toBe('error')
+  })
+
   it('asks to measure again when the item moved while measuring; "Medir de novo" restarts it', async () => {
     // Stock-Count 19 · case 10
     const save = vi

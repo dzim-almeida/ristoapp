@@ -33,6 +33,7 @@ from src.modules.stock_count.database.model import (
     Modality,
     RoundStatus,
     StockCountExecution,
+    StockCountExecutionGroup,
     StockCountItem,
     StockCountMeasurement,
     StockCountRound,
@@ -40,6 +41,7 @@ from src.modules.stock_count.database.model import (
 from src.modules.stock_count.schemas.common import RefOut
 from src.modules.stock_count.schemas.executions import ExecutionOut
 from src.modules.stock_count.schemas.items import (
+    CookItemOut,
     ExcludedOut,
     ExcludeItemRequest,
     ExecutionStatusRefOut,
@@ -51,7 +53,7 @@ from src.modules.stock_count.schemas.items import (
     PackageOut,
     SaveMeasurementsRequest,
 )
-from src.modules.stock_count.services import access, markers, movement_check
+from src.modules.stock_count.services import access, cards, markers, movement_check
 from src.modules.stock_count.services.events import record_event
 from src.modules.stock_count.services.executions import execution_out, get_or_404
 
@@ -93,9 +95,9 @@ def shows_expected(execution: StockCountExecution) -> bool:
 
 async def item_outs(
     session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution, items: list[StockCountItem]
-) -> list[ItemOut]:
+) -> list[CookItemOut]:
     """The items with their live round, parts, groups, packages and other open counts, in a fixed
-    number of queries."""
+    number of queries. The cook gets `CookItemOut` always (decision 190)."""
     ids = [item.id for item in items]
     rounds = await repository.live_rounds(session, company_id=ctx.company_id, count_item_ids=ids)
     parts = await repository.measurements_of_rounds(
@@ -104,14 +106,21 @@ async def item_outs(
     groups = await repository.groups_of_items(session, company_id=ctx.company_id, count_item_ids=ids)
     inventory_ids = [item.item_id for item in items]
     packages = await get_item_packages(session, ctx, inventory_ids)
-    others = await repository.other_open_executions(
-        session, company_id=ctx.company_id, inventory_item_ids=inventory_ids, except_execution_id=execution.id
+    cook = access.is_cook(ctx)
+    # The cook never sees the other open counts (decision 190); his items name only his own cards
+    others = (
+        {}
+        if cook
+        else await repository.other_open_executions(
+            session, company_id=ctx.company_id, inventory_item_ids=inventory_ids, except_execution_id=execution.id
+        )
     )
+    own_cards = {card.id for card in await cards.cards_of_user(session, ctx, execution.id)} if cook else set()
     round_ids = [round_.id for round_ in rounds.values()]
     labels_read = await repository.labels_read_counts(session, company_id=ctx.company_id, round_ids=round_ids)
     pots_weighed = await repository.pots_weighed_counts(session, company_id=ctx.company_id, round_ids=round_ids)
     open_count = shows_expected(execution)
-    result: list[ItemOut] = []
+    result: list[CookItemOut] = []
     for item in items:
         round_ = rounds.get(item.id)
         own_parts = parts.get(round_.id, []) if round_ else []
@@ -130,7 +139,7 @@ async def item_outs(
             ),  # fmt: skip
             "status": item.status,
             "version": item.version,
-            "groups": [RefOut(id=group_id, name=name) for group_id, name in groups[item.id]],
+            "groups": [RefOut(id=group_id, name=name) for group_id, name in groups[item.id] if not cook or group_id in own_cards],
             "measurements": [
                 MeasurementOut(
                     id=part.id, position=part.position, quantity=part.input_quantity.quantize(QUANTITY_PLACES),
@@ -148,11 +157,14 @@ async def item_outs(
             "labels_read": labels_read.get(round_.id, 0) if round_ else 0,
             "pots_weighed": pots_weighed.get(round_.id, 0) if round_ else 0,
             "moved_during_count": bool(round_ and round_.moved_during_count),
-            "other_executions": [
-                ExecutionStatusRefOut(id=other.id, code=format_code(other.code_number), status=other.status)
-                for other in others.get(item.item_id, [])
-            ],
         }
+        if cook:
+            result.append(CookItemOut(**fields))
+            continue
+        fields["other_executions"] = [
+            ExecutionStatusRefOut(id=other.id, code=format_code(other.code_number), status=other.status)
+            for other in others.get(item.item_id, [])
+        ]
         if open_count and round_ is not None:
             expected = round_.reference_balance if round_.marker_balance is None else round_.marker_balance
             result.append(ItemOpenOut(**fields, expected=to_display(expected, display)))
@@ -163,8 +175,16 @@ async def item_outs(
 
 async def list_items(
     session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, query: ListItemsQuery
-) -> tuple[list[ItemOut], int]:
+) -> tuple[list[CookItemOut], int]:
     execution = await get_or_404(session, ctx, execution_id)
+    own_item_ids = None
+    if access.is_cook(ctx):
+        mine = await cards.cards_of_user(session, ctx, execution.id)
+        if query.group_id is not None and query.group_id not in {card.id for card in mine}:
+            raise errors.card_not_yours()
+        own_item_ids = await repository.items_of_home_cards_of(
+            session, company_id=ctx.company_id, execution_id=execution.id, user_id=ctx.user_id
+        )
     items, total = await repository.list_items(
         session,
         company_id=ctx.company_id,
@@ -176,6 +196,7 @@ async def list_items(
         moved=query.moved,
         offset=query.offset,
         limit=query.page_size,
+        count_item_ids=own_item_ids,
     )
     return await item_outs(session, ctx, execution, items), total
 
@@ -191,9 +212,18 @@ async def item_or_404(
     return item
 
 
-async def get_item(session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, item_id: uuid.UUID) -> ItemOut:
+async def home_card_of(
+    session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution, item: StockCountItem
+) -> StockCountExecutionGroup | None:
+    return (await cards.home_cards(session, ctx, execution.id, [item.id])).get(item.id)
+
+
+async def get_item(
+    session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, item_id: uuid.UUID
+) -> CookItemOut:
     execution = await get_or_404(session, ctx, execution_id)
     item = await item_or_404(session, ctx, execution, item_id)
+    access.require_can_read_card(await home_card_of(session, ctx, execution, item), ctx)
     return (await item_outs(session, ctx, execution, [item]))[0]
 
 
@@ -250,8 +280,8 @@ async def measurable(
     execution = await get_or_404(session, ctx, execution_id)
     if execution.status != ExecutionStatus.IN_PROGRESS.value:
         raise errors.execution_status_invalid(execution.status)
-    access.require_responsible(execution, ctx)
     item = await item_or_404(session, ctx, execution, item_id, for_update=True)
+    access.require_card_responsible(await home_card_of(session, ctx, execution, item), execution, ctx)
     if item.status == ItemStatus.EXCLUDED.value:
         raise errors.item_excluded()
     if version is not None and version != item.version:
@@ -265,7 +295,7 @@ async def measurable(
 
 async def save_measurements(
     session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, item_id: uuid.UUID, body: SaveMeasurementsRequest
-) -> ItemOut:
+) -> CookItemOut:
     """Replace the parts of the item's open round (D1). A stale version is ITEM_VERSION_CONFLICT;
     the answer carries no current value: the screen reads the item again (D6). The first save takes
     the marker of the item; a book changed since then asks for a restart (decision 108)."""
@@ -317,14 +347,19 @@ async def exclude_item(
 
 
 async def submit(session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID) -> ExecutionOut:
-    """Close the open rounds with the marker of now and send the count to validation. A movement
-    marks the item but never blocks (decision 6, D8)."""
+    """The admin's finalization (remodeling decision 193): every card submitted, then the open rounds left
+    (items without a card) close with the marker of now and the count goes to validation. The cut is the
+    first finalization (204); a recount never moves it (119). A movement marks the item but never blocks
+    (decision 6, D8)."""
     execution = await get_or_404(session, ctx, execution_id, for_update=True)
     if execution.status == ExecutionStatus.AWAITING_VALIDATION.value:
         return await execution_out(session, ctx, execution)
     if execution.status != ExecutionStatus.IN_PROGRESS.value:
         raise errors.execution_status_invalid(execution.status)
-    access.require_responsible_or_admin(execution, ctx)
+    card_rows = await repository.cards_of_execution(session, company_id=ctx.company_id, execution_id=execution.id)
+    unsent = [card.group_name for card in card_rows if card.submitted_at is None]
+    if unsent:
+        raise errors.not_all_cards_submitted(unsent)
     items = await repository.items_of_execution(session, company_id=ctx.company_id, execution_id=execution.id)
     countable = [item for item in items if item.status != ItemStatus.EXCLUDED.value]
     if not countable:
@@ -346,10 +381,10 @@ async def submit(session: AsyncSession, ctx: SecurityContext, execution_id: uuid
             round_.ledger_marker_end, round_.moved_during_count = result.marker_now, result.moved
             round_.status, round_.submitted_at = RoundStatus.SUBMITTED.value, now
         execution.status, execution.submitted_at = ExecutionStatus.AWAITING_VALIDATION.value, now
-        execution.cut_at = execution.cut_at or now  # a recount never moves the cut (count decision 119)
+        execution.cut_at = execution.cut_at or now  # a recount never moves the cut (decisions 119 and 204)
         await record_event(
             session, ctx, execution_id=execution.id, event_type=EventType.SUBMITTED,
-            details={"items": len(countable), "excluded": len(items) - len(countable)},
+            details={"items": len(countable), "excluded": len(items) - len(countable), "cards": len(card_rows)},
         )  # fmt: skip
     await session.commit()
     _log("stock_count_execution_submitted", ctx, execution_id=str(execution.id), items=len(countable))

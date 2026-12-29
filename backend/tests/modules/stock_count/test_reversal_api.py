@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import select
 
 from src.modules.inventory.database.model import InventoryItem, StockLot, StockMovement
-from src.modules.stock_count.database.model import StockCountEvent
+from src.modules.stock_count.database.model import StockCountEvent, StockCountExecution
 from tests.modules.inventory.conftest import ADMIN_PASSWORD, admin_password  # noqa: F401
 from tests.modules.inventory.label_helpers import legacy_pot_read, used
 from tests.modules.inventory.test_label_use_api import assert_labels_match
@@ -84,7 +84,7 @@ def manager(admin_password):  # noqa: F811
 async def test_a_raw_item(client, as_admin, manager, db_session, tomato):
     """Case 01."""
     execution, row = await counted(client, as_admin, tomato, "7")
-    cut = (await live(db_session, row)).submitted_at
+    cut = (await db_session.get(StockCountExecution, uuid.UUID(execution["id"]), populate_existing=True)).cut  # Stock-Count 51
 
     response = await reverse(client, manager, execution)
 
