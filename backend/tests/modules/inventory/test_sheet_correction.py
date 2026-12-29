@@ -14,7 +14,7 @@ from src.modules.inventory.database.model import (
     StockMovement,
 )
 from src.modules.inventory.normalization import normalize_name
-from src.modules.recipes.database.model import RecipeItem
+from src.modules.recipes.database.model import Recipe, RecipeItem
 from tests.modules.recipes.conftest import (  # noqa: F401
     make_recipe,
     make_recipe_category,
@@ -111,7 +111,7 @@ PLAN = [
     item_row("S-2", "Leite", "l", unidade_nova="ml", saldo_base_atual="5000", custo_base_atual="0.004", saldo_base_novo="4000"),
     item_row("S-3", "Pão", "un", unidade_nova="g", fator_troca="50", saldo_base_atual="10", custo_base_atual="0.5",
              saldo_base_novo="500"),
-    item_row("S-4", "Ovo", "un", unidade_nova="g", fator_troca="60", preco_novo="20", preco_por="kg"),
+    item_row("S-4", "Ovo", "un", unidade_nova="g", fator_troca="60", saldo_base_novo="0", preco_novo="20", preco_por="kg"),
     item_row("S-6", "Queijo novo", "kg", nome_novo="Queijo"),  # before the row that frees the name
     item_row("S-5", "Queijo", "kg", nome_novo="Queijo velho"),
     item_row("S-8", "Cebola branca", "kg", nome_novo="Cebola"),
@@ -171,6 +171,7 @@ async def test_the_report_writes_nothing(db_session, ctx, cid, world, plan_files
     await db_session.rollback()
     report = "\n".join(printed)
     assert "nomes                                  6               6" in report
+    assert "saldos                                 2               2" in report  # the replacements reach theirs
     assert "trocas de grandeza                     3               3" in report
     assert "trocas simples                         1               1" in report
     assert "ficha P-" not in report  # code then name
@@ -343,7 +344,7 @@ async def test_an_open_count_holds_the_replacement(client, db_session, ctx, as_a
         ([item_row("S-1", "Farinha", "kg"), item_row("s-1", "Farinha", "kg")], "linha 3: o SKU s-1 já está na linha 2."),
         ([item_row("S-1", "Farinha", "kg", unidade_nova="un")], "linha 2: a troca de kg para un precisa do fator_troca."),
         ([item_row("S-1", "Farinha", "kg", saldo_base_novo="1,5")], 'linha 2: saldo_base_novo "1,5" não é um número'),
-        ([item_row("S-1", "Farinha", "kg", saldo_base_novo="1.5")], "linha 2: saldo_base_novo em g aceita só números inteiros."),
+        ([item_row("S-1", "Farinha", "kg", saldo_base_novo="1.5")], "linha 2: saldo_base_novo menos o saldo atual dá 1.5 g; em g a diferença precisa ser inteira."),
         ([item_row("S-1", "Farinha", "kg", preco_novo="5")], "linha 2: preco_novo sem preco_por."),
         ([item_row("S-1", "A", "kg", nome_novo="Pão"), item_row("S-2", "B", "kg", nome_novo="pao")], 'linha 3: o nome_novo "pao" já está na linha 2.'),
     ],
@@ -389,3 +390,84 @@ async def test_a_refused_price_holds_the_balance_and_is_reported(db_session, ctx
     assert (rows["S-3"]["situacao"], rows["S-3"]["unidade_antes"], rows["S-3"]["unidade_depois"]) == ("corrigido", "un", "g")
     assert (rows["S-3"]["saldo_base_antes"], rows["S-3"]["saldo_base_depois"]) == ("10", "500")
     assert rows["ficha Torrada"]["situacao"] == "corrigido"
+
+
+def test_a_fraction_left_by_the_import_is_accepted_when_the_difference_is_whole(plan_files):
+    """A balance of 0.2 g is legacy; the system takes whole grams on top of it."""
+    [plan], _ = plan_files([item_row("S-1", "Farinha", "kg", saldo_base_atual="0.2", saldo_base_novo="100.2")])
+    assert (plan.current_balance, plan.new_balance) == (Decimal("0.2"), Decimal("100.2"))
+    with pytest.raises(sc.PlanError) as refused:
+        plan_files([item_row("S-1", "Farinha", "kg", saldo_base_atual="0.2", saldo_base_novo="100")])
+    assert refused.value.messages == [
+        "plano-insumos.csv, linha 2: saldo_base_novo menos o saldo atual dá 99.8 g; em g a diferença precisa ser inteira."
+    ]
+    with pytest.raises(sc.PlanError) as converted:  # 0.5 un x 3 = 1.5 g, which the replacement rounds to 2 g
+        plan_files([item_row("S-1", "Ovo", "un", unidade_nova="g", fator_troca="3", saldo_base_atual="0.5", saldo_base_novo="2.5")])
+    assert converted.value.messages == [
+        "plano-insumos.csv, linha 2: saldo_base_novo menos o saldo atual dá 0.5 g; em g a diferença precisa ser inteira."
+    ]
+
+
+async def test_a_fractional_balance_gets_its_whole_grams(db_session, ctx, cid, make_item, add_movement, plan_files):
+    item = await make_item(name="Farinha", sku="S-1")
+    await add_movement(item, quantity="0.2", total_value=Decimal("0.01"), unit_cost=Decimal("0.05"), average_cost_after=Decimal("0.05"))
+    await db_session.commit()
+    plans = plan_files([item_row("S-1", "Farinha", "kg", saldo_base_atual="0.2", custo_base_atual="0.05", saldo_base_novo="100.2")])
+    assert (await _apply(db_session, ctx, plans)).failed == {}
+    ledger = await _ledger(db_session, await _by_sku(db_session, cid, "S-1"))
+    assert (ledger[-1].balance_after, ledger[-1].average_cost_after) == (Decimal("100.2"), Decimal("0.05"))
+    lines = await _count_lines(db_session)
+    assert dict((await _apply(db_session, ctx, plans)).done) == {} and await _count_lines(db_session) == lines
+
+
+async def _without_shelf_life(db_session, make_recipe, make_item, add_line, onion_id):  # noqa: F811
+    """Molho Sugo as a sub-recipe that has no shelf life: the system refuses any edit of its composition."""
+    sauce = await db_session.get(Recipe, (await db_session.scalars(select(Recipe.id).where(Recipe.name == "Molho Sugo"))).one())
+    sauce.name, sauce.normalized_name = "Molho Sugo antigo", "molho sugo antigo"
+    recipe = await make_recipe("Molho Sugo", recipe_type="sub_recipe", with_shelf_life=False)
+    await add_line(recipe, await db_session.get(InventoryItem, onion_id), "0.7", "kg", "700")
+    await db_session.commit()
+
+
+async def test_a_sub_recipe_without_shelf_life_is_skipped_in_the_report(db_session, ctx, cid, world, plan_files, make_recipe, make_item, add_line, tmp_path):  # noqa: F811
+    await _without_shelf_life(db_session, make_recipe, make_item, add_line, world["items"]["onion"])
+    plans = plan_files(PLAN, RECIPES)
+    review = await sc.review_plan(db_session, ctx, *plans, previews=True)
+    assert review.recipes[0].skip == "a ficha Molho Sugo é uma sub-receita sem validade cadastrada: cadastre a validade antes"
+    skipped = {entry.plan.sku: entry.skip for entry in review.items if entry.skip}
+    assert skipped == {"S-7": "aguarda a ficha Molho Sugo, que foi pulada", "S-8": 'o nome "Cebola" já é do insumo "Cebola" (SKU S-7)'}
+    path = tmp_path / "resultado.csv"
+    sc.write_outcome(path, review, await sc.review_plan(db_session, ctx, *plans), await _apply(db_session, ctx, plans))
+    rows = {row["sku"]: row for row in csv.DictReader(path.open(encoding="utf-8-sig"))}
+    assert (rows["S-7"]["situacao"], rows["S-7"]["motivo"]) == ("pulado", "aguarda a ficha Molho Sugo, que foi pulada")
+    assert rows["S-8"]["motivo"] == 'o nome "Cebola" já é do insumo "Cebola" (SKU S-7)'
+
+
+async def test_a_recipe_refused_while_writing_explains_the_items_it_holds(db_session, ctx, cid, world, plan_files, monkeypatch, tmp_path):
+    plans = plan_files(PLAN, RECIPES)
+
+    async def refused(session, ctx, review, reason):
+        raise sc.StepRefused("a ficha mudou")
+
+    monkeypatch.setattr(sc, "_move_recipe_line", refused)
+    before = await sc.review_plan(db_session, ctx, *plans, previews=True)
+    log = await _apply(db_session, ctx, plans)
+    path = tmp_path / "resultado.csv"
+    after = await sc.review_plan(db_session, ctx, *plans)
+    sc.write_outcome(path, before, after, log, await sc.review_plan(db_session, ctx, *plans, failed=log.failed))
+    rows = {row["sku"]: row for row in csv.DictReader(path.open(encoding="utf-8-sig"))}
+    assert (rows["S-7"]["situacao"], rows["S-7"]["motivo"]) == ("pulado", "aguarda a ficha Molho Sugo, que foi pulada")
+    assert rows["S-8"]["motivo"] == 'o nome "Cebola" já é do insumo "Cebola" (SKU S-7)'
+    assert rows["ficha Molho Sugo"]["motivo"] == "ficha recusado: a ficha mudou"
+
+
+async def test_the_report_csv_shows_what_is_foreseen(db_session, ctx, world, plan_files, tmp_path):
+    review = await sc.review_plan(db_session, ctx, *plan_files(PLAN, RECIPES), previews=True)
+    path = tmp_path / "relatorio.csv"
+    sc.write_outcome(path, review, review)
+    rows = {row["sku"]: row for row in csv.DictReader(path.open(encoding="utf-8-sig"))}
+    assert "nome_previsto" in rows["S-1"] and "nome_depois" not in rows["S-1"]
+    flour, bread, onion = rows["S-1"], rows["S-3"], rows["S-7"]
+    assert (flour["nome_previsto"], flour["saldo_base_previsto"], flour["custo_base_previsto"]) == ("Farinha de trigo", "10007", "0.0063333")
+    assert (bread["unidade_previsto"], bread["saldo_base_previsto"], bread["custo_base_previsto"]) == ("g", "500", "0.01")
+    assert (onion["nome_previsto"], onion["status_previsto"]) == ("Cebola (duplicado)", "inativo")

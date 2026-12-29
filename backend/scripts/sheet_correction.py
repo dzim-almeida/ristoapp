@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import csv
+import sys
 import uuid
 from collections import defaultdict
 from collections.abc import Callable, Coroutine, Iterable, Sequence
@@ -77,8 +78,10 @@ from src.modules.inventory.services.replacement import (
 from src.modules.inventory.units import base_unit_of, factor_to_base, is_compatible
 from src.modules.recipes.costing import net_from_factor
 from src.modules.recipes.database import repository as recipes_repository
+from src.modules.recipes.database.model import RecipeType
 from src.modules.recipes.schemas.recipes import UpdateRecipeRequest
 from src.modules.recipes.services.recipes import update_recipe
+from src.modules.recipes.services.shelf_lives import load_shelf_lives
 
 ACTOR = "Sistema"
 REASON_PREFIX = "Correção por planilha"
@@ -166,6 +169,19 @@ class ItemPlan:
         return UnitConversion(self.old_base, self.new_base, Decimal(1), self.factor)
 
     @property
+    def balance_reached(self) -> Decimal:
+        """The balance before the balance step, in the new base: the current one, converted by a
+        replacement as the replacement rounds it."""
+        current = self.current_balance or Decimal(0)
+        if not self.changes_base or current <= 0:
+            return current
+        return self.conversion.quantity_above_zero(current)
+
+    @property
+    def changes_balance(self) -> bool:
+        return self.new_balance is not None and self.new_balance != self.balance_reached
+
+    @property
     def target_cost(self) -> Decimal | None:
         """R$ per new base unit, as adjust_cost stores it."""
         if self.new_price is None or self.price_unit is None:
@@ -240,9 +256,22 @@ def _places(value: Decimal) -> int:
     return max(0, -value.as_tuple().exponent)  # type: ignore[operator]
 
 
-def _check_quantity(parser: _Parser, line: int, value: Decimal | None, base: BaseUnit, column: str) -> None:
-    if value is not None and value != round(value, 0 if base in (BaseUnit.G, BaseUnit.ML) else 3):
-        parser.fail(line, f"{column} em {base.value} aceita {'só números inteiros' if base is not BaseUnit.UN else 'até 3 casas'}.")
+def _check_balance(parser: _Parser, plan: ItemPlan) -> None:
+    """The balance of the item may carry a fraction left by an import (0.2 g); what is typed in an
+    adjustment is the difference, and it has to be whole in g and ml, 3 places in un."""
+    if plan.new_balance is None:
+        return
+    if _places(plan.new_balance) > 3 or plan.new_balance > Decimal("999999.999"):
+        parser.fail(plan.line, "saldo_base_novo aceita até 3 casas e no máximo 999999,999.")
+        return
+    base = plan.new_base
+    difference = plan.new_balance - plan.balance_reached
+    if difference != round(difference, 3 if base is BaseUnit.UN else 0):
+        rule = "até 3 casas" if base is BaseUnit.UN else "inteira"
+        parser.fail(
+            plan.line,
+            f"saldo_base_novo menos o saldo atual dá {show(difference)} {base.value}; em {base.value} a diferença precisa ser {rule}.",
+        )
 
 
 def read_item_plan(path: Path) -> list[ItemPlan]:
@@ -278,8 +307,6 @@ def read_item_plan(path: Path) -> list[ItemPlan]:
             parser.fail(line, f"a troca de {current_unit.value} para {new_unit.value} precisa do fator_troca.")
         if old_base is new_base and factor is not None:
             parser.fail(line, "fator_troca só vale numa troca de grandeza (un, g ou ml).")
-        _check_quantity(parser, line, numbers["saldo_base_atual"], old_base, "saldo_base_atual")
-        _check_quantity(parser, line, numbers["saldo_base_novo"], new_base, "saldo_base_novo")
         notes: list[str] = []
         price = numbers["preco_novo"]
         if price is not None and price == 0:
@@ -302,6 +329,8 @@ def read_item_plan(path: Path) -> list[ItemPlan]:
                 deactivate=deactivate == "sim", notes=tuple(notes),
             )
         )  # fmt: skip
+        if old_base is new_base or factor is not None:
+            _check_balance(parser, plans[-1])
     targets: dict[str, int] = {}
     for plan in plans:  # the name is unique per company: two rows cannot take the same one
         if plan.new_name and (other := targets.setdefault(normalize_name(plan.new_name), plan.line)) != plan.line:
@@ -611,7 +640,9 @@ def _assess(review: ItemReview) -> None:
     if plan.target_cost is not None and not cost_at_target:
         steps.append(Step.PRICE)
     # Before a replacement, the balance it will reach on its own (the plan brings it converted)
-    reached = plan.conversion.quantity_above_zero(balance_now) if plan.changes_base and not converted and balance_now > 0 else None
+    reached = None
+    if plan.changes_base and not converted:
+        reached = plan.conversion.quantity_above_zero(balance_now) if balance_now > 0 else Decimal(0)
     if plan.new_balance is not None and not at_new and reached != plan.new_balance:
         steps.append(Step.BALANCE)
     if drift is not None and Step.PRICE not in steps and not _close(snap.cost, drift, tolerance):
@@ -773,7 +804,12 @@ async def _assess_recipe(
     if old_line is None and new_line is not None and (new_line.gross_quantity, new_line.input_unit) == (plan.new_quantity, plan.new_unit.value):
         return  # done
     if old_line is not None and new_line is None and (old_line.gross_quantity, old_line.input_unit) == (plan.old_quantity, plan.old_unit.value):
-        if is_compatible(plan.new_unit, new.base_unit):
+        if recipe.recipe_type == RecipeType.SUB_RECIPE and not (
+            await load_shelf_lives(session, company_id=ctx.company_id, recipe_ids=[recipe.id])
+        ).get(recipe.id):
+            # update_recipe refuses any edit of such a sub-recipe (Tech-spec 10, decision 56)
+            review.skip = f"a ficha {plan.recipe_name} é uma sub-receita sem validade cadastrada: cadastre a validade antes"
+        elif is_compatible(plan.new_unit, new.base_unit):
             review.pending = True
         elif new_review is not None and new_review.skip is None and Step.REPLACE in new_review.steps:
             review.pending = True  # the replacement runs first, in this same run
@@ -1007,7 +1043,7 @@ def print_report(review: Review, *, out=print) -> None:
     rows = [
         ("nomes", count(lambda plan: plan.new_name and plan.new_name != plan.current_name), pending(Step.NAME)),
         ("preços", count(lambda plan: plan.new_price is not None), pending(Step.PRICE)),
-        ("saldos", count(lambda plan: plan.new_balance is not None), pending(Step.BALANCE)),
+        ("saldos", count(lambda plan: plan.changes_balance), pending(Step.BALANCE)),
         ("trocas de grandeza", count(lambda plan: plan.changes_base), pending(Step.REPLACE)),
         ("trocas simples", count(lambda plan: plan.changes_unit and not plan.changes_base), pending(Step.UNIT)),
         ("inativações", count(lambda plan: plan.deactivate), pending(Step.DEACTIVATE)),
@@ -1070,12 +1106,38 @@ def print_report(review: Review, *, out=print) -> None:
             out(f"  SKU {entry.plan.sku}: {warning}")
 
 
-def write_outcome(path: Path, before: Review, after: Review, log: RunLog | None = None) -> None:
-    """Per SKU: what it was at the start of the run, what it is now and what is still left."""
+def _foreseen(entry: ItemReview) -> tuple[str, str, str, str, str]:
+    """What the item will be once its pending steps are written (the report)."""
+    snap, plan, steps, preview = entry.snapshot, entry.plan, entry.steps, entry.preview
+    if entry.skip:
+        return _state(snap)
+    replaced = Step.REPLACE in steps and preview is not None
+    name = plan.new_name if Step.NAME in steps else snap.name
+    unit = plan.new_unit if {Step.UNIT, Step.REPLACE} & set(steps) else snap.unit
+    balance = plan.new_balance if Step.BALANCE in steps else (preview.balance if replaced else snap.balance)  # type: ignore[union-attr]
+    if Step.PRICE in steps:
+        cost = plan.target_cost
+    elif Step.REPRICE in steps:
+        cost = entry.drift_from
+    else:
+        cost = preview.cost if replaced else snap.cost  # type: ignore[union-attr]
+    active = snap.is_active and Step.DEACTIVATE not in steps
+    return (name or "", unit.value, show(balance), show(cost), "ativo" if active else "inativo")
+
+
+def write_outcome(
+    path: Path, before: Review, after: Review, log: RunLog | None = None, reasons: Review | None = None
+) -> None:
+    """Per SKU: what it was at the start of the run, and what it is now and what is still left; without
+    a log (the report), what it will be. `reasons` is the review with this run's refusals: it says why an
+    item held by a refused step is still pending."""
     after_by_key = {entry.key: entry for entry in after.items}
+    reason_of_item = {entry.key: entry.skip for entry in (reasons or after).items}
+    reason_of_recipe = {recipe.plan.key: recipe.skip for recipe in (reasons or after).recipes}
+    later = "previsto" if log is None else "depois"
     columns = [
         "sku", "situacao", "nome_antes", "unidade_antes", "saldo_base_antes", "custo_base_antes", "status_antes",
-        "nome_depois", "unidade_depois", "saldo_base_depois", "custo_base_depois", "status_depois",
+        f"nome_{later}", f"unidade_{later}", f"saldo_base_{later}", f"custo_base_{later}", f"status_{later}",
         "feito_nesta_execucao", "pendente", "motivo", "avisos",
     ]  # fmt: skip
     with path.open("w", encoding="utf-8-sig", newline="") as handle:  # the BOM lets Excel read the accents
@@ -1084,18 +1146,19 @@ def write_outcome(path: Path, before: Review, after: Review, log: RunLog | None 
         for entry in before.items:
             now = after_by_key[entry.key]
             done = log.done.get(entry.key, []) if log else []
-            reason = (log.failed.get(entry.key) if log else None) or now.skip or ""
+            reason = (log.failed.get(entry.key) if log else None) or now.skip or reason_of_item.get(entry.key) or ""
             if now.steps or reason:
                 situation = "pulado" if reason and not done else "pendente"
             else:
                 situation = "corrigido" if done or entry.steps else "já estava certo"
+            state = _foreseen(now) if log is None else _state(now.snapshot)
             writer.writerow([
-                entry.plan.sku, situation, *_state(entry.snapshot), *_state(now.snapshot),
+                entry.plan.sku, situation, *_state(entry.snapshot), *state,
                 "; ".join(done), "; ".join(step.value for step in now.steps), reason, "; ".join(now.warnings),
             ])  # fmt: skip
         for recipe in after.recipes:
             done = log.done.get(recipe.plan.key, []) if log else []
-            reason = (log.failed.get(recipe.plan.key) if log else None) or recipe.skip or ""
+            reason = (log.failed.get(recipe.plan.key) if log else None) or recipe.skip or reason_of_recipe.get(recipe.plan.key) or ""
             left = recipe.pending and not reason
             situation = "pulado" if reason else ("pendente" if left else ("corrigido" if done else "já estava certo"))
             writer.writerow([
@@ -1133,8 +1196,9 @@ async def run(
                 return
             log = await apply_plan(session, ctx, item_plans, recipe_plans)
             after = await review_plan(session, ctx, item_plans, recipe_plans)
+            reasons = await review_plan(session, ctx, item_plans, recipe_plans, failed=log.failed)
             await session.rollback()
-            write_outcome(out_path, before, after, log)
+            write_outcome(out_path, before, after, log, reasons)
             left = sum(1 for entry in after.items if entry.steps or entry.skip) + sum(1 for recipe in after.recipes if recipe.pending or recipe.skip)
             print(f"\n{sum(len(steps) for steps in log.done.values())} steps written, {len(log.failed)} refused, {left} rows still pending or skipped.")
             print(f"Per SKU: {out_path}")
@@ -1158,8 +1222,15 @@ def main() -> None:
     # Next to the plan, never in the repository: it holds the data of the restaurant
     moment = datetime.now(UTC).astimezone(ZoneInfo(REPLACED_NAME_TIMEZONE)).strftime("%Y%m%d-%H%M%S")
     out = args.out or args.items.resolve().parent / f"correcao-insumos-{moment}.csv"
+    # A redirected stdout on Windows is cp1252, which has no arrow nor check mark
+    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
+    # psycopg async does not work on the Windows default ProactorEventLoop (as scripts/seed.py)
+    loop_factory = asyncio.SelectorEventLoop if sys.platform == "win32" else None
     try:
-        asyncio.run(run(apply=args.apply, company_id=args.company, items_path=args.items, recipes_path=args.recipes, out_path=out))
+        asyncio.run(
+            run(apply=args.apply, company_id=args.company, items_path=args.items, recipes_path=args.recipes, out_path=out),
+            loop_factory=loop_factory,
+        )
     except PlanError as exc:
         print("The plan cannot be used; nothing was written:")
         for message in exc.messages:

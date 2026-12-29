@@ -9,6 +9,11 @@
 - Sem `--apply`, só o relatório, numa transação somente leitura, com as trocas de grandeza em destaque (fichas que mudam, fardos que se perdem, bloqueios). Com `--apply`, pede o id da empresa de novo.
 - Ordem por fases para a empresa inteira: fichas, nomes (ordem calculada pelo nome único), trocas, preço, saldo, inativação e fichas que dependem de uma troca. Cada fase relê o banco: insumo fora do plano e fora do corrigido é pulado inteiro, e rodar de novo retoma o que faltou. Uma entrada de saldo que mexe no custo por arredondamento é seguida de um ajuste que devolve o custo.
 - CSV de conferência por SKU: antes, depois, o que foi feito, o que ficou pendente e o motivo.
+### Corrigido (revisão após o ensaio com os CSVs reais)
+- Saldo atual fracionado, legado da importação (0,2 g), é aceito: o que precisa ser inteiro em g e ml (até 3 casas em un) é a diferença até o saldo novo, contada a partir do saldo convertido nas trocas de grandeza.
+- Sub-receita sem validade já sai pulada no relatório, com o motivo; os insumos presos por uma ficha pulada ou recusada trazem o motivo no CSV final.
+- O relatório não conta como saldo pendente a troca que já chega ao saldo do plano, e o CSV do relatório mostra os valores previstos (colunas `*_previsto`).
+- Windows: `SelectorEventLoop` para o psycopg assíncrono e saída em UTF-8 quando redirecionada para arquivo.
 ### Verificado
 - `tests/modules/inventory/test_sheet_correction.py` (dados sintéticos, Postgres local) e ensaio do comando num banco local na head de produção.
 
