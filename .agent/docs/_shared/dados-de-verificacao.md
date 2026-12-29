@@ -82,3 +82,11 @@ SEED_EMAIL=<admin> SEED_PASSWORD=<senha> uv run --directory backend python scrip
 - Pede uma conta admin já existente. A senha vem do ambiente, nunca do arquivo.
 - Idempotente: rodar de novo não duplica categorias, insumos, fichas, perdas, compras nem OPs. Uma OP pendente é concluída na rodada seguinte.
 - Lacunas: insumo semi-preparado, OP pendente/cancelada, separação, estornos e colaboradores ativos por cargo ainda não entram no script.
+
+### Catálogo de demonstração (`seed_demo.py`)
+
+`backend/scripts/seed_demo.py` monta 20 insumos, 3 fornecedores com preços, 3 sub-receitas e 5 pratos, com estoque inicial, para testar compras, contagens, produção e vendas pela tela. Foi feita para rodar também contra um destino remoto: nesse caso exige `https` e pede o nome da empresa antes de gravar. Use só numa empresa criada para teste. **Quem roda contra produção é o usuário, nunca o agente** (`@/AGENT.md` §6.3).
+
+```bash
+python backend/scripts/seed_demo.py --api https://<backend>/api/v1 --email <admin>
+```
