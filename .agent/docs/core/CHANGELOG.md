@@ -1,5 +1,14 @@
 # Core — Histórico de alterações
 
+## 2026-12-29 — CORE-05 Rota `/ping`
+**Módulos afetados:** core, regras (`api-contract` §1.1, `backend-architecture`)
+### Adicionado
+- `GET /ping` em `src/core/health.py`: pública, fora do envelope, responde `{"status": "ok"}` sem consultar o banco. Serve ao agendador externo que mantém a API acordada no plano grátis do Render.
+- Casos 1 a 4 em `tests/core/test_app.py`, com um `get_db` que sempre falha para provar que a rota não usa o banco.
+- Seção "Manter a API acordada" no `README.md` do módulo.
+### Decisões
+- O `/ping` não substitui o `/health`, que não mudou e segue como Health Check Path do Render (usuário, Revisão 1). Consequência conhecida: a checagem do Render mantém o Neon ativo enquanto a API estiver acordada.
+
 ## 2026-12-28 — CORE-04 Layout dos e-mails e endereço de resposta
 **Módulos afetados:** core, auth (os dois e-mails passam ao layout), frontend (arquivo estático `public/email/logo.png`), infraestrutura (`.env.example`)
 ### Adicionado

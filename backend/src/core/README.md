@@ -15,7 +15,7 @@ Tudo aqui vale para o backend inteiro e não conhece nenhum módulo de negócio.
 | `database/` | `base.py` (`Base` e mixins de UUID, timestamps, tenant e auditoria) e `session.py` (`get_db`) |
 | `email/` | Envio de e-mail sem acoplar ao provedor: `EmailMessage` (com `reply_to`), `EmailSender`, `EmailSendError`, `get_email_sender()` e os motores `console`, `memory` e `resend` (CORE-03); layout único dos e-mails em `layout.py` (`compose_email`, blocos `Paragraph` e `Highlight`, `EmailBrand`), com logo, rodapé e pré-cabeçalho (CORE-04) |
 | `errors.py` | `AppError` e subclasses (`NotFoundError`, `ConflictError`...) e os handlers globais que renderizam o envelope de erro |
-| `health.py` | `GET /health`, fora do envelope |
+| `health.py` | `GET /health` (confere o banco) e `GET /ping` (sem banco, para o agendador; CORE-05), fora do envelope |
 | `logging.py` | `setup_logging`: configuração de logging, com um logger por módulo |
 | `schemas.py` | Envelopes genéricos: `SuccessResponse`, `PaginatedResponse`, `ErrorResponse` e `PaginationParams` |
 | `tabular.py` | Leitura limitada de CSV e XLSX compartilhada pelas importações, sem regras de negócio |
@@ -33,5 +33,5 @@ Tudo aqui vale para o backend inteiro e não conhece nenhum módulo de negócio.
 ## Docs e specs
 
 - [`docs/core/SUMMARY.md`](../../../.agent/docs/core/SUMMARY.md): estado atual
-- [`specs/core/`](../../../.agent/specs/core/README.md): CORE-01 a CORE-04
+- [`specs/core/`](../../../.agent/specs/core/README.md): CORE-01 a CORE-05
 - [Contrato da API](../../../.agent/rules/api-contract.md): formato dos envelopes e dos erros

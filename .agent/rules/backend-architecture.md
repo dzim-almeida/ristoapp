@@ -17,7 +17,7 @@ backend/
 │   │   ├── logging.py           # Configuração de logs
 │   │   ├── errors.py            # AppError, subclasses e handlers globais (Spec CORE-01)
 │   │   ├── schemas.py           # Envelopes genéricos: SuccessResponse, PaginatedResponse, ErrorResponse (Spec CORE-01)
-│   │   ├── health.py            # GET /health
+│   │   ├── health.py            # GET /health (com banco) e GET /ping (sem banco)
 │   │   ├── validators/          # Validadores genéricos (cnpj, phone...)
 │   │   └── database/
 │   │       ├── base.py          # Base declarativa, NAMING_CONVENTION, mixins

@@ -29,7 +29,7 @@ Ordem da série no [acordo do `auth`](../../docs/auth/ACORDO.md) §5.
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| CORE-05 | [`SPEC-05-PING-CORE.md`](./SPEC-05-PING-CORE.md) | Backend | Backlog (aguarda aprovação) | `GET /ping`, sem banco, para o agendador que mantém a API acordada e para o Health Check Path do Render |
+| CORE-05 | [`SPEC-05-PING-CORE.md`](./completed/SPEC-05-PING-CORE.md) | Backend | Concluída | `GET /ping`, sem banco, para o agendador que mantém a API acordada; não substitui o `/health` |
 
 ## 2. Dependências
 

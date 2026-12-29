@@ -2,18 +2,19 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-29) — revisão 1 |
 | Camada       | Backend (FastAPI, `core`) |
 | Dependências | CORE-01, Auth 01 (`/health`) |
 | Bloqueia     | — |
 | Referência   | Pedido do usuário (2026-12-29): manter a API acordada no plano grátis do Render, com o banco no Neon |
 
+> **Revisão 1 (2026-12-29) — o `/ping` não substitui o `/health` (decisão do usuário):** a versão aprovada também trocava o Health Check Path do Render para `/ping`. O usuário retirou essa parte: o `/health` continua como está, inclusive como Health Check Path (Auth 01 §6.3), e o `/ping` é uma rota a mais, só para o agendador. Mudaram §1, §2, §3, §6, §7 (D3 riscada), §8 e §9. A rota e os casos de teste não mudaram.
+
 ## 1. Objetivo
 
-Criar uma rota pública que responde "a API está no ar" **sem consultar o banco**. Ela serve para duas chamadas automáticas e frequentes:
+Criar uma rota pública que responde "a API está no ar" **sem consultar o banco**, para o **agendador externo** que evita que o serviço grátis do Render durma.
 
-- o **agendador externo**, que evita que o serviço grátis do Render durma;
-- o **Health Check Path** do Render, que hoje aponta para o `/health` (Auth 01 §6.3).
+Ela é uma rota **a mais**: não substitui o `/health`, que continua conferindo o banco e segue como Health Check Path do Render.
 
 ### 1.1. Fatos que moldaram a spec
 
@@ -26,7 +27,7 @@ Criar uma rota pública que responde "a API está no ar" **sem consultar o banco
 | F5 | O cron-job.org é grátis, aceita intervalos a partir de 1 minuto e desativa o job após mais de 25 falhas seguidas | [cron-job.org, FAQ](https://cron-job.org/en/faq/) |
 | F6 | O proxy da Vercel só repassa `/api/*`. Qualquer outro caminho devolve o `index.html` com `200` | `frontend/vercel.json` |
 
-**Consequência de F1, F3 e F4:** com a API acordada o mês inteiro e o Render checando o `/health`, o banco nunca dorme. No compute mínimo (0,25 CU), são cerca de 182 CU-horas por mês, acima das 100 do plano grátis. Por isso a rota nova só resolve o problema se o Health Check Path também mudar (§6.3).
+**Consequência conhecida de F1, F3 e F4:** com o `/health` no Health Check Path, o Render consulta o banco a cada poucos segundos enquanto a API estiver acordada. Com a API acordada o mês inteiro, o Neon não dorme: no compute mínimo (0,25 CU), são cerca de 182 CU-horas por mês, acima das 100 do plano grátis. O `/ping` evita somar o agendador a esse consumo, mas não o reduz. O uso deve ser acompanhado no painel do Neon (§6.3).
 
 ## 2. Escopo
 
@@ -34,11 +35,11 @@ Criar uma rota pública que responde "a API está no ar" **sem consultar o banco
 - `GET /ping` em `core/health.py`.
 - Testes da rota.
 - Regras e docs que citam o `/health` como única rota fora de `/api/v1`.
-- Instruções de configuração do Render e do agendador, em `@/docs/core/README.md`.
+- Instruções de configuração do agendador, em `@/docs/core/README.md`.
 
 **Fora do escopo**
-- Mudar o `/health`: continua igual, para diagnóstico manual e para a skill `verify`.
-- Criar o job no cron-job.org e alterar o painel do Render: são contas do usuário, que faz os dois passos (§6.3).
+- Mudar ou substituir o `/health`: a rota e o uso dela como Health Check Path do Render continuam iguais (Revisão 1).
+- Criar o job no cron-job.org: é conta do usuário, que faz o passo (§6.3).
 - Troca de hospedagem, envio de e-mail fora do `BackgroundTasks` e migrações fora do início do contêiner (assuntos do Cloud Run, sem spec).
 - Limite de requisições por IP na rota (D5).
 
@@ -52,7 +53,6 @@ Criar uma rota pública que responde "a API está no ar" **sem consultar o banco
 | `.agent/rules/api-contract.md` | alterar | §1.1: `/health` e `/ping` são as únicas rotas fora de `/api/v1` |
 | `.agent/rules/backend-architecture.md` | alterar | Comentário do `health.py` na árvore de pastas |
 | `.agent/docs/core/README.md` | alterar | `/ping` fora do envelope; seção "Manter a API acordada" (§6.3) |
-| `.agent/specs/auth/completed/SPEC-01-CONFIG-AUTH.md` | alterar | Nota de revisão (§8) |
 
 `backend/src/main.py` **não muda**: o `health_router` já está registrado. Também não há migração, dependência nem variável de ambiente nova. Nenhum teste existente quebra.
 
@@ -82,9 +82,8 @@ Nenhum.
 ```python
 @router.get("/ping")
 async def ping() -> dict[str, str]:
-    """Liveness only, never touches the database: called every few minutes by the keep-awake
-    scheduler and every few seconds by the host's health check. A query here would keep Neon
-    awake all month (CORE-05)."""
+    """Liveness only, for the keep-awake scheduler (CORE-05). Never touches the database, so the
+    scheduler does not wake Neon. It does not replace /health, which checks the database."""
     return {"status": "ok"}
 ```
 
@@ -98,42 +97,41 @@ Trocar "`/health` é a única rota fora de `/api/v1` (infraestrutura)" por: "`/h
 
 Conteúdo, nesta ordem:
 
-1. **Render → Settings → Health Check Path:** trocar `/health` por `/ping`. Fazer isso **depois** do deploy com a rota; antes, a checagem recebe `404` e o deploy falha.
-2. **cron-job.org:** job `GET https://<serviço>.onrender.com/ping`, a cada 10 minutos, com aviso por e-mail em caso de falha.
-3. **Usar o endereço do Render, nunca o da Vercel:** pela Vercel, `/ping` devolve o `index.html` com `200` (F6). O agendador mostraria sucesso com a API dormindo.
-4. **Não agendar o `/health`:** ele acorda o Neon.
+1. **cron-job.org:** job `GET https://<serviço>.onrender.com/ping`, a cada 10 minutos, com aviso por e-mail em caso de falha.
+2. **Usar o endereço do Render, nunca o da Vercel:** pela Vercel, `/ping` devolve o `index.html` com `200` (F6). O agendador mostraria sucesso com a API dormindo.
+3. **O Health Check Path do Render continua `/health`.** O `/ping` não o substitui.
+4. **Acompanhar as CU-horas no painel do Neon:** com a API acordada o mês inteiro, a checagem do Render mantém o banco ativo (§1.1).
 5. **Limites:** as 750 horas grátis do Render cobrem um só serviço ligado o mês inteiro. O Render ainda pode reiniciar o serviço a qualquer momento e desaconselha o plano grátis em produção (F2).
 
 ## 7. Decisões desta spec
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | Rota nova, em vez de tirar o banco do `/health` | O `/health` com banco serve para diagnóstico, e a skill `verify` e os testes da Auth 01 dependem dele |
+| D1 | Rota nova, ao lado do `/health` | O `/health` com banco é a checagem do Render e serve para diagnóstico; a skill `verify` e os testes da Auth 01 dependem dele |
 | D2 | Caminho `/ping`, na raiz | É infraestrutura, como o `/health`, e fica fora do proxy da Vercel. Exige ajustar a regra `api-contract` §1.1 |
-| D3 | O Health Check Path do Render passa a ser `/ping` | Sem isso, o Neon não dorme (§1.1). Um banco fora do ar também deixaria de reiniciar a API em laço. No deploy, o banco segue conferido: o contêiner roda `alembic upgrade head` antes de subir |
-| D4 | Só `GET` | O agendador escolhido permite configurar o método, e o Render aceita a rota `GET`. `HEAD` entra se um monitor futuro exigir |
+| ~~D3~~ | ~~O Health Check Path do Render passa a ser `/ping`~~ | Retirada na Revisão 1: o `/ping` não substitui o `/health` |
+| D4 | Só `GET` | O agendador escolhido permite configurar o método. `HEAD` entra se um monitor futuro exigir |
 | D5 | Sem autenticação nem limite por IP | A resposta é fixa, não lê dados e custa menos que um `404` com envelope |
 | D6 | Intervalo de 10 minutos no agendador | Fica abaixo dos 15 minutos do Render, com folga para um atraso |
 
 ## 8. Ajustes em outras specs
 
-- **Auth 01** (`SPEC-01-CONFIG-AUTH.md`), nota de revisão: o Health Check Path do Render deixa de ser o `/health` (§6.3) e passa a ser o `/ping` (CORE-05). O `/health` não muda.
+Nenhum. A Auth 01 continua valendo sem mudança (Revisão 1).
 
 ## 9. Critérios de aceite
 
-- [ ] `GET /ping` devolve `200` e exatamente `{"status": "ok"}`, sem autenticação.
-- [ ] `GET /ping` responde sem abrir sessão nem conexão com o banco.
-- [ ] `GET /ping` responde também com `ENVIRONMENT=production`.
-- [ ] `GET /health` continua consultando o banco, e os testes 13 a 16 da Auth 01 passam sem mudança.
-- [ ] `api-contract.md`, `backend-architecture.md`, `backend/src/core/README.md` e `@/docs/core/README.md` descrevem as duas rotas.
-- [ ] `python3 .agent/tools/check_harness.py` sem achados.
-- [ ] Suíte completa do backend passando.
+- [x] `GET /ping` devolve `200` e exatamente `{"status": "ok"}`, sem autenticação.
+- [x] `GET /ping` responde sem abrir sessão nem conexão com o banco.
+- [x] `GET /ping` responde também com `ENVIRONMENT=production`.
+- [x] `GET /health` continua igual e consultando o banco, e os testes 13 a 16 da Auth 01 passam sem mudança.
+- [x] `api-contract.md`, `backend-architecture.md`, `backend/src/core/README.md` e `@/docs/core/README.md` descrevem as duas rotas.
+- [x] `python3 .agent/tools/check_harness.py` sem achados.
+- [x] Suíte completa do backend passando.
 
 **Depois do deploy (feito pelo usuário, não bloqueia a conclusão da spec):**
 - `https://<serviço>.onrender.com/ping` devolve `{"status":"ok"}`.
-- O painel do Render mostra o Health Check Path `/ping`.
 - Depois de 20 minutos sem uso do app, a API responde sem a espera de cerca de 1 minuto.
-- Sem uso do app, o painel do Neon mostra o compute suspenso.
+- As CU-horas do mês no painel do Neon ficam dentro da cota do plano.
 
 ## 10. Casos de teste
 

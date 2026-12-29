@@ -10,7 +10,7 @@ Se esta regra e uma spec divergirem, a spec ativa vence. Nesse caso, pare e perg
 
 ## 1. URLs
 
-1. Todo router de módulo usa `APIRouter(prefix="/api/v1/{module}", tags=["{module}"])`. `/health` é a única rota fora de `/api/v1` (infraestrutura).
+1. Todo router de módulo usa `APIRouter(prefix="/api/v1/{module}", tags=["{module}"])`. `/health` (com banco) e `/ping` (sem banco, CORE-05) são as únicas rotas fora de `/api/v1` (infraestrutura).
 2. Recursos no **plural** e em **kebab-case**: `/team/members`, `/members/{member_id}/temporary-password`.
 3. Id no path tipado como `uuid.UUID` e nomeado `{recurso}_id` (`member_id`), nunca `id` solto.
 4. Rotas estáticas (`/members/summary`) são declaradas **antes** das rotas com `/{member_id}` no mesmo router. Senão o FastAPI tenta ler `summary` como UUID.
