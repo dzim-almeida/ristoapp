@@ -6,25 +6,25 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Tech-spec 04, Tech-spec 05 |
 | Bloqueia     | Tech-spec 07 |
-| Referência   | [Acordo](../../../docs/tech-spec/ACORDO.md) decisões 16, 18, 26, 27, 31 e 32; Figma `Visão Geral Fichas Técnicas (Light)` (`398-1472`, frame atual com os botões `420:2`); padrão das tabelas da [Inventory 05](../../inventory/completed/SPEC-05-FRONT-OVERVIEW-INVENTORY.md) (revisão 3) |
+| Referência   | [Acordo](../../../docs/tech-spec/ACORDO.md) decisões 16, 18, 26, 27, 31 e 32; Figma `Visão Geral Fichas Técnicas (Light)` (`398-1472`, frame atual com os botões `420:2`); tabelas da [Inventory 05](../../inventory/completed/SPEC-05-FRONT-OVERVIEW-INVENTORY.md) (revisão 3) |
 
-> **Revisão 1 (2026-10-23) — implementação e conferência com o Figma (MCP, frame `398-1472`, 1280 px):** divergências justificadas: (1) cabeçalho e cards no padrão da Visão Geral de Estoque (título `text-2xl` em negrito, `BaseStatCard` com o ícone à direita), já conferido e usado no app; o Figma tem título de 30 px e ícone à esquerda. (2) A busca ocupa a linha inteira e os quatro selects dividem a linha de baixo em grade: busca e quatro selects não cabem em 960 px numa linha só. (3) Selos com o `BaseBadge` `sm` em pílula e caixa alta; verdes no tom `success` (texto `#065F46`, o Figma usa `#047857`) e o Alerta no `danger`. O CMV % verde usa `text-success-text` (o `#059669` do Figma não tem token e fica abaixo de AA em 12 px). (4) Código em mono 12 px. (5) O rodapé mostra "EXIBINDO 1–7 DE 38 RECEITAS" e o `BasePagination`, que tem o próprio "Página 1 de 2". (6) Erro de carga: o alerta com "Tentar de novo" fica acima do cartão, e a tabela fica vazia. (7) O cozinheiro nunca envia `health`, nem vindo de um link antigo com `saude`. (8) Os links do nome, do menu e dos botões "Ficha técnica" usam as rotas `ficha-tecnica` e `ficha-tecnica-nova`, registradas na Tech-spec 07. (9) `setRecipeStatus` não valida a resposta até o schema da ficha existir (Tech-spec 07). (10) Story conferida com o axe (admin e cozinheiro), sem violações. Fora da lista: `utils.ts` (`formatPercent`, `shownRecipesLabel`), `route.ts` (nomes das rotas da Tech-spec 07), testes dos composables e da view.
+> **Revisão 1 (2026-10-23), conferência com o Figma (frame `398-1472`, 1280 px); divergências justificadas:** (1) cabeçalho e cards no padrão da Visão Geral de Estoque (título `text-2xl` negrito, `BaseStatCard` com ícone à direita; o Figma tem 30 px e ícone à esquerda). (2) Busca na linha inteira e os quatro selos em grade abaixo (não cabem em 960 px numa linha). (3) Selos `BaseBadge` `sm` em pílula e caixa alta; verdes no tom `success` (texto `#065F46`; o Figma usa `#047857`), Alerta no `danger`; CMV % verde com `text-success-text` (o `#059669` do Figma não tem token e fica abaixo de AA em 12 px). (4) Código em mono 12 px. (5) Rodapé "EXIBINDO 1–7 DE 38 RECEITAS" e `BasePagination` (com o próprio "Página 1 de 2"). (6) Erro de carga: alerta com "Tentar de novo" acima do cartão, tabela vazia. (7) O cozinheiro nunca envia `health`, nem de link antigo com `saude`. (8) Links do nome, do menu e dos botões "Ficha técnica" usam as rotas `ficha-tecnica` e `ficha-tecnica-nova` (Tech-spec 07). (9) `setRecipeStatus` não valida a resposta até o schema da ficha existir (Tech-spec 07). (10) Story conferida com o axe (admin e cozinheiro), sem violações. Fora da lista: `utils.ts` (`formatPercent`, `shownRecipesLabel`), `route.ts` (nomes das rotas da Tech-spec 07), testes dos composables e da view.
 
-> **Revisão 2 (2026-10-26) — teste manual do usuário:** (1) A tabela segue o padrão da tabela do estoque: o cartão abre com a barra de busca e filtros (sem o título "Fichas Técnicas Cadastradas" visível, que fica só para leitores de tela, e sem o selo "N RECEITAS EXIBIDAS") e a contagem "Exibindo N receitas" (total dos filtros) à direita da barra. Com os quatro filtros do admin, a busca fica na primeira linha e os filtros e a contagem na segunda: numa linha só, a busca ficaria com cerca de 150 px a 1440 px. Com os três filtros do cozinheiro, tudo cabe numa linha a 1440 px (conferido no navegador); em telas menores, a barra quebra linha. `shownRecipesLabel` deu lugar a `recipesNoun`. (2) O menu da linha mostra "Ver detalhes" (ícone de olho) para todos os papéis, como a tabela do estoque, no lugar de "Ver/Editar"; "Inativar" e "Reativar" seguem para admin e estoquista.
+> **Revisão 2 (2026-10-26), teste manual:** (1) A tabela segue o padrão do estoque: o cartão abre com a barra de busca e filtros (o título "Fichas Técnicas Cadastradas" fica só para leitores de tela; sem o selo "N RECEITAS EXIBIDAS") e a contagem "Exibindo N receitas" (total dos filtros) à direita. Com os quatro filtros do admin, a busca fica na primeira linha e filtros e contagem na segunda; com os três do cozinheiro tudo cabe numa linha a 1440 px; em telas menores a barra quebra linha. `shownRecipesLabel` deu lugar a `recipesNoun`. (2) O menu da linha mostra "Ver detalhes" (olho) para todos os papéis, no lugar de "Ver/Editar"; "Inativar" e "Reativar" seguem para admin e estoquista.
 
 ---
 
 ## 1. Objetivo
 
-Trocar a tela provisória de `/fichas-tecnicas` pelo **Painel de Fichas Técnicas**: cabeçalho com os botões "Categorias" e "Ficha técnica", três cards, barra de busca e filtros simples, tabela das fichas com o selo de saúde financeira, menu da linha e paginação.
+Trocar a tela provisória de `/fichas-tecnicas` pelo **Painel de Fichas Técnicas**: cabeçalho com os botões "Categorias" e "Ficha técnica", três cards, busca e filtros simples, tabela com o selo de saúde financeira, menu da linha e paginação.
 
 ## 2. Escopo
 
-**Dentro do escopo:** view, cards, barra de filtros, tabela, menu da linha (ver/editar, inativar, reativar), confirmação de inativação de sub-receita com as fichas afetadas, estados vazio, carregando e erro.
+**Dentro:** view, cards, barra de filtros, tabela, menu da linha (ver/editar, inativar, reativar), confirmação de inativação de sub-receita com as fichas afetadas, estados vazio, carregando e erro.
 
-**Fora do escopo:** cadastro e edição (Tech-specs 07 e 08), "Filtros Avançados", calendário e exportação (decisão 27).
+**Fora:** cadastro e edição (Tech-specs 07 e 08), "Filtros Avançados", calendário e exportação (decisão 27).
 
-## 3. Inventário: o que o Figma mostra
+## 3. Inventário do Figma
 
 | Elemento (`node-id`) | Nesta spec |
 |----------------------|------------|
@@ -33,38 +33,22 @@ Trocar a tela provisória de `/fichas-tecnicas` pelo **Painel de Fichas Técnica
 | Título "Visão Geral de Fichas Técnicas" (`398:1560`) | `h1` |
 | Subtítulo "Padronização de receitas, controle de custos (CMV), rendimento e engenharia de cardápio da cozinha." | Mantido |
 | Botões "Categorias" e "+ Ficha técnica" (`420:2`) | "Categorias" (só admin) → `/fichas-tecnicas/categorias`; "Ficha técnica" (admin e estoquista) → `/fichas-tecnicas/nova` (Tech-spec 07) |
-| Cards "TOTAL DE RECEITAS", "CMV MÉDIO DO CARDÁPIO", "LUCRO MÉDIO OPERACIONAL" com "/ porção" (`398:1569`) | `BaseStatCard` × 3, valores do `GET /recipes/summary`; o cozinheiro vê só o primeiro (decisão 31) |
-| Busca "Pesquisar receita, categoria ou ingrediente..." (`398:1614`) | Mantida, com o X para limpar (padrão da Inventory 05 R3) |
+| Cards "TOTAL DE RECEITAS", "CMV MÉDIO DO CARDÁPIO", "LUCRO MÉDIO OPERACIONAL" com "/ porção" (`398:1569`) | `BaseStatCard` × 3 do `GET /recipes/summary`; o cozinheiro vê só o primeiro (decisão 31) |
+| Busca "Pesquisar receita, categoria ou ingrediente..." (`398:1614`) | Mantida, com X para limpar (Inventory 05 R3) |
 | "Filtros Avançados" e calendário (`398:1618`, `398:1623`) | Trocados pelos selects da decisão 27: Categoria, Tipo, Status e Saúde financeira |
-| Cabeçalho do cartão "Fichas Técnicas Cadastradas" com o selo "5 RECEITAS EXIBIDAS" (`398:1630`) | Mantido; o selo mostra quantas linhas a página tem |
+| Cabeçalho do cartão "Fichas Técnicas Cadastradas" com o selo "5 RECEITAS EXIBIDAS" (`398:1630`) | Mantido (ver Revisão 2) |
 | Colunas "CÓDIGO / ID", "PRATO / RECEITA", "CATEGORIA", "CUSTO PORÇÃO (CMV)", "PREÇO DE VENDA", "CMV %", "STATUS", `⋯` | Mantidas (§9.4) |
-| Ícones diferentes por categoria na coluna "CATEGORIA" | Sobra de design: o mesmo ícone `Tag` para todas (as categorias são cadastradas pelo usuário) |
+| Ícones diferentes por categoria | Sobra de design: o mesmo ícone `Tag` para todas |
 | Selos "LUCRATIVO", "EQUILIBRADO" (verdes) e "ALERTA CMV" (vermelho) | Mantidos; "SUB-RECEITA" e "INATIVA" acrescentados (decisão 26) |
 | CMV % verde no Lucrativo, cinza no Equilibrado, vermelho no Alerta; custo por porção vermelho no Alerta | Mantido |
-| Rodapé "EXIBINDO 1-5 DE 38 RECEITAS ATIVAS" e paginação | "EXIBINDO 1–5 DE 38 RECEITAS" (a lista mostra ativas e inativas, decisão 26) com o `BasePagination` |
-| Rodapé "RISTOAPP INDUSTRIAL CORE V2.4.1 · SERVIDOR SINCRONIZADO" | Sobra de design (não existe no `MainLayout`) |
+| Rodapé "EXIBINDO 1-5 DE 38 RECEITAS ATIVAS" e paginação | "EXIBINDO 1–5 DE 38 RECEITAS" (a lista mostra ativas e inativas, decisão 26) com `BasePagination` |
+| Rodapé "RISTOAPP INDUSTRIAL CORE V2.4.1 · SERVIDOR SINCRONIZADO" | Sobra de design |
 
-Medidas finas pelo Figma MCP na implementação (skill `design` §1.2); o cartão da tabela e a paginação seguem a Visão Geral de Estoque, já conferida.
+Medidas finas pelo Figma MCP na implementação (skill `design` §1.2); cartão da tabela e paginação seguem a Visão Geral de Estoque.
 
 ## 4. Estrutura de arquivos
 
-```
-frontend/src/features/recipes/
-├── service.ts                       # ALTERAR — listRecipes, getSummary, getUsages, setRecipeStatus
-├── schemas/recipe-list.schema.ts    # CRIAR — item da lista, resumo, usos (§7.1)
-├── schemas/filters.schema.ts        # CRIAR — filtros na URL (§7.2)
-├── composables/
-│   ├── useRecipesFilters.ts · useRecipes.ts · useRecipesSummary.ts
-│   └── useRecipeStatusActions.ts    # CRIAR — inativar com usos, reativar (§10)
-├── components/
-│   ├── health-presentation.ts       # CRIAR — rótulo e tom de cada selo
-│   ├── RecipesSummaryCards.vue · RecipesFilters.vue · RecipesTable.vue
-│   ├── RecipeStatusBadge.vue · RecipeActionsMenu.vue
-│   └── RecipeDeactivateDialog.vue   # CRIAR — confirmação com as fichas afetadas
-└── views/RecipesView.vue            # ALTERAR — troca a tela provisória
-```
-
-Testes ao lado dos arquivos; story `RecipesView.stories.ts` com admin, estoquista e cozinheiro.
+Em `frontend/src/features/recipes/`: `service.ts` (alterar: `listRecipes`, `getSummary`, `getUsages`, `setRecipeStatus`); `schemas/recipe-list.schema.ts` (criar: item da lista, resumo, usos, §7.1) e `schemas/filters.schema.ts` (criar: filtros na URL, §7.2); `composables/` `useRecipesFilters.ts`, `useRecipes.ts`, `useRecipesSummary.ts`, `useRecipeStatusActions.ts` (criar; inativar com usos, reativar, §10); `components/` `health-presentation.ts` (rótulo e tom de cada selo), `RecipesSummaryCards.vue`, `RecipesFilters.vue`, `RecipesTable.vue`, `RecipeStatusBadge.vue`, `RecipeActionsMenu.vue`, `RecipeDeactivateDialog.vue` (criar); `views/RecipesView.vue` (alterar: troca a tela provisória). Testes ao lado; story `RecipesView.stories.ts` com admin, estoquista e cozinheiro.
 
 ## 5. Rota e navegação
 
@@ -84,11 +68,8 @@ Erros: `404 RECIPE_NOT_FOUND` (lista atualizada), `403 FORBIDDEN_ROLE` (papel mu
 
 ## 7. Schemas
 
-### 7.1. Respostas
-
-`recipeListItemSchema` (campos da Tech-spec 04 §4.1), `recipesSummarySchema`, `recipeUsagesSchema`, com `decimalTextSchema` para os valores e `healthSchema = z.enum(['profitable', 'balanced', 'alert'])`.
-
-### 7.2. Filtros na URL
+- **7.1. Respostas:** `recipeListItemSchema` (campos da Tech-spec 04 §4.1), `recipesSummarySchema`, `recipeUsagesSchema`, com `decimalTextSchema` nos valores e `healthSchema = z.enum(['profitable', 'balanced', 'alert'])`.
+- **7.2. Filtros na URL:**
 
 | Filtro | Parâmetro | Valores | Inválido |
 |--------|-----------|---------|----------|
@@ -101,37 +82,22 @@ Erros: `404 RECIPE_NOT_FOUND` (lista atualizada), `403 FORBIDDEN_ROLE` (papel mu
 
 ## 8. Dados
 
-- `recipeKeys.list(filters)`, `recipeKeys.summary`, `recipeKeys.usages(id)`; `keepPreviousData` na lista; página além do fim volta para a última (padrão da Inventory 05 §8.2).
-- `useRecipesFilters`: mesmo comportamento do `useInventoryFilters` (espera de 300 ms na busca, selects na hora, `replace`, página 1); `clear()` limpa tudo.
+- `recipeKeys.list(filters)`, `recipeKeys.summary`, `recipeKeys.usages(id)`; `keepPreviousData` na lista; página além do fim volta para a última (Inventory 05 §8.2).
+- `useRecipesFilters`: como o `useInventoryFilters` (300 ms na busca, selects na hora, `replace`, página 1); `clear()` limpa tudo.
 - Papel: `canEdit = hasRole('admin', 'stockist')`, `isAdmin = hasRole('admin')`, `canViewCosts = !hasRole('cook')`.
 - Formatação: `formatMoney` e `formatDecimal` de `shared/utils/decimal.ts`; percentual "30,1%"; código como vem ("REC-001").
 
 ## 9. Componentes
 
-### 9.1. Página — `RecipesView.vue`
-
-Cabeçalho (sobretítulo, título, subtítulo, botões), cards, barra de filtros e o cartão da tabela. Botões só para quem pode: "Categorias" (admin) e "Ficha técnica" (admin e estoquista).
-
-### 9.2. Cards — `RecipesSummaryCards.vue`
-
-| Card | Valor | Vazio |
-|------|-------|-------|
-| "TOTAL DE RECEITAS" | `total_recipes` | "0" |
-| "CMV MÉDIO DO CARDÁPIO" | `average_cmv_percent` com "%" | "—" |
-| "LUCRO MÉDIO OPERACIONAL" | `average_profit` em R$ com o sufixo "/ porção" | "—" |
-
-Cozinheiro: só o primeiro card (grade de 1 coluna, padrão de *container query* da Inventory 05 R1).
-
-### 9.3. Filtros — `RecipesFilters.vue`
-
-Busca + `BaseSelect` "Todas as categorias", "Todos os tipos" (Prato Final, Sub-receita), "Todos os status" (Ativas, Inativas) e "Toda saúde financeira" (Lucrativo, Equilibrado, Alerta CMV; escondido para o cozinheiro). Selects em uso ficam destacados (`highlighted`). Sem contador na barra: a contagem fica no cabeçalho do cartão (Figma).
-
-### 9.4. Tabela — `RecipesTable.vue`
+- **9.1. `RecipesView.vue`:** cabeçalho (sobretítulo, título, subtítulo, botões), cards, barra de filtros e cartão da tabela. Botões só para quem pode: "Categorias" (admin), "Ficha técnica" (admin e estoquista).
+- **9.2. `RecipesSummaryCards.vue`:** "TOTAL DE RECEITAS" = `total_recipes` (vazio "0"); "CMV MÉDIO DO CARDÁPIO" = `average_cmv_percent` com "%" (vazio "—"); "LUCRO MÉDIO OPERACIONAL" = `average_profit` em R$ com "/ porção" (vazio "—"). Cozinheiro: só o primeiro (grade de 1 coluna, *container query* da Inventory 05 R1).
+- **9.3. `RecipesFilters.vue`:** busca + `BaseSelect` "Todas as categorias", "Todos os tipos" (Prato Final, Sub-receita), "Todos os status" (Ativas, Inativas) e "Toda saúde financeira" (Lucrativo, Equilibrado, Alerta CMV; escondido para o cozinheiro). Selects em uso ficam `highlighted`.
+- **9.4. `RecipesTable.vue`:**
 
 | Coluna | Conteúdo |
 |--------|----------|
-| CÓDIGO / ID | `code` em fonte mono |
-| PRATO / RECEITA | Nome em negrito, link para a ficha; ícone de aviso com a dica "Algum ingrediente está sem custo." quando `missing_cost` |
+| CÓDIGO / ID | `code` em mono |
+| PRATO / RECEITA | Nome em negrito, link para a ficha; ícone de aviso "Algum ingrediente está sem custo." quando `missing_cost` |
 | CATEGORIA | Ícone `Tag` + nome |
 | CUSTO PORÇÃO (CMV) | `cost_per_portion` em R$; vermelho no Alerta CMV |
 | PREÇO DE VENDA | `menu_price` em R$; "—" na sub-receita |
@@ -139,41 +105,31 @@ Busca + `BaseSelect` "Todas as categorias", "Todos os tipos" (Prato Final, Sub-r
 | STATUS | `RecipeStatusBadge`: "INATIVA" (cinza) se inativa; senão "SUB-RECEITA" (cinza) para sub-receita; senão o selo de saúde |
 | ⋯ | `RecipeActionsMenu` |
 
-- Inativas: linha atenuada (`rowMuted`), sem cor no CMV e no custo, como o insumo inativo (Inventory 05 R3).
-- Cozinheiro: sem as colunas de custo, preço e CMV %; o status mostra só "INATIVA" e "SUB-RECEITA".
-- Cabeçalho do cartão: "Fichas Técnicas Cadastradas" e o selo "{n} RECEITAS EXIBIDAS" (1 → "1 RECEITA EXIBIDA"). Rodapé: "EXIBINDO {de}–{até} DE {total} RECEITAS" e o `BasePagination`.
-
-### 9.5. Menu da linha — `RecipeActionsMenu.vue`
-
-"Ver ficha" (cozinheiro) ou "Ver/Editar" (admin e estoquista); "Inativar" na ativa e "Reativar" na inativa (admin e estoquista).
-
-### 9.6. Estados
-
-| Estado | Tela |
-|--------|------|
-| Carregando | `BaseTable` com `loading` (esqueleto) e cards com `loading` |
-| Nenhuma ficha na empresa | "Nenhuma ficha técnica cadastrada." e, para quem escreve, o botão "Ficha técnica" |
-| Filtros sem resultado | "Nenhuma ficha encontrada com os filtros atuais." e o botão "Limpar filtros" |
-| Erro de carga | `BaseAlert` "Não foi possível carregar as fichas técnicas." com "Tentar de novo" |
+  - Inativas: linha atenuada (`rowMuted`), sem cor no CMV e no custo (Inventory 05 R3).
+  - Cozinheiro: sem as colunas de custo, preço e CMV %; status só "INATIVA" e "SUB-RECEITA".
+  - Cabeçalho do cartão: "Fichas Técnicas Cadastradas" e o selo "{n} RECEITAS EXIBIDAS" (1 → "1 RECEITA EXIBIDA") (ver Revisão 2). Rodapé: "EXIBINDO {de}–{até} DE {total} RECEITAS" e `BasePagination`.
+- **9.5. `RecipeActionsMenu.vue`:** "Ver ficha" (cozinheiro) ou "Ver/Editar" (admin e estoquista); "Inativar" na ativa e "Reativar" na inativa (admin e estoquista). Ver a Revisão 2.
+- **9.6. Estados:** carregando = `BaseTable` com `loading` e cards com `loading`; nenhuma ficha = "Nenhuma ficha técnica cadastrada." (e o botão "Ficha técnica" para quem escreve); filtros sem resultado = "Nenhuma ficha encontrada com os filtros atuais." e "Limpar filtros"; erro de carga = `BaseAlert` "Não foi possível carregar as fichas técnicas." com "Tentar de novo".
 
 ## 10. Ações — `useRecipeStatusActions`
 
 | Ação | Fluxo |
 |------|-------|
 | Inativar Prato Final | `BaseConfirmDialog` "Inativar ficha?" / "{nome} sai dos indicadores do painel. Você pode reativá-la depois." / "Inativar" |
-| Inativar Sub-receita | `GET /usages` e `RecipeDeactivateDialog`: sem usos, a mesma confirmação acrescentando "O insumo semi-preparado também será inativado."; com usos, "Esta sub-receita é usada por {total} ficha(s) ativa(s):" com a lista (até 20, depois "e mais {n}") e a frase "As fichas continuam válidas, com um aviso no ingrediente." |
-| Reativar | Direto, sem confirmação (padrão do estoque); na sub-receita, reativa o insumo junto (backend) |
+| Inativar Sub-receita | `GET /usages` e `RecipeDeactivateDialog`: sem usos, a mesma confirmação acrescentando "O insumo semi-preparado também será inativado."; com usos, "Esta sub-receita é usada por {total} ficha(s) ativa(s):" com a lista (até 20, depois "e mais {n}") e "As fichas continuam válidas, com um aviso no ingrediente." |
+| Reativar | Direto, sem confirmação; na sub-receita reativa o insumo junto (backend) |
 
-Depois de cada ação: invalida `['recipes']` e `['inventory']` (o insumo da sub-receita muda de status) e mostra o aviso "Ficha inativada." ou "Ficha reativada.". Erro: mensagem da API no aviso em `danger`.
+Depois de cada ação: invalida `['recipes']` e `['inventory']` e mostra "Ficha inativada." ou "Ficha reativada."; erro: mensagem da API em `danger`.
 
 ## 11. Decisões desta spec
 
-| # | Decisão | Motivo |
-|---|---------|--------|
-| D1 | Contagem no selo do cabeçalho do cartão, não na barra de filtros | É onde o Figma a coloca; a barra fica com busca e selects |
-| D2 | Mesmo ícone `Tag` para toda categoria | As categorias são do usuário; o Figma usa ícones soltos de exemplo |
-| D3 | "Saúde financeira" escondida para o cozinheiro | A API recusa o filtro para ele (Tech-spec 04 §4.4) |
-| D4 | Invalidar também `['inventory']` ao mudar o status | A sub-receita inativa o insumo dela; a tela do estoque precisa refletir |
+| # | Decisão |
+|---|---------|
+| D1 | Contagem no selo do cabeçalho do cartão, não na barra de filtros (onde o Figma a coloca; ver Revisão 2) |
+| D2 | Mesmo ícone `Tag` para toda categoria (categorias são do usuário) |
+| D3 | "Saúde financeira" escondida para o cozinheiro (a API recusa o filtro, Tech-spec 04 §4.4) |
+| D4 | Invalidar também `['inventory']` ao mudar o status (a sub-receita inativa o insumo dela) |
+
 
 ## 12. Critérios de aceite
 

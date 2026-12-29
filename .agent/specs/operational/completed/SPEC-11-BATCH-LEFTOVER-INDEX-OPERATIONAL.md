@@ -11,28 +11,18 @@
 | Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) revisão 6 (1) (tudo ou nada) e decisões 97, 123 e 124; [Operational 09](./SPEC-09-DEVICE-LABELS-LOSSES-OPERATIONAL.md) §4 a §6; Figma A03, A09 e A12 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) |
 
 > **Revisão 2 (2026-12-03) — implementação:** a recusa por `use_id` e `use_index` juntos, ou nenhum, vem do validador da própria operação; o Pydantic põe o tipo da união no caminho, então o `field` chega como `operations.<i>.leftover`, não `operations.<i>` (§4). O caso 20 confere o prefixo `operations.<i>`. As recusas do índice saem do validador do lote com o caminho exato (`ValidationError` com `loc`), como na tabela do §4.
-
+>
 > **Revisão 1 (2026-12-03) — escrita a pedido do usuário:** na revisão do conjunto, o usuário escolheu manter o "tudo ou nada" do aparelho também para a sobra de uma etiqueta lida na mesma lista (alternativa A da pergunta da Operational 10, D3).
-
----
 
 ## 1. Objetivo
 
-No aparelho, o cozinheiro lê a porção, usa parte e marca "Sobra" na mesma lista (A03). Hoje a operação `leftover` do lote só aceita o `use_id` de uma leitura **já gravada**, então a sobra de uma leitura do mesmo envio não cabe nele. Esta spec deixa a sobra apontar para uma leitura anterior **do mesmo lote**, pelo índice. Assim leitura e sobra são gravadas juntas, tudo ou nada.
+No aparelho, o cozinheiro lê a porção, usa parte e marca "Sobra" na mesma lista (A03). A operação `leftover` do lote só aceitava o `use_id` de uma leitura **já gravada**, então a sobra de uma leitura do mesmo envio não cabia. Esta spec deixa a sobra apontar, pelo índice, para uma leitura anterior **do mesmo lote**: leitura e sobra gravadas juntas, tudo ou nada.
 
 ## 2. Escopo
 
-**Dentro do escopo**
+**Dentro:** `LabelLeftoverOperation` aceita `use_index` (índice de uma operação `use` anterior do mesmo lote) no lugar de `use_id`, com exatamente um dos dois; validação do lote (`use_index` aponta para uma operação anterior do tipo `use`, e uma leitura recebe no máximo uma sobra); o serviço resolve `use_index` pelo `use.id` do resultado já aplicado.
 
-- `LabelLeftoverOperation` aceita `use_index` (o índice de uma operação `use` anterior do mesmo lote) no lugar de `use_id`, com exatamente um dos dois.
-- Validação do lote: `use_index` aponta para uma operação anterior do tipo `use`, e uma leitura recebe no máximo uma sobra no lote.
-- O serviço resolve `use_index` pelo `use.id` do resultado já aplicado.
-
-**Fora do escopo**
-
-- Devolução (`return`) pelo índice: devolver uma leitura feita no mesmo envio é tirá-la da lista, coisa do frontend.
-- Mudança no app (o app grava cada leitura na hora; a sobra já tem o `use_id`).
-- Telas: Operational 10.
+**Fora:** devolução (`return`) pelo índice (devolver uma leitura do mesmo envio é tirá-la da lista, coisa do frontend); mudança no app (cada leitura grava na hora, e a sobra já tem o `use_id`); telas (Operational 10).
 
 ## 3. Arquivos afetados
 
@@ -74,30 +64,7 @@ As recusas de negócio da sobra continuam as do app (`LABEL_LEFTOVER_INVALID`, `
 
 ## 5. Schemas
 
-```python
-class LabelLeftoverOperation(_Request):
-    kind: Literal["leftover"]
-    use_id: uuid.UUID | None = None          # a reading already saved
-    use_index: Annotated[int, Field(ge=0)] | None = None  # a "use" earlier in this batch (Operational 11)
-    quantity: inventory.MovementQuantity
-
-    @model_validator(mode="after")
-    def _one_reference(self) -> Self:
-        if (self.use_id is None) == (self.use_index is None):
-            raise ValueError("Send either use_id or use_index")
-        return self
-
-
-class LabelBatchRequest(_Request):
-    ...
-
-    @model_validator(mode="after")
-    def _leftover_indexes(self) -> Self:
-        # use_index points back to a "use" of this batch, at most once each
-        ...
-```
-
-As mensagens de validação ficam em inglês (são do contrato, não da tela).
+`LabelLeftoverOperation` ganha `use_id: UUID | None` (leitura já gravada) e `use_index: int >= 0 | None` (um `use` anterior deste lote), mais `quantity`, com um `model_validator(mode="after")` que exige exatamente um dos dois ("Send either use_id or use_index"). `LabelBatchRequest` ganha um `model_validator(mode="after")` que confere que cada `use_index` aponta para trás, para um `use`, no máximo uma vez. As mensagens de validação ficam em inglês (são do contrato, não da tela).
 
 ## 6. Especificação técnica
 
@@ -107,16 +74,15 @@ As mensagens de validação ficam em inglês (são do contrato, não da tela).
 
 ## 7. Decisões desta spec
 
-| # | Decisão | Motivo |
-|---|---------|--------|
-| D1 | Referência pelo índice da operação, não por um id do cliente | O índice já existe na recusa (`operations.<i>`); não cria um identificador novo no contrato |
-| D2 | Só a sobra ganha o índice | Devolver uma leitura do mesmo envio é tirá-la da lista; não há gravação a desfazer |
-| D3 | Validação do índice no schema (`422`), não no serviço | É erro de forma do corpo, como o tamanho da lista; não chega a gravar nada |
+| # | Decisão |
+|---|---------|
+| D1 | Referência pelo índice da operação, não por um id do cliente: o índice já existe na recusa (`operations.<i>`) e não cria identificador novo no contrato |
+| D2 | Só a sobra ganha o índice: devolver uma leitura do mesmo envio é tirá-la da lista, sem gravação a desfazer |
+| D3 | Validação do índice no schema (`422`), não no serviço: é erro de forma do corpo, como o tamanho da lista, e não chega a gravar nada |
 
 ## 8. Ajustes em outras specs
 
-- Operational 09 (concluída): nota de revisão; a sobra aceita `use_index`.
-- Operational 10: a D3 passa a usar o índice (a segunda chamada sai).
+Operational 09 (concluída): nota de revisão, a sobra aceita `use_index`. Operational 10: a D3 passa a usar o índice (a segunda chamada sai).
 
 ## 9. Critérios de aceite
 

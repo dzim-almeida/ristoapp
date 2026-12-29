@@ -26,7 +26,7 @@ const options = computed<ComboboxOption[]>(() =>
       ? 'Já está na composição'
       : item.kind === 'semi_prepared'
         ? 'Produção'
-        : item.category.name,
+        : (item.category?.name ?? 'Sem categoria'),
   })),
 )
 

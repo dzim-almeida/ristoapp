@@ -2,9 +2,9 @@
 
 Arquivo: **RistoApp** (`fileKey` `uQ1EIUdvEy6pG1Uu570cXb`). Lidos pelo Figma MCP (skill `design` §1.1).
 
-| Frame | `node-id` | Link | SVG versionado |
-|-------|-----------|------|----------------|
-| Layout (Light) | `201:2` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=201-2 | `Layout (Light).svg` |
+| Frame | `node-id` | Link |
+|-------|-----------|------|
+| Layout (Light) | `201:2` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=201-2 |
 
 ## Blocos dentro do Layout (Light)
 

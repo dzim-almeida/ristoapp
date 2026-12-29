@@ -10,7 +10,9 @@ export interface PendingEntry {
   semi: boolean
 }
 
-const { pendingCount, items, loading = false } = defineProps<{
+const { pendingCount, items, loading = false, subject = 'count' } = defineProps<{
+  /** What is short: one card (the items come from the refusal of the server) or a count without cards. */
+  subject?: 'card' | 'count'
   pendingCount: number
   /** The first pending items (GET items?status=pending&page_size=6): five are shown. */
   items: PendingEntry[]
@@ -29,7 +31,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 <template>
   <BaseDialog
     v-model:open="open"
-    title="Ainda falta medir"
+    :title="subject === 'card' ? 'Ainda há insumos sem medição neste cartão' : 'Ainda falta medir'"
     description="Conte todos os itens ou peça ao administrador para excluir o que não puder ser contado."
     :icon="CircleAlert"
   >

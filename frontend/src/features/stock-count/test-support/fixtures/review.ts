@@ -3,6 +3,7 @@
 import type {
   CountLabel,
   CountLabelRead,
+  Execution,
   ExecutionEvent,
   ItemLot,
   Pendings,
@@ -10,15 +11,15 @@ import type {
   ResultSummary,
   Round,
 } from '@/features/stock-count/types'
-import { GROUP_OPTIONS } from './overview'
-import { executionItem } from './executions'
+import { CARLA, DAVI, ITEM_GROUP_OPTIONS, MARCOS } from './overview'
+import { executionInProgress, executionItem } from './executions'
 
 export function resultItem(overrides: Partial<ResultItem> = {}): ResultItem {
   return {
     id: '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f',
     position: 1,
     item: { id: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d', name: 'Cerveja Long Neck 355 ml', sku: 'BEB-001', category: 'Bebidas', kind: 'raw', unit: 'un' },
-    groups: [{ id: GROUP_OPTIONS[1]!.id, name: 'Bebidas do Salão' }],
+    groups: [{ id: ITEM_GROUP_OPTIONS[1]!.id, name: 'Bebidas do Salão' }],
     expected: '48.000',
     physical: '41.000',
     difference: '-7.000',
@@ -35,6 +36,31 @@ export function resultItem(overrides: Partial<ResultItem> = {}): ResultItem {
     ...overrides,
   }
 }
+
+/**
+ * A count awaiting validation divided into two cards of different responsibles (Stock-Count 58): "Insumos Secos e
+ * Grãos" (Marcos, sent by him) and "Bebidas do Salão" (Davi, sent by the admin Carla in his place).
+ */
+export function executionWithCards(overrides: Partial<Execution> = {}): Execution {
+  const base = executionInProgress({ status: 'awaiting_validation', submitted_at: '2026-11-24T12:15:00Z', progress: { total: 15, counted: 14, pending: 0, excluded: 1 } })
+  const [dry, drinks, disposable] = base.groups as [Execution['groups'][number], Execution['groups'][number], Execution['groups'][number]]
+  return {
+    ...base,
+    groups: [
+      { ...dry, responsible: MARCOS, submitted_at: '2026-11-24T12:05:00Z', submitted_by_name: MARCOS.name },
+      { ...drinks, responsible: DAVI, submitted_at: '2026-11-24T12:15:00Z', submitted_by_name: CARLA.name },
+      { ...disposable, responsible: MARCOS, submitted_at: '2026-11-24T12:10:00Z', submitted_by_name: MARCOS.name },
+    ],
+    ...overrides,
+  }
+}
+
+/** The same count opened before the cards: no card has a responsible (decision 201). */
+export const executionWithoutCards = (overrides: Partial<Execution> = {}): Execution =>
+  executionWithCards({
+    groups: executionWithCards().groups.map((card) => ({ ...card, responsible: null, submitted_at: null, submitted_by_name: null })),
+    ...overrides,
+  })
 
 /** The rows of the frame "21 · Conferência e validação". */
 export const RESULT_ITEMS: ResultItem[] = [
@@ -203,7 +229,7 @@ export const SEMI_ITEM = executionItem({
   },
   status: 'counted',
   version: 2,
-  groups: [{ id: GROUP_OPTIONS[0]!.id, name: 'Insumos Secos e Grãos' }],
+  groups: [{ id: ITEM_GROUP_OPTIONS[0]!.id, name: 'Insumos Secos e Grãos' }],
   measurements: [],
   total: null,
   labels_read: 2,
@@ -307,14 +333,6 @@ export const PENDINGS: Pendings = {
       kind: 'order_completed_while_measuring',
       item: null,
       order: { id: 'a6b7c8d9-e0f1-4a2b-9c3d-4e5f60718293', code: 'OP-0113', recipe_name: 'Caldo de Legumes' },
-      real: null,
-      estimated: null,
-      received_at: null,
-    },
-    {
-      kind: 'recounted_after_cut',
-      item: { id: RESULT_ITEMS[2]!.id, name: 'Vodka Importada 1 L' },
-      order: null,
       real: null,
       estimated: null,
       received_at: null,

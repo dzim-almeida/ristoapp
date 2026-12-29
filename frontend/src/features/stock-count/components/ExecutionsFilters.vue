@@ -40,8 +40,8 @@ const activeCount = computed(() => [filters.origin, filters.responsibleId, filte
         :leading-icon="Search"
         :maxlength="SEARCH_MAX"
         :disabled="disabled"
-        placeholder="Buscar por código, rotina, grupo ou insumo..."
-        aria-label="Buscar por código, rotina, grupo ou insumo"
+        placeholder="Buscar por nome, código ou insumo..."
+        aria-label="Buscar por nome, código ou insumo"
         clearable
         clear-label="Limpar busca"
         @keydown.enter.prevent="emit('applySearch')"

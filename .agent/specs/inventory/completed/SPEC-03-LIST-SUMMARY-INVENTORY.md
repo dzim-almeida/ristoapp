@@ -20,40 +20,27 @@
 
 ## 1. Objetivo
 
-Entregar as duas leituras da Visão geral do estoque:
-
-- **`GET /items`:** lista paginada de insumos com saldo, nível, custo e valor calculados a partir do livro-razão. Tem busca, filtros (categoria, status e nível, incluindo "abaixo do mínimo") e ordenação por gravidade (decisão 21).
-- **`GET /items/summary`:** os números dos quatro cards.
-
-Todos os papéis leem; o cozinheiro recebe os valores em R$ nulos (decisão 16).
+Entregar as duas leituras da Visão geral do estoque: **`GET /items`**, lista paginada de insumos com saldo, nível, custo e valor calculados a partir do livro-razão, com busca, filtros (categoria, status e nível, incluindo "abaixo do mínimo") e ordenação por gravidade (decisão 21); e **`GET /items/summary`**, os números dos quatro cards. Todos os papéis leem; o cozinheiro recebe os valores em R$ nulos (decisão 16).
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- As duas rotas, com filtro e ordenação de nível feitos **no banco**, para a paginação ficar correta.
-- A expressão SQL do nível, equivalente à função `stock_level` da Inventory 02 e testada contra ela.
+**Dentro:** as duas rotas, com filtro e ordenação de nível feitos **no banco** (paginação correta); a expressão SQL do nível, equivalente à função `stock_level` da Inventory 02 e testada contra ela.
 
-**Fora do escopo**
-- Tela: Inventory 05.
-- Saldo consolidado por trigger (plano §6, "Desempenho"): o `SUM` com o índice `(item_id, entry_number)` basta no volume de um restaurante. Fica como otimização futura.
-- Ordenar por colunas da tabela além de nome e gravidade.
+**Fora:** tela (Inventory 05); saldo consolidado por trigger (plano §6, "Desempenho": o `SUM` com o índice `(item_id, entry_number)` basta no volume de um restaurante, otimização futura); ordenar por colunas além de nome e gravidade.
 
 ---
 
 ## 3. Arquivos afetados
 
-```
-backend/src/modules/inventory/
-├── constants.py                 # ALTERAR — ITEM_SEARCH_MAX_LENGTH (§6.1)
-├── valuation.py                 # ALTERAR — STOCK_LEVEL_SEVERITY (§6.1)
-├── schemas/items.py             # ALTERAR — ListItemsQuery, ItemListOut, ItemsSummaryOut, enums (§5)
-├── routers/items.py             # ALTERAR — GET /items e GET /items/summary (§6.4)
-├── services/items.py            # ALTERAR — list_items, get_summary (§6.3)
-└── database/repository.py       # ALTERAR — list_items, list_item_states, count_active_categories (§6.2)
-backend/tests/modules/inventory/
-├── test_items_list.py           # CRIAR
-└── test_items_summary.py        # CRIAR
-```
+| Arquivo (`backend/`) | Ação | O quê |
+|----------------------|------|-------|
+| `src/modules/inventory/constants.py` | alterar | `ITEM_SEARCH_MAX_LENGTH` (§6.1) |
+| `.../valuation.py` | alterar | `STOCK_LEVEL_SEVERITY` (§6.1) |
+| `.../schemas/items.py` | alterar | `ListItemsQuery`, `ItemListOut`, `ItemsSummaryOut`, enums (§5) |
+| `.../routers/items.py` | alterar | `GET /items` e `GET /items/summary` (§6.4) |
+| `.../services/items.py` | alterar | `list_items`, `get_summary` (§6.3) |
+| `.../database/repository.py` | alterar | `list_items`, `list_item_states`, `count_active_categories` (§6.2) |
+| `tests/modules/inventory/test_items_list.py`, `test_items_summary.py` | criar | §10 |
 
 Nenhum teste existente muda. As rotas novas entram **antes** de `/items/{item_id}` no `routers/items.py` (`api-contract` §1.4).
 
@@ -68,40 +55,15 @@ Prefixo `/api/v1/inventory`, `Authorization: Bearer`, todos os papéis, `Cache-C
 | Parâmetro | Tipo | Padrão | Regra |
 |-----------|------|--------|-------|
 | `page`, `page_size` | `int` | `1`, `20` | `PaginationParams` |
-| `search` | `str` | — | Parte do nome (sem diferenciar maiúsculas e acentos) **ou** do SKU (sem diferenciar maiúsculas). Espaços nas pontas saem; vazio vira "sem busca". Até 120 caracteres; `%` e `_` literais |
+| `search` | `str` | — | Parte do nome (sem diferenciar maiúsculas e acentos) **ou** do SKU (sem diferenciar maiúsculas). Espaços nas pontas saem; vazio = sem busca. Até 120 caracteres; `%` e `_` literais |
 | `category_id` | `uuid` | — | Categoria da empresa. De outra empresa ou inexistente: lista vazia (é filtro, não leitura de recurso) |
 | `status` | `active` \| `inactive` \| `all` | `active` | Plano §3: ativos por padrão (decisão 21) |
 | `stock_level` | `out_of_stock` \| `critical` \| `low` \| `ideal` \| `excess` \| `below_minimum` | — | `below_minimum` = `out_of_stock` + `critical` + `low` (card "Abaixo do mínimo") |
 | `sort` | `name` \| `stock_level` | `name` | `stock_level`: do mais crítico para o menos (§6.2) |
 
-Valor fora das listas, `search` acima de 120 caracteres ou parâmetro desconhecido: `422 VALIDATION_ERROR`.
+Valor fora das listas, `search` acima de 120 caracteres ou parâmetro desconhecido: `422 VALIDATION_ERROR`. **Ordem `name`:** nome normalizado crescente, `id` de desempate. **Ordem `stock_level`:** gravidade (`out_of_stock` → `critical` → `low` → `ideal` → `excess`); dentro do nível, saldo ÷ mínimo crescente (mínimo zero vem depois dos outros do mesmo nível); nome normalizado; `id`.
 
-**Ordem `name`:** nome normalizado crescente, `id` como desempate.
-
-**Ordem `stock_level`:**
-1. gravidade: `out_of_stock` → `critical` → `low` → `ideal` → `excess`;
-2. dentro do nível, saldo ÷ mínimo crescente (insumo com mínimo zero vem depois dos outros do mesmo nível);
-3. nome normalizado;
-4. `id`.
-
-Resposta `200`: `PaginatedResponse[ItemListOut]`:
-
-```json
-{
-  "id": "…",
-  "name": "Tomate Cereja Orgânico",
-  "sku": "PROD-0112",
-  "category": { "id": "…", "name": "Hortifrúti", "is_active": true },
-  "unit": "kg",
-  "valuation_method": "moving_average",
-  "stock": "1.500",
-  "min_stock": "5.000",
-  "stock_level": "critical",
-  "current_cost": "18.2000",
-  "stock_value": "27.30",
-  "is_active": true
-}
-```
+`200` `PaginatedResponse[ItemListOut]`: `id`, `name`, `sku`, `category` (`{ id, name, is_active }`), `unit`, `valuation_method`, `stock`, `min_stock`, `stock_level`, `current_cost`, `stock_value`, `is_active`. Ex.: "Tomate Cereja Orgânico", `PROD-0112`, `kg`, `stock "1.500"`, `min_stock "5.000"`, `critical`, `current_cost "18.2000"`, `stock_value "27.30"`.
 
 - Mesmas casas, conversões e regras de custo da Inventory 02 (§4.1 e §6.6). `current_cost` e `stock_value` são `null` para o cozinheiro.
 - `valuation_method` permite à tela rotular a segunda linha da coluna de valor: "Custo médio" ou "Última compra" (decisão 21).
@@ -109,18 +71,11 @@ Resposta `200`: `PaginatedResponse[ItemListOut]`:
 
 ### 4.2. `GET /items/summary`
 
-Resposta `200`: `SuccessResponse[ItemsSummaryOut]`:
-
-```json
-{
-  "success": true,
-  "data": { "total_stock_value": "72480.50", "active_items": 482, "below_minimum": 12, "active_categories": 14 }
-}
-```
+`200` `SuccessResponse[ItemsSummaryOut]`, ex.: `{ "total_stock_value": "72480.50", "active_items": 482, "below_minimum": 12, "active_categories": 14 }`.
 
 | Campo | Regra |
 |-------|-------|
-| `total_stock_value` | Soma do `stock_value` (já arredondado, Inventory 02 §6.6) de **todos** os insumos com saldo, **ativos e inativos**: inativar preserva o saldo (plano §7), e a mercadoria continua no estoque. `null` para o cozinheiro |
+| `total_stock_value` | Soma do `stock_value` (já arredondado, Inventory 02 §6.6) de **todos** os insumos com saldo, **ativos e inativos**: inativar preserva o saldo (plano §7) e a mercadoria continua no estoque. `null` para o cozinheiro |
 | `active_items` | Insumos ativos (inativos não contam) |
 | `below_minimum` | Insumos **ativos** com nível `out_of_stock`, `critical` ou `low` |
 | `active_categories` | Categorias ativas da empresa |
@@ -131,65 +86,14 @@ Não muda com os filtros da lista: são os números da empresa inteira, como no 
 
 ## 5. Schemas — `schemas/items.py` (acréscimos)
 
-```python
-class ItemStatusFilter(StrEnum):
-    ACTIVE = "active"
-    INACTIVE = "inactive"
-    ALL = "all"
-
-
-class StockLevelFilter(StrEnum):
-    OUT_OF_STOCK = "out_of_stock"
-    CRITICAL = "critical"
-    LOW = "low"
-    IDEAL = "ideal"
-    EXCESS = "excess"
-    BELOW_MINIMUM = "below_minimum"
-
-
-class ItemSort(StrEnum):
-    NAME = "name"
-    STOCK_LEVEL = "stock_level"
-
-
-class ListItemsQuery(PaginationParams):
-    """Filters of GET /items. FastAPI takes a single query model, so it carries the page too."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    search: Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=ITEM_SEARCH_MAX_LENGTH)] = None
-    category_id: uuid.UUID | None = None
-    status: ItemStatusFilter = ItemStatusFilter.ACTIVE
-    stock_level: StockLevelFilter | None = None
-    sort: ItemSort = ItemSort.NAME
-
-    @field_validator("search")
-    @classmethod
-    def blank_to_none(cls, value: str | None) -> str | None:
-        return value or None
-
-
-class ItemListOut(BaseModel):
-    id: uuid.UUID
-    name: str
-    sku: str | None
-    category: CategoryRefOut
-    unit: Unit
-    valuation_method: ValuationMethod
-    stock: Decimal
-    min_stock: Decimal
-    stock_level: StockLevel
-    current_cost: Decimal | None
-    stock_value: Decimal | None
-    is_active: bool
-
-
-class ItemsSummaryOut(BaseModel):
-    total_stock_value: Decimal | None
-    active_items: int
-    below_minimum: int
-    active_categories: int
-```
+| Schema | Campos |
+|--------|--------|
+| `ItemStatusFilter` (`StrEnum`) | `active`, `inactive`, `all` |
+| `StockLevelFilter` (`StrEnum`) | `out_of_stock`, `critical`, `low`, `ideal`, `excess`, `below_minimum` |
+| `ItemSort` (`StrEnum`) | `name`, `stock_level` |
+| `ListItemsQuery(PaginationParams)` | `extra="forbid"` (o FastAPI aceita um único modelo de query, então ele carrega a página); `search` (aparado, até `ITEM_SEARCH_MAX_LENGTH`; vazio vira `None`), `category_id`, `status` (`active`), `stock_level`, `sort` (`name`) |
+| `ItemListOut` | `id`, `name`, `sku`, `category` (`CategoryRefOut`), `unit`, `valuation_method`, `stock`, `min_stock`, `stock_level`, `current_cost`, `stock_value`, `is_active` |
+| `ItemsSummaryOut` | `total_stock_value` (nulo), `active_items`, `below_minimum`, `active_categories` |
 
 `ItemListOut` é mais enxuto que o `ItemOut`: sem descrição, máximo e fardos, que a lista não mostra (decisão 21).
 
@@ -199,98 +103,31 @@ class ItemsSummaryOut(BaseModel):
 
 ### 6.1. Constantes e gravidade
 
-```python
-# constants.py
-ITEM_SEARCH_MAX_LENGTH = 120
-
-# valuation.py
-STOCK_LEVEL_SEVERITY: dict[StockLevel, int] = {
-    StockLevel.OUT_OF_STOCK: 0,
-    StockLevel.CRITICAL: 1,
-    StockLevel.LOW: 2,
-    StockLevel.IDEAL: 3,
-    StockLevel.EXCESS: 4,
-}
-BELOW_MINIMUM_LEVELS = frozenset({StockLevel.OUT_OF_STOCK, StockLevel.CRITICAL, StockLevel.LOW})
-```
+`ITEM_SEARCH_MAX_LENGTH = 120` (`constants.py`). `valuation.py`: `STOCK_LEVEL_SEVERITY` = `out_of_stock` 0, `critical` 1, `low` 2, `ideal` 3, `excess` 4; `BELOW_MINIMUM_LEVELS = {out_of_stock, critical, low}`.
 
 ### 6.2. `database/repository.py`
 
-**Saldo por insumo** (subconsulta reaproveitada pelas duas funções):
-
-```python
-balances = (
-    select(StockMovement.item_id, func.sum(StockMovement.quantity).label("balance"))
-    .where(StockMovement.company_id == company_id)
-    .group_by(StockMovement.item_id)
-    .subquery()
-)
-balance = func.coalesce(balances.c.balance, 0)
-```
-
-**Nível em SQL**, na mesma ordem da função `stock_level` (Inventory 02 §6.6):
-
-```python
-severity = case(
-    (balance <= 0, 0),
-    (balance <= InventoryItem.min_stock * CRITICAL_RATIO, 1),
-    (balance < InventoryItem.min_stock, 2),
-    (balance > InventoryItem.max_stock, 4),
-    else_=3,
-)
-```
+**Saldo por insumo** (subconsulta reaproveitada pelas duas funções): `select(item_id, sum(quantity) as balance)` de `StockMovement` da empresa, `group_by(item_id)`; `balance = coalesce(balances.balance, 0)`. **Nível em SQL**, na mesma ordem da função `stock_level` (Inventory 02 §6.6): `CASE` com `balance <= 0` → 0; `balance <= min_stock × CRITICAL_RATIO` → 1; `balance < min_stock` → 2; `balance > max_stock` → 4; senão 3.
 
 | Função | O que faz |
 |--------|-----------|
-| `list_items(session, *, company_id, query) -> tuple[list[ItemRow], int]` | `inventory_items` da empresa com `JOIN` na categoria e `LEFT JOIN` no saldo. Aplica busca, `category_id`, `status` e `stock_level` (pela `severity`; `below_minimum` = `severity <= 2`) e a ordem do §4.1. Para `stock_level`, a ordem é `severity`, depois `balance / NULLIF(min_stock, 0)` com `NULLS LAST`, depois `normalized_name` e `id`. Devolve a página e o total (`count` da mesma consulta filtrada) |
+| `list_items(session, *, company_id, query) -> (list[ItemRow], total)` | `inventory_items` da empresa com `JOIN` na categoria e `LEFT JOIN` no saldo. Aplica busca, `category_id`, `status` e `stock_level` (pela `severity`; `below_minimum` = `severity <= 2`) e a ordem do §4.1. Para `stock_level`, a ordem é `severity`, depois `balance / NULLIF(min_stock, 0)` com `NULLS LAST`, depois `normalized_name` e `id`. Devolve a página e o total (`count` da mesma consulta filtrada) |
 | `list_item_states(session, *, company_id) -> list[ItemState]` | Todos os insumos da empresa (ativos e inativos) com `is_active`, `valuation_method`, `min_stock` e `max_stock`, para o resumo |
 | `count_active_categories(session, *, company_id) -> int` | Categorias ativas |
 
-- **Busca.** O nome é comparado por `normalized_name ILIKE '%' || normalize_name(search) || '%'`. O SKU, por `normalized_sku ILIKE '%' || casefold(search) || '%'`. Os dois com escape de `%`, `_` e `\`, como na Inventory 01.
-- **`ItemState`** é um `dataclass(frozen=True)` com `id`, `is_active`, `valuation_method`, `min_stock` e `max_stock` (base).
-- **`ItemRow`** é um `dataclass(frozen=True)` com o insumo, a categoria e o `balance`. O nível em Python é recalculado pela `stock_level` no service, e os dois têm de concordar (caso 22).
+- **Busca.** Nome: `normalized_name ILIKE '%' || normalize_name(search) || '%'`; SKU: `normalized_sku ILIKE '%' || casefold(search) || '%'`; os dois com escape de `%`, `_` e `\`, como na Inventory 01.
+- **`ItemState`** (`dataclass(frozen=True)`): `id`, `is_active`, `valuation_method`, `min_stock`, `max_stock` (base). **`ItemRow`** (`dataclass(frozen=True)`): o insumo, a categoria e o `balance`; o nível em Python é recalculado pela `stock_level` no service, e os dois têm de concordar (caso 22).
 
 ### 6.3. `services/items.py`
 
-```python
-async def list_items(session, ctx, query) -> tuple[list[ItemListOut], int]:
-    rows, total = await repository.list_items(session, company_id=ctx.company_id, query=query)
-    snapshots = await repository.get_stock_snapshots(
-        session, company_id=ctx.company_id, item_ids=[row.item.id for row in rows]
-    )
-    show_costs = _can_view_costs(ctx)
-    return [_to_list_out(row, snapshots[row.item.id], show_costs) for row in rows], total
+`list_items(session, ctx, query)`: `repository.list_items(...)`, depois `get_stock_snapshots` dos ids da página e `_to_list_out(row, snapshot, show_costs)` com `show_costs = _can_view_costs(ctx)`. `get_summary(session, ctx)`: `list_item_states` + `get_stock_snapshots` de todos; o valor soma todos os insumos com saldo (ativos e inativos, decisão de 2026-10-07) e as contagens, só os ativos.
 
-
-async def get_summary(session, ctx) -> ItemsSummaryOut:
-    states = await repository.list_item_states(session, company_id=ctx.company_id)
-    snapshots = await repository.get_stock_snapshots(
-        session, company_id=ctx.company_id, item_ids=[state.id for state in states]
-    )
-    # value: every item with stock, active or not (decision of 2026-10-07)
-    # counts and levels: active items only
-    ...
-```
-
-- O custo da página vem do `get_stock_snapshots` da Inventory 02, numa consulta para a página inteira, nunca uma por linha. O saldo do snapshot e o do `list_items` são o mesmo `SUM`.
-- **Resumo.** O valor soma todos os insumos com saldo, ativos e inativos. As contagens (`active_items`, `below_minimum`) consideram só os ativos. O resumo calcula valor e nível em Python, insumo a insumo, com as mesmas funções da lista e do detalhe. Um restaurante tem centenas de insumos, não milhões: duas consultas e um laço bastam. Se o volume crescer, a soma vai para o SQL junto com o saldo consolidado (plano §6).
-- Para o cozinheiro, `total_stock_value` é `None` e o cálculo de valor nem é feito.
-- Leituras sem `commit`.
+- O custo da página vem do `get_stock_snapshots` da Inventory 02, numa consulta para a página inteira, nunca uma por linha; o saldo do snapshot e o do `list_items` são o mesmo `SUM`.
+- O resumo calcula valor e nível em Python, insumo a insumo, com as mesmas funções da lista e do detalhe: um restaurante tem centenas de insumos, não milhões, e duas consultas e um laço bastam; se o volume crescer, a soma vai para o SQL junto com o saldo consolidado (plano §6). Para o cozinheiro, `total_stock_value` é `None` e o valor nem é calculado. Leituras sem `commit`.
 
 ### 6.4. `routers/items.py`
 
-```python
-@router.get("/items", response_model=PaginatedResponse[ItemListOut])
-async def list_items(ctx: CurrentContext, query: Annotated[ListItemsQuery, Query()], db: ...) -> ...:
-    items, total = await items_service.list_items(db, ctx, query)
-    return PaginatedResponse.build(items, total, query)
-
-
-@router.get("/items/summary", response_model=SuccessResponse[ItemsSummaryOut])
-async def get_items_summary(ctx: CurrentContext, db: ...) -> ...: ...
-```
-
-Ordem no arquivo: `/items`, `/items/summary`, `/items/similar`, `POST /items`, `/items/{item_id}`.
+`GET /items` (`CurrentContext`, `Query()` de `ListItemsQuery`, `PaginatedResponse.build(items, total, query)`) e `GET /items/summary` (`SuccessResponse[ItemsSummaryOut]`). Ordem no arquivo: `/items`, `/items/summary`, `/items/similar`, `POST /items`, `/items/{item_id}`.
 
 ---
 
@@ -313,7 +150,6 @@ Ordem no arquivo: `/items`, `/items/summary`, `/items/similar`, `POST /items`, `
 Nenhum.
 
 ---
-
 ## 9. Critérios de aceite
 
 - [x] `GET /items` e `GET /items/summary` respondem aos três papéis; sem token, `401`.

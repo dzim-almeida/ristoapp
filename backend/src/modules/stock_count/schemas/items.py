@@ -131,7 +131,9 @@ class ExecutionStatusRefOut(BaseModel):
     status: str
 
 
-class ItemOut(BaseModel):
+class CookItemOut(BaseModel):
+    """An item for the cook: never `expected` (even in an open count) nor the other open counts (decision 190)."""
+
     id: uuid.UUID
     position: int
     item: ItemInfoOut
@@ -145,6 +147,9 @@ class ItemOut(BaseModel):
     labels_read: int
     pots_weighed: int  # whole-lot labels read with a weight in this round (count decision 120)
     moved_during_count: bool
+
+
+class ItemOut(CookItemOut):
     other_executions: list[ExecutionStatusRefOut]
 
 

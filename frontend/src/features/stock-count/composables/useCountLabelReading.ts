@@ -37,6 +37,7 @@ const REFUSED: Record<string, ReadingNotice> = {
   PORTION_NOT_FOUND: { tone: 'danger', title: NOT_FOUND },
 }
 const TRY_AGAIN = 'Não foi possível ler a etiqueta. Tente novamente.'
+const CARD_NOT_YOURS_MESSAGE = 'Este insumo é do cartão de outra pessoa. Só o responsável do cartão lê as etiquetas dele.'
 /** No answer of the API (network, unexpected body): the person just tries again. */
 const NO_API_CODE = new Set(['NETWORK_ERROR', 'UNKNOWN', 'INVALID_RESPONSE'])
 const REMOVE_FAILED = 'Não foi possível remover a etiqueta. Tente novamente.'
@@ -89,9 +90,11 @@ export function useCountLabelReading(executionId: string, options: { onChanged?:
         notice.value = { tone: 'danger', title: TRY_AGAIN }
       } else if (error.code === 'LABEL_WEIGHT_REQUIRED') {
         weightRequest.value = { body, title: titleOf(body) }
-      } else if (error.code === 'LABEL_ITEM_NOT_IN_COUNT') {
+      } else if (error.code === 'LABEL_ITEM_NOT_IN_COUNT' || error.code === 'CARD_NOT_YOURS') {
         refusedKey += 1
-        const row: ReadingRow = { key: `refused-${refusedKey}`, status: 'refused', title: titleOf(body), itemId: null, label: null, message: error.message }
+        // A card of someone else: the reading of its labels is only for its responsible (Stock-Count 56 §8.8)
+        const message = error.code === 'CARD_NOT_YOURS' ? CARD_NOT_YOURS_MESSAGE : error.message
+        const row: ReadingRow = { key: `refused-${refusedKey}`, status: 'refused', title: titleOf(body), itemId: null, label: null, message }
         rows.value = [row, ...rows.value]
       } else {
         notice.value = REFUSED[error.code] ?? { tone: 'danger', title: error.message }

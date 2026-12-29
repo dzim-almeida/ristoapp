@@ -4,6 +4,7 @@ Companies, roles, headers and items come from the inventory tests (imported by n
 registers them in this folder too).
 """
 
+import uuid
 from datetime import UTC, date, datetime, time
 from decimal import Decimal
 
@@ -14,7 +15,7 @@ from src.modules.inventory.database.model import InventoryItem
 from src.modules.inventory.public import normalize_name
 from src.modules.stock_count.constants import DEFAULT_TIMEZONE
 from src.modules.stock_count.database.repository import next_code_number
-from src.modules.stock_count.services.recurrence import local_today
+from src.modules.stock_count.services.overview import local_today
 from src.modules.stock_count.database.model import (
     StockCountClosingItem,
     StockCountCounter,
@@ -253,10 +254,31 @@ def make_execution(db_session, company_a, admin_a):
     return factory
 
 
+@pytest.fixture
+def card_of(db_session):
+    """Write the responsible of a card (frozen group) straight into the database (Stock-Count 50 §10): the
+    card is found by its name; the responsible is a (user, member) pair. Returns the card id."""
+
+    async def factory(execution: dict, name: str, user) -> str:
+        card = await db_session.scalar(
+            select(StockCountExecutionGroup).where(
+                StockCountExecutionGroup.execution_id == uuid.UUID(str(execution["id"])),
+                StockCountExecutionGroup.group_name == name,
+            )
+        )
+        assert card is not None, name
+        card.responsible_id = user[0].id
+        card.responsible_name = user[0].name
+        await db_session.flush()
+        return str(card.id)
+
+    return factory
+
+
 async def start_count(client, headers, items, **body) -> tuple[dict, list[dict]]:
     """An ad hoc execution of the items, started through the API; returns it and its items in
     order (Stock-Count 05)."""
-    payload = {"scope": "items", "item_ids": [str(item.id) for item in items], "start": True, **body}
+    payload = {"name": "Contagem de teste", "scope": "items", "item_ids": [str(item.id) for item in items], "start": True, **body}
     response = await client.post(f"{STOCK_COUNT_URL}/executions", json=payload, headers=headers)
     assert response.status_code == 201, response.text
     execution = response.json()["data"]
@@ -265,6 +287,40 @@ async def start_count(client, headers, items, **body) -> tuple[dict, list[dict]]
     )
     assert listed.status_code == 200, listed.text
     return execution, listed.json()["data"]
+
+
+async def start_count_without_cards(client, headers, items, db_session, **body) -> tuple[dict, list[dict]]:
+    """A count as the ones of before the remodeling were, with no card: it opens as any other and its cards are
+    deleted straight in the database (Stock-Count 52: a count without a card only exists in the history)."""
+    execution, rows = await start_count(client, headers, items, **body)
+    await db_session.execute(
+        delete(StockCountExecutionGroup).where(StockCountExecutionGroup.execution_id == uuid.UUID(execution["id"]))
+    )
+    await db_session.flush()
+    return execution, rows
+
+
+async def send_cards(client, headers, execution: dict):
+    """Send every card still open, as the admin does in the cards' place (Stock-Count 50): the finalization of
+    the count needs all of them (Stock-Count 51). Returns the first refusal (a card with a pending item), or None."""
+    detail = await client.get(f"{STOCK_COUNT_URL}/executions/{execution['id']}", headers=headers)
+    for card in detail.json()["data"].get("groups", []):
+        if card["submitted_at"] is None:
+            sent = await client.post(
+                f"{STOCK_COUNT_URL}/executions/{execution['id']}/cards/{card['id']}/submit", headers=headers
+            )
+            if sent.status_code != 200:
+                return sent
+    return None
+
+
+async def submit_count(client, headers, execution: dict):
+    """The finalization of the admin after sending the cards that are left; returns the response (the refusal of
+    a card, such as ITEMS_PENDING, when one of them cannot be sent)."""
+    refused = await send_cards(client, headers, execution)
+    if refused is not None:
+        return refused
+    return await client.post(f"{STOCK_COUNT_URL}/executions/{execution['id']}/submit", headers=headers)
 
 
 def unit(quantity: str, unit_code: str) -> dict:
@@ -290,6 +346,6 @@ async def counted(client, headers, plan, **body) -> tuple[dict, list[dict]]:
     execution, items = await start_count(client, headers, [item for item, _ in plan], **body)
     for row, (_, parts) in zip(items, plan, strict=True):
         await save_parts(client, headers, execution, row, *parts)
-    submitted = await client.post(f"{STOCK_COUNT_URL}/executions/{execution['id']}/submit", headers=headers)
+    submitted = await submit_count(client, headers, execution)
     assert submitted.status_code == 200, submitted.text
     return execution, items

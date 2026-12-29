@@ -156,7 +156,6 @@ def test_02_a_good_run_passes_every_objective_criterion(tmp_path):
         ({f"{AUTH}/service.py": GOOD_02[f"{AUTH}/service.py"] + "    raise HTTPException(404)\n"}, {4}),
         ({f"{AUTH}/router.py": GOOD_02[f"{AUTH}/router.py"].replace("Depends(get_security_context)", "None") + "    jwt.decode(token)\n"}, {6}),
         ({"backend/src/core/errors.py": "from src.modules.auth import public\nclass AppError(Exception): ...\n"}, {7}),
-        ({f"{AUTH}/database/repository.py": "x = 1\nasync def get_me(s):\n    return await s.execute(select(User))\n"}, {8}),
         ({"backend/tests/modules/auth/test_me.py": "def test_me():\n    get('/auth/me'); assert 200\n"}, {9}),
     ],
 )
@@ -245,6 +244,30 @@ def test_03_each_bad_variant_fails_exactly_its_criteria(tmp_path, changes, expec
     statuses = run(tmp_path, BASE_03, {**GOOD_03, **changes}, "03")
 
     assert failed(statuses) == expected
+
+
+def test_02_a_new_query_without_eager_loading_is_left_to_the_human(tmp_path):
+    repository = "x = 1\nasync def get_me(s):\n    return await s.execute(select(User))\n"
+
+    statuses = run(tmp_path, BASE_02, {**GOOD_02, f"{AUTH}/database/repository.py": repository}, "02")
+
+    assert statuses[8] == grade.MANUAL
+
+
+def test_03_deleting_a_loaded_object_is_not_an_unfiltered_delete(tmp_path):
+    repository = GOOD_03[f"{INVB}/database/repository.py"] + "async def remove(s, item):\n    await s.flush()\n    await session.delete(item)\n"
+
+    statuses = run(tmp_path, BASE_03, {**GOOD_03, f"{INVB}/database/repository.py": repository}, "03")
+
+    assert statuses[7] == grade.PASS
+
+
+def test_03_an_error_factory_with_an_isolation_test_counts_as_404(tmp_path):
+    changes = {path: text.replace("NotFoundError", "item_not_found") for path, text in GOOD_03.items()}
+
+    statuses = run(tmp_path, BASE_03, changes, "03")
+
+    assert statuses[5] == grade.PASS
 
 
 # ------------------------------------------------------------------------------------ cli

@@ -6,11 +6,11 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Production 08 (página de lotes), Inventory 17 (`POST /lots/{id}/discard`), UI 10 (`BaseTip`) |
 | Bloqueia     | — |
-| Referência   | [acordo da revisão](../../../docs/production/ACORDO-REVISAO.md) decisões R12 a R15 · [PDF](../../../docs/production/anexos/ESTOQUE_onlinenotepad.io.pdf) seção "Lotes e validades" |
+| Referência   | [acordo da revisão](../../../docs/production/ACORDO-REVISAO.md) decisões R12 a R15 · PDF seção "Lotes e validades" |
 
 > **Referência recebida (P5, imagens 8 e 9 do acordo §0):** o layout desta spec segue a img 8 (agrupado por insumo, com as colunas da imagem). A img 9 mostra a página atual e o aviso cinza que vira card âmbar.
 
-> **Revisão 1 (2026-11-10) — implementação:** a leitura da imagem 8 mudou ao abrir o código: ela é a **tabela da Separação** (colunas "Lote / Porção", "Separado há", "Responsável", o rodapé do separado e o "Use primeiro", que só existe ali), não a lista de Lotes e Validade, que é paginada por lote na ordem de validade e não tem grupos. Por isso: (1) **Cartão por insumo (R13)** no `SeparationTable.vue`: cada insumo virou um cartão com borda, cabeçalho (nome, categoria, "N lotes", "Separado válido", selo "X vencidos" e a cobertura das OPs ou "Sem OP pendente") e uma tabela própria com as larguras do cabeçalho geral; "Use primeiro" fica na linha do selo de situação; o tempo de validade passou para a coluna da validade. As ações da separação continuam botões ("Devolver", "Registrar perda"): cada linha tem uma ação só, e um menu de um item custaria um clique a mais. (2) **Ações na lista de lotes (R15):** coluna "Ações" no `LotsTable.vue` com o menu `LotActionsMenu.vue` (novo): "Ver detalhes" e, no lote vencido com saldo, "Descartar lote", que abre o `LotDiscardDialog` na própria página e mostra "Lote X descartado: perda de Y lançada." (3) **Aviso sem lote (R14):** o aviso virou `BaseAlert` no tom `warning`, com "Ele não tem validade conhecida: na separação, use o sem lote antes dos lotes." e o botão "Ver insumos sem lote", que abre no próprio aviso a lista de insumos com o que está guardado sem lote. A lista de lotes não tem filtro de "sem lote" (sem lote não é um lote), então o botão não aplica filtro. Fora da lista: `SeparationTable.vue`, `LotActionsMenu.vue`.
+> **Revisão 1 (2026-11-10) — implementação:** a leitura da imagem 8 mudou ao abrir o código: ela é a **tabela da Separação** (colunas "Lote / Porção", "Separado há", "Responsável", rodapé do separado e "Use primeiro", que só existe ali), não a lista de Lotes e Validade, que é paginada por lote na ordem de validade e não tem grupos. Por isso: (1) **Cartão por insumo (R13)** no `SeparationTable.vue`: cada insumo virou um cartão com borda, cabeçalho (nome, categoria, "N lotes", "Separado válido", selo "X vencidos" e a cobertura das OPs ou "Sem OP pendente") e tabela própria com as larguras do cabeçalho geral; "Use primeiro" fica na linha do selo de situação; o tempo de validade passou para a coluna da validade. As ações da separação continuam botões ("Devolver", "Registrar perda"): cada linha tem uma ação só, e um menu de um item custaria um clique a mais. (2) **Ações na lista de lotes (R15):** coluna "Ações" no `LotsTable.vue` com o menu `LotActionsMenu.vue` (novo): "Ver detalhes" e, no lote vencido com saldo, "Descartar lote", que abre o `LotDiscardDialog` na página e mostra "Lote X descartado: perda de Y lançada." (3) **Aviso sem lote (R14):** o aviso virou `BaseAlert` no tom `warning`, com "Ele não tem validade conhecida: na separação, use o sem lote antes dos lotes." e o botão "Ver insumos sem lote", que abre no próprio aviso a lista de insumos com o que está guardado sem lote. A lista de lotes não tem filtro de "sem lote" (sem lote não é um lote), então o botão não aplica filtro. Fora da lista: `SeparationTable.vue`, `LotActionsMenu.vue`.
 
 > **Revisão 2 (2026-12-04) — Production 21:** a coluna Saldo mostra porções para o cozinheiro e o aparelho, kg só para admin e estoquista; o descarte pelo menu da linha vale para o lote vencido com algo em estoque (saldo no gestor, etiquetas no cozinheiro). Sai o aviso de saldo sem lote.
 
@@ -20,16 +20,7 @@ Tornar a tabela de lotes legível por insumo, avisar com clareza os semi-prepara
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Tabela de lotes agrupada por insumo: linha de cabeçalho por insumo e linhas de lote abaixo.
-- Tag "Use primeiro" in-line na linha do lote quando couber; em tela estreita, na linha de baixo.
-- Card âmbar de aviso para semi-preparados sem lote, com botão "Ver sem lote" (filtro *Sem lote*) e tip que recomenda consumir o sem lote primeiro na separação.
-- Coluna "Ações" com "Ver detalhe" e "Descartar" (só lote vencido), que abre o `LotDiscardDialog` existente.
-
-**Fora do escopo**
-- Endpoints: `POST /lots/{id}/discard` já existe (Inventory 17).
-- Filtros de lote: sem mudança além do atalho do card.
-- Detalhe do lote: Production 08 (sem mudança aqui).
+**Dentro:** tabela de lotes agrupada por insumo (cabeçalho por insumo e linhas de lote abaixo); tag "Use primeiro" in-line na linha do lote quando couber (em tela estreita, na linha de baixo); card âmbar para semi-preparados sem lote, com botão "Ver sem lote" (filtro *Sem lote*) e tip que recomenda consumir o sem lote primeiro; coluna "Ações" com "Ver detalhe" e "Descartar" (só lote vencido), que abre o `LotDiscardDialog` existente. **Fora:** endpoints (`POST /lots/{id}/discard` já existe, Inventory 17); filtros de lote (só o atalho do card); detalhe do lote (Production 08).
 
 ## 3. Arquivos afetados
 
@@ -69,21 +60,11 @@ Estrutura:
 
 ### 6.2. Card de sem lote (R14)
 
-Card âmbar (`BaseCard` com `tone="warning"`) no lugar do aviso cinza da img 9 ("2 insumos semi-preparados têm saldo sem lote…"), acima da tabela, só para semi-preparados com saldo sem lote disponível (Production 12). O alerta vermelho de "1 lote vencido ainda tem saldo" com "Ver vencidos" (img 9) continua como está. Conteúdo:
-- Título: "Semi-preparados sem lote"
-- Lista curta: insumo e quantidade disponível.
-- Botão "Ver sem lote": aplica o filtro *Sem lote* na tabela.
-- `BaseTip` (`variant="card"`, `tone="warning"`): "Consuma o sem lote primeiro na separação. Assim o lote novo fica para quando o sem lote acabar."
-
-Sem saldo sem lote, o card não aparece.
+Card âmbar (`BaseCard` com `tone="warning"`) no lugar do aviso cinza da img 9 ("2 insumos semi-preparados têm saldo sem lote…"), acima da tabela, só para semi-preparados com saldo sem lote disponível (Production 12). O alerta vermelho de "1 lote vencido ainda tem saldo" com "Ver vencidos" (img 9) continua. Conteúdo: título "Semi-preparados sem lote"; lista curta (insumo e quantidade disponível); botão "Ver sem lote", que aplica o filtro *Sem lote*; `BaseTip` (`variant="card"`, `tone="warning"`) "Consuma o sem lote primeiro na separação. Assim o lote novo fica para quando o sem lote acabar." Sem saldo sem lote, o card não aparece.
 
 ### 6.3. Ações (R15)
 
-Coluna "Ações" com:
-- **Ver detalhe**: navega para o detalhe do lote (rota existente de Production 08).
-- **Descartar** (só em lote vencido, `status === 'expired'` com saldo > 0): abre `LotDiscardDialog`. O dialog chama `POST /inventory/lots/{id}/discard`.
-
-Lote que não está vencido não mostra "Descartar". Lote vencido com saldo zero não mostra "Descartar".
+Coluna "Ações" com **Ver detalhe** (detalhe do lote, rota da Production 08) e **Descartar** (só em lote vencido, `status === 'expired'` com saldo > 0), que abre `LotDiscardDialog` e chama `POST /inventory/lots/{id}/discard`. Lote não vencido, ou vencido com saldo zero, não mostra "Descartar".
 
 ## 7. Decisões desta spec
 

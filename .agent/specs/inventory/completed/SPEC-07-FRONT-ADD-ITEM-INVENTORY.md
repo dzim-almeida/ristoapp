@@ -10,17 +10,17 @@
 
 > **Revisão (2026-12-12) — Inventory 49:** a categoria obrigatória do insumo foi substituída por **grupo obrigatório e categoria opcional** (só as vinculadas ao grupo); um grupo único é escolhido sozinho, trocar o grupo limpa a categoria que não pertence e sem grupo na empresa o formulário abre bloqueado. "Nova categoria" e "Usar categorias sugeridas" saem do campo (as categorias se gerenciam em Grupos). Ver [Inventory 49](./SPEC-49-FRONT-ITEM-GROUP-FIELDS-INVENTORY.md).
 
-> **Revisão 1 (2026-10-08) — implementação:** (1) O formulário do TanStack fica em `composables/useItemForm.ts` (arquivo novo, aprovado pelo usuário): `useItemForm`, os tipos `ItemForm` e `ItemFieldErrors` e o `fieldMessage`, que as três seções e a Inventory 08 usam. (2) O select da unidade do estoque inicial junta unidades e fardos com valores codificados (`unit:kg`, `package:0`), porque o `BaseSelect` só aceita texto; o formulário guarda o `InitialUnitChoice`. (3) O `ItemStockSection` recebe a prop `showValuation` (padrão `true`), para a Inventory 08 reaproveitar só o estoque inicial e os limites. (4) Remover um fardo ainda sem nome tem o rótulo "Remover fardo {número}". (5) Com o diálogo "Insumo cadastrado" aberto, o axe aponta contraste baixo em três campos do formulário: eles ficam atrás da camada do modal (`bg-overlay`, corpo inerte), então não é defeito; o diálogo sozinho passa sem violações.
+> **Revisão 1 (2026-10-08) — implementação:** (1) O formulário do TanStack fica em `composables/useItemForm.ts` (arquivo novo, aprovado pelo usuário): `useItemForm`, os tipos `ItemForm` e `ItemFieldErrors` e o `fieldMessage`, usados pelas três seções e pela Inventory 08. (2) O select da unidade do estoque inicial junta unidades e fardos com valores codificados (`unit:kg`, `package:0`), porque o `BaseSelect` só aceita texto; o formulário guarda o `InitialUnitChoice`. (3) O `ItemStockSection` recebe a prop `showValuation` (padrão `true`), para a Inventory 08 reaproveitar só o estoque inicial e os limites. (4) Remover um fardo ainda sem nome tem o rótulo "Remover fardo {número}". (5) Com o diálogo "Insumo cadastrado" aberto, o axe aponta contraste baixo em três campos do formulário: ficam atrás da camada do modal (`bg-overlay`, corpo inerte), não é defeito; o diálogo sozinho passa sem violações.
 
-> **Revisão 2 (2026-10-08) — Inventory 08 §12:** o `ItemStockSection` usa o `StockRangeFields` (mínimo, máximo e o quadro das faixas); o `ItemDetailsSection` ganha `readonly`, `currentCategory` e `unitHint`; o `CategoryField`, a prop `current` (categoria atual inativa como opção); o `SimilarItemsNotice`, o link "Ver insumo" em nova aba. O caso 30 tem timeout de 15 s: monta 20 linhas e passou de 5 s com a máquina carregada. Nenhum comportamento do cadastro mudou.
+> **Revisão 2 (2026-10-08) — Inventory 08 §12:** o `ItemStockSection` usa o `StockRangeFields` (mínimo, máximo e quadro das faixas); o `ItemDetailsSection` ganha `readonly`, `currentCategory` e `unitHint`; o `CategoryField`, a prop `current` (categoria atual inativa como opção); o `SimilarItemsNotice`, o link "Ver insumo" em nova aba. O caso 30 tem timeout de 15 s: monta 20 linhas e passou de 5 s com a máquina carregada. Nenhum comportamento do cadastro mudou.
 
-> **Revisão 3 (2026-10-08) — ajustes da seção "Dados do Insumo" (decisão do usuário, depois da conclusão):** (1) §9.3: o rótulo do SKU passa a "SKU / código interno (opcional)", como a Descrição: no formulário, só o campo opcional leva marca. (2) §9.4: o "+ Nova categoria" do admin sai do `BaseSelect` `ghost` ao lado do select e vira a ação no fim da lista do próprio select (UI-04 Revisão 3), em `text-brand`, depois de um separador; abre o mesmo `CategoryFormDialog`, e o select ocupa a largura toda. O estado vazio ("Usar categorias sugeridas" e "Nova categoria") não muda. Vale também para o detalhe (Inventory 08), que usa as mesmas seções. Casos 19 e novos testes em `item-form.test.ts`.
+> **Revisão 3 (2026-10-08) — ajustes da seção "Dados do Insumo" (decisão do usuário, depois da conclusão):** (1) §9.3: o rótulo do SKU passa a "SKU / código interno (opcional)", como a Descrição: no formulário, só o campo opcional leva marca. (2) §9.4: o "+ Nova categoria" do admin sai do `BaseSelect` `ghost` ao lado do select e vira a ação no fim da lista do próprio select (UI-04 Revisão 3), em `text-brand`, depois de um separador; abre o mesmo `CategoryFormDialog`, e o select ocupa a largura toda. O estado vazio ("Usar categorias sugeridas" e "Nova categoria") não muda. Vale também para o detalhe (Inventory 08). Caso 19 e novos testes em `item-form.test.ts`.
 
-> **Revisão 4 (2026-10-08) — layout da seção "Estoque & Valoração" (decisão do usuário):** o Método de valoração continua no topo, com os dois cartões lado a lado. Abaixo, uma linha com duas metades a partir de 1024 px: à esquerda, Estoque inicial e Unidade (estreita, 120 px), com a prévia "= … no estoque" sob o estoque; à direita, o Custo inicial com "Valor total / Preço por …" ao lado do campo, alinhado a ele. Abaixo de 1024 px, o custo desce para baixo do estoque. Mínimo, máximo e o aviso "Níveis de estoque" continuam embaixo, como antes. O estoque vem antes do custo porque o custo só habilita com o estoque inicial preenchido. Lado a lado, a dica "Informe o estoque inicial para registrar o custo." parecia repetir o erro do estoque ("Informe o estoque inicial. Use 0 se não houver."): a dica some enquanto o Estoque inicial mostra erro. Sem unidade de medida escolhida, Estoque inicial, Custo inicial, a forma do custo, Estoque mínimo e Estoque máximo ficam bloqueados (a Unidade já ficava; o `StockRangeFields` bloqueia os dois limites sem unidade, o que só acontece no cadastro), com a dica "Escolha a unidade de medida para informar o estoque e o custo." sob o estoque, no lugar da dica do custo, no padrão da seção de fardos. Testes em `item-form.test.ts`. (Versões intermediárias descartadas pelo usuário: custo ao lado da valoração com cartões empilhados; os quatro campos de estoque numa linha.)
+> **Revisão 4 (2026-10-08) — layout da seção "Estoque & Valoração" (decisão do usuário):** o Método de valoração continua no topo, com os dois cartões lado a lado. Abaixo, uma linha com duas metades a partir de 1024 px: à esquerda, Estoque inicial e Unidade (estreita, 120 px), com a prévia "= … no estoque" sob o estoque; à direita, o Custo inicial com "Valor total / Preço por …" ao lado do campo, alinhado a ele. Abaixo de 1024 px, o custo desce para baixo do estoque. Mínimo, máximo e o aviso "Níveis de estoque" continuam embaixo. O estoque vem antes do custo porque o custo só habilita com o estoque inicial preenchido. Lado a lado, a dica "Informe o estoque inicial para registrar o custo." parecia repetir o erro do estoque ("Informe o estoque inicial. Use 0 se não houver."): a dica some enquanto o Estoque inicial mostra erro. Sem unidade de medida escolhida, Estoque inicial, Custo inicial, a forma do custo, Estoque mínimo e Estoque máximo ficam bloqueados (o `StockRangeFields` bloqueia os dois limites sem unidade, só no cadastro), com a dica "Escolha a unidade de medida para informar o estoque e o custo." sob o estoque, no lugar da dica do custo, no padrão da seção de fardos. Testes em `item-form.test.ts`. (Versões intermediárias descartadas pelo usuário: custo ao lado da valoração com cartões empilhados; os quatro campos de estoque numa linha.)
 
-> **Revisão 5 (2026-10-08) — níveis de estoque com os números do insumo (decisão do usuário; revisa o texto do alerta da decisão 23 do acordo):** o alerta fixo "Níveis de estoque" ("Crítico com saldo até 50% do mínimo; Baixo abaixo do mínimo.") ficava escondido, repetia uma regra automática e citava só 2 dos 5 níveis. Em seu lugar, o `StockLevelScale` (componente novo da feature) mostra os 5 selos da lista com a faixa calculada do mínimo e do máximo digitados, pela decisão 11: Sem estoque "0 kg", Crítico "até 2,5 kg" (50% do mínimo, exato), Baixo "abaixo de 5 kg", Ideal "de 5 a 30 kg", Excesso "acima de 30 kg". Sem mínimo, máximo ou unidade, ou com o máximo menor ou igual ao mínimo: "Informe o mínimo e o máximo para ver os níveis de estoque." Fica no `StockRangeFields`, então vale também para o detalhe e a troca de unidade base. A constante `STOCK_LEVELS_HINT` sai. O selo "Sem estoque" passa a ser vermelho sólido (`BaseBadge` `danger-solid`, UI-04 Revisão 5), em todas as telas, e não divide mais o vermelho-claro com "Crítico". Testes em `components.test.ts`.
+> **Revisão 5 (2026-10-08) — níveis de estoque com os números do insumo (decisão do usuário; revisa o texto do alerta da decisão 23 do acordo):** o alerta fixo "Níveis de estoque" ("Crítico com saldo até 50% do mínimo; Baixo abaixo do mínimo.") ficava escondido, repetia uma regra automática e citava só 2 dos 5 níveis. Em seu lugar, o `StockLevelScale` (componente novo) mostra os 5 selos da lista com a faixa calculada do mínimo e do máximo digitados, pela decisão 11: Sem estoque "0 kg", Crítico "até 2,5 kg" (50% do mínimo, exato), Baixo "abaixo de 5 kg", Ideal "de 5 a 30 kg", Excesso "acima de 30 kg". Sem mínimo, máximo ou unidade, ou com máximo ≤ mínimo: "Informe o mínimo e o máximo para ver os níveis de estoque." Fica no `StockRangeFields`, então vale também para o detalhe e a troca de unidade base. A constante `STOCK_LEVELS_HINT` sai. O selo "Sem estoque" passa a vermelho sólido (`BaseBadge` `danger-solid`, UI-04 Revisão 5), em todas as telas, e não divide mais o vermelho-claro com "Crítico". Testes em `components.test.ts`.
 
-> **Revisão 6 (2026-10-08) — fardos sem numeração (decisão do usuário):** a linha do fardo perde o número à esquerda e o rótulo vira "Nome do fardo" (sem "1", "2"...). O botão de remover continua "Remover fardo {nome}", ou "{número}" enquanto não há nome, para o leitor de tela distinguir as linhas (Revisão 1, item 4). A partir de 768 px, os campos deixam as larguras fixas (192, 112 e 96 px), que deixavam metade da linha vazia, e dividem a linha em proporção: nome 3, quantidade 2, unidade 2 e a prévia "= … no estoque" 2; "contém" e a lixeira ficam com a largura natural. A ajuda do peso drenado ("Conserva: informe o peso que a cozinha aproveita...", §9.6) sai da seção, e a constante `DRAINED_WEIGHT_HINT` sai com ela; o caso 31 confere só as conversões fixas. Teste em `item-form.test.ts`.
+> **Revisão 6 (2026-10-08) — fardos sem numeração (decisão do usuário):** a linha do fardo perde o número à esquerda e o rótulo vira "Nome do fardo". O botão de remover continua "Remover fardo {nome}", ou "{número}" enquanto não há nome, para o leitor de tela distinguir as linhas (Revisão 1, item 4). A partir de 768 px, os campos deixam as larguras fixas (192, 112 e 96 px), que deixavam metade da linha vazia, e dividem a linha em proporção: nome 3, quantidade 2, unidade 2 e a prévia "= … no estoque" 2; "contém" e a lixeira ficam com a largura natural. A ajuda do peso drenado (§9.6) sai da seção, e a constante `DRAINED_WEIGHT_HINT` com ela; o caso 31 confere só as conversões fixas. Teste em `item-form.test.ts`.
 
 > **Revisão 7 (2026-10-13) — ADR-001 (Inventory 10):** os cartões de método de valoração saíram do cadastro; o corpo do `POST /items` não leva mais `valuation_method`.
 
@@ -32,39 +32,26 @@
 
 ## 1. Objetivo
 
-Criar a tela **Criar Novo Insumo** em `/estoque/insumos/novo`, para o admin e o estoquista (decisão 16). Ela segue o frame do Figma e acrescenta o que o acordo pede:
+Criar a tela **Criar Novo Insumo** em `/estoque/insumos/novo`, para admin e estoquista (decisão 16), seguindo o frame do Figma e acrescentando o que o acordo pede:
 
-1. **Dados do insumo:**
-   - nome, com aviso de nome parecido (decisão 14);
-   - SKU;
-   - descrição;
-   - categoria, com "+ Nova categoria" para o admin;
-   - unidade de medida (kg, g, L, ml, un; decisão 9).
-2. **Estoque e valoração:**
-   - método ("Custo médio" ou "Última compra"; decisão 23);
-   - estoque inicial na unidade ou numa fardo;
-   - custo inicial em "Valor total" ou "Preço por {unidade}" (decisão 10);
-   - mínimo e máximo, com o texto das faixas (decisão 11).
+1. **Dados do insumo:** nome (com aviso de nome parecido, decisão 14), SKU, descrição, categoria (com "+ Nova categoria" para o admin) e unidade de medida (kg, g, L, ml, un; decisão 9).
+2. **Estoque e valoração:** método ("Custo médio" ou "Última compra", decisão 23); estoque inicial na unidade ou num fardo; custo inicial em "Valor total" ou "Preço por {unidade}" (decisão 10); mínimo e máximo, com o texto das faixas (decisão 11).
 3. **Fardos de compra**, com a prévia "= 1.200 g no estoque" (plano §4).
 4. **Ao salvar:** "Insumo cadastrado. Deseja cadastrar outro?" (plano §3).
 
-E o botão **"Novo Insumo"** na Visão Geral, para o admin e o estoquista.
+E o botão **"Novo Insumo"** na Visão Geral, para admin e estoquista.
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Rota filha `insumos/novo` em `estoque`, com `roles: ['admin', 'stockist']`.
-- Formulário completo, validação no cliente espelhando a API, mapeamento dos erros da API para os campos e foco no primeiro erro.
-- Botão "Novo Insumo" no cabeçalho e no estado vazio da Visão Geral, e o aviso pós-cadastro lido lá (§9.8).
+**Dentro:** rota filha `insumos/novo` em `estoque`, com `roles: ['admin', 'stockist']`; formulário completo, validação no cliente espelhando a API, mapeamento dos erros da API para os campos e foco no primeiro erro; botão "Novo Insumo" no cabeçalho e no estado vazio da Visão Geral, e o aviso pós-cadastro lido lá (§9.8).
 
-**Fora do escopo**
-- Edição do insumo, troca de unidade base e gestão de fardos depois do cadastro: Inventory 08. As seções do formulário são escritas para serem reaproveitadas lá (D1).
-- Confirmação ao sair com dados digitados: "Cancelar" perde o que foi digitado, como no cadastro de membro (Team 05 §7.3).
-- Link "ver insumo" nos nomes parecidos: Inventory 08 cria a rota de detalhe e acrescenta o link.
+**Fora:** edição do insumo, troca de unidade base e gestão de fardos depois do cadastro (Inventory 08; as seções são escritas para reaproveitamento lá, D1); confirmação ao sair com dados digitados ("Cancelar" perde o digitado, como no cadastro de membro, Team 05 §7.3); link "ver insumo" nos nomes parecidos (a Inventory 08 cria a rota de detalhe e o acrescenta).
 
 ---
 
 ## 3. Inventário do Figma
+
+Frame "Cadastro de Insumo (Light)" (`277-1352`, [`LINKS.md`](../../../docs/inventory/figma/LINKS.md)); medidas finas pelo Figma MCP na implementação (skill `design` §1.1).
 
 | Elemento do frame | Nesta spec |
 |-------------------|------------|
@@ -78,71 +65,42 @@ E o botão **"Novo Insumo"** na Visão Geral, para o admin e o estoquista.
 | "Preço inicial" (um campo em R$) | "Custo inicial" com o alternador "Valor total" / "Preço por {unidade}" (decisão 10) |
 | Método "Última compra" / "Média dos Últimos 3 Meses" | "Custo médio" (padrão, à esquerda) e "Última compra" (decisões 4 e 23) |
 | Estoque inicial, mínimo e máximo com "KG" | Com sufixo da unidade e a unidade no rótulo (UI-05, pergunta 1) |
-| "Configuração de Alerta Crítico" com notificação push e "10% do estoque mínimo" | Quadro "Níveis de estoque" com o texto da decisão 23; sem push (decisão 11) |
+| "Configuração de Alerta Crítico" com push e "10% do estoque mínimo" | Quadro "Níveis de estoque" com o texto da decisão 23; sem push (decisão 11) |
 | Seção "Como este insumo é comprado?" | Igual, com a faixa "Unidade de estoque deste insumo" e "Já funciona sem cadastro" |
 | Linha de fardo: nome, "contém", fator, unidade, "= 1.200 g no estoque" | Igual (§9.6) |
-| "Em uso" / "Inativar" na Lata | Não se aplica ao cadastro: tudo é novo. Vale no detalhe (Inventory 08) |
+| "Em uso" / "Inativar" na Lata | Não se aplica ao cadastro (tudo é novo); vale no detalhe (Inventory 08) |
 | Aviso "Conserva: informe o peso que a cozinha aproveita (peso drenado)..." | Texto de ajuda da seção, uma vez só (§9.6) |
 | "+ Adicionar fardo" | Igual, até 20 |
 | "Cancelar" / "Salvar Produto" | "Cancelar" / "Salvar Insumo" |
-
-**Medidas finas** pelo Figma MCP na implementação (skill `design` §1.1).
 
 ---
 
 ## 4. Estrutura de arquivos
 
-```
-frontend/src/
-├── shared/utils/decimal.ts                    # ALTERAR — compareDecimal (UI-05 revisão 2, §12)
-└── features/inventory/
-    ├── route.ts                               # ALTERAR — filha 'insumos/novo' (§5)
-    ├── service.ts                             # ALTERAR — createItem, findSimilarItems (§8.1)
-    ├── types.ts                               # ALTERAR
-    ├── constants.ts                           # ALTERAR — unidades, fatores, limites, ordem dos campos (§7.1)
-    ├── utils.ts                               # ALTERAR — normalizeName, basePreview (§8.4)
-    ├── schemas/
-    │   ├── item.schema.ts                     # ALTERAR — itemSchema (ItemOut), similarItemSchema (§7.2)
-    │   └── item-form.schema.ts                # CRIAR — formulário (§7.3)
-    ├── composables/
-    │   ├── useCreateItem.ts                   # CRIAR (§10)
-    │   └── useSimilarItems.ts                 # CRIAR (§8.3)
-    ├── components/
-    │   ├── ItemDetailsSection.vue             # CRIAR — dados do insumo (§9.3)
-    │   ├── CategoryField.vue                  # CRIAR (§9.4)
-    │   ├── SimilarItemsNotice.vue             # CRIAR (§9.3)
-    │   ├── ItemStockSection.vue               # CRIAR — estoque e valoração (§9.5)
-    │   ├── ItemPackagesSection.vue            # CRIAR (§9.6)
-    │   └── PackageRow.vue                     # CRIAR (§9.6)
-    └── views/
-        ├── AddItemView.vue                    # CRIAR (§9.1)
-        └── InventoryView.vue                  # ALTERAR — "Novo Insumo" e aviso (§9.8)
-```
+| Arquivo | Ação | O quê |
+|---------|------|-------|
+| `frontend/src/shared/utils/decimal.ts` | alterar | `compareDecimal` (UI-05 revisão 2, §12) |
+| `features/inventory/route.ts` | alterar | Filha `insumos/novo` (§5) |
+| `.../service.ts`, `types.ts` | alterar | `createItem`, `findSimilarItems` (§8.1) |
+| `.../constants.ts` | alterar | Unidades, fatores, limites, ordem dos campos (§7.1) |
+| `.../utils.ts` | alterar | `normalizeName`, `basePreview` (§8.4) |
+| `.../schemas/item.schema.ts` | alterar | `itemSchema` (`ItemOut`), `similarItemSchema` (§7.2) |
+| `.../schemas/item-form.schema.ts` | criar | Formulário (§7.3) |
+| `.../composables/useCreateItem.ts`, `useSimilarItems.ts` | criar | §10, §8.3 |
+| `.../components/ItemDetailsSection.vue`, `SimilarItemsNotice.vue` | criar | Dados do insumo (§9.3) |
+| `.../components/CategoryField.vue` | criar | §9.4 |
+| `.../components/ItemStockSection.vue` | criar | Estoque e valoração (§9.5) |
+| `.../components/ItemPackagesSection.vue`, `PackageRow.vue` | criar | §9.6 |
+| `.../views/AddItemView.vue` | criar | §9.1 |
+| `.../views/InventoryView.vue` | alterar | "Novo Insumo" e aviso (§9.8) |
 
-- **Testes** ao lado dos arquivos: `schemas/item-form.schema.test.ts`, `composables/useCreateItem.test.ts`, `composables/useSimilarItems.test.ts`, `components/item-form.test.ts`, `views/AddItemView.test.ts`. Story `views/AddItemView.stories.ts`.
-- **Testes existentes que mudam:**
-  - `shared/utils/decimal.test.ts` ganha os casos do `compareDecimal`;
-  - os testes da Visão Geral ganham os do botão "Novo Insumo" e do aviso.
+**Testes** ao lado dos arquivos: `schemas/item-form.schema.test.ts`, `composables/useCreateItem.test.ts`, `composables/useSimilarItems.test.ts`, `components/item-form.test.ts`, `views/AddItemView.test.ts`; story `views/AddItemView.stories.ts`. **Testes existentes que mudam:** `shared/utils/decimal.test.ts` ganha os casos do `compareDecimal`; os da Visão Geral ganham os do botão "Novo Insumo" e do aviso.
 
 ---
 
 ## 5. Rota — `route.ts`
 
-```ts
-export const ADD_ITEM_ROUTE_NAME = 'estoque-insumo-novo'
-
-// child of 'estoque' (Inventory 05 §5)
-{
-  path: 'insumos/novo',
-  name: ADD_ITEM_ROUTE_NAME,
-  component: () => import('./views/AddItemView.vue'),
-  meta: { title: 'Novo Insumo', roles: ['admin', 'stockist'] },
-}
-```
-
-- **Breadcrumb:** "Início › Estoque › Novo Insumo", com "Estoque" ativo na sidebar.
-- **Cozinheiro:** vai para o acesso negado.
-- **Ordem das filhas:** `insumos/novo` vem antes de `insumos/:itemId` (Inventory 08).
+`ADD_ITEM_ROUTE_NAME = 'estoque-insumo-novo'`; filha de `estoque` (Inventory 05 §5): `path: 'insumos/novo'`, `component: AddItemView` (lazy), `meta: { title: 'Novo Insumo', roles: ['admin', 'stockist'] }`. Breadcrumb "Início › Estoque › Novo Insumo", com "Estoque" ativo na sidebar. O cozinheiro vai ao acesso negado. `insumos/novo` vem antes de `insumos/:itemId` (Inventory 08).
 
 ---
 
@@ -172,67 +130,19 @@ export const ADD_ITEM_ROUTE_NAME = 'estoque-insumo-novo'
 
 ### 7.1. `constants.ts`
 
-```ts
-export const UNIT_OPTIONS = [
-  { value: 'kg', label: 'Quilograma (kg)' },
-  { value: 'g', label: 'Grama (g)' },
-  { value: 'l', label: 'Litro (L)' },
-  { value: 'ml', label: 'Mililitro (ml)' },
-  { value: 'un', label: 'Unidade (un)' },
-] as const
-
-/** Mirror of units.py (Inventory 02 §6.3): base unit and factor of each unit, as decimal text. */
-export const UNIT_TO_BASE: Record<Unit, { base: BaseUnit; factor: string }> = {
-  kg: { base: 'g', factor: '1000' },
-  g: { base: 'g', factor: '1' },
-  l: { base: 'ml', factor: '1000' },
-  ml: { base: 'ml', factor: '1' },
-  un: { base: 'un', factor: '1' },
-}
-
-export const BASE_UNIT_LABELS: Record<BaseUnit, string> = { g: 'Gramas (g)', ml: 'Mililitros (ml)', un: 'Unidades (un)' }
-
-/** Mirror of the API limits (Inventory 02 §4.2): change both. */
-export const ITEM_LIMITS = {
-  nameMax: 120, skuMax: 40, descriptionMax: 1000, packageNameMax: 60, packagesMax: 20,
-  quantityMax: '999999.999', factorMax: '99999.999', totalValueMax: '99999999.99', unitPriceMax: '99999.9999',
-} as const
-
-/** Screen order: the first field with an error gets the focus. */
-export const ITEM_FORM_FIELD_ORDER = [
-  'name', 'sku', 'description', 'categoryId', 'unit', 'valuationMethod',
-  'initialQuantity', 'initialUnit', 'initialCost', 'minStock', 'maxStock', 'packages',
-] as const
-
-export const STOCK_LEVELS_HINT = 'Crítico com saldo até 50% do mínimo; Baixo abaixo do mínimo.'
-export const DRAINED_WEIGHT_HINT =
-  'Conserva: informe o peso que a cozinha aproveita (peso drenado), não o peso bruto da lata.'
-```
+- `UNIT_OPTIONS`: `kg` "Quilograma (kg)", `g` "Grama (g)", `l` "Litro (L)", `ml` "Mililitro (ml)", `un` "Unidade (un)".
+- `UNIT_TO_BASE` (espelho do `units.py`, Inventory 02 §6.3): `kg → g × 1000`, `g → g × 1`, `l → ml × 1000`, `ml → ml × 1`, `un → un × 1` (fator como texto decimal). `BASE_UNIT_LABELS`: `g` "Gramas (g)", `ml` "Mililitros (ml)", `un` "Unidades (un)".
+- `ITEM_LIMITS` (espelho dos limites da API, Inventory 02 §4.2: mudar os dois): `nameMax` 120, `skuMax` 40, `descriptionMax` 1000, `packageNameMax` 60, `packagesMax` 20, `quantityMax` '999999.999', `factorMax` '99999.999', `totalValueMax` '99999999.99', `unitPriceMax` '99999.9999'.
+- `ITEM_FORM_FIELD_ORDER` (ordem da tela: o primeiro campo com erro recebe o foco): `name`, `sku`, `description`, `categoryId`, `unit`, `valuationMethod`, `initialQuantity`, `initialUnit`, `initialCost`, `minStock`, `maxStock`, `packages`.
+- `STOCK_LEVELS_HINT` ("Crítico com saldo até 50% do mínimo; Baixo abaixo do mínimo.") e `DRAINED_WEIGHT_HINT` ("Conserva: informe o peso que a cozinha aproveita (peso drenado), não o peso bruto da lata.") saíram (Revisões 5 e 6).
 
 ### 7.2. Respostas — `item.schema.ts`
 
-- **`itemSchema`:** espelha o `ItemOut` da Inventory 02 §4.3, com `packages` (`packageSchema`) e decimais em `decimalTextSchema`. A Inventory 08 acrescenta o `is_newly_created`.
-- **`similarItemSchema`:** `{ id, name, is_active, is_exact }`.
+`itemSchema` espelha o `ItemOut` da Inventory 02 §4.3, com `packages` (`packageSchema`) e decimais em `decimalTextSchema` (a Inventory 08 acrescenta `is_newly_created`); `similarItemSchema` = `{ id, name, is_active, is_exact }`.
 
 ### 7.3. Formulário — `item-form.schema.ts`
 
-```ts
-export interface ItemFormValues {
-  name: string
-  sku: string
-  description: string
-  categoryId: string | null
-  unit: Unit | null
-  valuationMethod: ValuationMethod          // 'moving_average' by default
-  initialQuantity: string | null            // BaseDecimalInput, places 3
-  initialUnit: InitialUnitChoice | null     // { kind: 'unit', unit } | { kind: 'package', index }
-  costMode: 'total' | 'unit_price'          // 'total' by default
-  initialCost: string | null                // places 2 (total) or 4 (unit price)
-  minStock: string | null
-  maxStock: string | null
-  packages: { name: string; factorQuantity: string | null; factorUnit: Unit | null }[]
-}
-```
+`ItemFormValues`: `name`, `sku`, `description`, `categoryId` (`string | null`), `unit` (`Unit | null`), `valuationMethod` (`moving_average` por padrão), `initialQuantity` (`BaseDecimalInput`, 3 casas), `initialUnit` (`InitialUnitChoice`: `{ kind: 'unit', unit }` ou `{ kind: 'package', index }`), `costMode` (`total` por padrão, ou `unit_price`), `initialCost` (2 casas no total, 4 no preço), `minStock`, `maxStock` e `packages` (`{ name, factorQuantity, factorUnit }[]`).
 
 | Campo | Regra (mensagem) |
 |-------|------------------|
@@ -250,11 +160,7 @@ export interface ItemFormValues {
 | `packages[i].factorUnit` | Obrigatória, da mesma grandeza da unidade de medida |
 | `packages` | Até 20 |
 
-- Comparações de decimais com `compareDecimal` (§12), nunca com `Number`.
-- `toCreateItemPayload(values)` monta o corpo da Inventory 02 §4.2:
-  - `sku` e `description` vazios viram `null`;
-  - a escolha da unidade inicial vira `unit` ou `package_index`;
-  - `initial_cost` só vai com quantidade > 0, como `{ total_value }` ou `{ unit_price }`.
+Comparações de decimais com `compareDecimal` (§12), nunca com `Number`. `toCreateItemPayload(values)` monta o corpo da Inventory 02 §4.2: `sku` e `description` vazios viram `null`; a escolha da unidade inicial vira `unit` ou `package_index`; `initial_cost` só vai com quantidade > 0, como `{ total_value }` ou `{ unit_price }`.
 
 ---
 
@@ -262,18 +168,11 @@ export interface ItemFormValues {
 
 ### 8.1. Serviço — `service.ts`
 
-```ts
-createItem(payload: CreateItemPayload): Promise<Item>                         // POST /inventory/items
-findSimilarItems(name: string, options?: { signal?: AbortSignal }): Promise<SimilarItem[]>
-```
-
-O `findSimilarItems` manda o nome na query (`?name=`): não é dado pessoal (`api-contract` §1.5).
+`createItem(payload) → Item` (`POST /inventory/items`) e `findSimilarItems(name, { signal }?) → SimilarItem[]`. O nome vai na query (`?name=`): não é dado pessoal (`api-contract` §1.5).
 
 ### 8.2. Categorias
 
-O `CategoryField` usa:
-- o `useCategoryOptions` (Inventory 05 §8.2);
-- o `CategoryFormDialog` e o `useSuggestedCategories` (Inventory 06 §9.4 e §9.5).
+O `CategoryField` usa o `useCategoryOptions` (Inventory 05 §8.2) e o `CategoryFormDialog` e o `useSuggestedCategories` (Inventory 06 §9.4 e §9.5).
 
 ### 8.3. Nome parecido — `useSimilarItems`
 
@@ -287,13 +186,7 @@ O `CategoryField` usa:
 
 ### 8.4. `utils.ts`
 
-```ts
-/** Same rule as the backend normalize_name: no accents, case-folded, collapsed spaces. */
-export function normalizeName(value: string): string
-
-/** "10" × "1200" in the base unit: "12.000 g" (multiplyDecimal + formatDecimal). */
-export function basePreview(quantity: string, factorBase: string, base: BaseUnit): string
-```
+`normalizeName(value)` (mesma regra do `normalize_name` do backend: sem acento, `casefold`, espaços colapsados) e `basePreview(quantity, factorBase, base)` (`"10" × "1200"` na unidade base: `"12.000 g"`, com `multiplyDecimal` + `formatDecimal`).
 
 ---
 
@@ -301,39 +194,23 @@ export function basePreview(quantity: string, factorBase: string, base: BaseUnit
 
 ### 9.1. Página — `views/AddItemView.vue`
 
-```
-<section aria-labelledby="add-item-title" class="mx-auto max-w-5xl">
-  <header> ← Voltar para Visão Geral · h1 "Criar Novo Insumo" · subtítulo do Figma </header>
-  <form novalidate>
-    <BaseAlert danger live> erro geral </BaseAlert>
-    <ItemDetailsSection />      (Dados do Insumo)
-    <ItemStockSection />        (Estoque & Valoração)
-    <ItemPackagesSection />     (Como este insumo é comprado?)
-    <footer> Cancelar · Salvar Insumo </footer>
-  </form>
-  <BaseConfirmDialog> Insumo cadastrado </BaseConfirmDialog>
-</section>
-```
+`<section aria-labelledby="add-item-title" class="mx-auto max-w-5xl">` com cabeçalho ("← Voltar para Visão Geral", `h1` "Criar Novo Insumo", subtítulo do Figma), `<form novalidate>` (`BaseAlert` danger `live` para o erro geral; `ItemDetailsSection`; `ItemStockSection`; `ItemPackagesSection`; rodapé "Cancelar" e "Salvar Insumo") e o `BaseConfirmDialog` "Insumo cadastrado".
 
-- Um único `useForm` (TanStack Form) na view, passado às seções. As seções recebem o `form` e o mapa de erros da API, e cada uma desenha os seus campos.
+- Um único `useForm` (TanStack Form) na view, passado às seções, que recebem o `form` e o mapa de erros da API e desenham os próprios campos.
 - **Seções:** cabeçalho com `BaseIconTile` e título (`BaseSectionHeader`), como no Figma, separadas por linha.
-- **Erros:** exibidos depois do blur ou do envio (Specs 10 e 11). No envio com erro, o foco vai para o primeiro campo da `ITEM_FORM_FIELD_ORDER` com erro.
-- **"Salvar Insumo":**
-  - mostra `loading` enquanto envia;
-  - fica desabilitado enquanto o nome tiver um parecido **exato** (§9.3);
-  - fica desabilitado sem categorias ativas para escolher (§9.4).
-- **"Cancelar" e "Voltar":** levam para a Visão Geral, sem confirmação.
+- **Erros:** exibidos depois do blur ou do envio (Specs 10 e 11). No envio com erro, o foco vai ao primeiro campo da `ITEM_FORM_FIELD_ORDER` com erro.
+- **"Salvar Insumo":** `loading` enquanto envia; desabilitado enquanto o nome tiver um parecido **exato** (§9.3) e sem categorias ativas para escolher (§9.4). **"Cancelar" e "Voltar":** à Visão Geral, sem confirmação.
 
 ### 9.2. Mudança de unidade de medida
 
-As outras partes do formulário dependem da unidade. Quando ela muda:
+As outras partes do formulário dependem da unidade:
 
 | Situação | Efeito |
 |----------|--------|
 | Mesma grandeza (kg → g) | Nada muda nos valores; os sufixos acompanham |
 | Outra grandeza (kg → L) ou primeira escolha | `initialUnit` passa à unidade escolhida (se não era fardo); cada `factorUnit` incompatível passa à unidade escolhida; valores digitados são mantidos |
 
-O fardo pode continuar como unidade do estoque inicial, porque o fator dela é revalidado. Se um fardo escolhida como unidade do estoque inicial for removida, a escolha volta à unidade de medida.
+O fardo pode continuar como unidade do estoque inicial (o fator é revalidado). Se o fardo escolhido como unidade do estoque inicial é removido, a escolha volta à unidade de medida.
 
 ### 9.3. Dados do insumo — `ItemDetailsSection.vue` e `SimilarItemsNotice.vue`
 
@@ -345,22 +222,22 @@ O fardo pode continuar como unidade do estoque inicial, porque o fator dela é r
 | Categoria* | `CategoryField` (§9.4) | — |
 | Unidade de medida* | `BaseField` + `BaseSelect` | Opções do `UNIT_OPTIONS`; placeholder "Escolha a unidade" |
 
-**Aviso de nome parecido** (`SimilarItemsNotice`, abaixo do campo nome):
+**Aviso de nome parecido** (`SimilarItemsNotice`, abaixo do nome):
 
 | Situação | O que aparece |
 |----------|---------------|
 | Parecido exato | Erro no próprio campo: "Já existe um insumo com este nome." ou, se inativo, "Já existe um insumo inativo com este nome. Reative-o em vez de cadastrar outro." O "Salvar" fica desabilitado (plano §3) |
-| Só parecidos | `BaseAlert` `neutral`: "Encontramos insumos com nome parecido:" e a lista (até 5); os inativos com "(inativo)". Não bloqueia |
+| Só parecidos | `BaseAlert` `neutral`: "Encontramos insumos com nome parecido:" e a lista (até 5); inativos com "(inativo)". Não bloqueia |
 | Nenhum, ou menos de 3 caracteres | Nada |
 
-O aviso é ligado ao campo por `aria-describedby`. Cada mudança do aviso é anunciada uma vez (`aria-live="polite"` no contêiner).
+O aviso é ligado ao campo por `aria-describedby`; cada mudança é anunciada uma vez (`aria-live="polite"` no contêiner).
 
 ### 9.4. Categoria — `CategoryField.vue`
 
 | Situação | O que aparece |
 |----------|---------------|
-| Há categorias ativas | `BaseSelect` com as opções. O **admin** tem, ao lado, o `BaseButton` `ghost` "+ Nova categoria", que abre o `CategoryFormDialog` (Inventory 06). No `saved`, o campo recebe a categoria criada |
-| Nenhuma, admin | Em vez do select: "Nenhuma categoria ativa." com "Usar categorias sugeridas" e "+ Nova categoria". Depois das sugeridas, o select aparece, sem valor escolhido |
+| Há categorias ativas | `BaseSelect` com as opções. O **admin** tem, ao lado, o `BaseButton` `ghost` "+ Nova categoria", que abre o `CategoryFormDialog` (Inventory 06); no `saved`, o campo recebe a categoria criada (a Revisão 3 move o botão para o fim da lista do select) |
+| Nenhuma, admin | Em vez do select: "Nenhuma categoria ativa." com "Usar categorias sugeridas" e "+ Nova categoria"; depois das sugeridas, o select aparece, sem valor escolhido |
 | Nenhuma, estoquista | "Nenhuma categoria ativa. Peça a um administrador para cadastrar." O "Salvar" fica desabilitado |
 | Carregando | Select desabilitado com `BaseSkeleton` |
 | Erro da API (`CATEGORY_NOT_FOUND`, `CATEGORY_INACTIVE`) | Erro no campo e opções recarregadas |
@@ -369,15 +246,15 @@ O aviso é ligado ao campo por `aria-describedby`. Cada mudança do aviso é anu
 
 | Campo | Componente | Detalhe |
 |-------|------------|---------|
-| Método de valoração* | `BaseOptionCardGroup` com 2 colunas | "Custo médio", descrição "Média do custo das entradas, ponderada pelo saldo" (padrão); "Última compra", descrição "Custo da entrada mais recente". Tom `brand` |
-| Estoque inicial* | `BaseDecimalInput` (`places` 3) + `BaseSelect` da unidade | Rótulo "Estoque inicial". O select ao lado tem as unidades da grandeza e os fardos com nome ("Lata"); sem unidade de medida escolhida, fica desabilitado |
-| Prévia | Texto `text-xs text-text-muted` abaixo | "= 12.000 g no estoque" (`basePreview`) quando quantidade e unidade estão preenchidas |
-| Custo inicial | `BaseSegmentedControl` + `BaseDecimalInput` | Alternador "Valor total" / "Preço por {kg \| lata}" (a unidade do estoque inicial; "Preço por unidade" sem escolha). Valor total: `places` 2, `fixed`, sufixo "R$". Preço: `places` 4, sufixo "R$". Com estoque inicial vazio ou 0: campo desabilitado, sem valor, com a ajuda "Informe o estoque inicial para registrar o custo." |
+| Método de valoração* | `BaseOptionCardGroup` com 2 colunas | "Custo médio", "Média do custo das entradas, ponderada pelo saldo" (padrão); "Última compra", "Custo da entrada mais recente". Tom `brand` (saiu na Revisão 7) |
+| Estoque inicial* | `BaseDecimalInput` (`places` 3) + `BaseSelect` da unidade | Rótulo "Estoque inicial". O select ao lado tem as unidades da grandeza e os fardos com nome ("Lata"); sem unidade de medida, desabilitado |
+| Prévia | `text-xs text-text-muted` abaixo | "= 12.000 g no estoque" (`basePreview`) com quantidade e unidade preenchidas |
+| Custo inicial | `BaseSegmentedControl` + `BaseDecimalInput` | Alternador "Valor total" / "Preço por {kg \| lata}" (a unidade do estoque inicial; "Preço por unidade" sem escolha). Total: `places` 2, `fixed`, sufixo "R$". Preço: `places` 4, sufixo "R$". Com estoque inicial vazio ou 0: desabilitado, sem valor, com a ajuda "Informe o estoque inicial para registrar o custo." |
 | Prévia do total | Abaixo, com "Preço por" | "Valor total: R$ 67,50" (`multiplyDecimal(preço, quantidade, 2)`, arredondamento igual ao da API) |
 | Estoque mínimo*, Estoque máximo* | `BaseDecimalInput` (`places` 3) com sufixo da unidade | Rótulos "Estoque mínimo ({unidade})" e "Estoque máximo ({unidade})"; sem unidade, só "Estoque mínimo" |
-| Níveis de estoque | `BaseAlert` `neutral` com `CircleAlert` | Título "Níveis de estoque" e o texto `STOCK_LEVELS_HINT` |
+| Níveis de estoque | `BaseAlert` `neutral` com `CircleAlert` | Título "Níveis de estoque" e o texto fixo (hoje o `StockLevelScale`, Revisão 5) |
 
-Trocar o alternador limpa o custo digitado, porque um valor total não é um preço unitário.
+Trocar o alternador limpa o custo digitado: um valor total não é um preço unitário.
 
 ### 9.6. Fardos — `ItemPackagesSection.vue` e `PackageRow.vue`
 
@@ -385,33 +262,28 @@ Trocar o alternador limpa o custo digitado, porque um valor total não é um pre
 |----------|---------|
 | Título e subtítulo | "Como este insumo é comprado?" e "Cadastre os fardos de compra. Cada um é convertido automaticamente para a unidade de estoque." (Figma) |
 | Faixa de contexto | "Unidade de estoque deste insumo: **Gramas (g)**" e "Já funciona sem cadastro:" com as conversões fixas da grandeza ("1 kg = 1.000 g", "1 g = 1 g"; volume: "1 L = 1.000 ml", "1 ml = 1 ml"; contagem: "1 un = 1 un") |
-| Sem unidade escolhida | A seção mostra "Escolha a unidade de medida para cadastrar fardos." e esconde a lista |
-| Ajuda | `DRAINED_WEIGHT_HINT`, uma vez, abaixo da faixa (só para massa e volume) |
+| Sem unidade escolhida | "Escolha a unidade de medida para cadastrar fardos." e a lista escondida |
+| Ajuda | "Conserva: informe o peso que a cozinha aproveita (peso drenado), não o peso bruto da lata.", uma vez, abaixo da faixa (só massa e volume; saiu na Revisão 6) |
 | Título da lista | "EMBALAGENS DE COMPRA" e o contador "N fardos" |
-| Linha (`PackageRow`) | Número; `BaseInput` do nome ("Ex: Lata"); "contém"; `BaseDecimalInput` (`places` 3, `alignEnd`); `BaseSelect` da unidade da grandeza; prévia "= 1.200 g no estoque"; `BaseIconButton` `Trash2` "Remover fardo {nome}" |
-| Adicionar | Botão tracejado "+ Adicionar fardo" (Figma), desabilitado com 20 fardos. A linha nova recebe o foco no nome |
+| Linha (`PackageRow`) | Número (saiu na Revisão 6); `BaseInput` do nome ("Ex: Lata"); "contém"; `BaseDecimalInput` (`places` 3, `alignEnd`); `BaseSelect` da unidade da grandeza; prévia "= 1.200 g no estoque"; `BaseIconButton` `Trash2` "Remover fardo {nome}" |
+| Adicionar | Botão tracejado "+ Adicionar fardo" (Figma), desabilitado com 20 fardos; a linha nova recebe o foco no nome |
 | Remover | Remove a linha; o foco vai para a linha anterior ou para "Adicionar fardo" |
 | Sem fardos | Nada além do botão: fardo é opcional |
 
 ### 9.7. Depois de salvar
 
-`BaseConfirmDialog`, tom `neutral`:
-- título "Insumo cadastrado";
-- corpo "{nome} foi cadastrado. Deseja cadastrar outro?";
-- confirmar "Sim, cadastrar outro";
-- cancelar "Não, voltar para a lista".
+`BaseConfirmDialog` `neutral`: título "Insumo cadastrado"; corpo "{nome} foi cadastrado. Deseja cadastrar outro?"; confirmar "Sim, cadastrar outro"; cancelar "Não, voltar para a lista" (a Revisão 9 encurta os botões para "Cadastrar outro" e "Voltar para a lista").
 
 | Escolha | Efeito |
 |---------|--------|
 | "Sim, cadastrar outro" | `form.reset()` com os valores iniciais (nada do insumo anterior, plano §3), aviso de parecidos limpo, rolagem ao topo e foco no nome |
-| "Não, voltar para a lista", `Esc` ou fechar | Vai para a Visão Geral com `history.state.inventoryNotice = "{nome} foi cadastrado."` |
+| "Não, voltar para a lista", `Esc` ou fechar | Vai à Visão Geral com `history.state.inventoryNotice = "{nome} foi cadastrado."` |
 
 As consultas `['inventory']` são invalidadas no sucesso, com `refetchType: 'none'`: a lista recarrega quando a Visão Geral montar.
 
 ### 9.8. Visão Geral — `InventoryView.vue`
 
-- **Botão "Novo Insumo":** `BaseButton` primário com `Plus`, para admin e estoquista. Fica no `div` de ações (Inventory 05 §9.1), depois de "Categorias".
-- **Estado vazio "Nenhum insumo cadastrado"** (Inventory 05 §9.4): ganha a mesma ação para admin e estoquista.
+- **Botão "Novo Insumo":** `BaseButton` primário com `Plus`, para admin e estoquista, no `div` de ações (Inventory 05 §9.1), depois de "Categorias". O estado vazio "Nenhum insumo cadastrado" (Inventory 05 §9.4) ganha a mesma ação para os dois.
 - **Aviso:** a tela lê o `inventoryNotice` do `history.state` uma vez, mostra no aviso de sucesso e o remove com `replaceState`, como o `teamNotice` (Team 05 §9.1).
 
 ---
@@ -421,17 +293,15 @@ As consultas `['inventory']` são invalidadas no sucesso, com `refetchType: 'non
 ### 10.1. Fluxo
 
 1. `toCreateItemPayload(values)` e `inventoryService.createItem(payload)`.
-2. **Sucesso:** devolve o `Item`. A view guarda o nome e abre o diálogo do §9.7.
+2. **Sucesso:** devolve o `Item`; a view guarda o nome e abre o diálogo do §9.7.
 3. **Erro:** `toApiError` e `toFeedback(error)` devolvem `{ alert, fields, focus }`, como o `useAddMember` (Team 05).
-4. **`403 FORBIDDEN_ROLE`:** revalida a sessão como o `lostTheRole` da Team 05. O papel novo leva a guarda ao acesso negado.
+4. **`403 FORBIDDEN_ROLE`:** revalida a sessão como o `lostTheRole` da Team 05; o papel novo leva a guarda ao acesso negado.
 
 ### 10.2. Campos da API → campos do formulário
 
 | `field` / `details[].field` da API | Campo |
 |------------------------------------|-------|
-| `name` | `name` |
-| `sku` | `sku` |
-| `description` | `description` |
+| `name`, `sku`, `description` | o mesmo |
 | `category_id` | `categoryId` |
 | `unit` | `unit` |
 | `valuation_method` | `valuationMethod` |
@@ -445,9 +315,7 @@ As consultas `['inventory']` são invalidadas no sucesso, com `refetchType: 'non
 | `packages.{i}.factor.unit` | `packages[i].factorUnit` |
 | `packages` | `packages` (erro da lista, abaixo do título) |
 
-- **Mensagem por código:** `ITEM_ALREADY_EXISTS`, `SKU_ALREADY_EXISTS`, `CATEGORY_NOT_FOUND`, `CATEGORY_INACTIVE`, `UNIT_NOT_ALLOWED` e `INITIAL_COST_REQUIRED` usam o `field` da API e a `message` dela.
-- **Sem campo reconhecido:** a mensagem vai para o alerta geral.
-- **Foco:** vai para o primeiro campo com erro na ordem da tela; numa fardo, o campo daquela linha.
+`ITEM_ALREADY_EXISTS`, `SKU_ALREADY_EXISTS`, `CATEGORY_NOT_FOUND`, `CATEGORY_INACTIVE`, `UNIT_NOT_ALLOWED` e `INITIAL_COST_REQUIRED` usam o `field` e a `message` da API. Sem campo reconhecido, a mensagem vai ao alerta geral. O foco vai ao primeiro campo com erro na ordem da tela; num fardo, ao campo daquela linha.
 
 ---
 
@@ -468,12 +336,11 @@ As consultas `['inventory']` são invalidadas no sucesso, com `refetchType: 'non
 
 ## 12. Ajustes em outras specs
 
-- **UI-05, revisão 2 — `compareDecimal`:** o `shared/utils/decimal.ts` ganha `compareDecimal(a: string, b: string): -1 | 0 | 1`, exato, sem `Number`, para o formulário validar mínimo < máximo e os limites. Casos novos na UI-05: `("10", "9.999")` → 1, `("0.5", "0.50")` → 0, `("-1", "0")` → -1, entrada inválida lança `Error`.
+- **UI-05, revisão 2 — `compareDecimal`:** `shared/utils/decimal.ts` ganha `compareDecimal(a, b): -1 | 0 | 1`, exato, sem `Number`, para o formulário validar mínimo < máximo e os limites. Casos novos na UI-05: `("10", "9.999")` → 1, `("0.5", "0.50")` → 0, `("-1", "0")` → -1, entrada inválida lança `Error`.
 - **Inventory 05:** o cabeçalho e o estado vazio ganham "Novo Insumo", e a view lê o `inventoryNotice` (§9.8), nos encaixes deixados lá.
-- **Inventory 08:** reaproveita `ItemDetailsSection`, `ItemStockSection` (parte de mínimo e máximo, e o estoque inicial na troca de unidade), `ItemPackagesSection` e `CategoryField`; acrescenta o link "Ver insumo" no aviso de parecidos.
+- **Inventory 08:** reaproveita `ItemDetailsSection`, `ItemStockSection` (mínimo e máximo, e o estoque inicial na troca de unidade), `ItemPackagesSection` e `CategoryField`; acrescenta o link "Ver insumo" no aviso de parecidos.
 
 ---
-
 ## 13. Critérios de aceite
 
 - [ ] `/estoque/insumos/novo` abre para admin e estoquista; o cozinheiro vai ao acesso negado; "Novo Insumo" aparece na Visão Geral só para os dois.

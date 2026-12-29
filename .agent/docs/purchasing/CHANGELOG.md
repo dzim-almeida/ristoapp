@@ -1,6 +1,6 @@
 # Purchasing — Histórico de alterações
 
-> Entradas anteriores a 2026-12-19: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
+> Entradas anteriores a 2026-12-19 estão no histórico do git (a pasta `archive/` saiu do repositório em 2026-12-21).
 
 ## 2026-12-23 — Purchasing 20: compras abertas e listas na troca de unidade do insumo (backend)
 **Módulos afetados:** purchasing (backend). Sem migração.

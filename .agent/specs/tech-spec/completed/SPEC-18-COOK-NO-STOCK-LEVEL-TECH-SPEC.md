@@ -16,13 +16,9 @@ A ficha técnica deixa de **enviar** o nível de estoque de cada ingrediente ao 
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- `GET /recipes/recipes/{recipe_id}` e `GET /operational/recipes/recipes/{recipe_id}`: schema próprio para o cozinheiro.
+**Dentro:** `GET /recipes/recipes/{recipe_id}` e `GET /operational/recipes/recipes/{recipe_id}`, com schema próprio para o cozinheiro.
 
-**Fora do escopo**
-- Tela e o link "Ver insumo no estoque": Tech-spec 19.
-- Leituras do estoque, dos lotes e das movimentações do cozinheiro: Inventory 33. Leituras da OP: Production 20.
-- Custo e R$ da ficha, já nulos para o cozinheiro (decisão 31 do `tech-spec`): não mudam (D2).
+**Fora:** tela e link "Ver insumo no estoque" (Tech-spec 19); leituras do estoque, dos lotes e das movimentações do cozinheiro (Inventory 33); leituras da OP (Production 20); custo e R$ da ficha, já nulos para o cozinheiro (decisão 31 do `tech-spec`; D2).
 
 ## 3. Arquivos afetados
 
@@ -38,12 +34,7 @@ A ficha técnica deixa de **enviar** o nível de estoque de cada ingrediente ao 
 | `backend/tests/modules/operational/test_operational_device_read.py` | alterar | Caso 06 |
 | `.agent/rules/backend-architecture.md` | alterar | `RecipeCookOut` no contrato do `recipes` |
 
-Conferido no código (2026-12-01):
-- `RecipeLineItemOut.stock_level` (`schemas/recipes.py:315`) é o **único** campo de estoque das respostas de ficha. `RecipeListOut`, `RecipeItemRefOut` e `RecipeByItemOut` não trazem saldo nem nível.
-- O papel do aparelho já é `cook` (`DeviceReadCtx`), e `get_recipe_out` já decide por `ctx.role`.
-- Criar, editar e mudar o status usam `RecipeWriterContext` (admin e estoquista): a resposta deles continua com o nível.
-- Nenhum teste de `recipes` ou `operational` cita `stock_level`. `test_recipes_tenant_reads` compara aparelho e cozinheiro e continua valendo.
-- **Biblioteca conferida** com teste descartável: `SuccessResponse[RecipeOut | RecipeCookOut]` devolve cada instância pelo próprio schema, com e sem o envelope tipado, e o campo não aparece para o cozinheiro.
+Conferido (2026-12-01): `RecipeLineItemOut.stock_level` (`schemas/recipes.py:315`) é o **único** campo de estoque das respostas de ficha (`RecipeListOut`, `RecipeItemRefOut` e `RecipeByItemOut` não trazem saldo nem nível); o papel do aparelho já é `cook` (`DeviceReadCtx`) e `get_recipe_out` já decide por `ctx.role`; criar, editar e mudar o status usam `RecipeWriterContext` (admin e estoquista) e continuam com o nível; nenhum teste de `recipes` ou `operational` cita `stock_level` (`test_recipes_tenant_reads` compara aparelho e cozinheiro e continua valendo); teste descartável confirmou que `SuccessResponse[RecipeOut | RecipeCookOut]` devolve cada instância pelo próprio schema, com e sem o envelope tipado, sem o campo para o cozinheiro.
 
 ## 4. Contrato da API
 
@@ -53,67 +44,32 @@ Conferido no código (2026-12-01):
 | `GET /api/v1/operational/recipes/recipes/{recipe_id}` | dispositivo | Igual |
 | As mesmas, `POST`, `PATCH` e `PATCH .../status` | `admin`, `stockist` | Sem mudança |
 
-**O que o frontend ajusta (Tech-spec 19):** `stock_level` opcional em `recipeLineSchema` (`recipe.schema.ts:22`) e o selo do `RecipeCompositionRow.vue` só quando o campo vier. `itemOptionSchema` não muda (é de quem edita). **Até a Tech-spec 19, a ficha aberta pelo cozinheiro falha no zod**; as duas vão no mesmo PR.
+**Frontend (Tech-spec 19):** `stock_level` opcional em `recipeLineSchema` (`recipe.schema.ts:22`) e o selo do `RecipeCompositionRow.vue` só quando o campo vier; `itemOptionSchema` não muda (é de quem edita). **Até a Tech-spec 19, a ficha aberta pelo cozinheiro falha no zod**; as duas vão no mesmo PR.
 
 ## 5. Schemas
 
-```python
-class RecipeLineItemCookOut(BaseModel):
-    """An ingredient as the cook sees it: no stock information (count decision 137)."""
-
-    id: uuid.UUID
-    name: str
-    kind: ItemKind
-    unit: Unit
-    is_active: bool
-    sub_recipe_id: uuid.UUID | None
-
-
-class RecipeLineItemOut(RecipeLineItemCookOut):
-    stock_level: StockLevel
-
-
-class RecipeLineCookOut(BaseModel):      # today's RecipeLineOut
-    inventory_item: RecipeLineItemCookOut
-    ...
-
-
-class RecipeLineOut(RecipeLineCookOut):
-    inventory_item: RecipeLineItemOut
-
-
-class RecipeCookOut(BaseModel):          # today's RecipeOut
-    items: list[RecipeLineCookOut]
-    ...
-
-
-class RecipeOut(RecipeCookOut):
-    items: list[RecipeLineOut]
-```
-
-Os demais campos ficam como estão, na classe do cozinheiro.
+- `RecipeLineItemCookOut`: `id`, `name`, `kind` (`ItemKind`), `unit`, `is_active`, `sub_recipe_id | None` (ingrediente como o cozinheiro vê: sem estoque, decisão 137). `RecipeLineItemOut(RecipeLineItemCookOut)` acrescenta `stock_level: StockLevel`.
+- `RecipeLineCookOut` (o `RecipeLineOut` de hoje) com `inventory_item: RecipeLineItemCookOut`; `RecipeLineOut(RecipeLineCookOut)` com `inventory_item: RecipeLineItemOut`.
+- `RecipeCookOut` (o `RecipeOut` de hoje) com `items: list[RecipeLineCookOut]`; `RecipeOut(RecipeCookOut)` com `items: list[RecipeLineOut]`.
+- Os demais campos ficam como estão, na classe do cozinheiro.
 
 ## 6. Especificação técnica
 
-### 6.1. `services/recipes.py`
-
-`get_recipe_out(session, ctx, recipe_id) -> RecipeOut | RecipeCookOut`. O mesmo corpo de hoje; `shows_values` continua decidindo os R$, e a escolha das classes usa o mesmo papel (`ctx.role == CompanyRole.COOK`). As consultas não mudam.
-
-### 6.2. Routers
-
-`response_model=SuccessResponse[RecipeOut | RecipeCookOut]` nas duas leituras. As escritas continuam com `SuccessResponse[RecipeOut]`.
+- **6.1. `services/recipes.py`:** `get_recipe_out(session, ctx, recipe_id) -> RecipeOut | RecipeCookOut`; mesmo corpo de hoje; `shows_values` continua decidindo os R$ e a escolha das classes usa o mesmo papel (`ctx.role == CompanyRole.COOK`); as consultas não mudam.
+- **6.2. Routers:** `response_model=SuccessResponse[RecipeOut | RecipeCookOut]` nas duas leituras; as escritas continuam com `SuccessResponse[RecipeOut]`.
 
 ## 7. Decisões desta spec
 
-| # | Decisão | Motivo |
-|---|---------|--------|
-| D1 | Classe própria em vez de campo opcional | A 122 manda não enviar o campo; um opcional nulo continuaria no contrato e poderia voltar a vazar por engano |
-| D2 | `cost` e `financials` continuam nulos para o cozinheiro | A 137 trata só do nível; o valor já não é enviado e mudar isso quebraria as telas sem ganho |
-| D3 | A classe do admin herda da do cozinheiro | Campo novo na ficha nasce visível nos dois; campo de estoque só entra na classe de baixo |
+| # | Decisão |
+|---|---------|
+| D1 | Classe própria em vez de campo opcional: a 122 manda não enviar o campo; um opcional nulo continuaria no contrato e poderia voltar a vazar |
+| D2 | `cost` e `financials` continuam nulos para o cozinheiro (a 137 trata só do nível; mudar quebraria as telas sem ganho) |
+| D3 | A classe do admin herda da do cozinheiro: campo novo na ficha nasce visível nos dois; campo de estoque só entra na classe de baixo |
 
 ## 8. Ajustes em outras specs
 
 - Tech-spec 03 (§4.5) e Tech-spec 15: nota de revisão "o cozinheiro não recebe `stock_level`".
+
 
 ## 9. Critérios de aceite
 

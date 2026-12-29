@@ -34,7 +34,7 @@ export const unreadLabelSchema = z.object({
 })
 
 export const warningSchema = z.object({
-  kind: z.enum(['order_open_at_cut', 'order_completed_while_measuring', 'recounted_after_cut', 'consumption_below_estimate', 'purchase_after_marker']),
+  kind: z.enum(['order_open_at_cut', 'order_completed_while_measuring', 'consumption_below_estimate', 'purchase_after_marker']),
   item: refSchema.nullable(),
   order: z.object({ id: z.uuid(), code: z.string(), recipe_name: z.string() }).nullable(),
   /** Display unit: the consumption, or the quantity of the purchase. */

@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Transactions 06](./SPEC-06-FRONT-MOVEMENT-DRAWER-TRANSACTIONS.md) (painel "Nova Movimentação") e [Transactions 14](./SPEC-14-FRONT-LOT-MOVEMENTS-TRANSACTIONS.md) (atalho `?novo=saida`), ambas concluídas |
 | Bloqueia     | [Stock-Count 12](../../stock-count/completed/SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md) |
-| Referência   | [Acordo do `stock-count`](../../../docs/stock-count/ACORDO.md) decisões 3 e 14; Figma, em [`figma/LINKS.md`](../../../docs/stock-count/archive/figma/LINKS.md): "23 · Resultado — Contagem concluída" (`1117:2`) e "23-2 · Dica ao passar o mouse no botão de ajuste" (`1121:22`) |
+| Referência   | [Acordo do `stock-count`](../../../docs/stock-count/ACORDO.md) decisões 3 e 14; Figma, em `figma/LINKS.md` (arquivo removido): "23 · Resultado — Contagem concluída" (`1117:2`) e "23-2 · Dica ao passar o mouse no botão de ajuste" (`1121:22`) |
 
 > **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** a [Inventory 29](../../inventory/completed/SPEC-29-RECEIPT-DECLARED-LOSSES-INVENTORY.md) tira o Ajuste manual: a correção passa a ser a contagem.
 
@@ -16,21 +16,13 @@
 
 ## 1. Objetivo
 
-A Contagem não ajusta estoque (decisão 1 do acordo). O resultado de uma contagem **concluída** leva o admin e o estoquista ao painel de Movimentações já preenchido, para eles lançarem o ajuste que já existe (`POST /inventory/movements`, tipo Ajuste). Esta spec dá a Movimentações o **atalho de URL** que isso pede:
-
-```
-/movimentacoes?novo=ajuste&insumo=<uuid>&sentido=aumento|reducao&quantidade=7&motivo=Contagem%20CT-0031
-```
-
-O painel abre em **Ajuste**, com o insumo, o sentido ("Acrescentar" ou "Retirar"), a quantidade e o motivo preenchidos, como o `?novo=saida&insumo&lote` da Transactions 14. Nada vai à API até a pessoa confirmar.
+A Contagem não ajusta estoque (decisão 1 do acordo). O resultado de uma contagem **concluída** leva admin e estoquista ao painel de Movimentações já preenchido, para lançarem o ajuste que já existe (`POST /inventory/movements`, tipo Ajuste). Esta spec dá a Movimentações o **atalho de URL** que isso pede: `/movimentacoes?novo=ajuste&insumo=<uuid>&sentido=aumento|reducao&quantidade=7&motivo=Contagem%20CT-0031`. O painel abre em **Ajuste**, com insumo, sentido ("Acrescentar" ou "Retirar"), quantidade e motivo preenchidos, como o `?novo=saida&insumo&lote` da Transactions 14. Nada vai à API até a pessoa confirmar.
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Ler e validar os parâmetros; abrir o painel preenchido; limpar a URL ao fechar; testes e story.
+**Dentro:** ler e validar os parâmetros; abrir o painel preenchido; limpar a URL ao fechar; testes e story.
 
-**Fora do escopo**
-- Qualquer mudança no backend, no tipo Ajuste, no custo ou nas regras de saldo (o formulário e a API continuam decidindo, e recusam o que não valer); o botão que monta o link (é da Stock-Count 12); a coluna "Ação" do resultado.
+**Fora:** mudança no backend, no tipo Ajuste, no custo ou nas regras de saldo (o formulário e a API continuam decidindo e recusam o que não valer); o botão que monta o link (Stock-Count 12); a coluna "Ação" do resultado.
 
 ## 3. Arquivos afetados
 
@@ -46,25 +38,15 @@ O painel abre em **Ajuste**, com o insumo, o sentido ("Acrescentar" ou "Retirar"
 | `frontend/src/features/movements/components/MovementDrawer.stories.ts` | alterar | Story `AjustePreenchido` (caso 19) |
 | `frontend/src/features/movements/README.md` | alterar | Linha do composable novo (`AGENT.md` §5) |
 
-Conferido no código (2026-11-25):
-- O atalho atual vive dentro de `MovementsView.vue:82-107`: um `watch` sobre `route.query.novo`, `insumo` e `lote` que só aceita `novo=saida` e monta `preset = { itemId, lotId }`; outro `watch` apaga os três parâmetros quando o painel fecha. Só admin e estoquista abrem o painel (`canMove`).
-- `MovementDrawer.vue:45-48` recebe `preset?: { itemId; lotId } | null` e, ao abrir, faz `form.reset({...movementFormDefaults(), movementType: 'production_use', itemId, lotId})` (`:221-229`). Um `reset` **não** passa por `chooseItem` (`:159-166`), que é a troca do insumo pelo usuário e zeraria a quantidade.
-- Depois que o detalhe do insumo chega, `watch(item)` (`:171-175`) preenche a unidade de exibição quando `values.unit === null`: a quantidade do atalho é, portanto, **na unidade de exibição do insumo**, sem o link precisar dizer a unidade.
-- O formulário usa `direction: 'increase' | 'decrease'` e `movementType: 'stock_adjustment'` (`schemas/movement-form.schema.ts:10-27`); o motivo tem de 3 a 200 caracteres (`constants.ts:107-108`, `REASON_MIN` e `REASON_MAX`).
-- Ao escolher o sentido "Acrescentar" o formulário preenche o custo com a média do insumo (Transactions 06, decisão 21); a spec não mexe nisso.
-- A rota é `movimentacoes` (`route.ts:7`, `roles: ['admin','stockist']`).
+Conferido (2026-11-25): o atalho vivia num `watch` em `MovementsView.vue` sobre `route.query.novo`, `insumo` e `lote` (só `novo=saida`, `preset = { itemId, lotId }`), e outro `watch` apagava os três parâmetros ao fechar; só admin e estoquista abrem o painel (`canMove`). `MovementDrawer.vue` recebia `preset?: { itemId; lotId } | null` e, ao abrir, fazia `form.reset({...movementFormDefaults(), movementType: 'production_use', itemId, lotId})`; um `reset` **não** passa por `chooseItem` (troca do insumo pelo usuário, que zeraria a quantidade). Depois que o detalhe do insumo chega, `watch(item)` preenche a unidade de exibição quando `values.unit === null`: a quantidade do atalho é **na unidade de exibição do insumo**, sem o link dizer a unidade. O formulário usa `direction: 'increase' | 'decrease'` e `movementType: 'stock_adjustment'`; o motivo tem de 3 a 200 caracteres (`REASON_MIN`, `REASON_MAX`). Ao escolher "Acrescentar" o formulário preenche o custo com a média do insumo (Transactions 06, decisão 21); a spec não mexe nisso. A rota é `movimentacoes` (`roles: ['admin','stockist']`).
 
 ## 4. Contrato consumido
 
-Nenhuma chamada nova. O painel continua enviando `POST /inventory/movements` (Ajuste), com os erros e mensagens da Transactions 06.
+Nenhuma chamada nova. O painel envia `POST /inventory/movements` (Ajuste), com os erros e mensagens da Transactions 06.
 
 ## 5. Schemas e tipos
 
-```ts
-export type MovementPreset =
-  | { kind: 'exit'; itemId: string; lotId: string | null }                                   // ?novo=saida (Transactions 14)
-  | { kind: 'adjustment'; itemId: string; direction: 'increase' | 'decrease'; quantity: string; reason: string }  // ?novo=ajuste
-```
+`MovementPreset` = `{ kind: 'exit'; itemId; lotId: string | null }` (`?novo=saida`, Transactions 14) | `{ kind: 'adjustment'; itemId; direction: 'increase' | 'decrease'; quantity: string; reason: string }` (`?novo=ajuste`).
 
 Parâmetros do ajuste (em português, como os filtros do módulo):
 
@@ -80,52 +62,31 @@ Parâmetros do ajuste (em português, como os filtros do módulo):
 
 ### 6.1. `composables/useMovementPreset.ts`
 
-`useMovementPreset(canMove: Ref<boolean>)`: lê `route.query` e devolve `{ preset: Ref<MovementPreset | null>, open: Ref<boolean>, clear(): void }`. A função pura `parseMovementPreset(query)` (exportada, testável) devolve:
-- `novo=saida` com `insumo` UUID → `{ kind: 'exit', itemId, lotId: lote ou null }` (o comportamento de hoje);
-- `novo=ajuste` com os quatro parâmetros válidos → `{ kind: 'adjustment', ... }`;
-- **qualquer outra coisa, ou um parâmetro inválido ou ausente, → `null`**: o painel não abre e nenhuma mensagem aparece. Valor repetido na query (`?insumo=a&insumo=b`) vale o primeiro.
-- `canMove` falso (cozinheiro) → `null`.
+`useMovementPreset(canMove: Ref<boolean>)`: lê `route.query` e devolve `{ preset: Ref<MovementPreset | null>, open: Ref<boolean>, clear(): void }`. A função pura exportada `parseMovementPreset(query)` (com `canMove`, revisão 1) devolve: `novo=saida` com `insumo` UUID → `{ kind: 'exit', itemId, lotId: lote ou null }`; `novo=ajuste` com os quatro parâmetros válidos → `{ kind: 'adjustment', ... }`; **qualquer outra coisa, parâmetro inválido ou ausente → `null`** (o painel não abre e nenhuma mensagem aparece); valor repetido na query (`?insumo=a&insumo=b`) vale o primeiro; `canMove` falso (cozinheiro) → `null`.
 
 `clear()` remove `novo`, `insumo`, `lote`, `sentido`, `quantidade` e `motivo` da URL com `router.replace`, mantendo os outros parâmetros (busca, página). O composable chama `clear()` quando o painel fecha e também quando o preset é inválido (a URL fica limpa).
 
 ### 6.2. `views/MovementsView.vue`
 
-Troca o `watch` e o `preset` locais pelo composable: `const { preset, open: newOpen } = useMovementPreset(canMove)` mantendo o `newOpen` do botão "Nova Movimentação" (os dois abrem o mesmo painel). O restante da tela não muda.
+Troca o `watch` e o `preset` locais por `const { preset, open: newOpen } = useMovementPreset(canMove)`, mantendo o `newOpen` do botão "Nova Movimentação" (os dois abrem o mesmo painel). O resto da tela não muda.
 
 ### 6.3. `components/MovementDrawer.vue`
 
-`preset` passa a `MovementPreset | null`. O `watch` do preset ganha o ramo do ajuste:
-
-```ts
-if (current.kind === 'adjustment') {
-  selected.value = { value: current.itemId, label: '' }
-  itemId.value = current.itemId
-  form.reset({
-    ...movementFormDefaults(),
-    movementType: 'stock_adjustment',
-    itemId: current.itemId,
-    direction: current.direction,
-    quantity: current.quantity,
-    reason: current.reason,
-  })
-}
-```
-
-A unidade fica `null` até o detalhe do insumo chegar; o `watch(item)` existente a preenche com a unidade de exibição. O ramo `exit` é o de hoje. Insumo que não existe mais ou está inativo: o painel mostra o aviso que já existe para isso (`useCreateMovement`, "Este insumo está inativo..."), sem tratamento novo. Semi-preparado: o `Acrescentar` e o `Retirar` seguem as regras de lote do formulário (Transactions 13).
+`preset` passa a `MovementPreset | null`. O `watch` do preset ganha o ramo do ajuste: `selected.value = { value: itemId, label: '' }`, `itemId.value = itemId` e `form.reset({ ...movementFormDefaults(), movementType: 'stock_adjustment', itemId, direction, quantity, reason })`. A unidade fica `null` até o detalhe do insumo chegar; o `watch(item)` existente a preenche com a de exibição. O ramo `exit` é o de hoje. Insumo que não existe mais ou está inativo: o aviso que já existe (`useCreateMovement`, "Este insumo está inativo..."), sem tratamento novo. Semi-preparado: "Acrescentar" e "Retirar" seguem as regras de lote do formulário (Transactions 13).
 
 ## 7. Decisões desta spec
 
 | # | Decisão | Motivo |
 |---|---------|--------|
 | D1 | O atalho é um parâmetro de URL (`novo=ajuste`), não estado compartilhado entre features | Regra 3 do frontend: uma feature não importa outra; a URL é o contrato (como o `?novo=saida`); o link é compartilhável e sobrevive a recarregar |
-| D2 | Parâmetro inválido apaga o atalho em silêncio, sem painel e sem erro | Uma URL editada à mão não deve abrir um formulário com dado errado; o usuário continua na lista |
+| D2 | Parâmetro inválido apaga o atalho em silêncio, sem painel e sem erro | Uma URL editada à mão não deve abrir um formulário com dado errado |
 | D3 | A quantidade é sempre na unidade de exibição do insumo | O resultado da contagem já mostra a diferença nessa unidade; o link não precisa carregar a unidade |
-| D4 | O link não leva custo | O Ajuste "Acrescentar" preenche a média do insumo sozinho (Transactions 06, decisão 21); a pessoa pode mudar o preço antes de confirmar |
+| D4 | O link não leva custo | O Ajuste "Acrescentar" preenche a média sozinho (Transactions 06, decisão 21); a pessoa pode mudar o preço antes de confirmar |
 | D5 | `parseMovementPreset` é função pura e exportada | Testa-se a regra sem montar a tela |
 
 ## 8. Ajustes em outras specs e regras
 
-- **Transactions 14 §5:** o `?novo=saida&insumo&lote` passa a ser lido pelo composable novo, com o mesmo resultado (os testes dela, em `MovementsView.test.ts` e `MovementDrawer.test.ts`, continuam valendo).
+- **Transactions 14 §5:** o `?novo=saida&insumo&lote` passa a ser lido pelo composable novo, com o mesmo resultado (os testes dela continuam valendo).
 - **Testes existentes:** os da Transactions 14 sobre o preset de saída mudam de lugar ou de nome, não de comportamento; rodar `npx vitest run src/features/movements` antes e depois.
 - A Stock-Count 12 monta o link; os nomes dos parâmetros desta spec são o contrato entre as duas (ela os repete em constantes próprias, sem importar de `movements`).
 

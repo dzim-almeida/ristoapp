@@ -8,19 +8,15 @@
 | Bloqueia     | Sales 19 |
 | Referência   | [Sales 16](./SPEC-16-IGNORE-PRODUCTS-SALES.md); [Sales 03](./SPEC-03-PAIRING-SALES.md) §4 e §6.6; [mockup v2](https://claude.ai/artifact/U8kdhTeoLaUTTi4xAJP4sE) aprovado em 2026-11-22 ("pode seguir com as recomendações e implementar", decisões 1 e 3 do mockup) |
 
-> **Revisão 1 (2026-11-22) — conclusão:** 11 testes em `test_sales_undo_api.py` (caso 05 em três parametrizações), escritos antes do código e vistos falhar pela rota inexistente; suíte do backend com `TEST_DB=local` verde (2120 testes). O alias `IgnoreProductsIn` previsto no §5 não foi mantido: nenhum arquivo usava o nome antigo. A falha forçada do caso 07 usa `link_not_found` (404). Revisão `code-review`: sem achados. Fora da lista: nenhum arquivo de produção.
-
----
+> **Revisão 1 (2026-11-22) — conclusão:** 11 testes em `test_sales_undo_api.py` (caso 05 em três parametrizações), escritos antes do código; suíte do backend com `TEST_DB=local` verde (2120 testes). O alias `IgnoreProductsIn` previsto no §5 não foi mantido (nenhum arquivo usava o nome antigo). A falha forçada do caso 07 usa `link_not_found` (404). `code-review`: sem achados. Nenhum arquivo de produção fora da lista.
 
 ## 1. Objetivo
 
-Dar ao pareamento uma rota que desfaz vários vínculos (ficha, revenda ou ignorar) numa só chamada, **tudo ou nada**, para o "Desfazer selecionados" das abas Pareados e Ignorados (Sales 19). A resposta já traz o pareamento recalculado, com as sugestões dos produtos que voltaram a pendentes.
+Rota que desfaz vários vínculos (ficha, revenda ou ignorar) numa só chamada, **tudo ou nada**, para o "Desfazer selecionados" das abas Pareados e Ignorados (Sales 19). A resposta traz o pareamento recalculado, com as sugestões dos produtos que voltaram a pendentes.
 
 ## 2. Escopo
 
-**Dentro do escopo:** `POST /sales/links/undo`.
-
-**Fora do escopo:** mudanças em `DELETE /links/{link_id}` (continua para uma linha) e nas outras rotas.
+**Dentro:** `POST /sales/links/undo`. **Fora:** mudanças em `DELETE /links/{link_id}` (continua para uma linha) e nas outras rotas.
 
 ## 3. Arquivos afetados
 
@@ -47,17 +43,17 @@ Prefixo `/api/v1/sales`, só admin, `no-store`, envelope padrão.
 
 ## 5. Schemas
 
-`IgnoreProductsIn` vira `LinkCodesIn` (mesmos campos `rows` e `codes`), usado pelas duas rotas; nenhum outro arquivo usava o nome antigo. Resposta: `AcceptedOut`.
+`IgnoreProductsIn` vira `LinkCodesIn` (mesmos campos `rows` e `codes`), usado pelas duas rotas. Resposta: `AcceptedOut`.
 
 ## 6. Especificação técnica
 
 ### 6.1. `services/links.py` — `undo_links(session, ctx, rows, codes) -> AcceptedOut`
 
-1. `pairing.resolve_products(session, ctx, rows)` primeiro: recusa chaves repetidas com `IMPORT_DUPLICATED_CODES`, antes de apagar qualquer coisa.
+1. `pairing.resolve_products(session, ctx, rows)` primeiro: recusa chaves repetidas com `IMPORT_DUPLICATED_CODES` antes de apagar qualquer coisa.
 2. `keys` = chaves normalizadas dos códigos que estão nas linhas (código fora das linhas é desconsiderado, como na Sales 16 D6).
-3. `repository.links_by_keys(company_id=ctx.company_id, keys)` e, dentro de `session.begin_nested()`, `repository.delete_link` para cada um; `commit`.
+3. `repository.links_by_keys(company_id=ctx.company_id, keys)` e, em `session.begin_nested()`, `repository.delete_link` para cada um; `commit`.
 4. Log `sales_links_undone` (`company_id`, `actor_id`, `count`), sem nomes.
-5. `AcceptedOut(applied=<apagados>, result=await pairing.resolve_products(...))`: os produtos desfeitos voltam como `suggested` (com a sugestão) ou `pending`.
+5. `AcceptedOut(applied=<apagados>, result=await pairing.resolve_products(...))`: os desfeitos voltam como `suggested` (com a sugestão) ou `pending`.
 
 ### 6.2. `router.py`
 
@@ -65,17 +61,16 @@ Prefixo `/api/v1/sales`, só admin, `no-store`, envelope padrão.
 
 ## 7. Decisões desta spec
 
-| # | Decisão | Motivo |
-|---|---------|--------|
-| D1 | Rota em lote, tudo ou nada | Aprovado (decisão 1 do mockup v2); mesmo motivo da Sales 16 D1 |
-| D2 | Desfaz qualquer tipo de vínculo (ficha, revenda, ignorar) | A mesma rota serve às abas Pareados e Ignorados |
-| D3 | Código sem vínculo ou fora das linhas é desconsiderado e não conta em `applied` | A tela pode estar velha (outra aba já desfez); como a Sales 16 D2 e D6 |
-| D4 | O corpo leva as linhas e a resposta traz o pareamento recalculado | As sugestões voltam na mesma resposta, sem um `resolve` por linha (Sales 17 D6 continua para o "Desfazer" de uma linha) |
+| # | Decisão |
+|---|---------|
+| D1 | Rota em lote, tudo ou nada (aprovado, decisão 1 do mockup v2; como a Sales 16 D1) |
+| D2 | Desfaz qualquer tipo de vínculo (ficha, revenda, ignorar): a mesma rota serve às abas Pareados e Ignorados |
+| D3 | Código sem vínculo ou fora das linhas é desconsiderado e não conta em `applied` (tela velha; como a Sales 16 D2 e D6) |
+| D4 | O corpo leva as linhas e a resposta traz o pareamento recalculado: as sugestões voltam na mesma resposta, sem um `resolve` por linha (Sales 17 D6 continua para o "Desfazer" de uma linha) |
 
 ## 8. Ajustes em outras specs
 
-- **Sales 16:** nota de revisão (o schema passou a se chamar `LinkCodesIn`).
-- **Índice:** linha da Sales 18 e a rota na tabela de endpoints.
+**Sales 16:** nota de revisão (o schema passou a se chamar `LinkCodesIn`). **Índice:** linha da Sales 18 e a rota na tabela de endpoints.
 
 ## 9. Critérios de aceite
 

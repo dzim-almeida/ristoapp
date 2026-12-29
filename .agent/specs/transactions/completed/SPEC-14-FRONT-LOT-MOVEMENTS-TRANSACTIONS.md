@@ -8,16 +8,9 @@
 | Bloqueia     | — |
 | Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 49, 62, 66, 68, 70, 72; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 15; preview `Saída com Lote (Light).svg` |
 
-> **Revisão 1 (2026-11-06):** implementação.
-> - **Campo "Lote"** abaixo da quantidade, com `BaseLotCodeInput` e o botão "QR" (abre `QrScanDialog`); escolhido, vira o cartão do lote com "Limpar o lote". O lote vencido ou esgotado na Saída mostra o erro e desabilita "Confirmar"; no Ajuste "Acrescentar" é aceito.
-> - **Pré-preenchimento** pela página do lote: o modal recebe `preset` (insumo e lote) e começa por um `reset` do formulário, para os campos não aparecerem tocados com erro; o nome do insumo entra no campo quando o detalhe chega. A query sai da URL ao fechar.
-> - **Schemas:** `movementItemSchema` ganha `separated_quantity` e `expired_quantity` como `nullish`, e `movementSchema` ganha `lots` como opcional (as fixtures antigas continuam válidas). O lote tem schema próprio (`movementLotSchema`): a feature não importa da `production` nem do `inventory`.
-> - **"Consumo em OP"** pelo `typeLabel(type, origin)` em `utils.ts`; o `MovementTypeBadge` recebe `origin`.
-> - **Arquivos fora da lista:** `composables/useCreateMovement.ts` (códigos novos nos campos), `constants.ts` (`LOT_ROUTE_NAME`), `types.ts`, `components/movement-lot.test.ts` e `components/MovementDrawer.stories.ts` (story "SaidaComLote").
-
-> **Revisão 2 (2026-11-06):** correção da verificação final (roteiro §4, V7). A checagem da tela barrava a Saída acima do guardado com a mensagem da reserva ("0 kg reservados"), e a mensagem da Separação nunca aparecia. `movementFormSchema` segue a ordem da API: acima do guardado (Saída, Perda e Ajuste "Retirar") mostra "0,5 kg separados. Devolva ou registre a perda na tela de Separação."; na Saída sem reserva, acima do válido mostra "Só 2 kg válido. 1 kg está vencido: descarte antes de usar."; o resto fica com a mensagem da reserva. O contexto do formulário ganha `separated` e `expired` do insumo. Teste novo em `movement-form.schema.test.ts`.
-
-> **Revisão (2026-12-03) — Transactions 20:** o campo "Lote", a leitura de QR e o "Livre para saída" saem do painel, que só lança Entrada (Inventory 29). O atalho `?novo=saida` da página do lote não abre mais nada: a página mostra por que Saída, Perda e Ajuste saíram. Os lotes continuam no detalhe das linhas antigas, e "Consumo em OP" passou a "Consumo em produção". Ver [Transactions 20](./SPEC-20-FRONT-RECEIPT-DECLARED-LOSSES-TRANSACTIONS.md).
+> **Revisão 1 (2026-11-06):** implementação. Campo "Lote" abaixo da quantidade, com `BaseLotCodeInput` e botão "QR" (abre `QrScanDialog`); escolhido, vira o cartão do lote com "Limpar o lote"; lote vencido ou esgotado na Saída mostra o erro e desabilita "Confirmar" (no Ajuste "Acrescentar" é aceito). Pré-preenchimento pela página do lote: o modal recebe `preset` (insumo e lote) e começa por um `reset` do formulário (campos não aparecem tocados com erro); o nome do insumo entra no campo quando o detalhe chega; a query sai da URL ao fechar. Schemas: `movementItemSchema` ganha `separated_quantity` e `expired_quantity` como `nullish`, `movementSchema` ganha `lots` opcional (fixtures antigas seguem válidas); o lote tem schema próprio (`movementLotSchema`: a feature não importa de `production` nem de `inventory`). "Consumo em OP" pelo `typeLabel(type, origin)` em `utils.ts`; o `MovementTypeBadge` recebe `origin`. Fora da lista: `composables/useCreateMovement.ts` (códigos novos nos campos), `constants.ts` (`LOT_ROUTE_NAME`), `types.ts`, `components/movement-lot.test.ts`, `components/MovementDrawer.stories.ts` (story "SaidaComLote").
+> **Revisão 2 (2026-11-06):** correção da verificação final (roteiro §4, V7): a checagem da tela barrava a Saída acima do guardado com a mensagem da reserva ("0 kg reservados") e a mensagem da Separação nunca aparecia. `movementFormSchema` segue a ordem da API: acima do guardado (Saída, Perda e Ajuste "Retirar") mostra "0,5 kg separados. Devolva ou registre a perda na tela de Separação."; na Saída sem reserva, acima do válido mostra "Só 2 kg válido. 1 kg está vencido: descarte antes de usar."; o resto fica com a mensagem da reserva. O contexto do formulário ganha `separated` e `expired` do insumo. Teste novo em `movement-form.schema.test.ts`.
+> **Revisão (2026-12-03) — [Transactions 20](./SPEC-20-FRONT-RECEIPT-DECLARED-LOSSES-TRANSACTIONS.md):** o campo "Lote", a leitura de QR e o "Livre para saída" saem do painel, que só lança Entrada (Inventory 29). O atalho `?novo=saida` da página do lote não abre mais nada: a página mostra por que Saída, Perda e Ajuste saíram. Os lotes continuam no detalhe das linhas antigas, e "Consumo em OP" passou a "Consumo em produção".
 
 ---
 
@@ -31,11 +24,9 @@
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- `MovementDrawer` (modal de movimentação), `MovementsTable`, `MovementTypeBadge`, `MovementDetailsDrawer`, `MovementsView`.
+**Dentro:** `MovementDrawer`, `MovementsTable`, `MovementTypeBadge`, `MovementDetailsDrawer`, `MovementsView`.
 
-**Fora do escopo**
-- Lote em Perda e Ajuste negativo (Transactions 13 D1).
+**Fora:** lote em Perda e Ajuste negativo (Transactions 13 D1).
 
 ## 3. Inventário do preview
 
@@ -48,25 +39,14 @@
 
 ## 4. Estrutura de arquivos
 
-```
-features/movements/components/MovementLotField.vue
-features/movements/components/QrScanDialog.vue          # BaseDialog + BaseQrScanner + parseLotQr
-features/movements/components/MovementDrawer.vue        # alterar: field, free line, note
-features/movements/components/MovementTypeBadge.vue     # alterar: "Consumo em OP"
-features/movements/components/MovementsTable.vue        # alterar: label
-features/movements/components/MovementDetailsDrawer.vue # alterar: lots
-features/movements/composables/useMovementForm.ts       # alterar: lot_id; prefill from the query
-features/movements/composables/useItemLots.ts           # GET /lots?item_id (the field and the warning)
-features/movements/schemas/movement.schema.ts           # alterar: lots
-features/movements/schemas/movement-form.schema.ts      # alterar: lot_id
-features/movements/service.ts                           # alterar: listItemLots, getLotByCode
-features/movements/utils.ts                             # alterar: earlierExpiring (pure), type label
-features/movements/views/MovementsView.vue              # alterar: open the drawer from the query
-```
+`features/movements/`:
+- `components/MovementLotField.vue` (criar); `components/QrScanDialog.vue` (criar: `BaseDialog` + `BaseQrScanner` + `parseLotQr`); `components/MovementDrawer.vue` (campo, linha do livre, nota); `components/MovementTypeBadge.vue` ("Consumo em OP"); `components/MovementsTable.vue` (rótulo); `components/MovementDetailsDrawer.vue` (lotes).
+- `composables/useMovementForm.ts` (`lot_id`; preenchimento pela query); `composables/useItemLots.ts` (criar: `GET /lots?item_id`, para o campo e o aviso).
+- `schemas/movement.schema.ts` (`lots`); `schemas/movement-form.schema.ts` (`lot_id`); `service.ts` (`listItemLots`, `getLotByCode`); `utils.ts` (`earlierExpiring` puro, rótulo do tipo); `views/MovementsView.vue` (abre o modal pela query).
 
 ## 5. Rota e navegação
 
-`/movimentacoes?novo=saida&insumo={item_id}&lote={lot_id}` abre o modal na Saída com o insumo e o lote; a query sai da URL ao fechar. Movimentações continua só para admin e estoquista (decisão 37).
+`/movimentacoes?novo=saida&insumo={item_id}&lote={lot_id}` abre o modal na Saída com o insumo e o lote; a query sai da URL ao fechar. Movimentações segue só para admin e estoquista (decisão 37).
 
 ## 6. Contrato consumido
 
@@ -77,8 +57,8 @@ features/movements/views/MovementsView.vue              # alterar: open the draw
 ### 7.1. `MovementLotField`
 
 - Aparece na Saída e no Ajuste com "Adicionar" (aumento) quando o insumo é semi-preparado.
-- `BaseLotCodeInput` + botão do QR (abre `QrScanDialog`; um QR de outro insumo mostra "Este lote é de outro insumo.").
-- Lote escolhido: cartão com código, validade, situação e guardado. Na Saída, lote vencido ou esgotado mostra o erro local e não deixa enviar; no Ajuste positivo, é aceito (Transactions 13 D2).
+- `BaseLotCodeInput` + botão do QR (abre `QrScanDialog`; QR de outro insumo mostra "Este lote é de outro insumo.").
+- Lote escolhido: cartão com código, validade, situação e guardado. Na Saída, lote vencido ou esgotado mostra o erro local e não deixa enviar; no Ajuste positivo é aceito (Transactions 13 D2).
 - Aviso "vence antes" (`earlierExpiring`): na Saída, quando existe lote guardado válido do mesmo insumo com validade anterior ao escolhido. Não bloqueia (Transactions 13 D3).
 - Limpar o campo volta ao automático.
 

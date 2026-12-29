@@ -25,7 +25,7 @@ from src.modules.stock_count.database.model import (
 )
 from src.modules.stock_count.services.composition import Composition, covers_cmv_ids
 from src.modules.stock_count.services.events import record_event
-from src.modules.stock_count.services.executions.common import RESPONSIBLE_ROLES, _ITEM_FK, _constraint, _now
+from src.modules.stock_count.services.executions.common import CARD_RESPONSIBLE_ROLES, RESPONSIBLE_ROLES, _ITEM_FK, _constraint, _now
 
 
 async def responsible_name(
@@ -38,11 +38,33 @@ async def responsible_name(
     return member.name
 
 
+async def card_responsible_name(
+    session: AsyncSession, ctx: SecurityContext, user_id: uuid.UUID, *, invalid=errors.card_responsible_invalid
+) -> str:
+    """The name of an able admin, stockist or cook of the company (decision 189)."""
+    member = await get_active_member_by_user(session, company_id=ctx.company_id, user_id=user_id)
+    if member is None or member.role not in CARD_RESPONSIBLE_ROLES:
+        raise invalid()
+    return member.name
+
+
+def _card_responsible(
+    execution: StockCountExecution, responsibles: dict[uuid.UUID, tuple[uuid.UUID, str]] | None, frozen
+) -> tuple[uuid.UUID, str]:
+    chosen = (responsibles or {}).get(frozen.inventory_group_id)
+    return chosen or (execution.responsible_id, execution.responsible_name)
+
+
 async def freeze(
-    session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution, composition: Composition
+    session: AsyncSession,
+    ctx: SecurityContext,
+    execution: StockCountExecution,
+    composition: Composition,
+    responsibles: dict[uuid.UUID, tuple[uuid.UUID, str]] | None = None,
 ) -> list[StockCountItem]:
     """Write the frozen composition: groups, one item per stock item with its copies (decision 23)
-    and which items each group brings."""
+    and which items each group brings. `responsibles` gives the id and name of each card by item group
+    (decision 199); a card without an entry takes the execution's responsible."""
     items = [
         StockCountItem(
             id=uuid.uuid4(), company_id=ctx.company_id, execution_id=execution.id, item_id=info.id, position=position,
@@ -56,8 +78,10 @@ async def freeze(
         StockCountExecutionGroup(
             id=uuid.uuid4(), company_id=ctx.company_id, execution_id=execution.id, group_id=frozen.group_id,
             inventory_group_id=frozen.inventory_group_id, group_name=frozen.name, position=position,
+            responsible_id=responsible[0], responsible_name=responsible[1],
         )  # fmt: skip
         for position, frozen in enumerate(composition.groups)
+        for responsible in [_card_responsible(execution, responsibles, frozen)]
     ]
     links = [
         {"company_id": ctx.company_id, "execution_group_id": group.id, "count_item_id": by_item[item_id], "position": position}

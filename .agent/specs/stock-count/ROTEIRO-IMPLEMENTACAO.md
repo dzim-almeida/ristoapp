@@ -20,14 +20,14 @@ Este roteiro diz ao agente **em que ordem** implementar a série, **qual módulo
 
 ### 1.1. Leitura obrigatória antes do passo 1
 
-> Registro de 2026-11-25. Os arquivos desta lista que mudaram de lugar estão agora em [`docs/stock-count/archive/`](../../docs/stock-count/archive/), fora do índice do módulo. O estado atual está no [SUMMARY](../../docs/stock-count/SUMMARY.md).
+> Registro de 2026-11-25. Os arquivos desta lista que mudaram de lugar foram para `docs/stock-count/archive/`, pasta removida do repositório em 2026-12-21. O estado atual está no [SUMMARY](../../docs/stock-count/SUMMARY.md).
 
 | Arquivo | Por quê |
 |---------|---------|
 | [`@/docs/stock-count/ACORDO.md`](../../docs/stock-count/ACORDO.md) | Decisões numeradas (1 a 37) citadas pelas specs, fatos do sistema (F1 a F10) e as confirmações da §6.1.1 |
-| [`@/docs/stock-count/figma/LINKS.md`](../../docs/stock-count/archive/figma/LINKS.md) | Os frames aprovados, com `node-id`; as telas de frontend se leem por eles (skill `design`) |
-| [`@/docs/stock-count/figma/REVISOES-DAS-SPECS.md`](../../docs/stock-count/archive/figma/REVISOES-DAS-SPECS.md) | O que o design mudou nas specs de backend e o que ainda não tem frame |
-| [`@/docs/stock-count/anexos/RistoApp_Contagens_Proposta_Funcional_v2.md`](../../docs/stock-count/archive/anexos/RistoApp_Contagens_Proposta_Funcional_v2.md) | A origem das regras; o acordo §6.2 lista o que mudou em relação a ela |
+| `@/docs/stock-count/figma/LINKS.md` (arquivo removido) | Os frames aprovados, com `node-id`; as telas de frontend se leem por eles (skill `design`) |
+| `@/docs/stock-count/figma/REVISOES-DAS-SPECS.md` (arquivo removido) | O que o design mudou nas specs de backend e o que ainda não tem frame |
+| `@/docs/stock-count/anexos/RistoApp_Contagens_Proposta_Funcional_v2.md` (arquivo removido) | A origem das regras; o acordo §6.2 lista o que mudou em relação a ela |
 | [`@/docs/inventory/SUMMARY.md`](../../docs/inventory/SUMMARY.md), [`@/docs/transactions/SUMMARY.md`](../../docs/transactions/SUMMARY.md) e [`@/docs/sales/SUMMARY.md`](../../docs/sales/SUMMARY.md) | O livro-razão, as unidades, os lotes e o `GET /sales/status` que a Contagem lê; o `sales` é o modelo de módulo que cruza outros |
 | [`@/docs/_shared/learn/README.md`](../../docs/_shared/learn/README.md) | Ambiente do agente (Postgres local sem Docker, `alembic` do host apontando ao Neon, nomes de teste únicos, painel do navegador oculto): abrir os aprendizados da área de cada passo |
 
@@ -47,24 +47,7 @@ Este roteiro diz ao agente **em que ordem** implementar a série, **qual módulo
 
 ## 2. Visão geral
 
-```mermaid
-flowchart LR
-  SC01["1. Stock-Count 01<br/>fundação"] --> SC02["3. Stock-Count 02<br/>grupos"]
-  INV27["2. Inventory 27<br/>leituras"] --> SC02
-  SC02 --> SC03["4. Stock-Count 03<br/>rotinas e agenda"]
-  SC03 --> SC04["5. Stock-Count 04<br/>execução"]
-  INV27 --> SC04
-  SC04 --> SC05["6. Stock-Count 05<br/>medição"]
-  SC05 --> SC06["7. Stock-Count 06<br/>conferência e validação"]
-  UI17["8. UI 17<br/>componentes"]
-  TX19["9. Transactions 19<br/>atalho de ajuste"]
-  SC03 & SC04 --> SC07["10. Stock-Count 07 front<br/>Visão Geral"]
-  SC07 --> SC08["11. Stock-Count 08 front<br/>grupos"]
-  SC08 & UI17 --> SC09["12. Stock-Count 09 front<br/>rotinas e avulsa"]
-  SC09 & UI17 --> SC10["13. Stock-Count 10 front<br/>progresso e medição"]
-  SC10 & SC06 --> SC11["14. Stock-Count 11 front<br/>conferência"]
-  SC11 & TX19 --> SC12["15. Stock-Count 12 front<br/>resultado"]
-```
+O grafo de dependências está no [índice do módulo](./README.md#dependências); a coluna "Depende de" da §3 traz as mesmas setas.
 
 A ordem numerada respeita todas as setas. O passo 2 não depende do 1 e pode vir antes, mas o 3 precisa dos dois. A UI 17 e a Transactions 19 não dependem de nada do `stock-count` e podem ser feitas em qualquer ponto antes dos passos 12 e 15; ficam depois do backend por organização.
 
@@ -188,9 +171,9 @@ _Escrito em 2026-12-06, junto com as 15 specs. **Concluído.** As specs estão e
 |---------|---------|
 | [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) | A decisão, o limite do custo médio (§3) e as questões fechadas (§8) |
 | [Acordo, Revisão 7](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) | Decisões 142 a 167, citadas pelo número em cada spec |
-| [Planejamento do CMV](../../docs/stock-count/archive/PLANEJAMENTO-CMV.md) | Identidade (§3), exemplos de teste (§12), regra dos ciclos (§13) e as respostas P1 a P12 (§16) |
+| Planejamento do CMV | Identidade (§3), exemplos de teste (§12), regra dos ciclos (§13) e as respostas P1 a P12 (§16) |
 | [Índice do módulo](./README.md#série-dos-ciclos-de-fechamento-adr-003-concluída) | Ordem, regra das remoções entre módulos e as perguntas Q1 a Q10 |
-| [`PROGRESSO-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/archive/PROGRESSO-CONTAGEM-E-ETIQUETA.md) | Banco de testes da branch e como retomar |
+| `PROGRESSO-CONTAGEM-E-ETIQUETA.md` (arquivo removido) | Banco de testes da branch e como retomar |
 
 ### 7.2. Passos
 

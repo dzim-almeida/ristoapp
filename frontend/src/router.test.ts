@@ -98,9 +98,9 @@ describe('routes', () => {
     expect(labels).toEqual(['Painel', 'Estoque', 'Fichas Técnicas', 'Produções', 'Movimentações', 'Vendas', 'Contagem', 'Compras', 'Configurações'])
   })
 
-  it('gives the cook Estoque (Inventory 41) and no movements item (Transactions 21 §6)', () => {
+  it('gives the cook Estoque (Inventory 41), Contagem (Stock-Count 57) and no movements item (Transactions 21 §6)', () => {
     // Inventory 41 §6 puts Estoque back in the cook's menu; Transactions 21 takes out "Minhas movimentações"
-    expect(menu('cook').map((route) => route.meta!.title)).toEqual(['Painel', 'Estoque', 'Fichas Técnicas', 'Produções'])
+    expect(menu('cook').map((route) => route.meta!.title)).toEqual(['Painel', 'Estoque', 'Fichas Técnicas', 'Produções', 'Contagem'])
     expect(menu('stockist').map((route) => route.meta!.title)).toContain('Movimentações')
   })
 
@@ -130,15 +130,16 @@ describe('router', () => {
     expect(current().name).toBe(HOME_ROUTE_NAME)
   })
 
-  it('keeps the cook out of Contagem: no menu item and "sem permissão" by URL', async () => {
-    // Stock-Count 07 · case 22
+  it('gives the cook the Contagem item, which opens his counts (Stock-Count 57 · case 07)', async () => {
+    // Stock-Count 57 revises the decision 13 of the Stock-Count 07: the cook counts his own cards
     const contagem = moduleRoutes().find((route) => route.meta?.title === 'Contagem')!
-    expect(contagem.meta?.roles).toEqual(['admin', 'stockist'])
+    expect(contagem.meta?.roles).toEqual(['admin', 'stockist', 'cook'])
+    expect(menu('cook').map((route) => route.meta!.title)).toContain('Contagem')
     vi.spyOn(authService, 'refresh').mockResolvedValue({ ...SESSION, company: { ...SESSION.company, role: 'cook' } })
 
     await router.push('/contagem')
 
-    expect(current().name).toBe('forbidden')
+    expect(current().path).toBe('/contagem/minhas')
   })
 
   it.each(['admin', 'stockist', 'cook'] as const)('sends the %s to the not-found page in /minhas-movimentacoes, which is gone', async (role) => {

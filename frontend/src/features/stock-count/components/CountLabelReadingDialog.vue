@@ -21,7 +21,11 @@ const open = defineModel<boolean>('open', { default: false })
 const queryClient = useQueryClient()
 const reading = useCountLabelReading(executionId, {
   // The item becomes counted: the progress and the lists read again
-  onChanged: () => void queryClient.invalidateQueries({ queryKey: stockCountKeys.execution(executionId) }),
+  onChanged: () => {
+    void queryClient.invalidateQueries({ queryKey: stockCountKeys.execution(executionId) })
+    // The cook reads his own detail (Stock-Count 57)
+    void queryClient.invalidateQueries({ queryKey: stockCountKeys.cookExecution(executionId), exact: true })
+  },
 })
 const { rows, notice, weightRequest, busy, readCount, itemCount } = reading
 

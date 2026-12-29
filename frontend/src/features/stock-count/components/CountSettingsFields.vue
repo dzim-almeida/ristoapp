@@ -4,7 +4,7 @@ import { computed } from 'vue'
 
 import { BaseField, BaseIconTile, BaseSelect, BaseTextarea, type SelectOption } from '@/shared/components'
 
-import { TEXT_MAX } from '../constants'
+import { RESPONSIBLE_ROLE_LABELS, TEXT_MAX } from '../constants'
 import type { Modality, Responsible } from '../types'
 import ModalityCards from './ModalityCards.vue'
 
@@ -22,13 +22,12 @@ const responsibleId = defineModel<string | null>('responsibleId', { required: tr
 const modality = defineModel<Modality>('modality', { required: true })
 const instructions = defineModel<string>('instructions', { required: true })
 
-const ROLE_LABELS: Record<Responsible['role'], string> = { admin: 'Administrador', stockist: 'Estoquista' }
 const options = computed<SelectOption[]>(() =>
   locked
     ? self
       ? [{ value: self.id, label: `${self.name} (Estoquista)` }]
       : []
-    : responsibles.map((person) => ({ value: person.id, label: `${person.name} (${ROLE_LABELS[person.role]})` })),
+    : responsibles.map((person) => ({ value: person.id, label: `${person.name} (${RESPONSIBLE_ROLE_LABELS[person.role]})` })),
 )
 </script>
 
@@ -53,7 +52,9 @@ const options = computed<SelectOption[]>(() =>
             @update:model-value="responsibleId = $event as string | null"
           />
         </BaseField>
-        <p class="text-xs text-text-muted">Só o admin escolhe. O estoquista cria a contagem para si.</p>
+        <p data-part="responsible-help" class="text-xs text-text-muted">
+          {{ locked ? 'O estoquista cria a contagem para si.' : 'Inicia a contagem e fica com os cartões sem outra escolha. O cozinheiro só pode ser responsável de cartão.' }}
+        </p>
       </div>
       <!-- The whole width: two option cards side by side (Stock-Count 14 §6.7) -->
       <div class="flex flex-col gap-1.5 md:col-span-2" data-field="modality">

@@ -10,35 +10,27 @@
 
 ---
 
-> **Revisão 1 (2026-12-12) — resumo do painel por tipo (aprovada pelo usuário; pedida pela [Tech-spec 21](./SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) D3):** `GET /recipes/summary` passa a aceitar `recipe_type` e a devolver `without_shelf_life` e `counts` (§4.9, §6.8, casos 54 a 60). Resolve o ponto "cards do painel por aba" do escopo. O restante da spec não muda.
+> **Revisão 1 (2026-12-12) — resumo do painel por tipo (aprovada pelo usuário; pedida pela [Tech-spec 21](./SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) D3):** `GET /recipes/summary` aceita `recipe_type` e devolve `without_shelf_life` e `counts` (§4.9, §6.8, casos 54 a 60). Resolve o ponto "cards do painel por aba" do escopo.
 
 > **Revisão 2 (2026-12-12) — implementação:**
 > - **Migrações:** `ea03d8e7e882` (vínculos) e `ca51f522588d` (revisão de dados do `inventory`).
-> - **Desvincular sem trava na categoria:** o desvincular lê a categoria sem `FOR UPDATE`. Com a trava, ele entraria em deadlock com o cadastro de ficha, que segura o vínculo `FOR SHARE` e pede `FOR KEY SHARE` na categoria pela FK. É o mesmo padrão da Inventory 47, Revisão 1. O caso 30 prova o fechamento: sem o `FOR SHARE`, ele falha.
-> - **`list_recipe_category_options`** recebe a consulta (`RecipeCategoryOptionsQuery`), opcional, em vez de `group`. Sem ela, devolve todas as ativas, como antes.
-> - **Arquivos de teste:** os casos 01 a 21, 25 a 29, 31 a 36, 43 e 54 a 60 ficam em `test_recipe_category_groups.py`; os casos 22 a 24, 30 e 42 em `test_recipe_category_groups_concurrency.py`; os casos 37 a 41 no `test_recipe_import.py`; os casos 45 a 50 em `tests/modules/inventory/test_produced_item_category.py`. O caso 44 (rota do aparelho) já está coberto por `operational/test_operational_device_read.py`.
-> - **Ajustes previstos na §10.0:** a categoria do `make_recipe_category` nasce nos dois grupos, e o produzido do `make_recipe` na empresa B usa a categoria da ficha. **Fora da lista:** `test_recipes_concurrency.py` (vínculo da categoria), `tests/test_architecture.py` (a função nova no contrato público), `test_item_resale_api.py` e `test_lots_allocation.py` (`category_name`) e os testes da Inventory 47 que montam `SemiPreparedRequest` (`category_name`).
+> - **Desvincular sem trava na categoria:** o desvincular lê a categoria sem `FOR UPDATE`; com a trava, entraria em deadlock com o cadastro de ficha, que segura o vínculo `FOR SHARE` e pede `FOR KEY SHARE` na categoria pela FK (mesmo padrão da Inventory 47, Revisão 1). O caso 30 prova o fechamento: sem o `FOR SHARE`, falha.
+> - **`list_recipe_category_options`** recebe a consulta (`RecipeCategoryOptionsQuery`), opcional, em vez de `group`; sem ela, todas as ativas, como antes.
+> - **Arquivos de teste:** casos 01 a 21, 25 a 29, 31 a 36, 43 e 54 a 60 em `test_recipe_category_groups.py`; 22 a 24, 30 e 42 em `test_recipe_category_groups_concurrency.py`; 37 a 41 em `test_recipe_import.py`; 45 a 50 em `tests/modules/inventory/test_produced_item_category.py`. O caso 44 (rota do aparelho) já está coberto por `operational/test_operational_device_read.py`.
+> - **Ajustes previstos na §10.0:** a categoria do `make_recipe_category` nasce nos dois grupos; o produzido do `make_recipe` na empresa B usa a categoria da ficha. **Fora da lista:** `test_recipes_concurrency.py` (vínculo da categoria), `tests/test_architecture.py` (função nova no contrato público), `test_item_resale_api.py` e `test_lots_allocation.py` (`category_name`) e os testes da Inventory 47 que montam `SemiPreparedRequest` (`category_name`).
 > - **Layout:** a tabela do §4.8, cortada pela inserção do §4.9 na Revisão 1, foi recomposta, sem mudança de conteúdo.
 
 ## 1. Objetivo
 
 - Ligar as categorias de ficha aos dois **grupos fixos**, `dish` (Pratos) e `production` (Produção), pela tabela `recipe_category_groups` (decisão 9), até **15 categorias por grupo** (decisão 2).
-- A ficha só aceita categoria vinculada ao grupo do seu tipo: `final_dish` → `dish`, `sub_recipe` → `production` (decisões 3 e 9; `422 CATEGORY_NOT_IN_RECIPE_GROUP`). A importação de fichas só aceita as de Pratos (decisão 21).
+- A ficha só aceita categoria vinculada ao grupo do seu tipo: `final_dish` → `dish`, `sub_recipe` → `production` (decisões 3 e 9; `422 CATEGORY_NOT_IN_RECIPE_GROUP`). A importação só aceita as de Pratos (decisão 21).
 - O insumo produzido passa a ter a **categoria da sua sub-receita** e a acompanhá-la quando ela muda (decisão 10). A categoria de sistema "Semi-preparados" sai do código.
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Model, migração com os vínculos dos dados atuais (decisão 9) e `downgrade`.
-- Rotas de categoria com `group`: filtro na lista e nas opções, criar já vinculando, sugeridas por grupo, vincular e desvincular (§4).
-- Validação da categoria no cadastro, na edição e na importação de fichas.
-- Contrato do `inventory` para a categoria do produzido (`SemiPreparedRequest.category_name`, `set_semi_prepared_category`) e uma revisão de dados do `inventory` que acerta os produzidos criados depois da Inventory 46 (§6.2.2).
+**Dentro:** model, migração com os vínculos dos dados atuais (decisão 9) e `downgrade`; rotas de categoria com `group` (filtro na lista e nas opções, criar já vinculando, sugeridas por grupo, vincular e desvincular, §4); validação da categoria no cadastro, na edição e na importação; contrato do `inventory` para a categoria do produzido (`SemiPreparedRequest.category_name`, `set_semi_prepared_category`) e uma revisão de dados do `inventory` que acerta os produzidos criados depois da Inventory 46 (§6.2.2).
 
-**Fora do escopo**
-- Telas (abas "Pratos" e "Produção", formulário, "Categorias de Ficha" com abas): **Tech-spec 21**.
-- Cards do painel por aba: entraram pela **Revisão 1** (§4.9).
-- Renomear a categoria de ficha não renomeia a categoria do estoque (D4, aprovada).
-- Auditoria de categoria de ficha: continua sem (Tech-spec decisão 33).
+**Fora:** telas (abas "Pratos" e "Produção", formulário, "Categorias de Ficha" com abas): Tech-spec 21; cards do painel por aba (entraram pela Revisão 1, §4.9); renomear a categoria de ficha não renomeia a do estoque (D4, aprovada); auditoria de categoria de ficha (continua sem, Tech-spec decisão 33).
 
 ---
 
@@ -46,8 +38,8 @@
 
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `backend/alembic/versions/<rev1>_recipes_create_category_groups.py` | criar | Tabela, vínculos dos dados atuais, `downgrade` (§6.2.1). `down_revision` = revisão da Inventory 47 |
-| `backend/alembic/versions/<rev2>_inventory_resync_produced_categories.py` | criar | Revisão só de dados do `inventory` (§6.2.2). `down_revision = <rev1>` |
+| `backend/alembic/versions/<rev1>_recipes_create_category_groups.py` | criar | Tabela, vínculos dos dados atuais, `downgrade` (§6.2.1); `down_revision` = revisão da Inventory 47 |
+| `backend/alembic/versions/<rev2>_inventory_resync_produced_categories.py` | criar | Revisão só de dados do `inventory` (§6.2.2); `down_revision = <rev1>` |
 | `backend/src/modules/recipes/constants.py` | alterar | `CATEGORIES_PER_RECIPE_GROUP_MAX = 15`; `SUGGESTED_CATEGORIES` com o grupo de cada uma |
 | `backend/src/modules/recipes/database/model.py` | alterar | `RecipeGroup`, `RecipeCategoryGroup`, `GROUP_OF_TYPE` (§6.3) |
 | `backend/src/modules/recipes/database/repository.py` | alterar | Vínculos, contagens, trava por grupo, filtro por grupo (§6.4) |
@@ -58,11 +50,11 @@
 | `backend/src/modules/recipes/services/recipes.py` | alterar | `_check_category` com o grupo do tipo; sincronismo da categoria do produzido (§6.6) |
 | `backend/src/modules/recipes/services/imports.py` | alterar | Só categorias de Pratos; sem `category_action` (§6.7) |
 | `backend/src/modules/recipes/errors.py` | alterar | Fábricas novas (§4.8) |
-| `backend/src/modules/inventory/services/semi_prepared.py` | alterar | **Outro módulo** (D1, aprovada): `category_name` no pedido, `set_semi_prepared_category`, sai `_semi_prepared_category` |
+| `backend/src/modules/inventory/services/semi_prepared.py` | alterar | **Outro módulo** (D1, aprovada): `category_name` no pedido, `set_semi_prepared_category`; sai `_semi_prepared_category` |
 | `backend/src/modules/inventory/public.py` | alterar | Exporta `set_semi_prepared_category` |
 | `backend/src/modules/inventory/constants.py` | alterar | Sai `SEMI_PREPARED_CATEGORY_NAME` (os literais ficam nas migrações) |
 | `.agent/rules/backend-architecture.md` | alterar | Contrato do `inventory` (insumo da sub-receita) cita `set_semi_prepared_category` |
-| `backend/tests/modules/recipes/conftest.py` | alterar | `make_recipe_category(..., groups=(...))`, por padrão nos dois grupos; a categoria "Semi-preparados" da linha 110 sai |
+| `backend/tests/modules/recipes/conftest.py` | alterar | `make_recipe_category(..., groups=(...))`, por padrão nos dois grupos; sai a categoria "Semi-preparados" da linha 110 |
 | `backend/tests/modules/recipes/test_recipe_categories.py`, `test_recipes_create.py`, `test_recipes_update.py`, `test_recipe_import.py`, `test_recipe_category_models.py` | alterar | Casos 01 a 44 e os ajustes da §10.0 |
 | `backend/tests/modules/inventory/test_inventory_public.py`, `test_semi_prepared_rules.py` | alterar | Casos 45 a 50 |
 | `backend/tests/modules/recipes/test_recipe_category_groups_migration.py` | criar | Casos 51 a 53 |
@@ -70,16 +62,16 @@
 | `backend/src/modules/recipes/README.md` | alterar | Linha de `database/` cita os vínculos de grupo |
 
 Conferido no código:
-- `operational/routers/reading.py:166` chama `recipes.public.list_recipe_category_options(session, ctx)` sem grupo: a função ganha `group: RecipeGroup | None = None`, e sem ele devolve o mesmo de hoje (todas as ativas).
+- `operational/routers/reading.py:166` chama `recipes.public.list_recipe_category_options(session, ctx)` sem grupo: a função ganha `group: RecipeGroup | None = None` e, sem ele, devolve o mesmo de hoje (todas as ativas).
 - `SemiPreparedRequest` só é montado em `recipes/services/recipes.py:250`; `_semi_prepared_category` e `SEMI_PREPARED_CATEGORY_NAME` só são usados em `inventory/services/semi_prepared.py` e `constants.py`.
 - Testes que esperam "Semi-preparados" no produzido novo (`test_inventory_public.py:59` e `:139`, `recipes/test_recipes_create.py:57`, `recipes/conftest.py:110`) passam a esperar a categoria da sub-receita (§10.0).
-- A coluna chama `recipe_group` no banco: `group` é palavra reservada do SQL e obrigaria aspas em todo SQL escrito à mão (D6). Na API, o campo é `group`.
+- A coluna chama `recipe_group` no banco (`group` é reservada do SQL, D6); na API, o campo é `group`.
 
 ---
 
 ## 4. Contrato da API
 
-Prefixo `/api/v1/recipes`. Escrita de categoria só pelo admin (como hoje e decisão 15); leitura por todos.
+Prefixo `/api/v1/recipes`. Escrita de categoria só pelo admin (decisão 15); leitura por todos.
 
 `RecipeGroup`: `"dish"` (tela "Pratos") e `"production"` (tela "Produção"). `RecipeCategoryOut` ganha `groups: list[RecipeGroup]` em ordem fixa (`dish` antes de `production`); `recipe_count` continua o total.
 
@@ -130,7 +122,6 @@ Cria as que faltam, já vinculadas: "Entradas", "Pratos Principais", "Massas", "
 | `CATEGORY_IN_USE_IN_RECIPE_GROUP` | `409` | "Esta categoria tem fichas deste grupo e não pode ser desvinculada. Troque a categoria dessas fichas antes." | — |
 | `CATEGORY_NOT_IN_RECIPE_GROUP` | `422` | Prato: "Esta categoria não está no grupo Pratos. Escolha outra ou vincule-a em Categorias de Ficha." · Produção: "Esta categoria não está no grupo Produção. Escolha outra ou vincule-a em Categorias de Ficha." | `category_id` |
 
-
 ### 4.9. `GET /recipes/summary` por tipo (Revisão 1)
 
 Ganha `recipe_type` (opcional, `final_dish` ou `sub_recipe`; fora do enum: `422`). Sem ele, o corpo de hoje, com os campos novos abaixo. A saída `RecipesSummaryOut` ganha:
@@ -140,7 +131,7 @@ Ganha `recipe_type` (opcional, `final_dish` ou `sub_recipe`; fora do enum: `422`
 | `total_recipes` | Fichas **ativas** do tipo pedido (sem tipo, todas as ativas, como hoje) |
 | `average_cmv_percent`, `average_profit` | Média dos pratos ativos, como hoje. Com `recipe_type=sub_recipe`: `null`. Cozinheiro: `null`, como hoje |
 | `without_shelf_life` | `int`: sub-receitas **ativas** sem nenhuma validade (sem linha em `recipe_shelf_lives`, o `has_shelf_life = false` da lista). `null` quando o tipo pedido é `final_dish`; sem tipo, a contagem das sub-receitas. Não é valor de custo: o cozinheiro também recebe |
-| `counts` | `{ "final_dish": int, "sub_recipe": int }`: total de fichas, **ativas e inativas**, de cada tipo, **sempre os dois**, mesmo com `recipe_type` (é o número das abas e do rodapé da lista) |
+| `counts` | `{ "final_dish": int, "sub_recipe": int }`: total de fichas, **ativas e inativas**, de cada tipo, **sempre os dois**, mesmo com `recipe_type` (o número das abas e do rodapé da lista) |
 
 Sem parâmetro de grupo: o grupo é o tipo (`final_dish` → `dish`, `sub_recipe` → `production`). O resumo continua da empresa inteira, sem os filtros da lista (decisão 32 do módulo).
 
@@ -148,37 +139,11 @@ Sem parâmetro de grupo: o grupo é o tipo (`final_dish` → `dish`, `sub_recipe
 
 ## 5. Schemas — `recipes/schemas/categories.py`
 
-```python
-class ListRecipeCategoriesQuery(PaginationParams):
-    ...
-    group: RecipeGroup | None = None
-
-
-class RecipeCategoryOptionsQuery(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    group: RecipeGroup | None = None
-
-
-class CreateRecipeCategoryRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    name: RecipeCategoryName
-    group: RecipeGroup  # created already linked (groups decision 9)
-
-
-class LinkRecipeCategoryGroupRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    group: RecipeGroup
-
-
-class RecipeCategoryOut(BaseModel):
-    ...
-    groups: list[RecipeGroup]  # dish first, then production
-```
-
-`RecipeCategoryOptionOut` não muda.
+- `ListRecipeCategoriesQuery` ganha `group: RecipeGroup | None = None`.
+- `RecipeCategoryOptionsQuery` (`extra="forbid"`): `group: RecipeGroup | None = None`.
+- `CreateRecipeCategoryRequest` (`extra="forbid"`): `name: RecipeCategoryName`, `group: RecipeGroup` (criada já vinculada, decisão 9).
+- `LinkRecipeCategoryGroupRequest` (`extra="forbid"`): `group: RecipeGroup`.
+- `RecipeCategoryOut` ganha `groups: list[RecipeGroup]` (`dish` antes de `production`). `RecipeCategoryOptionOut` não muda.
 
 ---
 
@@ -186,7 +151,7 @@ class RecipeCategoryOut(BaseModel):
 
 ### 6.1. Regras
 
-- **Limite de 15 por grupo** contado com a trava `pg_advisory_xact_lock(hashtextextended(f"recipe_category_groups:{company_id}:{group}", 0))` (como a Inventory 46 D10), em criar, sugeridas e vincular.
+- **Limite de 15 por grupo** contado com a trava `pg_advisory_xact_lock(hashtextextended("recipe_category_groups:{company_id}:{group}", 0))` (como a Inventory 46 D10), em criar, sugeridas e vincular.
 - **Desvincular × gravar ficha:** a ficha lê o vínculo com `FOR SHARE`; o desvincular apaga o vínculo e **só depois** conta as fichas, num savepoint (o mesmo fechamento da Inventory 46 §6.6).
 - A categoria pode estar nos dois grupos (decisão 9).
 
@@ -194,16 +159,8 @@ class RecipeCategoryOut(BaseModel):
 
 #### 6.2.1. `<rev1>_recipes_create_category_groups.py` — `recipes: create category groups`
 
-- `create_table('recipe_category_groups')`: `id`, `company_id`, `created_by` (FKs `RESTRICT`), `category_id` (FK `recipe_categories.id` `CASCADE`), `recipe_group` `String(20)` com `ck_recipe_category_groups_group_valid` (`recipe_group IN ('dish', 'production')`), `created_at`; `uq_recipe_category_groups_category_group` (`category_id`, `recipe_group`); índice `ix_recipe_category_groups_company_group` (`company_id`, `recipe_group`).
-- Dados (decisão 9): um vínculo por categoria e tipo em uso, sem duplicar; `created_by` da categoria; sem limite (decisão 2). Categoria sem ficha fica sem grupo (como a Inventory 46 D3):
-
-```sql
-INSERT INTO recipe_category_groups (company_id, created_by, category_id, recipe_group)
-SELECT DISTINCT rc.company_id, rc.created_by, rc.id,
-       CASE r.recipe_type WHEN 'final_dish' THEN 'dish' ELSE 'production' END
-FROM recipes r JOIN recipe_categories rc ON rc.id = r.category_id;
-```
-
+- Tabela `recipe_category_groups`: `id`, `company_id` e `created_by` (FKs `RESTRICT`), `category_id` (FK `recipe_categories.id` `CASCADE`), `recipe_group` `String(20)` com `ck_recipe_category_groups_group_valid` (`recipe_group IN ('dish', 'production')`), `created_at`; única `uq_recipe_category_groups_category_group` (`category_id`, `recipe_group`); índice `ix_recipe_category_groups_company_group` (`company_id`, `recipe_group`).
+- Dados (decisão 9): um vínculo por categoria e tipo em uso, sem duplicar (`SELECT DISTINCT` de `recipes` com `recipe_categories`, `final_dish` → `dish`, demais → `production`); `created_by` da categoria; sem limite (decisão 2). Categoria sem ficha fica sem grupo (como a Inventory 46 D3).
 - `downgrade`: `drop_index` e `drop_table` (sem auditoria a proteger).
 
 #### 6.2.2. `<rev2>_inventory_resync_produced_categories.py` — `inventory: resync produced item categories`
@@ -212,36 +169,12 @@ Só dados, idempotente: repete os passos 4, 5, 7 e 8 da Inventory 46 §6.2.2 par
 
 ### 6.3. `recipes/database/model.py`
 
-```python
-class RecipeGroup(StrEnum):
-    DISH = "dish"  # "Pratos"
-    PRODUCTION = "production"  # "Produção"
-
-
-GROUP_OF_TYPE = {RecipeType.FINAL_DISH: RecipeGroup.DISH, RecipeType.SUB_RECIPE: RecipeGroup.PRODUCTION}
-RECIPE_CATEGORY_GROUP_UNIQUE_CONSTRAINT = "uq_recipe_category_groups_category_group"
-
-
-class RecipeCategoryGroup(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
-    """A recipe category in one of the two fixed groups (groups decision 9)."""
-
-    __tablename__ = "recipe_category_groups"
-    __table_args__ = (
-        UniqueConstraint("category_id", "recipe_group", name=RECIPE_CATEGORY_GROUP_UNIQUE_CONSTRAINT),
-        CheckConstraint("recipe_group IN ('dish', 'production')", name="group_valid"),
-        Index("ix_recipe_category_groups_company_group", "company_id", "recipe_group"),
-    )
-
-    category_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("recipe_categories.id", ondelete="CASCADE"), nullable=False
-    )
-    recipe_group: Mapped[str] = mapped_column(String(20), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
-```
+- `RecipeGroup(StrEnum)`: `DISH = "dish"` ("Pratos"), `PRODUCTION = "production"` ("Produção"). `GROUP_OF_TYPE = {FINAL_DISH: DISH, SUB_RECIPE: PRODUCTION}`. `RECIPE_CATEGORY_GROUP_UNIQUE_CONSTRAINT = "uq_recipe_category_groups_category_group"`.
+- `RecipeCategoryGroup(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base)`, tabela `recipe_category_groups` (uma categoria em um dos dois grupos fixos, decisão 9): `category_id` (FK `recipe_categories.id` `CASCADE`, não nulo), `recipe_group` (String(20), não nulo), `created_at` (`DateTime(timezone=True)`, `server_default=func.now()`). Única (`category_id`, `recipe_group`); check `group_valid` (`recipe_group IN ('dish', 'production')`); índice `ix_recipe_category_groups_company_group` (`company_id`, `recipe_group`).
 
 ### 6.4. `recipes/database/repository.py`
 
-`lock_recipe_group`, `count_group_links(company_id, group)`, `groups_of_categories(company_id, category_ids) -> dict[uuid.UUID, list[RecipeGroup]]` (uma consulta por resposta), `is_linked_for_share(company_id, category_id, group) -> bool`, `add_group_link`, `delete_group_link(...) -> bool` (`RETURNING`), `count_recipes_of_type_in_category(company_id, category_id, recipe_type)`; `list_categories` e `list_active_categories` ganham `group` (`EXISTS` no vínculo).
+`lock_recipe_group`, `count_group_links(company_id, group)`, `groups_of_categories(company_id, category_ids) -> dict[UUID, list[RecipeGroup]]` (uma consulta por resposta), `is_linked_for_share(company_id, category_id, group) -> bool`, `add_group_link`, `delete_group_link(...) -> bool` (`RETURNING`), `count_recipes_of_type_in_category(company_id, category_id, recipe_type)`; `list_categories` e `list_active_categories` ganham `group` (`EXISTS` no vínculo).
 
 ### 6.5. `recipes/services/categories.py`
 
@@ -258,20 +191,8 @@ class RecipeCategoryGroup(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
 - `update_recipe` de sub-receita com a categoria trocada chama `inventory_public.set_semi_prepared_category(session, ctx, recipe.inventory_item_id, category.name)` na mesma transação.
 
 **Inventory (contrato, D1):**
-
-```python
-@dataclass(frozen=True, slots=True)
-class SemiPreparedRequest:
-    ...
-    category_name: str  # the sub-recipe's category; the item takes the stock category of the same name
-
-
-async def set_semi_prepared_category(
-    session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID, category_name: str
-) -> None:
-    """Follows the category of the sub-recipe (groups decision 10). Nothing here commits."""
-```
-
+- `SemiPreparedRequest` ganha `category_name: str` (a categoria da sub-receita; o insumo ganha a categoria de estoque de mesmo nome).
+- `set_semi_prepared_category(session, ctx: SecurityContext, item_id, category_name) -> None`: acompanha a categoria da sub-receita (decisão 10); nada aqui faz `commit`.
 - `_produced_category(session, ctx, name)`: categoria de estoque pelo nome normalizado; criada se faltar (fora do limite de 200, como era a "Semi-preparados", Tech-spec decisão 36) e reativada se inativa, as duas com auditoria de categoria; depois `ensure_system_link(production_group, category)` (Inventory 47 §6.6).
 - `create_semi_prepared` usa `_produced_category(request.category_name)`; sai `_semi_prepared_category`.
 - `set_semi_prepared_category`: trava o insumo (`_lock_semi_prepared`); mesma categoria → nada; senão troca, grava auditoria `update` do insumo (`category_id` de/para) e, se nenhum insumo do grupo de sistema usar mais a categoria antiga, desvincula-a do grupo com auditoria `update` do grupo (D3).
@@ -300,16 +221,16 @@ A importação só cria prato final. A categoria da planilha precisa ser ativa e
 
 ## 7. Decisões desta spec
 
-| # | Decisão | Motivo |
-|---|---------|--------|
-| D1 | O lado `inventory` do sincronismo (`SemiPreparedRequest.category_name`, `set_semi_prepared_category`) fica nesta spec | O acordo §5 (linha 3) põe o sincronismo na Tech-spec 20. Aprovado pelo usuário em 2026-12-12, apesar da skill `spec` §2.4 (mudança no contrato de outro módulo é spec desse módulo) |
-| D2 | `group` obrigatório no `POST /categories` | Categoria sem grupo não serve a nenhuma ficha; a tela cria sempre dentro de uma aba (decisão 20) |
-| D3 | Na troca de categoria da sub-receita, a categoria antiga sai do grupo Produção quando nenhum produzido a usa mais | O grupo de sistema não aceita desvincular pela API (Inventory 46 D7), então o sistema faz a limpeza que o admin não pode fazer |
-| D4 | Renomear a categoria de ficha não renomeia a categoria do estoque | São registros diferentes, e a categoria do estoque pode ser usada por insumos comprados. Aprovado pelo usuário em 2026-12-12 |
-| D5 | Sugeridas: cinco em Pratos e "Bases, Molhos & Caldos" em Produção | É o uso de cada uma na lista atual (Tech-spec decisão 25) |
-| D6 | Coluna `recipe_group` no banco, campo `group` na API | `group` é palavra reservada do SQL |
-| D7 | Categoria de ficha sem uso fica sem grupo na migração | Mesmo critério aprovado para o estoque (Inventory 46 D3); a lista sem `group` a mostra para vincular |
-| D8 | Revisão de dados separada para o `inventory` | Uma revisão por módulo (skill `migration` §2) |
+| # | Decisão |
+|---|---------|
+| D1 | O lado `inventory` do sincronismo (`SemiPreparedRequest.category_name`, `set_semi_prepared_category`) fica nesta spec (acordo §5, linha 3). Aprovado pelo usuário em 2026-12-12, apesar da skill `spec` §2.4 |
+| D2 | `group` obrigatório no `POST /categories`: categoria sem grupo não serve a nenhuma ficha; a tela cria sempre dentro de uma aba (decisão 20) |
+| D3 | Na troca de categoria da sub-receita, a categoria antiga sai do grupo Produção quando nenhum produzido a usa mais (o grupo de sistema não aceita desvincular pela API, Inventory 46 D7) |
+| D4 | Renomear a categoria de ficha não renomeia a categoria do estoque (registros diferentes; a do estoque pode ser usada por insumos comprados). Aprovado pelo usuário em 2026-12-12 |
+| D5 | Sugeridas: cinco em Pratos e "Bases, Molhos & Caldos" em Produção (o uso de cada uma na lista atual, Tech-spec decisão 25) |
+| D6 | Coluna `recipe_group` no banco, campo `group` na API (`group` é palavra reservada do SQL) |
+| D7 | Categoria de ficha sem uso fica sem grupo na migração (critério da Inventory 46 D3); a lista sem `group` a mostra para vincular |
+| D8 | Revisão de dados separada para o `inventory` (uma revisão por módulo, skill `migration` §2) |
 
 ---
 
@@ -319,6 +240,7 @@ A importação só cria prato final. A categoria da planilha precisa ser ativa e
 - **Inventory 46 e 47:** nenhuma mudança; esta spec usa `production_group` e `ensure_system_link` da 47.
 
 ---
+
 
 ## 9. Critérios de aceite
 

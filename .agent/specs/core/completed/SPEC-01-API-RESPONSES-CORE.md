@@ -10,90 +10,39 @@
 
 > **Revisão 1 (2026-09-24):** o import `src.core...` quebrava o `fastapi dev ./src/main.py` (`No module named 'src'`). Por decisão do usuário, a unificação dos imports em `src.` foi antecipada para esta spec: criado `src/__init__.py` (o CLI do FastAPI passa a importar `src.main:app` com `backend/` no path, sem mudar o comando), `main.py` passou a usar `from src.core...` e os loggers de `core/logging.py` foram renomeados para `src.core`, `src.modules.auth` e `src.modules.inventory`. A seção 8 foi atualizada.
 
----
-
 ## 1. Objetivo
 
-Definir e implementar, em `src/core/`, **um contrato único** para todas as respostas da API:
-
-1. sucesso com um recurso (`SuccessResponse[T]`);
-2. sucesso com uma lista paginada (`PaginatedResponse[T]`);
-3. erro (`ErrorResponse`), seja de negócio (`AppError`), de validação (422), de rota/método ou inesperado (500).
-
-Assim o frontend lê **um formato só**, e todo módulo novo (`inventory`...) já nasce padronizado.
+Um contrato único para todas as respostas da API, em `src/core/`: sucesso com recurso (`SuccessResponse[T]`), sucesso paginado (`PaginatedResponse[T]`) e erro (`ErrorResponse`: negócio, validação 422, rota/método ou 500). O frontend lê um formato só.
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Schemas genéricos em `src/core/schemas.py`.
-- `AppError`, subclasses genéricas e handlers globais em `src/core/errors.py`.
-- Registro dos handlers e documentação do envelope no Swagger (`src/main.py`).
-- Padrão de uso por camada (seção 6).
+**Dentro:** schemas genéricos (`schemas.py`); `AppError`, subclasses e handlers globais (`errors.py`); registro dos handlers e envelope no Swagger (`main.py`); padrão de uso por camada (§6).
 
-**Fora do escopo**
-- Código do frontend (a Spec 09 recebe nota de revisão; a implementação continua nela).
-- `request_id` / correlação de logs.
-- Paginação por cursor.
-- `/health`: fica **fora** do envelope. É infraestrutura (health check do Render e do Docker), e a Spec 01 já fixa a resposta `{"status": "ok"}`.
-
----
+**Fora:** frontend (a Spec 09 recebe nota de revisão); `request_id`/correlação de logs; paginação por cursor; `/health`, que fica **fora** do envelope (infraestrutura; resposta fixa `{"status": "ok"}` da Spec 01).
 
 ## 3. Arquivos afetados
 
-```
-backend/
-├── src/
-│   ├── __init__.py          # CRIAR — torna `src` um pacote (Revisão 1)
-│   ├── main.py              # ALTERAR — imports `src.`, registrar handlers, documentar ErrorResponse (422/500)
-│   └── core/
-│       ├── logging.py       # ALTERAR — nomes dos loggers com prefixo `src.` (Revisão 1)
-│       ├── schemas.py       # CRIAR — envelopes e paginação
-│       └── errors.py        # CRIAR — AppError, subclasses, handlers
-└── tests/
-    ├── conftest.py          # CRIAR — fixture anyio_backend
-    └── core/
-        ├── test_schemas.py  # CRIAR
-        └── test_errors.py   # CRIAR
-```
+| Arquivo | Ação |
+|---------|------|
+| `backend/src/__init__.py` | criar (torna `src` um pacote; Revisão 1) |
+| `backend/src/main.py` | alterar (imports `src.`, registrar handlers, documentar `ErrorResponse` 422/500) |
+| `backend/src/core/logging.py` | alterar (loggers com prefixo `src.`; Revisão 1) |
+| `backend/src/core/schemas.py` | criar (envelopes e paginação) |
+| `backend/src/core/errors.py` | criar (`AppError`, subclasses, handlers) |
+| `backend/tests/conftest.py` | criar (fixture `anyio_backend`) |
+| `backend/tests/core/test_schemas.py`, `test_errors.py` | criar |
 
 `core/` não importa nada de `modules/`.
-
----
 
 ## 4. Contrato
 
 ### 4.1. Sucesso — `SuccessResponse[T]`
 
-```json
-// 200 OK / 201 Created
-{
-  "success": true,
-  "data": {
-    "access_token": "eyJhbGciOi...",
-    "token_type": "bearer",
-    "user": { "id": "3fa8...", "name": "Carlos", "email": "carlos@x.com" },
-    "company": { "id": "7d9b...", "trade_name": "Bella", "role": "admin" }
-  }
-}
-```
-
-- `204 No Content` (ex.: logout) continua **sem corpo**.
+`200`/`201`: `{"success": true, "data": {...}}`. `204` (ex.: logout) continua **sem corpo**.
 
 ### 4.2. Sucesso paginado — `PaginatedResponse[T]`
 
-```json
-// GET /api/v1/inventory/items?page=2&page_size=20
-{
-  "success": true,
-  "data": [ { "id": "...", "name": "Farinha 00" } ],
-  "meta": {
-    "page": 2,
-    "page_size": 20,
-    "total_items": 57,
-    "total_pages": 3
-  }
-}
-```
+`{"success": true, "data": [...], "meta": {"page", "page_size", "total_items", "total_pages"}}`.
 
 | Regra | Valor |
 |-------|-------|
@@ -106,18 +55,7 @@ backend/
 
 ### 4.3. Erro de negócio — `AppError`
 
-```json
-// 409 Conflict
-{
-  "success": false,
-  "error": {
-    "code": "EMAIL_ALREADY_REGISTERED",
-    "message": "Este e-mail já está cadastrado.",
-    "field": "email",
-    "details": []
-  }
-}
-```
+`{"success": false, "error": {"code": "EMAIL_ALREADY_REGISTERED", "message": "Este e-mail já está cadastrado.", "field": "email", "details": []}}` (exemplo: `409`).
 
 ### 4.4. Erro de validação — 422 normalizado
 
@@ -138,7 +76,7 @@ backend/
 ```
 
 - `details[].field` = `loc` sem o primeiro elemento (`body`, `query`, `path`, `header`, `cookie`), unido por `.` (ex.: `company.cnpj`). Se sobrar vazio (corpo inteiro inválido), `field` é `null`.
-- O prefixo `"Value error, "` que o Pydantic põe nas mensagens dos validadores é removido.
+- O prefixo `"Value error, "` das mensagens dos validadores do Pydantic é removido.
 
 ### 4.5. Erros genéricos
 
@@ -151,19 +89,18 @@ backend/
 
 ### 4.6. Regras gerais do erro
 
-- `code`: estável, em `UPPER_SNAKE_CASE`. É o que o frontend usa na lógica. **Nunca muda depois de publicado.**
-- `message`: PT-BR, pronta para exibir. Pode mudar.
-- `field`: campo do request relacionado ao erro, ou `null`.
-- `details`: sempre uma lista (vazia quando não há itens).
+- `code`: estável, `UPPER_SNAKE_CASE`, usado pelo frontend na lógica. **Nunca muda depois de publicado.**
+- `message`: PT-BR, pronta para exibir; pode mudar.
+- `field`: campo do request relacionado ao erro, ou `null`. `details`: sempre lista (vazia sem itens).
 - Stack trace, SQL, tokens e dados pessoais **nunca** aparecem na resposta. O 500 é logado com `logger.exception`.
-- O 422 **não** devolve o `input` que o FastAPI inclui por padrão, para não ecoar senhas nem documentos.
+- O 422 **não** devolve o `input` do FastAPI (não ecoar senhas nem documentos).
 - Headers do erro (ex.: `WWW-Authenticate` da Spec 08, `Allow` do 405) são preservados.
-
----
 
 ## 5. Especificação técnica
 
 ### 5.1. `src/core/schemas.py`
+
+Generics no estilo PEP 695 (`class SuccessResponse[T](BaseModel)`).
 
 | Schema | Campos |
 |--------|--------|
@@ -175,9 +112,7 @@ backend/
 | `PaginationMeta` | `page`, `page_size`, `total_items`, `total_pages` |
 | `PaginatedResponse[T]` | `success: Literal[True] = True`, `data: list[T]`, `meta: PaginationMeta`; classmethod `build(items, total_items, params)` |
 
-Generics no estilo PEP 695 (`class SuccessResponse[T](BaseModel)`).
-
-`PaginationParams` é usado como *query model* do FastAPI: `params: Annotated[PaginationParams, Query()]`.
+`PaginationParams` é *query model*: `params: Annotated[PaginationParams, Query()]`.
 
 ### 5.2. `src/core/errors.py`
 
@@ -196,32 +131,16 @@ Generics no estilo PEP 695 (`class SuccessResponse[T](BaseModel)`).
 
 ### 5.3. `src/main.py`
 
-- `register_error_handlers(app)`.
-- `FastAPI(..., responses={422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}})`, para o Swagger mostrar o envelope no lugar do `HTTPValidationError` padrão.
-
----
+`register_error_handlers(app)` e `FastAPI(..., responses={422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}})` (o Swagger mostra o envelope no lugar do `HTTPValidationError`).
 
 ## 6. Como os módulos usam
 
 | Camada | Faz |
 |--------|-----|
-| `router.py` | Embrulha: `response_model=SuccessResponse[AuthResponse]` e `return SuccessResponse(data=result)`. Listas: `PaginatedResponse.build(items, total, params)` |
+| `router.py` | Embrulha: `response_model=SuccessResponse[AuthResponse]` e `return SuccessResponse(data=result)`. Listas: `params: Annotated[PaginationParams, Query()]` e `PaginatedResponse.build(items, total, params)` |
 | `service.py` | Devolve DTOs e lança `AppError` (ou subclasses). **Não conhece o envelope** |
 | `database/repository.py` | Listagens devolvem `(items, total)` usando `params.offset` e `params.page_size`, sempre com filtro `company_id` |
 | `errors.py` do módulo | Fábricas de `AppError` com `code` próprio (Spec 04 §5.1), podendo usar as subclasses |
-
-```python
-@router.get("/items", response_model=PaginatedResponse[ItemOut])
-async def list_items(
-    params: Annotated[PaginationParams, Query()],
-    ctx: SecurityContext = Depends(get_security_context),
-    db: AsyncSession = Depends(get_db),
-) -> PaginatedResponse[ItemOut]:
-    items, total = await service.list_items(db, ctx, params)
-    return PaginatedResponse.build(items, total, params)
-```
-
----
 
 ## 7. Critérios de aceite
 

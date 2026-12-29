@@ -20,7 +20,7 @@
 
 > **Revisão 5 (2026-10-23) — Inventory 13:** seletor de tipo (`InventoryKindSelector`, "Todos" · "Insumo bruto" · "Insumo semi-preparado") acima dos cards, no parâmetro `tipo` da URL (`bruto` · `semi-preparado`), fora do "Limpar filtros"; cards e tabela pedem `kind`; selo "Semi-preparado" na linha; o menu da linha do insumo semi-preparado só tem "Ver detalhes"; estado vazio próprio com o tipo semi-preparado.
 
-> **Revisão 6 (2026-11-20) — Inventory 26:** aviso de saldo desatualizado na Visão Geral e no detalhe (Inventory 26): o marcador ao lado de "Saldo" no cabeçalho da tabela (admin e estoquista) e o lembrete de atraso com "Lançar vendas" acima do seletor de tipo (só admin).
+> **Revisão 6 (2026-11-20) — Inventory 26:** aviso de saldo desatualizado na Visão Geral e no detalhe: o marcador ao lado de "Saldo" no cabeçalho da tabela (admin e estoquista) e o lembrete de atraso com "Lançar vendas" acima do seletor de tipo (só admin).
 
 > **Revisão 7 (2026-12-03) — Inventory 34:** a rota-mãe `/estoque` passa a ter `roles: ['admin', 'stockist']`: o cozinheiro não vê o Estoque no menu e recebe "Acesso negado" pela URL (decisão 122 da contagem). Os casos do cozinheiro nesta tela montam a view direto e continuam valendo como defesa em profundidade. Ver [Inventory 34](./SPEC-34-FRONT-COOK-MY-MOVEMENTS-INVENTORY.md).
 
@@ -32,120 +32,73 @@
 
 Trocar a tela provisória de `/estoque` pela **Visão Geral de Estoque**:
 
-1. **Cards:**
-   - valor total em estoque (escondido para o cozinheiro);
-   - insumos ativos;
-   - **abaixo do mínimo**, clicável: filtra a lista do mais crítico para o menos (decisão 21);
-   - categorias ativas.
+1. **Cards:** valor total em estoque (escondido para o cozinheiro), insumos ativos, **abaixo do mínimo** (clicável: filtra a lista do mais crítico para o menos, decisão 21; não é mais, Revisão 3) e categorias ativas.
 2. **Barra de filtros:** busca por nome ou SKU, categoria, status, nível e contador "Exibindo N insumos".
-3. **Tabela** no padrão da tela de Equipe (decisão 26): código, insumo, categoria, saldo, mínimo, valor em estoque com o custo na segunda linha, nível e ações. Paginação.
+3. **Tabela** no padrão da Equipe (decisão 26): código, insumo, categoria, saldo, mínimo, valor em estoque com o custo na segunda linha, nível e ações; paginação.
 4. **Ação da linha:** inativar ou reativar (admin e estoquista).
 
-Todos os papéis abrem a tela. O cozinheiro não vê valores em R$ nem ações (decisão 16).
+Todos os papéis abrem a tela; o cozinheiro não vê valores em R$ nem ações (decisão 16).
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Rota `/estoque` como rota-mãe do módulo, com a Visão geral como filha (§5).
-- Feature `features/inventory/`: schemas, service, composables, componentes e a view.
-- Filtros na URL, como na Equipe.
-- Inativar e reativar pela lista, com confirmação ao inativar.
+**Dentro:** rota `/estoque` como rota-mãe do módulo, com a Visão geral como filha (§5); feature `features/inventory/` (schemas, service, composables, componentes e a view); filtros na URL, como na Equipe; inativar e reativar pela lista, com confirmação ao inativar.
 
-**Fora do escopo (pontos de encaixe deixados prontos)**
-- Botão "Categorias" no cabeçalho: Inventory 06, que cria a rota.
-- Botão "Novo Insumo": Inventory 07.
-- Nome do insumo como link e "Ver detalhes" no menu: Inventory 08.
-- Fora do escopo de vez (decisão 25): "Exportar Relatório", busca de lotes, impressora, calendário e tendências dos cards.
-- Lista em cartões no celular: a tabela rola na horizontal (UI-04 R5).
+**Fora (pontos de encaixe deixados prontos):** botão "Categorias" no cabeçalho (Inventory 06, que cria a rota); botão "Novo Insumo" (Inventory 07); nome do insumo como link e "Ver detalhes" no menu (Inventory 08); de vez (decisão 25): "Exportar Relatório", busca de lotes, impressora, calendário e tendências dos cards; lista em cartões no celular (a tabela rola na horizontal, UI-04 R5).
 
 ---
 
 ## 3. Inventário: o que o Figma mostra
+
+Frame "Visão Geral de Estoque (Light)" (`259-2`, [`LINKS.md`](../../../docs/inventory/figma/LINKS.md)); medidas finas pelo Figma MCP na implementação (skill `design` §1.1), e onde a Equipe já resolveu, vale a Equipe (decisão 26).
 
 | Elemento | Nesta spec |
 |----------|------------|
 | Breadcrumb "Início › Gerenciamento de Estoque" | Sai das rotas: "Início › Estoque" (decisão 25) |
 | Sobretítulo "MÓDULO DE SUPRIMENTOS" com ícone de caixa | Mantido (decisão 25), `text-xs font-semibold uppercase tracking-wider text-primary` com `Box` |
 | Título "Visão Geral de Estoque" | `h1` |
-| Subtítulo sobre "ativos circulantes" e "validade" | Trocado por "Saldo, valor e nível de estoque dos insumos do restaurante." (decisão 25) |
+| Subtítulo sobre "ativos circulantes" e "validade" | "Saldo, valor e nível de estoque dos insumos do restaurante." (decisão 25) |
 | "Exportar Relatório" | Removido (decisão 25) |
 | "+ Novo Insumo" | Inventory 07 |
 | Três cards com tendência ("+5,2%", "ESTÁVEL") | Quatro cards, sem tendência (decisão 21) |
 | Busca "Pesquisar por nome, SKU ou categoria..." | "Buscar por nome ou SKU...": a categoria tem filtro próprio |
-| "Filtros Avançados" e calendário | Trocados por três selects visíveis (decisão 25) |
+| "Filtros Avançados" e calendário | Três selects visíveis (decisão 25) |
 | Cartão "Inventário Disponível" com "5 ITENS EM LISTA" | Cartão da tabela no padrão da Equipe: barra de filtros em cima, contador "Exibindo N insumos" (decisão 26) |
 | Colunas ID/Código, Insumo (+ preço médio), Categoria, Saldo, Mínimo, Status, `⋮` | Colunas da §9.4: o custo vai para baixo do **valor** (decisão 21, ajuste do usuário) |
 | Selos IDEAL, BAIXO, CRÍTICO | Cinco níveis (§9.5) |
 | Saldo em vermelho no crítico | Mantido para Sem estoque e Crítico |
 | "EXIBINDO 1-5 DE 124 RESULTADOS FILTRADOS" e paginação | `BasePagination` da Equipe e o contador da barra |
 
-**Medidas finas** pelo Figma MCP na implementação (skill `design` §1.1); onde a tela da Equipe já resolveu, vale a Equipe (decisão 26).
-
 ---
 
 ## 4. Estrutura de arquivos
 
-```
-frontend/src/
-└── features/inventory/
-    ├── route.ts                                  # ALTERAR — rota-mãe e filha (§5)
-    ├── service.ts                                # CRIAR (§8.1)
-    ├── types.ts                                  # CRIAR
-    ├── constants.ts                              # CRIAR — chaves, página, rótulos, textos
-    ├── utils.ts                                  # CRIAR — formatQuantity, formatUnitCost (§8.5)
-    ├── schemas/
-    │   ├── common.schema.ts                      # CRIAR — decimalTextSchema, enums (§7.1)
-    │   ├── item.schema.ts                        # CRIAR — lista, resumo (§7.1)
-    │   ├── category.schema.ts                    # CRIAR — opção de categoria (§7.1)
-    │   └── filters.schema.ts                     # CRIAR — filtros na URL (§7.2)
-    ├── composables/
-    │   ├── useInventoryFilters.ts                # CRIAR (§8.3)
-    │   ├── useInventoryItems.ts                  # CRIAR (§8.2)
-    │   ├── useInventorySummary.ts                # CRIAR (§8.2)
-    │   ├── useCategoryOptions.ts                 # CRIAR (§8.2)
-    │   └── useItemStatusActions.ts               # CRIAR (§10)
-    ├── components/
-    │   ├── stock-level-presentation.ts           # CRIAR — rótulo e tom de cada nível
-    │   ├── InventorySummaryCards.vue             # CRIAR (§9.2)
-    │   ├── InventoryFilters.vue                  # CRIAR (§9.3)
-    │   ├── InventoryItemsTable.vue               # CRIAR (§9.4)
-    │   ├── StockLevelBadge.vue                   # CRIAR (§9.5)
-    │   └── ItemActionsMenu.vue                   # CRIAR (§9.6)
-    └── views/
-        └── InventoryView.vue                     # ALTERAR — troca o ModuleUnderConstruction (§9.1)
-```
+Em `frontend/src/features/inventory/`:
 
-- Testes ao lado dos arquivos, como na Equipe: `schemas/schemas.test.ts`, `utils.test.ts`, `route.test.ts`, `composables/*.test.ts`, `components/components.test.ts`, `views/InventoryView.test.ts` e a story `views/InventoryView.stories.ts`.
-- O `inventory` lê o papel só pela `features/auth/store.ts` e pelo tipo `Role` de `features/auth/types.ts`, a exceção da regra de frontend §3 (como a Equipe).
-- `stock-level-presentation.ts` fica em `components/` porque importa ícones (Team 04 §4).
-- **Testes existentes:** nenhum quebra. O `router.test.ts` navega por caminho (`/estoque`), e os testes do `MainLayout` usam rotas fictícias.
+| Arquivo | Ação | O quê |
+|---------|------|-------|
+| `route.ts` | alterar | Rota-mãe e filha (§5) |
+| `service.ts` | criar | §8.1 |
+| `types.ts`, `constants.ts` | criar | Chaves, página, rótulos, textos |
+| `utils.ts` | criar | `formatQuantity`, `formatUnitCost` (§8.5) |
+| `schemas/common.schema.ts`, `item.schema.ts`, `category.schema.ts` | criar | Respostas (§7.1) |
+| `schemas/filters.schema.ts` | criar | Filtros na URL (§7.2) |
+| `composables/useInventoryFilters.ts`, `useInventoryItems.ts`, `useInventorySummary.ts`, `useCategoryOptions.ts` | criar | §8.3, §8.2 |
+| `composables/useItemStatusActions.ts` | criar | §10 |
+| `components/stock-level-presentation.ts` | criar | Rótulo e tom de cada nível (fica em `components/` porque importa ícones, Team 04 §4) |
+| `components/InventorySummaryCards.vue`, `InventoryFilters.vue`, `InventoryItemsTable.vue`, `StockLevelBadge.vue`, `ItemActionsMenu.vue` | criar | §9.2 a §9.6 |
+| `views/InventoryView.vue` | alterar | Troca o `ModuleUnderConstruction` (§9.1) |
+
+Testes ao lado dos arquivos, como na Equipe: `schemas/schemas.test.ts`, `utils.test.ts`, `route.test.ts`, `composables/*.test.ts`, `components/components.test.ts`, `views/InventoryView.test.ts` e a story `views/InventoryView.stories.ts`. O `inventory` lê o papel só pela `features/auth/store.ts` e pelo tipo `Role` de `features/auth/types.ts`, a exceção da regra de frontend §3 (como a Equipe). **Testes existentes:** nenhum quebra (o `router.test.ts` navega por caminho, e os do `MainLayout` usam rotas fictícias).
 
 ---
 
 ## 5. Rota e navegação — `features/inventory/route.ts`
 
-```ts
-export const INVENTORY_OVERVIEW_ROUTE_NAME = 'estoque-visao-geral'
+`INVENTORY_OVERVIEW_ROUTE_NAME = 'estoque-visao-geral'`. Rota `path: 'estoque'`, `name: 'estoque'`, `redirect` para `estoque-visao-geral`, `meta: { title: 'Estoque', nav: { icon: Box, order: 20 } }`, com a filha `path: ''` (`InventoryView`, lazy). O pai nomeado com o item da sidebar fica ativo em toda página abaixo (`/estoque/categorias`, `/estoque/insumos/...`), como Configurações (Team 04 §5.1).
 
-export const inventoryRoutes: RouteRecordRaw[] = [
-  {
-    path: 'estoque',
-    // Named parent with the sidebar item: it stays active in every page below it
-    // (/estoque/categorias, /estoque/insumos/...), like Configurações (Team 04 §5.1)
-    name: 'estoque',
-    redirect: { name: INVENTORY_OVERVIEW_ROUTE_NAME },
-    meta: { title: 'Estoque', nav: { icon: Box, order: 20 } },
-    children: [
-      { path: '', name: INVENTORY_OVERVIEW_ROUTE_NAME, component: () => import('./views/InventoryView.vue') },
-    ],
-  },
-]
-```
-
-- **Sidebar:** o `useNavigation` lê o item da rota-mãe (nome `estoque`, `meta.nav`), e ele continua ativo em qualquer filha.
-- **Breadcrumb e título da aba:** a filha não tem `title`, então ficam "Início › Estoque" e "Estoque · RistoApp". As Inventory 06 a 08 acrescentam filhas com título ("Categorias", "Novo Insumo", nome do insumo).
-- **Links existentes** para `{ name: 'estoque' }` continuam funcionando, pelo `redirect`.
-- **Sem `roles`:** todos os papéis abrem a Visão geral.
+- **Sidebar:** o `useNavigation` lê o item da rota-mãe (`estoque`, `meta.nav`), que segue ativo em qualquer filha.
+- **Breadcrumb e título da aba:** a filha não tem `title`: "Início › Estoque" e "Estoque · RistoApp". As Inventory 06 a 08 acrescentam filhas com título ("Categorias", "Novo Insumo", nome do insumo).
+- **Links existentes** para `{ name: 'estoque' }` continuam pelo `redirect`. **Sem `roles`:** todos os papéis abrem a Visão geral.
 
 ---
 
@@ -158,12 +111,7 @@ export const inventoryRoutes: RouteRecordRaw[] = [
 | `GET /inventory/categories/options` | Select de categoria | Inventory 01 §4.2 |
 | `PATCH /inventory/items/{item_id}/status` | Inativar e reativar | Inventory 04 §4.4 |
 
-Erros que a tela trata:
-- `404 ITEM_NOT_FOUND`: o insumo sumiu, a lista é atualizada;
-- `403 FORBIDDEN_ROLE`: o papel mudou;
-- `422 VALIDATION_ERROR`: não deve ocorrer, e a tela mostra a mensagem.
-
-O `PATCH /status` devolve o `ItemOut` inteiro, mas a tela não usa o corpo: invalida as consultas (§10).
+Erros tratados: `404 ITEM_NOT_FOUND` (o insumo sumiu: a lista é atualizada), `403 FORBIDDEN_ROLE` (o papel mudou) e `422 VALIDATION_ERROR` (não deve ocorrer; a tela mostra a mensagem). O `PATCH /status` devolve o `ItemOut` inteiro, mas a tela não usa o corpo: invalida as consultas (§10).
 
 ---
 
@@ -171,42 +119,9 @@ O `PATCH /status` devolve o `ItemOut` inteiro, mas a tela não usa o corpo: inva
 
 ### 7.1. Respostas
 
-```ts
-// schemas/common.schema.ts
-/** Fixed-point decimal text, as the API sends it (api-contract, decimals). Never parsed into Number. */
-export const decimalTextSchema = z.string().regex(/^-?\d+(\.\d+)?$/)
-
-export const unitSchema = z.enum(['kg', 'g', 'l', 'ml', 'un'])
-export const valuationMethodSchema = z.enum(['moving_average', 'last_purchase'])
-export const stockLevelSchema = z.enum(['out_of_stock', 'critical', 'low', 'ideal', 'excess'])
-
-// schemas/category.schema.ts
-export const categoryRefSchema = z.object({ id: z.uuid(), name: z.string().min(1), is_active: z.boolean() })
-export const categoryOptionSchema = z.object({ id: z.uuid(), name: z.string().min(1) })
-
-// schemas/item.schema.ts
-export const itemListSchema = z.object({
-  id: z.uuid(),
-  name: z.string().min(1),
-  sku: z.string().nullable(),
-  category: categoryRefSchema,
-  unit: unitSchema,
-  valuation_method: valuationMethodSchema,
-  stock: decimalTextSchema,
-  min_stock: decimalTextSchema,
-  stock_level: stockLevelSchema,
-  current_cost: decimalTextSchema.nullable(),
-  stock_value: decimalTextSchema.nullable(),
-  is_active: z.boolean(),
-})
-
-export const itemsSummarySchema = z.object({
-  total_stock_value: decimalTextSchema.nullable(),
-  active_items: z.number().int().nonnegative(),
-  below_minimum: z.number().int().nonnegative(),
-  active_categories: z.number().int().nonnegative(),
-})
-```
+- `common.schema.ts`: `decimalTextSchema` (`z.string().regex(/^-?\d+(\.\d+)?$/)`: decimal em ponto fixo como a API envia, `api-contract`; nunca vira `Number`), `unitSchema` (`kg`, `g`, `l`, `ml`, `un`), `valuationMethodSchema` (`moving_average`, `last_purchase`), `stockLevelSchema` (`out_of_stock`, `critical`, `low`, `ideal`, `excess`).
+- `category.schema.ts`: `categoryRefSchema` (`id`, `name`, `is_active`) e `categoryOptionSchema` (`id`, `name`).
+- `item.schema.ts`: `itemListSchema` (`id`, `name`, `sku` nulo, `category` (`categoryRef`), `unit`, `valuation_method`, `stock`, `min_stock`, `stock_level`, `current_cost` e `stock_value` nulos, `is_active`) e `itemsSummarySchema` (`total_stock_value` nulo, `active_items`, `below_minimum`, `active_categories`, inteiros ≥ 0).
 
 Os tipos (`ItemListEntry`, `ItemsSummary`, `CategoryOption`, `Unit`, `StockLevel`) vêm de `z.infer` em `types.ts`.
 
@@ -216,21 +131,13 @@ Os tipos (`ItemListEntry`, `ItemsSummary`, `CategoryOption`, `Unit`, `StockLevel
 |--------|------------------|----------------|
 | Busca | `busca` | Cortado em 120 caracteres |
 | Categoria | `categoria` (UUID) | Ignorado (todas) |
-| Status | `status` (`inactive`, `all`; ausente = ativos) | Ignorado (ativos) |
+| Status | `status` (`inactive`, `all`; ausente = ativos; a Revisão 3 muda o padrão) | Ignorado (ativos) |
 | Nível | `nivel` (`below_minimum`, `out_of_stock`, `critical`, `low`, `ideal`, `excess`) | Ignorado (todos) |
 | Página | `pagina` (inteiro ≥ 1) | `1` |
 
-```ts
-export interface InventoryFilters {
-  search: string                   // '' = sem busca
-  categoryId: string | null
-  status: 'active' | 'inactive' | 'all'
-  level: StockLevelFilter | null   // StockLevel | 'below_minimum'
-  page: number
-}
-```
+`InventoryFilters`: `search` (`''` = sem busca), `categoryId`, `status` (`active` \| `inactive` \| `all`), `level` (`StockLevel \| 'below_minimum' \| null`), `page`.
 
-- **Leitura e escrita:** `readInventoryQuery(query)` e `toInventoryQuery(filters)` seguem o padrão do `filters.schema.ts` da Equipe. Cada campo cai no padrão sozinho (`.catch`), de um parâmetro repetido vale o primeiro, e filtros vazios (ou `status = active`) não vão para a URL.
+- **Leitura e escrita:** `readInventoryQuery(query)` e `toInventoryQuery(filters)` seguem o padrão do `filters.schema.ts` da Equipe: cada campo cai no padrão sozinho (`.catch`), de parâmetro repetido vale o primeiro, filtros vazios (ou `status = active`) não vão para a URL.
 - **Ordenação:** sem parâmetro de URL. Com nível escolhido, a lista é pedida com `sort=stock_level` (do mais crítico para o menos); sem nível, por nome (D1).
 
 ---
@@ -239,35 +146,14 @@ export interface InventoryFilters {
 
 ### 8.1. Serviço — `service.ts`
 
-```ts
-export const inventoryService = {
-  async listItems(filters: InventoryFilters): Promise<Paginated<ItemListEntry>> { /* GET /inventory/items */ },
-  async getSummary(): Promise<ItemsSummary> { /* GET /inventory/items/summary */ },
-  async listCategoryOptions(): Promise<CategoryOption[]> { /* GET /inventory/categories/options */ },
-  async setItemStatus(itemId: string, isActive: boolean): Promise<void> {
-    // PATCH /inventory/items/{id}/status; the body (ItemOut) is not used here: the queries are invalidated
-  },
-}
-```
+`inventoryService`: `listItems(filters) → Paginated<ItemListEntry>` (`GET /inventory/items`), `getSummary() → ItemsSummary`, `listCategoryOptions() → CategoryOption[]` e `setItemStatus(itemId, isActive)` (`PATCH .../status`; o corpo `ItemOut` é descartado e as consultas são invalidadas).
 
-- `toListParams` manda `page`, `page_size = INVENTORY_PAGE_SIZE` (20) e só os filtros preenchidos.
-  - `search` vai com `trim`; `category_id`, `stock_level` e `status` só quando diferentes do padrão.
-  - `sort = 'stock_level'` quando há nível escolhido.
-- **Validação:** as respostas são validadas com `paginatedEnvelope`/`successEnvelope` (`api-contract` §6). O `setItemStatus` não valida o corpo, que é descartado.
-- **URL:** id com `encodeURIComponent`.
+- `toListParams` manda `page`, `page_size = INVENTORY_PAGE_SIZE` (20) e só os filtros preenchidos: `search` com `trim`; `category_id`, `stock_level` e `status` só quando diferentes do padrão; `sort = 'stock_level'` com nível escolhido.
+- **Validação:** respostas por `paginatedEnvelope`/`successEnvelope` (`api-contract` §6); `setItemStatus` não valida o corpo. **URL:** id com `encodeURIComponent`.
 
 ### 8.2. Consultas
 
-```ts
-// constants.ts
-export const INVENTORY_PAGE_SIZE = 20
-export const inventoryKeys = {
-  all: ['inventory'] as const,
-  items: (filters: InventoryFilters) => ['inventory', 'items', filters] as const,
-  summary: ['inventory', 'summary'] as const,
-  categoryOptions: ['inventory', 'category-options'] as const,
-}
-```
+`INVENTORY_PAGE_SIZE = 20`; `inventoryKeys`: `all` = `['inventory']`, `items(filters)`, `summary`, `categoryOptions`.
 
 | Composable | Regra |
 |------------|-------|
@@ -279,48 +165,24 @@ export const inventoryKeys = {
 
 ### 8.3. Filtros — `useInventoryFilters`
 
-Mesmo comportamento do `useTeamFilters` (Team 04 §8.3):
-- busca com espera de 300 ms (`refDebounced`) e aplicação imediata no Enter;
-- selects aplicam na hora;
-- qualquer filtro volta a `pagina` para 1;
-- sempre `router.replace`.
-
-Acréscimos:
+Mesmo comportamento do `useTeamFilters` (Team 04 §8.3): busca com espera de 300 ms (`refDebounced`) e aplicação imediata no Enter; selects aplicam na hora; qualquer filtro volta a `pagina` para 1; sempre `router.replace`. Acréscimos:
 
 | Função | Efeito |
 |--------|--------|
 | `setCategory(id \| null)`, `setStatus(status)`, `setLevel(level \| null)` | Atualizam o filtro e voltam à página 1 |
-| `toggleBelowMinimum()` | Se `level === 'below_minimum'`, limpa o nível; senão, `level = 'below_minimum'` e `status = 'active'`. O card "Abaixo do mínimo" chama esta função (decisão 21) |
+| `toggleBelowMinimum()` | Se `level === 'below_minimum'`, limpa o nível; senão, `level = 'below_minimum'` e `status = 'active'`. O card "Abaixo do mínimo" chama esta função (decisão 21; saiu na Revisão 3) |
 | `clear()` | Remove busca, categoria, status, nível e página |
 | `hasActiveFilters` | Busca, categoria, nível ou status diferente de ativos |
 
-**Categoria que não existe mais:** quando as opções chegam e o `categoryId` da URL não está entre elas, o filtro é removido com `replace`. Pode ser um link antigo ou uma categoria inativada, que não aparece em `/categories/options`.
+**Categoria que não existe mais:** quando as opções chegam e o `categoryId` da URL não está entre elas (link antigo ou categoria inativada, que não aparece em `/categories/options`), o filtro é removido com `replace`.
 
 ### 8.4. Papel do usuário
 
-```ts
-const auth = useAuthStore()
-const canEdit = computed(() => auth.hasRole('admin', 'stockist'))   // actions and future buttons
-const canViewCosts = computed(() => !auth.hasRole('cook'))          // value column and card
-```
-
-A guarda de papéis é conveniência: a API também devolve `null` nos valores e `403` nas ações (decisão 16).
+Pelo `useAuthStore`: `canEdit = auth.hasRole('admin', 'stockist')` (ações e botões futuros) e `canViewCosts = !auth.hasRole('cook')` (coluna e card de valor). A guarda de papéis é conveniência: a API também devolve `null` nos valores e `403` nas ações (decisão 16).
 
 ### 8.5. Formatação — `utils.ts`
 
-Sobre as funções da UI-05 (`shared/utils/decimal.ts`):
-
-```ts
-export const UNIT_LABELS: Record<Unit, string> = { kg: 'kg', g: 'g', l: 'L', ml: 'ml', un: 'un' }
-
-/** "45.500" + kg -> "45,5 kg" */
-export function formatQuantity(value: string, unit: Unit): string
-
-/** "45.8333" + kg -> "R$ 45,8333 / kg"; up to 4 places, at least 2: "10.7500" -> "R$ 10,75 / kg". null -> null */
-export function formatUnitCost(value: string | null, unit: Unit): string | null
-```
-
-O custo usa até 4 casas porque o custo por grama tem centavos fracionados ("R$ 0,0108 / g").
+Sobre as funções da UI-05 (`shared/utils/decimal.ts`): `UNIT_LABELS` (`kg`, `g`, `L`, `ml`, `un`); `formatQuantity(value, unit)` ("45.500" + kg → "45,5 kg"); `formatUnitCost(value, unit)` ("45.8333" + kg → "R$ 45,8333 / kg", até 4 casas e no mínimo 2: "10.7500" → "R$ 10,75 / kg"; `null` → `null`). O custo usa até 4 casas porque o custo por grama tem centavos fracionados ("R$ 0,0108 / g").
 
 ---
 
@@ -328,25 +190,10 @@ O custo usa até 4 casas porque o custo por grama tem centavos fracionados ("R$ 
 
 ### 9.1. Página — `views/InventoryView.vue`
 
-Mesma estrutura da `TeamView` (decisão 26):
+Mesma estrutura da `TeamView` (decisão 26): `<section aria-labelledby="inventory-title">` com cabeçalho (sobretítulo, `h1` "Visão Geral de Estoque", subtítulo e o `div` de ações), `BaseAlert` success `live` (aviso pós-ação), `InventorySummaryCards`, o cartão (`h2` `sr-only` `tabindex=-1` "Insumos", `InventoryFilters`, `InventoryItemsTable`, `BasePagination`) e o `BaseConfirmDialog` de inativar.
 
-```
-<section aria-labelledby="inventory-title">
-  <header>  sobretítulo · h1 "Visão Geral de Estoque" · subtítulo · [ações: Inventory 06 e 07] </header>
-  <BaseAlert success live> aviso pós-ação </BaseAlert>
-  <InventorySummaryCards />
-  <div cartão>
-    <h2 sr-only tabindex=-1>Insumos</h2>
-    <InventoryFilters />
-    <InventoryItemsTable />
-    <BasePagination />
-  </div>
-  <BaseConfirmDialog> inativar </BaseConfirmDialog>
-</section>
-```
-
-- O cabeçalho deixa um `div` de ações à direita, vazio nesta spec, onde entram "Categorias" (admin, Inventory 06) e "Novo Insumo" (admin e estoquista, Inventory 07).
-- Erro ao carregar: a mensagem aparece uma vez, no lugar da tabela, com "Tentar novamente" (refaz lista e resumo). Os cards mostram "—", como na Equipe.
+- O `div` de ações à direita fica vazio nesta spec; entram "Categorias" (admin, Inventory 06) e "Novo Insumo" (admin e estoquista, Inventory 07).
+- Erro ao carregar: a mensagem aparece uma vez, no lugar da tabela, com "Tentar novamente" (refaz lista e resumo); os cards mostram "—", como na Equipe.
 
 ### 9.2. Cards — `InventorySummaryCards.vue`
 
@@ -354,24 +201,21 @@ Mesma estrutura da `TeamView` (decisão 26):
 |------|-------|-------------|-------------------|
 | Valor total em estoque | `formatMoney(total_stock_value)` | `Wallet`, `brand` | Não aparece |
 | Insumos ativos | `active_items` | `Package`, `neutral` | Aparece |
-| Abaixo do mínimo | `below_minimum`, **clicável** (`interactive`, `pressed` quando o filtro de nível é `below_minimum`) | `TriangleAlert`, `amber` | Aparece e é clicável (filtrar não é editar) |
+| Abaixo do mínimo | `below_minimum`, **clicável** (`interactive`, `pressed` quando o filtro de nível é `below_minimum`; Revisão 3: deixou de ser) | `TriangleAlert`, `amber` | Aparece e é clicável (filtrar não é editar) |
 | Categorias ativas | `active_categories` | `Layers`, `neutral` | Aparece |
 
-- **Layout:** `grid` com 4 colunas a partir de `lg`, ou 3 sem o card de valor; 2 colunas a partir de `sm`; 1 abaixo disso. Lista `<ul>` como na Equipe.
-- **Nome acessível do card clicável:** "Abaixo do mínimo 12". Depois do clique, o leitor de tela ouve o novo contador da barra (`aria-live` já existente).
+- **Layout:** `grid` com 4 colunas a partir de `lg` (3 sem o card de valor), 2 a partir de `sm` e 1 abaixo (a Revisão 1 troca por *container query*); lista `<ul>` como na Equipe.
+- **Nome acessível do card clicável:** "Abaixo do mínimo 12"; depois do clique, o leitor de tela ouve o novo contador da barra (`aria-live` já existente).
 
 ### 9.3. Filtros — `InventoryFilters.vue`
 
-Mesma composição do `TeamFilters`:
-- busca com selo "Filtro ativo" (`trailingSpace="wide"`);
-- três `BaseSelect`;
-- contador à direita com `aria-live="polite"`.
+Mesma composição do `TeamFilters`: busca com selo "Filtro ativo" (`trailingSpace="wide"`; saiu na Revisão 3), três `BaseSelect` e contador à direita com `aria-live="polite"`.
 
 | Campo | Rótulo acessível | Opções |
 |-------|------------------|--------|
 | Busca | "Buscar insumo", placeholder "Buscar por nome ou SKU..." | — (até 120 caracteres) |
 | Categoria | "Filtrar por categoria" | "Todas as categorias" + opções ativas por nome |
-| Status | "Filtrar por status" | "Ativos" (padrão), "Inativos", "Todos" |
+| Status | "Filtrar por status" | "Ativos" (padrão), "Inativos", "Todos" (a Revisão 3 inverte o padrão) |
 | Nível | "Filtrar por nível" | "Todos os níveis", "Abaixo do mínimo", "Sem estoque", "Crítico", "Baixo", "Ideal", "Excesso" |
 
 Contador: "Exibindo **N** insumo" ou "insumos" (`meta.total_items`).
@@ -383,8 +227,8 @@ Contador: "Exibindo **N** insumo" ou "insumos" (`meta.total_items`).
 | Coluna | Conteúdo |
 |--------|----------|
 | Código | `sku` em `font-mono text-xs text-text-muted`, ou "—" |
-| Insumo | Nome em `font-semibold` (truncado com `title`), mais o selo "Inativo" (`neutral`) quando inativo. Inventory 08 transforma o nome em link |
-| Categoria | Ícone `Tag` + nome; categoria inativa em `text-text-muted` com `title="Categoria inativa"` |
+| Insumo | Nome em `font-semibold` (truncado com `title`) e o selo "Inativo" (`neutral`) quando inativo; a Inventory 08 o transforma em link |
+| Categoria | `Tag` + nome; categoria inativa em `text-text-muted` com `title="Categoria inativa"` |
 | Saldo | `formatQuantity(stock, unit)` em `font-semibold tabular-nums`; `text-danger` para Sem estoque e Crítico |
 | Mínimo | `formatQuantity(min_stock, unit)` em `text-text-muted tabular-nums` |
 | Valor em estoque | `formatMoney(stock_value)` em `font-semibold`; abaixo, em `text-2xs uppercase text-text-muted`, "Custo médio: R$ 45,83 / kg" ou "Última compra: R$ 50,00 / kg" (pelo `valuation_method`); sem custo conhecido, só o valor. **Coluna inteira escondida para o cozinheiro** |
@@ -401,25 +245,11 @@ Contador: "Exibindo **N** insumo" ou "insumos" (`meta.total_items`).
 
 ### 9.5. Nível — `StockLevelBadge.vue`
 
-`BaseBadge` `shape="pill"` `uppercase` `size="sm"` com `dot`:
-
-| Nível | Texto | Tom |
-|-------|-------|-----|
-| `out_of_stock` | Sem estoque | `danger` |
-| `critical` | Crítico | `danger` |
-| `low` | Baixo | `amber` |
-| `ideal` | Ideal | `success` |
-| `excess` | Excesso | `info` |
-
-Sem estoque e Crítico dividem o tom. O texto diferencia os dois e a ordem por gravidade os separa; o Figma só desenha o vermelho.
+`BaseBadge` `shape="pill"` `uppercase` `size="sm"` com `dot`: `out_of_stock` "Sem estoque" `danger`; `critical` "Crítico" `danger`; `low` "Baixo" `amber`; `ideal` "Ideal" `success`; `excess` "Excesso" `info`. Sem estoque e Crítico dividem o tom: o texto os diferencia e a ordem por gravidade os separa (o Figma só desenha o vermelho).
 
 ### 9.6. Menu da linha — `ItemActionsMenu.vue`
 
-`BaseDropdownMenu` com o gatilho `BaseIconButton` (`EllipsisVertical`, "Ações para {nome}"):
-- ativo: "Inativar" (`PackageX`);
-- inativo: "Reativar" (`PackageCheck`).
-
-O menu só pede; a tela confirma e chama a API (regra de frontend §2, como a Equipe).
+`BaseDropdownMenu` com o gatilho `BaseIconButton` (`EllipsisVertical`, "Ações para {nome}"): ativo → "Inativar" (`PackageX`); inativo → "Reativar" (`PackageCheck`). O menu só pede; a tela confirma e chama a API (regra de frontend §2, como a Equipe).
 
 ---
 
@@ -429,15 +259,12 @@ Mesmo desenho do `useMemberActions` (Team 04 §10), só com status:
 
 | Ação | Confirmação | Sucesso |
 |------|-------------|---------|
-| Inativar | `BaseConfirmDialog` tom `danger`: título "Inativar {nome}?", corpo "O insumo sai da lista padrão e não recebe novos lançamentos. O saldo e o histórico são mantidos.", botão "Inativar" | Aviso "{nome} foi inativado." |
+| Inativar | `BaseConfirmDialog` `danger`: título "Inativar {nome}?", corpo "O insumo sai da lista padrão e não recebe novos lançamentos. O saldo e o histórico são mantidos.", botão "Inativar" | Aviso "{nome} foi inativado." |
 | Reativar | Sem confirmação: não perde nada | Aviso "{nome} foi reativado." |
 
-- **Depois do sucesso:** `invalidateQueries({ queryKey: inventoryKeys.all })` atualiza lista, cards e opções. Se o item sumir da página (inativado com o filtro de ativos), o foco vai para o título `h2` da tabela, como na exclusão da Equipe (Team 04 revisão 1, item 5).
-- **Erros:**
-  - `404 ITEM_NOT_FOUND`: fecha o diálogo, mostra o aviso "Este insumo não existe mais. A lista foi atualizada." e invalida as consultas;
-  - qualquer outro código: mostra a `message` da API dentro do diálogo (inativar) ou no aviso (reativar).
-- **Aviso:** o aviso de sucesso some depois de `NOTICE_MS` (6 s), como na Equipe.
-- **Uma ação por vez:** enquanto uma ação roda, os menus ficam desabilitados.
+- **Depois do sucesso:** `invalidateQueries({ queryKey: inventoryKeys.all })` atualiza lista, cards e opções. Se o item sumir da página (inativado com o filtro de ativos), o foco vai ao título `h2` da tabela, como na exclusão da Equipe (Team 04 revisão 1, item 5).
+- **Erros:** `404 ITEM_NOT_FOUND` fecha o diálogo, mostra "Este insumo não existe mais. A lista foi atualizada." e invalida as consultas; qualquer outro código mostra a `message` da API no diálogo (inativar) ou no aviso (reativar).
+- **Aviso:** some depois de `NOTICE_MS` (6 s), como na Equipe. **Uma ação por vez:** com uma ação rodando, os menus ficam desabilitados.
 
 ---
 
@@ -450,7 +277,7 @@ Mesmo desenho do `useMemberActions` (Team 04 §10), só com status:
 | D3 | Card "Abaixo do mínimo" clicável também para o cozinheiro | Filtrar é leitura (decisão 16) |
 | D4 | Clicar no card força `status = ativos` | O número do card conta só ativos (Inventory 03 §4.2); a lista precisa bater com ele |
 | D5 | Categoria da URL fora das opções é removida | Link antigo ou categoria inativada não deixa a lista vazia sem explicação |
-| D6 | Reativar sem confirmação | Ação sem perda, desfeita com um clique (Team 04 trata igual a reativação) |
+| D6 | Reativar sem confirmação | Ação sem perda, desfeita com um clique (Team 04 trata igual) |
 | D7 | Coluna de ações escondida para o cozinheiro nesta spec | Sem nenhuma ação que ele possa fazer, até a Inventory 08 trazer "Ver detalhes" |
 | D8 | Custo com até 4 casas na segunda linha | Custo por grama ou mililitro tem centavos fracionados |
 
@@ -458,11 +285,10 @@ Mesmo desenho do `useMemberActions` (Team 04 §10), só com status:
 
 ## 12. Ajustes em outras specs
 
-- **UI-05, revisão 1:** deixar explícito no §6.5 que o `formatDecimal` remove zeros à direita **além do `minPlaces`**, como já faz sem opções ("45.8300" com `minPlaces: 2, maxPlaces: 4` → "45,83"). O caso 27 da UI-05 ganha esse exemplo. É o comportamento que esta tela usa no custo.
+- **UI-05, revisão 1:** deixar explícito no §6.5 que o `formatDecimal` remove zeros à direita **além do `minPlaces`**, como já faz sem opções ("45.8300" com `minPlaces: 2, maxPlaces: 4` → "45,83"); o caso 27 da UI-05 ganha esse exemplo. É o comportamento que esta tela usa no custo.
 - **Inventory 06, 07 e 08:** acrescentam os botões do cabeçalho, o link do nome e o "Ver detalhes" nos pontos deixados aqui (§9.1, §9.4, §9.6).
 
 ---
-
 ## 13. Critérios de aceite
 
 - [x] `/estoque` abre a Visão geral para os três papéis; a sidebar marca "Estoque"; o breadcrumb é "Início › Estoque".

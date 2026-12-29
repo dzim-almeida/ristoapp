@@ -8,45 +8,32 @@
 | Bloqueia     | — (última da série; depois, a verificação final do [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §4) |
 | Referência   | [acordo](../../../docs/transactions/ACORDO.md) decisões 8, 9, 11, 12, 14 e 36; sem frame no Figma (decisão 8 do `inventory`: o agente desenha com os componentes existentes) |
 
-> **Revisão 1 (2026-10-13) — implementação:** (1) O diálogo usa TanStack Form com o `reversalFormSchema` (regra do frontend §4). (2) O `useReverseMovement` guarda a mutação com `gcTime: 0` e `reset()` a cada envio: a senha não fica no cache. (3) Os casos 11 e 12 testam o `toReversalFeedback` e o composable; o caso 10 também no diálogo (senha limpa e com foco, justificativa mantida). (4) A story cobre "normal" e "saldo insuficiente"; "senha incorreta" depende da resposta da API, que a story não chama (coberto pelos testes). (5) O aviso de "já estornado" ou "não existe mais" aparece na página em tom neutro. (6) Navegador e axe: na verificação final da série.
-
-> **Revisão 2 (2026-10-13) — verificação final:** o código e a data no resumo do original passaram de `text-muted` para `text-body` (4,34:1 sobre `bg-surface-subtle`, abaixo do AA).
-
+> **Revisão 1 (2026-10-13):** diálogo com TanStack Form e `reversalFormSchema`; `useReverseMovement` guarda a mutação com `gcTime: 0` e `reset()` a cada envio (a senha não fica no cache); os casos 11 e 12 testam o `toReversalFeedback` e o composable, o 10 também no diálogo (senha limpa e com foco, justificativa mantida); a story cobre "normal" e "saldo insuficiente" ("senha incorreta" depende da API, coberta pelos testes); o aviso de "já estornado" ou "não existe mais" aparece na página em tom neutro; navegador e axe na verificação final.
+> **Revisão 2 (2026-10-13):** código e data no resumo do original passaram de `text-muted` para `text-body` (4,34:1 sobre `bg-surface-subtle`, abaixo do AA).
 > **Revisão 3 (2026-10-14) — Transactions 09:** o efeito no saldo usa o `stock_quantity` da API (quantidade na unidade do estoque), no lugar de converter `quantity` por `quantity_unit`, que numa linha por fardo é um nome.
 
 ---
 
 ## 1. Objetivo
 
-Dar ao administrador o fluxo de estorno: a partir do menu da linha ou do painel de detalhes, um diálogo mostra o que será estornado e o efeito no saldo, pede a justificativa e a senha, e envia o estorno (Transactions 04).
+Dar ao admin o fluxo de estorno: a partir do menu da linha ou do painel de detalhes, um diálogo mostra o que será estornado e o efeito no saldo, pede justificativa e senha, e envia o estorno (Transactions 04).
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- "Estornar" no menu da linha e no rodapé do painel de detalhes, só para admin e só em lançamento estornável.
-- Diálogo com resumo, efeito no saldo, justificativa, senha, aviso e erros.
+**Dentro:** "Estornar" no menu da linha e no rodapé do painel de detalhes, só para admin e só em lançamento estornável; diálogo com resumo, efeito no saldo, justificativa, senha, aviso e erros.
 
-**Fora do escopo**
-- Limite de tentativas (decisão 10), estorno parcial (decisão 11): acordo §7.
+**Fora:** limite de tentativas (decisão 10), estorno parcial (decisão 11): acordo §7.
 
 ## 3. Inventário do Figma
 
-Sem frame. O Figma traz só o selo "Estorno" na tabela e o card "Como realizar um estorno?" (Transactions 05). O diálogo segue o `BaseDialog` (UI-04) e o estilo dos diálogos da Equipe e do estoque.
+Sem frame (só o selo "Estorno" na tabela e o card "Como realizar um estorno?", Transactions 05). O diálogo segue o `BaseDialog` (UI-04) e o estilo dos diálogos da Equipe e do estoque.
 
 ## 4. Estrutura de arquivos
 
-```
-frontend/src/features/movements/
-├── views/MovementsView.vue                # ALTERAR — abre o diálogo, aviso pós-estorno
-├── components/
-│   ├── ReversalDialog.vue                 # CRIAR (§9.1)
-│   ├── MovementActionsMenu.vue            # ALTERAR — item "Estornar" (§9.2)
-│   └── MovementDetailsDrawer.vue          # ALTERAR — botão "Estornar" no rodapé (§9.2)
-├── composables/useReverseMovement.ts      # CRIAR (§10)
-├── schemas/reversal-form.schema.ts        # CRIAR (§6)
-├── service.ts                             # ALTERAR — reverseMovement
-└── constants.ts                           # ALTERAR — textos
-```
+`frontend/src/features/movements/`:
+- `views/MovementsView.vue` (alterar: abre o diálogo, aviso pós-estorno).
+- `components/ReversalDialog.vue` (criar, §9.1); `MovementActionsMenu.vue` (alterar: item "Estornar") e `MovementDetailsDrawer.vue` (alterar: botão "Estornar" no rodapé) (§9.2).
+- `composables/useReverseMovement.ts` (criar, §10); `schemas/reversal-form.schema.ts` (criar, §6); `service.ts` (alterar: `reverseMovement`); `constants.ts` (alterar: textos).
 
 Testes ao lado dos arquivos; story `ReversalDialog.stories.ts` (normal, senha incorreta, saldo insuficiente).
 
@@ -68,26 +55,14 @@ Testes ao lado dos arquivos; story `ReversalDialog.stories.ts` (normal, senha in
 
 ## 6. Schema do formulário (`reversal-form.schema.ts`)
 
-```ts
-export const reversalFormSchema = z.object({
-  reason: z
-    .string()
-    .transform((value) => value.trim())
-    .pipe(
-      z.string()
-        .min(10, 'A justificativa precisa de pelo menos 10 caracteres.')
-        .max(500, 'A justificativa pode ter até 500 caracteres.'),
-    ),
-  password: z.string().min(1, 'Informe sua senha.').max(128),
-})
-```
+`reversalFormSchema` (zod): `reason` = string com `trim()` e depois `min(10)` "A justificativa precisa de pelo menos 10 caracteres." e `max(500)` "A justificativa pode ter até 500 caracteres."; `password` = `min(1)` "Informe sua senha." e `max(128)`.
 
 Os valores do formulário usam `z.input<typeof reversalFormSchema>` (o `transform` muda a saída; `frontend-architecture` §4). O payload leva `reason` já sem os espaços das pontas e `password` como digitada.
 
 ## 7. Dados
 
-- `useReverseMovement` (`useMutation`): chama `service.reverseMovement(id, payload)`; no sucesso invalida `['inventory']` (estoque e movimentações).
-- Efeito no saldo: `useMovementItem(movement.item.id)` traz o saldo atual na unidade de exibição. Novo saldo = saldo − quantidade do lançamento convertida para a unidade de exibição (`toUnit` e `addDecimal` da Transactions 06 §7.3; `quantity_unit` "L" corresponde a `l`). O lançamento estornável sempre tem unidade (não há fardo nos tipos do motor).
+- `useReverseMovement` (`useMutation`): chama `service.reverseMovement(id, payload)`; no sucesso invalida `['inventory']`.
+- Efeito no saldo: `useMovementItem(movement.item.id)` traz o saldo atual na unidade de exibição. Novo saldo = saldo − quantidade do lançamento convertida para a unidade de exibição (`toUnit` e `addDecimal` da Transactions 06 §7.3; `quantity_unit` "L" corresponde a `l`). O lançamento estornável sempre tem unidade (não há fardo nos tipos do motor). Ver revisão 3.
 
 ## 8. Rota e navegação
 
@@ -97,19 +72,15 @@ Sem rota nova.
 
 ### 9.1. `ReversalDialog`
 
-`BaseDialog` `size="md"`, `title` **"Estornar lançamento"**, ícone `RefreshCcw` com `iconTone="amber"`, `dismissible` falso durante o envio.
-
-Corpo, de cima para baixo:
+`BaseDialog` `size="md"`, `title` **"Estornar lançamento"**, ícone `RefreshCcw` com `iconTone="amber"`, `dismissible` falso durante o envio. Corpo:
 
 1. **Resumo do original** (quadro `bg-surface-subtle`): código e data ("MV-3F2A9C1B · 24/05/2024 14:32"), insumo, `MovementTypeBadge`, quantidade com sinal e cor, valor total.
-2. **Efeito no saldo:** "O saldo de Filé mignon passa de 60,5 kg para 45,5 kg." Se o novo saldo for negativo: texto em `text-danger-text` "O saldo atual (5,5 kg) não cobre este estorno. Corrija com um ajuste." e o botão de confirmar desabilitado. Carregando o insumo: `BaseSkeleton` de uma linha.
+2. **Efeito no saldo:** "O saldo de Filé mignon passa de 60,5 kg para 45,5 kg." Se o novo saldo for negativo: `text-danger-text` "O saldo atual (5,5 kg) não cobre este estorno. Corrija com um ajuste." e o botão de confirmar desabilitado. Carregando o insumo: `BaseSkeleton` de uma linha.
 3. **Justificativa** — `BaseField` + `BaseTextarea` (4 linhas, `maxlength` 500, contador), dica "Explique o erro e o ajuste. Mínimo de 10 caracteres."
 4. **Sua senha** — `BaseField` + `BasePasswordInput` (`autocomplete="current-password"`), dica "Confirme com a senha da sua conta."
 5. **Aviso** — `BaseAlert` `neutral`: "O lançamento original não é apagado. Será registrado um estorno com sinal contrário, com sua justificativa, data, hora e nome."
 
-Rodapé: "Cancelar" (`secondary`) e **"Confirmar estorno"** (`primary`, vermelho), desabilitado durante o envio e com saldo insuficiente.
-
-Ao fechar (qualquer meio), o formulário é limpo — a senha nunca fica guardada entre aberturas.
+Rodapé: "Cancelar" (`secondary`) e **"Confirmar estorno"** (`primary`, vermelho), desabilitado durante o envio e com saldo insuficiente. Ao fechar (qualquer meio) o formulário é limpo: a senha nunca fica guardada entre aberturas.
 
 ### 9.2. Onde abrir
 
@@ -118,7 +89,7 @@ Ao fechar (qualquer meio), o formulário é limpo — a senha nunca fica guardad
 
 ## 10. Ações e erros
 
-- **Sucesso:** o diálogo fecha; a página mostra o aviso (`BaseAlert` `success`, `live`) **"Estorno de MV-3F2A9C1B registrado."**; a lista recarrega (o original passa a mostrar "Estornado" e a linha nova "Estorno"), assim como os cards e as telas do estoque.
+- **Sucesso:** o diálogo fecha; a página mostra `BaseAlert` `success` (`live`) **"Estorno de MV-3F2A9C1B registrado."**; a lista recarrega (o original passa a mostrar "Estornado" e a linha nova "Estorno"), assim como cards e telas do estoque.
 - **Erros:** tabela da §5. Senha errada não fecha o diálogo nem apaga a justificativa.
 
 ## 11. Decisões desta spec

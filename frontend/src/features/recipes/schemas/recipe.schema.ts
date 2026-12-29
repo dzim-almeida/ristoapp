@@ -120,7 +120,7 @@ export const recipeCostingSchema = z.object({
 export const itemOptionSchema = z.object({
   id: z.uuid(),
   name: z.string().min(1),
-  category: z.object({ name: z.string() }),
+  category: z.object({ name: z.string() }).nullable(), // optional since Inventory 47
   unit: unitSchema,
   kind: itemKindSchema,
   /** Default correction factor of the item (Inventory 11). */

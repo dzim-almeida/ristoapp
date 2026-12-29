@@ -1,8 +1,8 @@
 # Revisões das specs pedidas pelo design da Onda 3 — `purchasing` (Listas de compra, Visão Geral e Análise de preços)
 
-_2026-12-19 · Status: **aplicado** nas specs de backend como "Revisão 1" (Purchasing 10 a 13) e em nota nas specs concluídas Inventory 55 (Revisão 3), Purchasing 02 e Purchasing 05. O usuário aprovou a mudança de comportamento no design (decisões 1 a 8 do [`LINKS.md`](./LINKS.md)) e **respondeu à pergunta da última compra: estender o `inventory`** (2026-12-19). As decisões leves do §4 aguardam a confirmação em bloco._
+_2026-12-19 · Status: **aplicado** nas specs de backend como "Revisão 1" (Purchasing 10 a 13) e em nota nas specs concluídas Inventory 55 (Revisão 3), Purchasing 02 e Purchasing 05. O usuário aprovou a mudança de comportamento no design (decisões 1 a 8 do `LINKS.md`) e **respondeu à pergunta da última compra: estender o `inventory`** (2026-12-19). As decisões leves do §4 aguardam a confirmação em bloco._
 
-Base: frames aprovados em [`LINKS.md`](./LINKS.md) (grupo "1 · Visão Geral e Listas de compra — Onda 3" e "Compra 07"), a tabela "Divergências em relação às specs aprovadas" do mesmo arquivo e o [aprendizado](../learn/2026-12-19-wave3-design-follows-implemented-system.md) da sessão de design.
+Base: frames aprovados em `LINKS.md` (grupo "1 · Visão Geral e Listas de compra — Onda 3" e "Compra 07"), a tabela "Divergências em relação às specs aprovadas" do mesmo arquivo e o [aprendizado](../learn/2026-12-19-wave3-design-follows-implemented-system.md) da sessão de design.
 
 Legenda: **[Usuário]** decisão do usuário. **[Design]** o que os frames aprovados pedem. **[Decisão leve]** proposta desta sessão, aceita pela recomendação até o usuário dizer o contrário.
 
@@ -85,7 +85,7 @@ A spec 10 mudou de nome (`SPEC-10-PURCHASE-LISTS-PURCHASING.md`) e a 11 também 
 
 ## 5. Ainda sem frame (a spec de frontend descreve o desenho mínimo e o usuário aprova antes)
 
-Os da seção "Sem frame" do [`LINKS.md`](./LINKS.md): Nova lista, diálogos (excluir lista, sair sem salvar, inativar lista), estados de carregando, vazio, busca sem resultado, erro, sem permissão, nome repetido, limite de listas, data no passado, alteração por outra pessoa e insumo repetido; cartões da Visão Geral com erro, zeros no começo do mês e período inválido; Análise com redução de preço, sem nada recebido e `PURCHASE_NOT_COMPLETED`; menu ⋯ por situação; Fornecedores no menu Compras; celular.
+Os da seção "Sem frame" do `LINKS.md`: Nova lista, diálogos (excluir lista, sair sem salvar, inativar lista), estados de carregando, vazio, busca sem resultado, erro, sem permissão, nome repetido, limite de listas, data no passado, alteração por outra pessoa e insumo repetido; cartões da Visão Geral com erro, zeros no começo do mês e período inválido; Análise com redução de preço, sem nada recebido e `PURCHASE_NOT_COMPLETED`; menu ⋯ por situação; Fornecedores no menu Compras; celular.
 
 ## 6. O que falta da fase 4 (depois da aprovação destas revisões)
 

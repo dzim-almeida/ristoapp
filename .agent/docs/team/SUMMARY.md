@@ -10,7 +10,7 @@ _Última atualização: 2026-10-01 (decisões pendentes da série)_
 | Backend | `GET /api/v1/team/members/summary`: ativos (pendentes incluídos) por cargo e total | Team 01 |
 | Backend | `POST /api/v1/team/members/check-email`: `available`, `already_member` ou `email_in_use`, sem nenhum dado do dono do e-mail | Team 02 |
 | Backend | `POST /api/v1/team/members`: cria o funcionário pendente e devolve `member` + `temporary_password` uma única vez; `409 MEMBER_ALREADY_EXISTS` / `EMAIL_ALREADY_REGISTERED` (inclusive em cadastros simultâneos) | Team 02 |
-| Backend | Ciclo de vida: `PATCH …/role`, `PATCH …/status` (desativar revoga as sessões na empresa), `PATCH …/{member_id}` (nome e telefone), `POST …/temporary-password` (revoga todas as sessões), `DELETE …/{member_id}` (só pendente) | Team 03 |
+| Backend | Ciclo de vida: `PATCH …/role`, `PATCH …/status` (desativar revoga as sessões na empresa), `PATCH …/{member_id}` (nome e telefone), `POST …/temporary-password` (revoga todas as sessões), `DELETE …/{member_id}` (só quem nunca fez o primeiro acesso) | Team 03 |
 | Backend | Proteções: `404 MEMBER_NOT_FOUND` antes de `403 CANNOT_MODIFY_SELF` antes de `409`; regra do último admin com `SELECT … FOR UPDATE` nos admins ativos e depois no membro; ações repetidas não escrevem | Team 03 |
 | Backend | `Cache-Control: no-store` em `/api/v1/team/*` (`NO_STORE_PREFIXES` no `main.py`) | Team 01 |
 | Frontend | Tela **Gestão de Equipe** em `/configuracoes/equipe` (só admin): indicadores, busca e filtros na URL, tabela com selos de cargo e status, paginação | Team 04 |

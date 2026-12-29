@@ -100,3 +100,47 @@ def password_reused() -> AppError:
         message="A nova senha precisa ser diferente da senha provisória.",
         field="new_password",
     )
+
+
+# --- own password change (Auth 18) -----------------------------------------------------------
+
+
+def invalid_current_password() -> AppError:
+    return AppError(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        code="INVALID_PASSWORD",
+        message="Senha atual incorreta.",
+        field="current_password",
+    )
+
+
+def password_same_as_current() -> AppError:
+    # Same code as the first access (Spec 14); the message names the current password
+    return AppError(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        code="PASSWORD_REUSED",
+        message="A nova senha precisa ser diferente da senha atual.",
+        field="new_password",
+    )
+
+
+# --- password reset (Auth 19) ------------------------------------------------------------------
+
+
+def reset_code_invalid() -> AppError:
+    # One answer for every reason (no code, wrong, expired, exhausted, not an admin):
+    # it must not tell which e-mails belong to an admin (agreement 3.5)
+    return AppError(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        code="RESET_CODE_INVALID",
+        message="Código inválido ou vencido. Peça um novo código.",
+        field="code",
+    )
+
+
+def reset_step_invalid() -> AppError:
+    # Same code as the first-access step (Spec 14); the screen sends the user back to step 1
+    return UnauthorizedError(
+        code="STEP_TOKEN_INVALID",
+        message="O prazo para criar a nova senha terminou. Peça um novo código.",
+    )

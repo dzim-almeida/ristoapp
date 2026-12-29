@@ -20,7 +20,7 @@
 
 > **Revisão 2 (2026-11-05) — Inventory 18:** a alocação das movimentações manuais tira só do guardado de cada lote e do "Sem lote" guardado; as linhas da OP com `use_separated` tiram do separado (Saída) ou do separado primeiro (perda). O descarte lança guardado e separado juntos, fecha as separações como `lost` e marca as porções restantes como Usadas. `LotListOut.separated_quantity`, `LotOut.stored_quantity` e `ItemOut.separated_quantity`; `LotAllocationInfo.portions_label` (entradas do separado).
 
-> **Revisão 3 (2026-11-05) — concorrência provada:** o caso 41 falha com as travas desligadas (o mesmo saldo do lote sai duas vezes) e passa com elas; a trava do insumo é a proteção, a dos lotes sozinha não basta. Testes de corrida novos em `test_lots_races.py` (dois descartes; separação × Saída com lote; duas devoluções; duas perdas por validade), cada um provado sem as travas. Eles acharam um bug: `get_lot`, `lots_with_balance`, `active_separations`, `portions_for_update` e `get_conservation_mode` com trava devolviam o objeto já carregado na sessão, com valores de antes da espera; passaram a usar `populate_existing` (aprendizado `_shared/learn/2026-11-05-for-update-returns-stale-identity-map.md`).
+> **Revisão 3 (2026-11-05) — concorrência provada:** o caso 41 falha com as travas desligadas (o mesmo saldo do lote sai duas vezes) e passa com elas; a trava do insumo é a proteção, a dos lotes sozinha não basta. Testes de corrida novos em `test_lots_races.py` (dois descartes; separação × Saída com lote; duas devoluções; duas perdas por validade), cada um provado sem as travas. Acharam um bug: `get_lot`, `lots_with_balance`, `active_separations`, `portions_for_update` e `get_conservation_mode` com trava devolviam o objeto já carregado na sessão, com valores de antes da espera; passaram a usar `populate_existing` (aprendizado `_shared/learn/2026-11-05-for-update-returns-stale-identity-map.md`).
 
 ## 1. Objetivo
 
@@ -35,57 +35,41 @@ Dar ao insumo semi-preparado **lotes com saldo próprio e validade**, e ao livro
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Tabelas `stock_lots`, `stock_lot_portions` e `stock_lot_allocations`; FK de `stock_movements.lot_id`.
-- Alocação em todo lançamento de insumo semi-preparado: Saída, Perda, Ajuste (manual e da OP), Entrada de produção, saldo inicial, estorno.
-- Ordem automática da decisão 66; recusa `EXPIRED_STOCK_ONLY`.
-- Saldo livre sem o vencido (decisão 70) em `get_free_stock`, na Saída manual e no `ItemOut`.
-- `post_production_completion` cria o lote (com validade pelo menor prazo e marca "Origem sem lote") e devolve os dados dele.
-- Rotas `GET /lots`, `GET /lots/summary`, `GET /lots/by-code`, `GET /lots/{lot_id}`, `POST /lots/{lot_id}/discard`.
+**Dentro:** tabelas `stock_lots`, `stock_lot_portions` e `stock_lot_allocations`, e a FK de `stock_movements.lot_id`; alocação em todo lançamento de semi-preparado (Saída, Perda, Ajuste manual e da OP, Entrada de produção, saldo inicial, estorno); ordem automática da decisão 66 e a recusa `EXPIRED_STOCK_ONLY`; saldo livre sem o vencido (decisão 70) em `get_free_stock`, na Saída manual e no `ItemOut`; `post_production_completion` cria o lote (validade pelo menor prazo, marca "Origem sem lote") e devolve os dados dele; rotas `GET /lots`, `/lots/summary`, `/lots/by-code`, `/lots/{lot_id}` e `POST /lots/{lot_id}/discard`.
 
-**Fora do escopo**
-- Separado e guardado, devolução, perda por validade do separado: Inventory 18 (aqui todo o saldo do lote é "guardado").
-- Lote informado na Saída e no Ajuste positivo: Transactions 13.
-- Regras da OP (prazos copiados, separado obrigatório, porcionamento validado): Production 07.
-- Etiquetas, impressões e histórico do lote: Inventory 19.
-- Telas: Production 08 e Inventory 20.
+**Fora:** separado e guardado, devolução, perda por validade do separado (Inventory 18; aqui todo o saldo do lote é "guardado"); lote informado na Saída e no Ajuste positivo (Transactions 13); regras da OP (prazos copiados, separado obrigatório, porcionamento validado: Production 07); etiquetas, impressões e histórico do lote (Inventory 19); telas (Production 08 e Inventory 20).
 
 ## 3. Arquivos afetados
 
+Em `backend/`:
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `backend/src/modules/inventory/database/model.py` | alterar | `LotPortionKind`, `PortionStatus`, `StockLot`, `StockLotPortion`, `StockLotAllocation`; FK em `StockMovement.lot_id` (§6.1) |
-| `backend/alembic/versions/<rev>_inventory_create_lots_and_allocations.py` | criar | Tabelas, índices da decisão 50, gatilhos e FK (§6.2) |
-| `backend/src/modules/inventory/constants.py` | alterar | `EXPIRING_SOON_HOURS = 24`, `LOT_SEARCH_MAX_LENGTH = 120` |
-| `backend/src/modules/inventory/database/repository.py` | alterar | Consultas da §6.3 |
-| `backend/src/modules/inventory/services/lots.py` | criar | Situação, alocação, criação do lote, leitura e descarte (§6.4 a §6.8) |
-| `backend/src/modules/inventory/services/movements.py` | alterar | `create_movement` e `reverse_movement` alocam; Saída confere o livre sem vencido (§6.5, §6.7) |
-| `backend/src/modules/inventory/services/items.py` | alterar | `add_initial_balance` aloca no "Sem lote"; `build_item_out` com os campos novos (§5) |
-| `backend/src/modules/inventory/services/reservations.py` | alterar | `get_free_stock` e `reserve_stock` descontam o vencido (decisão 70) |
-| `backend/src/modules/inventory/services/production_ledger.py` | alterar | Linhas da OP alocam; `post_production_completion` recebe `LotRequest` e cria o lote (§6.6) |
-| `backend/src/modules/inventory/schemas/lots.py` | criar | Schemas da §5 |
-| `backend/src/modules/inventory/schemas/items.py` | alterar | `ItemOut` com `unlotted_quantity` e `expired_quantity` |
-| `backend/src/modules/inventory/routers/lots.py` | criar | Rotas da §4 |
-| `backend/src/modules/inventory/errors.py` | alterar | Fábricas da §4.3 |
-| `backend/src/modules/inventory/public.py` | alterar | `LotRequest`, `PortioningKind`, `CreatedLot`, `LotAllocationInfo`; `ProductionPosting.lot` (§6.6) |
-| `backend/src/modules/inventory/services/conservation_modes.py` | alterar | Excluir modo usado por lote → `CONSERVATION_MODE_IN_USE` (Inventory 16 §6.5) |
-| `backend/src/main.py` | alterar | `include_router` do router de lotes |
-| `backend/tests/test_architecture.py` | alterar | `INVENTORY_PUBLIC_API` |
-| `backend/tests/modules/inventory/conftest.py` | alterar | `make_lot` (lote com porções e Entrada alocada) e `assert_lot_invariants` |
-| `backend/tests/modules/inventory/test_lots_allocation.py` | criar | Casos 01 a 18 |
-| `backend/tests/modules/inventory/test_lots_api.py` | criar | Casos 19 a 32 |
-| `backend/tests/modules/inventory/test_lots_production_public.py` | criar | Casos 33 a 40 |
-| `backend/tests/modules/inventory/test_lots_concurrency.py` | criar | Caso 41 |
+| `src/modules/inventory/database/model.py` | alterar | `LotPortionKind`, `PortionStatus`, `StockLot`, `StockLotPortion`, `StockLotAllocation`; FK em `StockMovement.lot_id` (§6.1) |
+| `alembic/versions/<rev>_inventory_create_lots_and_allocations.py` | criar | Tabelas, índices da decisão 50, gatilhos e FK (§6.2) |
+| `src/modules/inventory/constants.py` | alterar | `EXPIRING_SOON_HOURS = 24`, `LOT_SEARCH_MAX_LENGTH = 120` |
+| `.../database/repository.py` | alterar | Consultas da §6.3 |
+| `.../services/lots.py` | criar | Situação, alocação, criação do lote, leitura e descarte (§6.4 a §6.8) |
+| `.../services/movements.py` | alterar | `create_movement` e `reverse_movement` alocam; Saída confere o livre sem vencido (§6.5, §6.7) |
+| `.../services/items.py` | alterar | `add_initial_balance` aloca no "Sem lote"; `build_item_out` com os campos novos (§5) |
+| `.../services/reservations.py` | alterar | `get_free_stock` e `reserve_stock` descontam o vencido (decisão 70) |
+| `.../services/production_ledger.py` | alterar | Linhas da OP alocam; `post_production_completion` recebe `LotRequest` e cria o lote (§6.6) |
+| `.../schemas/lots.py` | criar | Schemas da §5 |
+| `.../schemas/items.py` | alterar | `ItemOut` com `unlotted_quantity` e `expired_quantity` |
+| `.../routers/lots.py` | criar | Rotas da §4 |
+| `.../errors.py` | alterar | Fábricas da §4.3 |
+| `.../public.py` | alterar | `LotRequest`, `PortioningKind`, `CreatedLot`, `LotAllocationInfo`; `ProductionPosting.lot` (§6.6) |
+| `.../services/conservation_modes.py` | alterar | Excluir modo usado por lote → `CONSERVATION_MODE_IN_USE` (Inventory 16 §6.5) |
+| `src/main.py` | alterar | `include_router` do router de lotes |
+| `tests/test_architecture.py` | alterar | `INVENTORY_PUBLIC_API` |
+| `tests/modules/inventory/conftest.py` | alterar | `make_lot` (lote com porções e Entrada alocada) e `assert_lot_invariants` |
+| `tests/modules/inventory/test_lots_allocation.py` | criar | Casos 01 a 18 |
+| `.../test_lots_api.py` | criar | Casos 19 a 32 |
+| `.../test_lots_production_public.py` | criar | Casos 33 a 40 |
+| `.../test_lots_concurrency.py` | criar | Caso 41 |
 | `.agent/rules/backend-architecture.md` | alterar | §4: contrato do `inventory` com lotes |
 
-Conferido no código:
-- Toda linha entra por `ledger.append` com o insumo travado (`services/ledger.py`); a alocação acontece logo depois do `append`, na mesma transação e com a mesma trava (§6.5).
-- `create_movement` (`services/movements.py`) confere `INSUFFICIENT_STOCK` contra o físico e, na Saída, `INSUFFICIENT_FREE_STOCK` contra o livre; a conta do livre ganha o vencido.
-- `reverse_movement` recusa lançamento com `origin` (`PRODUCTION_MOVEMENT_NOT_REVERSIBLE`); os estornos manuais passam a devolver pelas alocações.
-- `post_production_completion` e `post_production_loss` (`services/production_ledger.py`) escrevem Saídas, Perdas e a Entrada de produção; ganham a alocação. A assinatura de `post_production_completion` muda (§6.6): o único chamador é `production/services/closing.py`, que passa `lot=None` até a Production 07.
-- `stock_movements` tem os gatilhos `stock_movements_no_update`, `stock_movements_no_truncate` e `stock_movements_delete_only_by_item_cascade` (migração `405ad29d39af`); as alocações repetem o desenho.
-- `stock_movements.lot_id` existe sem FK e está vazio em todas as linhas: a FK entra sem preenchimento.
-- **Testes que mudam:** nenhum de expectativa. Insumo bruto não ganha alocação; o semi-preparado de `production_scenario` e do `kitchen` ganha alocações no "Sem lote". `test_production_ledger_public.py` chama `post_production_completion` sem `lot` (continua válido). Os que comparam o conjunto de chaves do `ItemOut`: nenhum (conferido na Inventory 14).
+Conferido no código: toda linha entra por `ledger.append` com o insumo travado (`services/ledger.py`); a alocação acontece logo depois do `append`, na mesma transação e trava (§6.5). `create_movement` confere `INSUFFICIENT_STOCK` contra o físico e, na Saída, `INSUFFICIENT_FREE_STOCK` contra o livre; a conta do livre ganha o vencido. `reverse_movement` recusa lançamento com `origin` (`PRODUCTION_MOVEMENT_NOT_REVERSIBLE`); os estornos manuais passam a devolver pelas alocações. `post_production_completion` e `post_production_loss` (`services/production_ledger.py`) escrevem Saídas, Perdas e a Entrada de produção e ganham a alocação; a assinatura de `post_production_completion` muda (§6.6) e o único chamador, `production/services/closing.py`, passa `lot=None` até a Production 07. `stock_movements` tem os gatilhos `stock_movements_no_update`, `..._no_truncate` e `..._delete_only_by_item_cascade` (migração `405ad29d39af`); as alocações repetem o desenho. `stock_movements.lot_id` existe sem FK e está vazio: a FK entra sem preenchimento. **Testes que mudam:** nenhum de expectativa (insumo bruto não ganha alocação; o semi-preparado de `production_scenario` e do `kitchen` ganha alocações no "Sem lote"; `test_production_ledger_public.py` chama `post_production_completion` sem `lot`; nenhum teste compara o conjunto de chaves do `ItemOut`, conferido na Inventory 14).
 
 ## 4. Contrato da API
 
@@ -122,109 +106,26 @@ Prefixo `/api/v1/inventory`. Leitura para todos os papéis; lote não mostra val
 
 ## 5. Schemas
 
-```python
-class LotStatus(StrEnum):  # computed on read (decision 58)
-    VALID = "valid"
-    EXPIRING = "expiring"  # less than 24 h
-    EXPIRED = "expired"
-    DEPLETED = "depleted"  # balance zero; wins over the others
+Enums (`StrEnum`):
 
+| Enum | Valores |
+|------|---------|
+| `LotStatus` (calculada na leitura, decisão 58) | `valid`, `expiring` (menos de 24 h), `expired`, `depleted` (saldo zero; vence as outras) |
+| `PortioningKind` | `whole` ("Lote inteiro": uma etiqueta), `portions` |
+| `LotPortionKind` | `whole`, `portion`, `remainder` ("Restante"), `leftover` ("Sobra da Porção 2", Inventory 18) |
+| `PortionStatus` | `stored` ("Guardada"; as demais vêm com a Inventory 18), `separated`, `used`, `replaced`, `label_pending` |
 
-class PortioningKind(StrEnum):
-    WHOLE = "whole"  # "Lote inteiro": one label
-    PORTIONS = "portions"
-
-
-class LotPortionKind(StrEnum):
-    WHOLE = "whole"
-    PORTION = "portion"
-    REMAINDER = "remainder"  # "Restante"
-    LEFTOVER = "leftover"  # "Sobra da Porção 2" (Inventory 18)
-
-
-class PortionStatus(StrEnum):
-    STORED = "stored"  # "Guardada"; the others come with Inventory 18
-    SEPARATED = "separated"
-    USED = "used"
-    REPLACED = "replaced"
-    LABEL_PENDING = "label_pending"
-
-
-class ListLotsQuery(PaginationParams):
-    search: LotSearch = None  # item name (without accents) or lot code
-    status: LotStatus | None = None
-    category_id: uuid.UUID | None = None
-    item_id: uuid.UUID | None = None
-    # Order: expires_at ascending, then produced_at, then code (PVPS, "Ordenado por validade")
-
-
-class LotItemOut(BaseModel):
-    id: uuid.UUID
-    name: str
-    category_name: str
-    unit: Unit  # display unit of the item
-
-
-class LotModeOut(BaseModel):
-    name: str  # copied at completion (decision 52)
-    temperature_range: str
-    shelf_life: ShelfLifeOut  # the period of the mode chosen
-
-
-class LotListOut(BaseModel):
-    id: uuid.UUID
-    code: str  # "OP-2026-084" (decision 43)
-    item: LotItemOut
-    produced_at: datetime
-    expires_at: datetime
-    status: LotStatus
-    conservation_mode: LotModeOut
-    initial_quantity: Decimal  # display unit, 3 places ("de 10 kg")
-    balance: Decimal  # display unit, 3 places
-    label_count: int  # "5 potes"
-    limited_by_shorter_expiry: bool  # "Menor prazo" (decision 54)
-    created_by_name: str  # "Responsável": who completed the order
-
-
-class LotPortionOut(BaseModel):
-    id: uuid.UUID
-    number: int
-    kind: LotPortionKind
-    label: str  # "Porção 2 de 4", "Restante", "Lote inteiro", "Sobra da Porção 3"
-    quantity: Decimal  # display unit
-    status: PortionStatus
-
-
-class LotOut(LotListOut):
-    reference_id: uuid.UUID  # the production order (link)
-    portioning: PortioningKind
-    portion_quantity: Decimal | None  # display unit
-    portion_count: int | None
-    remainder_quantity: Decimal | None
-    origin_unlotted: bool  # "Origem sem lote" (decision 54)
-    limited_by: LotRefOut | None  # the consumed lot that set the expiry
-    portions: list[LotPortionOut]  # by number
-
-
-class LotRefOut(BaseModel):
-    id: uuid.UUID
-    code: str
-    item_name: str
-    expires_at: datetime
-
-
-class LotsSummaryOut(BaseModel):
-    valid_count: int  # with balance, not expired
-    expiring_count: int  # with balance, expires in less than 24 h
-    expired_with_balance_count: int
-    unlotted_items_count: int  # semi-prepared items with "Sem lote" > 0 (decision 49)
-
-
-class ItemOut(BaseModel):
-    ...  # unchanged fields
-    unlotted_quantity: Decimal | None  # semi-prepared only; display unit
-    expired_quantity: Decimal | None  # semi-prepared only; display unit
-```
+| Schema | Campos |
+|--------|--------|
+| `ListLotsQuery(PaginationParams)` | `search` (nome do insumo sem acento ou código do lote), `status`, `category_id`, `item_id`. Ordem: `expires_at`, `produced_at`, `code` (PVPS, "Ordenado por validade") |
+| `LotItemOut` | `id`, `name`, `category_name`, `unit` (de exibição) |
+| `LotModeOut` | `name` (copiado na conclusão, decisão 52), `temperature_range`, `shelf_life` (`ShelfLifeOut`, o prazo do modo escolhido) |
+| `LotListOut` | `id`, `code` ("OP-2026-084", decisão 43), `item`, `produced_at`, `expires_at`, `status`, `conservation_mode`, `initial_quantity` ("de 10 kg") e `balance` (exibição, 3 casas), `label_count` ("5 potes"), `limited_by_shorter_expiry` ("Menor prazo", decisão 54), `created_by_name` ("Responsável": quem concluiu a ordem) |
+| `LotPortionOut` | `id`, `number`, `kind`, `label` ("Porção 2 de 4", "Restante", "Lote inteiro", "Sobra da Porção 3"), `quantity` (exibição), `status` |
+| `LotOut(LotListOut)` | `reference_id` (a OP, link), `portioning`, `portion_quantity`, `portion_count`, `remainder_quantity`, `origin_unlotted` ("Origem sem lote", decisão 54), `limited_by` (`LotRefOut \| None`: o lote consumido que definiu a validade), `portions` (por número) |
+| `LotRefOut` | `id`, `code`, `item_name`, `expires_at` |
+| `LotsSummaryOut` | `valid_count` (com saldo, não vencido), `expiring_count` (com saldo, vence em menos de 24 h), `expired_with_balance_count`, `unlotted_items_count` (semi-preparados com "Sem lote" > 0, decisão 49) |
+| `ItemOut` (campos novos) | `unlotted_quantity`, `expired_quantity` (só semi-preparado; exibição) |
 
 `label_count` conta porções, restante e sobras (não substituídas); "Lote inteiro" conta 1.
 
@@ -232,92 +133,21 @@ class ItemOut(BaseModel):
 
 ### 6.1. Models
 
-```python
-class StockLot(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
-    """One per completed production order (decision 43). Balance kept in the row (decision 44)."""
-
-    __tablename__ = "stock_lots"
-    __table_args__ = (
-        UniqueConstraint("company_id", "code", name="uq_stock_lots_company_code"),
-        UniqueConstraint("company_id", "reference_id", name="uq_stock_lots_company_reference"),
-        CheckConstraint("balance >= 0", name="balance_not_negative"),
-        CheckConstraint("initial_quantity > 0", name="initial_positive"),
-        CheckConstraint("expires_at > produced_at", name="expiry_after_production"),
-        CheckConstraint("portioning IN ('whole', 'portions')", name="portioning_valid"),
-        Index("ix_stock_lots_pvps", "company_id", "item_id", "expires_at", postgresql_where=text("balance > 0")),
-        Index("ix_stock_lots_company_expires", "company_id", "expires_at"),
-    )
-
-    item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("inventory_items.id", ondelete="CASCADE"), nullable=False)
-    code: Mapped[str] = mapped_column(String(REFERENCE_CODE_MAX_LENGTH), nullable=False)
-    origin: Mapped[str] = mapped_column(String(20), nullable=False)  # StockOrigin
-    reference_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
-    conservation_mode_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("conservation_modes.id", ondelete="RESTRICT"), nullable=False)
-    conservation_mode_name: Mapped[str] = mapped_column(String(CONSERVATION_MODE_NAME_MAX_LENGTH), nullable=False)
-    temperature_range: Mapped[str] = mapped_column(String(TEMPERATURE_RANGE_MAX_LENGTH), nullable=False)
-    shelf_life_hours: Mapped[int] = mapped_column(Integer, nullable=False)
-    produced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    limited_by_lot_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lots.id", ondelete="SET NULL"))
-    origin_unlotted: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    initial_quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit
-    balance: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit
-    portioning: Mapped[str] = mapped_column(String(10), nullable=False)
-    portion_quantity: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))  # base unit
-    portion_count: Mapped[int | None] = mapped_column(Integer)
-    remainder_quantity: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
-    created_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
-
-
-class StockLotPortion(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Base):
-    """A label of the lot; no balance of its own (decision 46)."""
-
-    __tablename__ = "stock_lot_portions"
-    __table_args__ = (
-        UniqueConstraint("lot_id", "number", name="uq_stock_lot_portions_number"),
-        CheckConstraint("quantity > 0", name="quantity_positive"),
-        CheckConstraint(f"kind IN ({_values(LotPortionKind)})", name="kind_valid"),
-        CheckConstraint(f"status IN ({_values(PortionStatus)})", name="status_valid"),
-    )
-
-    lot_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_lots.id", ondelete="CASCADE"), nullable=False, index=True)
-    number: Mapped[int] = mapped_column(Integer, nullable=False)  # 1..N; remainder N+1; leftovers after
-    kind: Mapped[str] = mapped_column(String(10), nullable=False)
-    quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit, as on the label
-    status: Mapped[str] = mapped_column(String(15), nullable=False, server_default=text("'stored'"))
-    parent_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lot_portions.id", ondelete="RESTRICT"))
-
-
-class StockLotAllocation(UUIDPrimaryKeyMixin, TenantMixin, Base):
-    """How much one ledger line took from or put into one lot; lot_id null = "Sem lote" (decisions 50 and 51)."""
-
-    __tablename__ = "stock_lot_allocations"
-    __table_args__ = (
-        CheckConstraint("quantity <> 0", name="quantity_not_zero"),
-        Index("ix_stock_lot_allocations_lot", "lot_id", "created_at", postgresql_where=text("lot_id IS NOT NULL")),
-        Index("ix_stock_lot_allocations_movement", "movement_id"),
-    )
-
-    movement_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_movements.id", ondelete="CASCADE"), nullable=False)
-    lot_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lots.id", ondelete="CASCADE"))
-    quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit, signed
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
-```
+- **`StockLot`** (`stock_lots`; UUID, timestamp, tenant, audit): um por OP concluída (decisão 43), com o saldo guardado na linha (decisão 44). Constraints: `uq_stock_lots_company_code (company_id, code)`, `uq_stock_lots_company_reference (company_id, reference_id)`, `CHECK`s `balance >= 0`, `initial_quantity > 0`, `expires_at > produced_at`, `portioning IN ('whole','portions')`; índices `ix_stock_lots_pvps (company_id, item_id, expires_at) WHERE balance > 0` e `ix_stock_lots_company_expires`. Colunas: `item_id` (FK `CASCADE`), `code` (`REFERENCE_CODE_MAX_LENGTH`), `origin` (`StockOrigin`, 20), `reference_id` (UUID), `conservation_mode_id` (FK `RESTRICT`), `conservation_mode_name`, `temperature_range`, `shelf_life_hours`, `produced_at`, `expires_at`, `limited_by_lot_id` (FK própria, `SET NULL`), `origin_unlotted`, `initial_quantity` e `balance` (`Numeric(20,4)`, base), `portioning` (10), `portion_quantity` (base), `portion_count`, `remainder_quantity`, `created_by_name` (`ACTOR_NAME_MAX_LENGTH`).
+- **`StockLotPortion`** (`stock_lot_portions`; UUID, timestamp, tenant): uma etiqueta do lote, sem saldo próprio (decisão 46). `uq_stock_lot_portions_number (lot_id, number)`, `CHECK quantity > 0`, `kind_valid` e `status_valid`; `lot_id` (FK `CASCADE`, indexada), `number` (1..N; restante N+1; sobras depois), `kind` (10), `quantity` (base, como na etiqueta), `status` (15, padrão `'stored'`), `parent_id` (FK própria).
+- **`StockLotAllocation`** (`stock_lot_allocations`; UUID, tenant): quanto um lançamento tirou ou pôs em um lote; `lot_id` nulo = "Sem lote" (decisões 50 e 51). `CHECK quantity <> 0`; índices `ix_stock_lot_allocations_lot (lot_id, created_at) WHERE lot_id IS NOT NULL` e `ix_stock_lot_allocations_movement`; `movement_id` (FK `CASCADE`), `lot_id` (FK `CASCADE`, nulo), `quantity` (`Numeric(20,4)`, base, com sinal), `created_at` (`server_default now()`).
 
 ### 6.2. Migração
 
-- Cria as três tabelas e os índices; FK `stock_movements.lot_id → stock_lots.id` com `ON DELETE RESTRICT`. Insumo com lote já tem Entrada de produção, então nunca é "recém-criado" e nunca é excluído (`ITEM_NOT_NEWLY_CREATED`).
-- Gatilhos em `stock_lot_allocations`: sem `UPDATE`, sem `TRUNCATE`, `DELETE` só pelo cascade do insumo (mesmas funções do livro-razão, `405ad29d39af`).
-- Nenhum dado é criado: todo saldo existente vira "Sem lote" (decisão 48).
-- `downgrade` recusa se houver lote (histórico de produção), como a Transactions 11 D7.
+Cria as três tabelas e os índices; FK `stock_movements.lot_id → stock_lots.id` com `ON DELETE RESTRICT` (a Revisão 1 troca por `NO ACTION`). Insumo com lote já tem Entrada de produção, então nunca é "recém-criado" e nunca é excluído (`ITEM_NOT_NEWLY_CREATED`). Gatilhos em `stock_lot_allocations`: sem `UPDATE`, sem `TRUNCATE`, `DELETE` só pelo cascade do insumo (as mesmas funções do livro-razão, `405ad29d39af`). Nenhum dado é criado: todo saldo existente vira "Sem lote" (decisão 48). O `downgrade` recusa se houver lote (histórico de produção), como a Transactions 11 D7.
 
 ### 6.3. Repositório
 
-Consultas por `company_id`: `get_lot` (`for_update` opcional), `get_lot_by_code`, `lots_with_balance` (ordem da decisão 66, travados `FOR UPDATE`, usa `ix_stock_lots_pvps`), `lot_balances_by_item` (soma dos lotes e do vencido por insumo, para `ItemOut` e `get_free_stock`), `list_lots`, `count_lots_summary`, `add_lot`, `add_portions`, `add_allocations`, `allocations_of_movement`, `unlotted_items_count`.
+Consultas por `company_id`: `get_lot` (`for_update` opcional), `get_lot_by_code`, `lots_with_balance` (ordem da decisão 66, `FOR UPDATE`, usa `ix_stock_lots_pvps`), `lot_balances_by_item` (soma dos lotes e do vencido por insumo, para `ItemOut` e `get_free_stock`), `list_lots`, `count_lots_summary`, `add_lot`, `add_portions`, `add_allocations`, `allocations_of_movement`, `unlotted_items_count`.
 
 ### 6.4. Situação
 
-`lot_status(lot, now)`: `DEPLETED` se `balance = 0`; senão `EXPIRED` se `now >= expires_at`; senão `EXPIRING` se `expires_at - now < 24 h`; senão `VALID`. `now` é o relógio do servidor da requisição. Nenhuma rotina agendada (decisão 58). Na lista, o filtro por situação é traduzido para SQL com o mesmo `now`.
+`lot_status(lot, now)`: `DEPLETED` se `balance = 0`; senão `EXPIRED` se `now >= expires_at`; senão `EXPIRING` se `expires_at - now < 24 h`; senão `VALID`. `now` é o relógio do servidor da requisição; nenhuma rotina agendada (decisão 58). Na lista, o filtro por situação é traduzido para SQL com o mesmo `now`.
 
 ### 6.5. Alocação
 
@@ -331,41 +161,13 @@ Consultas por `company_id`: `get_lot` (`for_update` opcional), `get_lot_by_code`
 | Entrada de produção | O lote criado (§6.6) |
 | Estorno | Linhas opostas às alocações do original, nos mesmos lotes (§6.7) |
 
-"Sem lote" disponível = saldo do insumo antes do lançamento − soma dos saldos dos lotes. Cada parte vira uma linha de alocação; o saldo do lote muda na mesma transação. As duas invariantes (saldo do lote = soma das alocações dele; soma das alocações do lançamento = `quantity` do lançamento) são conferidas por `assert_lot_invariants` em todo teste que escreve.
-
-Saída com o vencido no caminho: se `quantidade > sem lote + válidos` e `quantidade ≤ saldo físico`, recusa com `EXPIRED_STOCK_ONLY` antes do `append`.
+"Sem lote" disponível = saldo do insumo antes do lançamento − soma dos saldos dos lotes. Cada parte vira uma linha de alocação; o saldo do lote muda na mesma transação. As duas invariantes (saldo do lote = soma das alocações dele; soma das alocações do lançamento = `quantity` do lançamento) são conferidas por `assert_lot_invariants` em todo teste que escreve. Saída com o vencido no caminho: se `quantidade > sem lote + válidos` e `quantidade ≤ saldo físico`, recusa com `EXPIRED_STOCK_ONLY` antes do `append`.
 
 ### 6.6. Lote na conclusão da OP
 
-```python
-@dataclass(frozen=True, slots=True)
-class LotRequest:
-    conservation_mode_id: uuid.UUID
-    conservation_mode_name: str  # as copied by the order (decision 55)
-    temperature_range: str
-    shelf_life_hours: int
-    portioning: PortioningKind
-    portion_quantity: Decimal | None  # base unit
-    portion_count: int | None
-    produced_at: datetime  # the order's closed_at: one instant for both
+`LotRequest` (`dataclass(frozen=True, slots=True)`): `conservation_mode_id`, `conservation_mode_name` (como copiado pela ordem, decisão 55), `temperature_range`, `shelf_life_hours`, `portioning`, `portion_quantity` (base), `portion_count`, `produced_at` (o `closed_at` da ordem: um instante para os dois). `CreatedLot`: `id`, `code`, `expires_at`, `limited_by` (`LotAllocationInfo \| None`), `origin_unlotted`. `post_production_completion(..., lot: LotRequest | None)`: com `lot`, a Entrada de produção o cria (decisões 43 e 54).
 
-
-@dataclass(frozen=True, slots=True)
-class CreatedLot:
-    id: uuid.UUID
-    code: str
-    expires_at: datetime
-    limited_by: LotAllocationInfo | None
-    origin_unlotted: bool
-
-
-async def post_production_completion(..., lot: LotRequest | None) -> ProductionPosting:
-    """...; with `lot`, the Entrada de produção creates it (decisions 43 and 54)."""
-```
-
-Passos com `lot`: postar as Saídas alocando (§6.5) → calcular `expires_at = min(produced_at + shelf_life_hours, menor expires_at entre os lotes de semi-preparado tocados pelas Saídas)` e `origin_unlotted` (alguma Saída de semi-preparado tirou do "Sem lote") → inserir o lote com saldo 0 e as porções (`portions`: N porções de `portion_quantity` e o restante, se houver; `whole`: uma) → `append` da Entrada com `lot_id` → alocação positiva. Validações de porcionamento (soma ≤ rendimento, até 50 etiquetas) são da Production 07; aqui só a coerência dos números (`InventoryContractError`).
-
-`ProductionPosting` ganha `lot: CreatedLot | None` e `lines[i].allocations: list[LotAllocationInfo]`.
+Passos com `lot`: postar as Saídas alocando (§6.5) → calcular `expires_at = min(produced_at + shelf_life_hours, menor expires_at entre os lotes de semi-preparado tocados pelas Saídas)` e `origin_unlotted` (alguma Saída de semi-preparado tirou do "Sem lote") → inserir o lote com saldo 0 e as porções (`portions`: N porções de `portion_quantity` e o restante, se houver; `whole`: uma) → `append` da Entrada com `lot_id` → alocação positiva. Validações de porcionamento (soma ≤ rendimento, até 50 etiquetas) são da Production 07; aqui só a coerência dos números (`InventoryContractError`). `ProductionPosting` ganha `lot: CreatedLot | None` e `lines[i].allocations: list[LotAllocationInfo]`.
 
 ### 6.7. Estorno
 
@@ -373,7 +175,7 @@ Passos com `lot`: postar as Saídas alocando (§6.5) → calcular `expires_at = 
 
 ### 6.8. Descarte
 
-`discard_lot(session, ctx, lot_id)`: trava o insumo, confere `EXPIRED` (senão `LOT_NOT_EXPIRED`; esgotado `LOT_DEPLETED`), lança uma **Perda** de todo o saldo do lote com motivo "Validade vencida", alocada só naquele lote, pelo custo médio do momento (como toda Perda). Todos os papéis (decisão 69); a Inventory 18 inclui o separado.
+`discard_lot(session, ctx, lot_id)`: trava o insumo, confere `EXPIRED` (senão `LOT_NOT_EXPIRED`; esgotado `LOT_DEPLETED`) e lança uma **Perda** de todo o saldo do lote com motivo "Validade vencida", alocada só naquele lote, pelo custo médio do momento (como toda Perda). Todos os papéis (decisão 69); a Inventory 18 inclui o separado.
 
 ### 6.9. Saldo livre
 
@@ -391,8 +193,7 @@ Passos com `lot`: postar as Saídas alocando (§6.5) → calcular `expires_at = 
 
 ## 8. Ajustes em outras specs
 
-- Inventory 14: nota de revisão — o saldo livre do semi-preparado desconta o vencido.
-- Transactions 11: nota de revisão — as linhas da OP alocam nos lotes; `post_production_completion` aceita `lot`.
+Inventory 14: nota de revisão — o saldo livre do semi-preparado desconta o vencido. Transactions 11: nota de revisão — as linhas da OP alocam nos lotes; `post_production_completion` aceita `lot`.
 
 ## 9. Critérios de aceite
 

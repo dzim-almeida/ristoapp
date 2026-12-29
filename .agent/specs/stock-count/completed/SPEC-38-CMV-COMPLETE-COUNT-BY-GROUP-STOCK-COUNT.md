@@ -12,20 +12,20 @@
 
 ## 1. Objetivo
 
-A contagem completa (`scope="all"` e a rotina "Todos os insumos") passa a ser **dividida pelos grupos de insumo do inventory que contam no CMV**: um cartão por grupo na tela da contagem, com o progresso de cada um, em vez do cartão único "Insumos da contagem". Revisa a D2 da Stock-Count 35, que deixou a lista única porque o grupo congelado da execução só podia apontar para um grupo de contagem.
+A contagem completa (`scope="all"` e a rotina "Todos os insumos") passa a ser **dividida pelos grupos de insumo do inventory que contam no CMV**: um cartão por grupo na tela da contagem, com o progresso de cada um, no lugar do cartão único "Insumos da contagem". Revisa a D2 da Stock-Count 35, que deixou a lista única porque o grupo congelado só podia apontar para um grupo de contagem.
 
 ## 2. Escopo
 
 **Dentro do escopo**
-- O grupo congelado da execução (`stock_count_execution_groups`) passa a poder vir de um grupo de insumo (`inventory_group_id`), exatamente um dos dois (`group_id` ou `inventory_group_id`).
-- A contagem completa congela um grupo por grupo de insumo que tenha insumo contável, em ordem de nome.
+- O grupo congelado da execução (`stock_count_execution_groups`) pode vir de um grupo de insumo (`inventory_group_id`), exatamente um dos dois (`group_id` ou `inventory_group_id`).
+- A completa congela um grupo por grupo de insumo que tenha insumo contável, em ordem de nome.
 - Leitura pública do inventory com o grupo de cada insumo (`get_item_groups`).
 - A prévia da completa lista os grupos.
 
 **Fora do escopo**
-- Remover os grupos de contagem, e a contagem parcial por grupos de insumo: série seguinte (R2).
-- Telas: o frontend já desenha um cartão por grupo congelado (e a lista única só quando não há grupos); **nenhuma mudança de código no frontend**.
-- Contagens e rotinas já criadas: ficam como estão (lista única); só as novas se dividem.
+- Remover os grupos de contagem e a contagem parcial por grupos de insumo: série seguinte (R2).
+- Telas: o frontend já desenha um cartão por grupo congelado (lista única só sem grupos); **sem mudança de código no frontend**.
+- Contagens e rotinas já criadas ficam como estão (lista única); só as novas se dividem.
 
 ## 3. Arquivos afetados
 
@@ -58,11 +58,11 @@ Sem mudança.
 `get_item_groups(session, ctx, item_ids) -> dict[item_id, ItemGroupRef(id, name)]`: só leitura; insumo de outra empresa ou desconhecido fica de fora.
 
 ### 6.3. `composition.py`
-`_of_all` devolve os insumos como antes (ordem de categoria e nome) e `groups = _by_item_group(...)`: um `FrozenGroup(group_id=None, inventory_group_id=…)` por grupo com insumos, ordenado por nome (sem acento de caixa) e id; cada grupo guarda os seus insumos na ordem da contagem. Um insumo está em um só grupo, então nada se repete. Grupo marcado sem insumo contável não vira cartão.
+`_of_all` devolve os insumos como antes (ordem de categoria e nome) e `groups = _by_item_group(...)`: um `FrozenGroup(group_id=None, inventory_group_id=…)` por grupo com insumos, ordenado por nome (sem acento de caixa) e id; cada grupo guarda os seus insumos na ordem da contagem. Um insumo está em um só grupo. Grupo marcado sem insumo contável não vira cartão.
 
 ### 6.4. Migração (`stock_count: divide complete count`)
 - `upgrade()`: coluna nova, `group_id` anulável, índice, unique e o CHECK. Todas as linhas de hoje vêm de um grupo de contagem.
-- `downgrade()`: apaga os grupos congelados sem grupo de contagem (os vínculos saem em cascata); os insumos e as contagens ficam, e a contagem volta à lista única. Depois restaura `NOT NULL` e remove a coluna.
+- `downgrade()`: apaga os grupos congelados sem grupo de contagem (os vínculos saem em cascata); insumos e contagens ficam, e a contagem volta à lista única. Depois restaura `NOT NULL` e remove a coluna.
 - Head anterior: `457aa0bc89c4`.
 
 ## 7. Decisões desta spec
@@ -71,7 +71,7 @@ Sem mudança.
 |---|---------|--------|
 | D1 | Opção mínima: a execução aponta também para o grupo de insumo, sem tocar nas rotinas nem na contagem "por grupos" | Escolhida pelo usuário em 2026-12-14; a remoção dos grupos de contagem é a série seguinte |
 | D2 | Sem FK para `inventory_groups` | O grupo de insumo é excluído quando fica sem insumos; a FK travaria isso (ou apagaria o histórico) |
-| D3 | A ordem dos itens (`position`) segue categoria e nome, e os grupos vão por nome | Não muda a ordem de hoje nem a numeração dos itens; o cartão só agrupa |
+| D3 | A ordem dos itens (`position`) segue categoria e nome, e os grupos vão por nome | Não muda a ordem nem a numeração de hoje; o cartão só agrupa |
 | D4 | Contagem parcial (itens, categorias, grupos de contagem) não muda | Só a completa é "pelos grupos que contam no CMV" |
 
 ## 8. Ajustes em outras specs

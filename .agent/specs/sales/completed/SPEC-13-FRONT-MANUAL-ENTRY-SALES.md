@@ -8,37 +8,27 @@
 | Bloqueia     | Sales 14 |
 | Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 22, 24, 28 e 29; Figma "Registro Manual (Light)" (`653:2`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`; [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.9; skill `design` |
 
-> **Revisão 1 (2026-11-20) — implementação e decisões do usuário:** (1) **`shared` aprovado:** o `BaseCombobox` não tinha grupos, opção desabilitada, texto à direita nem erro no popover; ganhou `group`/`disabled` na opção, os espaços `option` e `status` e a prop `searchOnly` (revisão 6 da UI-06). (2) **Sem `useProductSearch`:** a busca reaproveita o `useProductOptions` da Sales 12 (mesma rota, debounce de 300 ms); o mínimo de 2 letras fica no `ProductSearch` (termo mais curto pede a lista inicial). (3) **Período e rodapé na página:** o `ManualEntryPanel` é o cartão da busca e da lista; o período, o aviso de sobreposição e o rodapé ficam na `NewPostingView`, compartilhados com a importação (D6). "Limpar" e o aviso de recarga ficam só na importação (o frame não os tem). (4) **Quantidade:** `ManualLine.quantity` é `string | null`, o texto de ponto fixo do `BaseDecimalInput` ("6.500"); o schema aceita também a vírgula ("6,5"). O erro aparece sob o campo só depois de algo digitado (a linha nova não nasce vermelha). (5) **Casos 07 e 08:** o foco na quantidade e a marcação ficam em `ManualEntryPanel.test.ts` (o painel adiciona e marca; a busca só emite `add`); `ProductSearch.test.ts` cobre o Enter, a busca limpa e o erro sob o campo. (6) **Do frame:** "Exibindo {N} itens adicionados" no topo do cartão. Selo `PRATO` em tom `brand`, como pede o §9.3 (o frame usa cinza); a opção ativa usa o realce do sistema (vermelho claro) e a lista rola após 288 px (o frame mostra os três grupos inteiros). "Enter para adicionar" aparece na opção ativa, a partir de 640 px. (7) **Propostas usadas como escritas:** (a) a (d) do §3, "Marcando..." na opção enquanto o insumo é marcado e "Adicione ao menos um item." / "Use no máximo 200 itens." / "Este item já foi adicionado." no schema das linhas. (8) **Fora da lista:** `fixtures.ts` (`MANUAL_OPTIONS`, `manualLine`), `ManualEntryPanel.test.ts`, `store.setSource`/`addLine`/`removeLine`/`setQuantity` e `utils.manualKey`/`filledLabel`/`toManualLines`. Marcar invalida `['sales', 'options']`. (9) axe sem violações nas stories Manual, ManualComItens, ManualSemQuantidade, ManualBuscaAberta e SearchOnlyGrouped; no navegador, Enter adiciona, limpa a busca e leva o foco à quantidade em 1440 e 390 px (o controle de modo quebra a linha no celular, `wrap`). (10) Revisão `code-review`: aprovado com ressalvas (só sugestões).
-
-> **Revisão 2 (2026-11-20) — verificação final:** no navegador, digitar um termo com a lista já aberta deixava o Enter sem efeito (o destaque ficava numa opção que saiu da lista). Corrigido no `BaseCombobox` (revisão 7 da UI-06); o Enter adiciona, limpa a busca e leva o cursor à quantidade.
-
-> **Revisão 3 (2026-11-20) — sugestões da revisão aplicadas:** o erro da quantidade é calculado uma vez por linha num `computed`, não a cada uso no template.
-
-
-> **Revisão 4 (2026-11-21) — barra de busca (relatório "Correções para Vendas", item 4):** a busca do registro manual entra no `BaseFilterBar` (largura livre, como as outras listas da UI 15) e o contador "Exibindo N itens adicionados" vai para o rodapé da tabela, que só aparece com itens. `ProductSearch` perdeu a largura fixa (`md:w-130`).
-
----
+> **Revisão 1 (2026-11-20) — implementação e decisões do usuário:** (1) **`shared` aprovado:** o `BaseCombobox` ganhou `group`/`disabled` na opção, os espaços `option` e `status` e a prop `searchOnly` (revisão 6 da UI-06). (2) **Sem `useProductSearch`:** a busca reaproveita o `useProductOptions` da Sales 12 (mesma rota, debounce 300 ms); o mínimo de 2 letras fica no `ProductSearch`. (3) **Período e rodapé na página:** o `ManualEntryPanel` é o cartão da busca e da lista; o período, o aviso de sobreposição e o rodapé ficam na `NewPostingView`, compartilhados com a importação (D6). "Limpar" e o aviso de recarga ficam só na importação. (4) **Quantidade:** `ManualLine.quantity` é `string | null` (texto de ponto fixo do `BaseDecimalInput`, "6.500"); o schema aceita também a vírgula; o erro só aparece depois de algo digitado. (5) **Casos 07 e 08:** o foco na quantidade e a marcação ficam em `ManualEntryPanel.test.ts`; `ProductSearch.test.ts` cobre o Enter, a busca limpa e o erro sob o campo. (6) **Do frame:** "Exibindo {N} itens adicionados" no topo do cartão; selo `PRATO` em tom `brand` (o frame usa cinza); a opção ativa usa o realce do sistema e a lista rola após 288 px; "Enter para adicionar" aparece na opção ativa a partir de 640 px. (7) **Propostas usadas como escritas:** (a) a (d) do §3, "Marcando..." na opção enquanto o insumo é marcado e "Adicione ao menos um item." / "Use no máximo 200 itens." / "Este item já foi adicionado." no schema das linhas. (8) **Fora da lista:** `fixtures.ts` (`MANUAL_OPTIONS`, `manualLine`), `ManualEntryPanel.test.ts`, `store.setSource`/`addLine`/`removeLine`/`setQuantity`, `utils.manualKey`/`filledLabel`/`toManualLines`; marcar invalida `['sales', 'options']`. (9) axe sem violações nas stories Manual, ManualComItens, ManualSemQuantidade, ManualBuscaAberta e SearchOnlyGrouped; no navegador, Enter adiciona, limpa a busca e leva o foco à quantidade em 1440 e 390 px. (10) Revisão `code-review`: aprovado com ressalvas (só sugestões).
+>
+> **Revisão 2 (2026-11-20) — verificação final:** digitar um termo com a lista aberta deixava o Enter sem efeito (o destaque ficava numa opção que saiu da lista). Corrigido no `BaseCombobox` (revisão 7 da UI-06).
+>
+> **Revisão 3 (2026-11-20):** o erro da quantidade é calculado uma vez por linha num `computed`.
+>
+> **Revisão 4 (2026-11-21) — barra de busca (relatório "Correções para Vendas", item 4):** a busca do registro manual entra no `BaseFilterBar` (largura livre, UI 15) e o contador "Exibindo N itens adicionados" vai para o rodapé da tabela, só com itens. `ProductSearch` perdeu a largura fixa (`md:w-130`).
 
 ## 1. Objetivo
 
-O segundo modo do lançamento (`/vendas/novo`, "Etapa 1 de 3"): o admin **pesquisa e adiciona** os pratos e itens de revenda vendidos e informa a quantidade de cada um (decisão 29, corrigida pelo usuário: a lista só mostra o que foi adicionado).
-
-1. controle de modo "Importar relatório do caixa" / "Registrar manualmente" na tela de Novo Lançamento;
-2. busca num campo só, em três grupos: pratos, itens de revenda e insumos que ainda não são de revenda ("Marcar como revenda e adicionar");
-3. lista dos itens adicionados com a quantidade ao lado e remoção por linha;
-4. o mesmo período, a mesma sugestão e o mesmo aviso de sobreposição do envio.
+Segundo modo do lançamento (`/vendas/novo`, "Etapa 1 de 3"): o admin **pesquisa e adiciona** os pratos e itens de revenda vendidos e informa a quantidade de cada um (decisão 29, corrigida pelo usuário: a lista só mostra o que foi adicionado). (1) Controle de modo "Importar relatório do caixa" / "Registrar manualmente"; (2) busca num campo só, em três grupos: pratos, itens de revenda e insumos ainda não de revenda ("Marcar como revenda e adicionar"); (3) lista dos adicionados com quantidade ao lado e remoção por linha; (4) o mesmo período, sugestão e aviso de sobreposição do envio.
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- O painel manual, a busca, a lista, a marcação na hora e a alteração da `NewPostingView` (controle de modo e etapas de 3).
+**Dentro:** o painel manual, a busca, a lista, a marcação na hora e a alteração da `NewPostingView` (controle de modo e etapas de 3).
 
-**Fora do escopo**
-- Conferência e confirmação (Sales 14); regras do backend (Sales 04 e 05).
+**Fora:** conferência e confirmação (Sales 14); regras do backend (Sales 04 e 05).
 
 ## 3. Inventário do Figma
 
-Frame `653:2` (lido em 2026-11-18).
+Frame `653:2`.
 
 | Elemento | Texto exato |
 |----------|-------------|
@@ -50,7 +40,7 @@ Frame `653:2` (lido em 2026-11-18).
 | Lista | Colunas "Item" · "Tipo" · "Quantidade vendida"; linhas: "Pizza de Calabresa G" "REC-014 · Pizzas" selo "PRATO" quantidade "6,5" e "un"; "Pizza Margherita G" · 4; "Executivo de Filé à Parmegiana" · 5; "Coca-Cola Zero 1 L" "Insumo · Bebidas" selo "REVENDA" · 10; "Chopp Brahma 350 ml" · 19; remoção por linha |
 | Rodapé | "Cancelar" · "5 itens com quantidade" · primário "Continuar para a conferência" |
 
-**Sobra e divergências registradas (a aprovar):** (a) o botão de remover da linha não tem texto no frame: tem o nome acessível "Remover {nome}"; (b) o estado vazio da lista não está desenhado: "Nenhum item adicionado." e "Pesquise acima e adicione os pratos e itens de revenda vendidos." (proposta); (c) a ordem das linhas é a de adição (a mais recente em cima, como a lista do frame); (d) o texto do rodapé com itens sem quantidade (§9.4) é proposto.
+**Divergências registradas (a aprovar):** (a) o botão de remover não tem texto no frame: nome acessível "Remover {nome}"; (b) estado vazio da lista não desenhado: "Nenhum item adicionado." e "Pesquise acima e adicione os pratos e itens de revenda vendidos." (proposta); (c) ordem das linhas é a de adição (a mais recente em cima); (d) texto do rodapé com itens sem quantidade (§9.4) é proposto.
 
 ## 4. Arquivos afetados
 
@@ -59,38 +49,27 @@ Frame `653:2` (lido em 2026-11-18).
 | `frontend/src/features/sales/views/NewPostingView.vue` | alterar | Controle de modo (`?modo=manual`), etapas de 3 (§5, §9.5) |
 | `frontend/src/features/sales/store.ts` | alterar | Linhas manuais e `source` (§8) |
 | `frontend/src/features/sales/service.ts` | alterar | `markItemAsResale` (§8) |
-| `frontend/src/features/sales/types.ts` | alterar | `ManualLine`, `ProductOption` |
-| `frontend/src/features/sales/constants.ts` | alterar | `MODE_OPTIONS`, textos |
+| `frontend/src/features/sales/types.ts`, `constants.ts` | alterar | `ManualLine`, `ProductOption`; `MODE_OPTIONS`, textos |
 | `frontend/src/features/sales/utils.ts` | alterar | Quantidade, rótulos de tipo, "já adicionado" (§9.1) |
 | `frontend/src/features/sales/schemas/manual.schema.ts` | criar | Quantidade e linhas (§7) |
-| `frontend/src/features/sales/composables/useManualLines.ts` | criar | Adicionar, remover, quantidades |
-| `frontend/src/features/sales/composables/useProductSearch.ts` | criar | Busca com debounce |
-| `frontend/src/features/sales/components/ManualEntryPanel.vue` | criar | O painel |
-| `frontend/src/features/sales/components/ProductSearch.vue` | criar | Busca e resultados |
-| `frontend/src/features/sales/components/ManualLinesTable.vue` | criar | Lista e quantidades |
-| `frontend/src/features/sales/views/NewPostingView.test.ts` | alterar | Casos 12 e 13 |
-| `frontend/src/features/sales/views/NewPostingView.stories.ts` | alterar | Story "Manual" (caso 14) |
+| `frontend/src/features/sales/composables/useManualLines.ts`, `useProductSearch.ts` | criar | Adicionar, remover, quantidades; busca com debounce |
+| `frontend/src/features/sales/components/ManualEntryPanel.vue`, `ProductSearch.vue`, `ManualLinesTable.vue` | criar | Painel; busca e resultados; lista e quantidades |
+| `frontend/src/features/sales/views/NewPostingView.test.ts`, `NewPostingView.stories.ts` | alterar | Casos 12 e 13; story "Manual" (caso 14) |
 | `frontend/src/features/sales/schemas/manual.schema.test.ts` | criar | Caso 01 |
-| `frontend/src/features/sales/store.test.ts` | alterar | Caso 02 |
-| `frontend/src/features/sales/utils.test.ts` | alterar | Casos 03 e 04 |
-| `frontend/src/features/sales/components/ProductSearch.test.ts` | criar | Casos 05 a 09 |
-| `frontend/src/features/sales/components/ManualLinesTable.test.ts` | criar | Casos 10 e 11 |
+| `frontend/src/features/sales/store.test.ts`, `utils.test.ts` | alterar | Caso 02; casos 03 e 04 |
+| `frontend/src/features/sales/components/ProductSearch.test.ts`, `ManualLinesTable.test.ts` | criar | Casos 05 a 09; 10 e 11 |
 
-Conferido no código (2026-11-18):
-- `NewPostingView` e o estado `store.ts` nascem na Sales 11 (`source` fixo em `'file'`; esta spec o torna `'file' | 'manual'`); o `PeriodForm`, o `OverlapNotice`, o `PostingStepper` (aceita 3 ou 4 etapas) e `usePeriodCheck` são reaproveitados sem mudança.
-- `GET /sales/options/products?search=` devolve `recipes`, `resale_items`, `unmarked_items` (até 20 cada, com `category`; Sales 04 §5) e `POST /sales/options/items/{id}/resale` marca na hora.
-- `BaseCombobox`, `BaseDecimalInput` (quantidade com casas) e `BaseSegmentedControl` existem em `shared/components`; o filtro de Movimentações usa o combobox.
-- O corpo de conferência para o manual é `PostingRequest` com `lines: ManualLineIn[]` (`target_kind` `recipe`/`resale_item`, `recipe_id`/`item_id`, `quantity`; Sales 05 §5): o `store.ts` já guarda o necessário.
+Fatos conferidos: `NewPostingView` e `store.ts` nascem na Sales 11 (`source` fixo `'file'`; aqui `'file' | 'manual'`); `PeriodForm`, `OverlapNotice`, `PostingStepper` (3 ou 4 etapas) e `usePeriodCheck` são reaproveitados sem mudança. `GET /sales/options/products?search=` devolve `recipes`, `resale_items`, `unmarked_items` (até 20 cada, com `category`; Sales 04 §5) e `POST /sales/options/items/{id}/resale` marca na hora. `BaseCombobox`, `BaseDecimalInput` e `BaseSegmentedControl` existem. O corpo de conferência do manual é `PostingRequest` com `lines: ManualLineIn[]` (Sales 05 §5).
 
 ## 5. Rota e navegação
 
-Sem rota nova: o modo vive em `/vendas/novo?modo=manual` (`?modo=arquivo` ou ausente = importação). Trocar de modo mantém o período já escolhido e **limpa** o estado do outro modo. "Voltar para Vendas" e "Cancelar" levam a `SALES_ROUTE_NAME`; "Continuar para a conferência" leva a `REVIEW_ROUTE_NAME` quando a rota existir (Sales 14).
+Sem rota nova: o modo vive em `/vendas/novo?modo=manual` (`?modo=arquivo` ou ausente = importação). Trocar de modo mantém o período e **limpa** o estado do outro modo. "Voltar para Vendas" e "Cancelar" levam a `SALES_ROUTE_NAME`; "Continuar para a conferência" leva a `REVIEW_ROUTE_NAME` quando a rota existir (Sales 14).
 
 ## 6. Contrato consumido
 
 | Chamada | Uso |
 |---------|-----|
-| `GET /sales/options/products?search=` | A busca (debounce de 300 ms, mínimo de 2 caracteres; vazio mostra os 20 primeiros de cada grupo ao abrir) |
+| `GET /sales/options/products?search=` | A busca (debounce 300 ms, mínimo 2 caracteres; vazio mostra os 20 primeiros de cada grupo ao abrir) |
 | `POST /sales/options/items/{item_id}/resale` | "Marcar como revenda e adicionar" |
 | `GET /sales/periods/check` e `GET /sales/status` | Período, como na Sales 11 |
 
@@ -103,19 +82,19 @@ Sem rota nova: o modo vive em `/vendas/novo?modo=manual` (`?modo=arquivo` ou aus
 
 ## 7. Schemas e tipos
 
-`manual.schema.ts`: `manualQuantitySchema` (decimal em texto, `> 0`, até 3 casas, até `999999.999`; mensagens "Informe a quantidade.", "A quantidade deve ser maior que zero.", "Use no máximo 3 casas decimais.", "Quantidade acima do permitido.") e `manualLinesSchema` (1 a 200 linhas, sem destino repetido). Tipos: `ManualLine = { key: string; kind: 'recipe' | 'resale_item'; id: string; name: string; subtitle: string; quantity: string }` (`key` = `${kind}:${id}`), `ProductOption` (grupo, `id`, `name`, `subtitle`, `markable: boolean`).
+`manual.schema.ts`: `manualQuantitySchema` (decimal em texto, `> 0`, até 3 casas, até `999999.999`; "Informe a quantidade.", "A quantidade deve ser maior que zero.", "Use no máximo 3 casas decimais.", "Quantidade acima do permitido.") e `manualLinesSchema` (1 a 200 linhas, sem destino repetido). Tipos: `ManualLine = { key: string; kind: 'recipe' | 'resale_item'; id: string; name: string; subtitle: string; quantity: string }` (`key` = `${kind}:${id}`), `ProductOption` (grupo, `id`, `name`, `subtitle`, `markable: boolean`).
 
 ## 8. Dados
 
-`store.ts` ganha `source: 'file' | 'manual'` e `manualLines: ManualLine[]` (só memória; ADR-002). O corpo da conferência para o manual: `lines = manualLines.map(l => ({ target_kind: l.kind, recipe_id|item_id, quantity }))`. `markItemAsResale(itemId)` chama a rota e devolve o `ItemOption` atualizado; sucesso invalida `['sales', 'options']` (a lista do pareamento e da busca passa a ver o insumo como de revenda).
+`store.ts` ganha `source: 'file' | 'manual'` e `manualLines: ManualLine[]` (só memória; ADR-002). Corpo da conferência no manual: `lines = manualLines.map(l => ({ target_kind: l.kind, recipe_id|item_id, quantity }))`. `markItemAsResale(itemId)` chama a rota e devolve o `ItemOption` atualizado; sucesso invalida `['sales', 'options']`.
 
 ## 9. Componentes
 
 1. **`utils.ts`:** `optionSubtitle(option)` ("REC-051 · Frutos do mar", "Insumo · Bebidas", "Insumo · Bebidas · não marcado como revenda"); `typeLabel(kind)` ("PRATO", "REVENDA"); `isAdded(lines, option)`; `countFilled(lines)` e `missingQuantity(lines)`.
-2. **`ProductSearch.vue`:** `BaseCombobox` sem seleção persistente: o campo é o de busca (`aria-label="Pesquisar pratos e itens de revenda"`). Resultados nos três grupos do §3 (cabeçalhos "Pratos", "Itens de revenda", "Insumos que ainda não são de revenda"); a primeira opção ativa mostra "Enter para adicionar"; opção já adicionada aparece **desabilitada** com "Já adicionado"; opção do terceiro grupo mostra "Marcar como revenda e adicionar" no lugar. **Enter** (ou clique) adiciona o item, **limpa a busca e leva o cursor para o campo de quantidade da linha nova**; no terceiro grupo, marca na hora e então adiciona (o item só entra se a marcação der certo). Estado vazio da busca: "Nenhum resultado para "{texto}".".
-3. **`ManualLinesTable.vue`:** tabela "Item · Tipo · Quantidade vendida" (nome, `optionSubtitle`, selo `PRATO` (tom `brand`) ou `REVENDA` (tom `info`), `BaseDecimalInput` com "un" ao lado, botão de remover com ícone e nome acessível "Remover {nome}"); a quantidade validada por `manualQuantitySchema` (erro embaixo do campo); linha nova entra no topo com o foco na quantidade. Vazio: o estado do §3 (b).
-4. **`ManualEntryPanel.vue`:** o `PeriodForm` (Sales 11; texto "Informe o período que as quantidades cobrem."), o `OverlapNotice`, a busca, a lista e o rodapé: "Cancelar", o contador **"{N} itens com quantidade"** ("1 item com quantidade"), e **"Continuar para a conferência"**, habilitado com ≥ 1 linha, todas com quantidade válida e o período válido; havendo linha sem quantidade, o contador vira "Informe a quantidade de {N} item(ns)." e o botão fica desabilitado.
-5. **`NewPostingView.vue` (alterada):** acrescenta `BaseSegmentedControl` "Importar relatório do caixa" / "Registrar manualmente" (a escolha vai para `?modo=`), troca o painel e o `PostingStepper` (`Registro · Conferência · Confirmação`, "Etapa 1 de 3"); o título e o subtítulo mudam no modo manual para os do §3.
+2. **`ProductSearch.vue`:** `BaseCombobox` sem seleção persistente (`aria-label="Pesquisar pratos e itens de revenda"`). Três grupos do §3 ("Pratos", "Itens de revenda", "Insumos que ainda não são de revenda"); a primeira opção ativa mostra "Enter para adicionar"; opção já adicionada **desabilitada** com "Já adicionado"; opção do terceiro grupo mostra "Marcar como revenda e adicionar". **Enter** (ou clique) adiciona, **limpa a busca e leva o cursor para a quantidade da linha nova**; no terceiro grupo, marca na hora e então adiciona (só entra se a marcação der certo). Sem resultado: "Nenhum resultado para "{texto}".".
+3. **`ManualLinesTable.vue`:** "Item · Tipo · Quantidade vendida" (nome, `optionSubtitle`, selo `PRATO` (tom `brand`) ou `REVENDA` (tom `info`), `BaseDecimalInput` com "un", botão de remover com ícone e nome "Remover {nome}"); quantidade validada por `manualQuantitySchema` (erro embaixo); linha nova entra no topo com foco na quantidade. Vazio: §3 (b).
+4. **`ManualEntryPanel.vue`:** `PeriodForm` (Sales 11; "Informe o período que as quantidades cobrem."), `OverlapNotice`, busca, lista e rodapé: "Cancelar", **"{N} itens com quantidade"** ("1 item com quantidade") e **"Continuar para a conferência"**, habilitado com ≥ 1 linha, todas com quantidade válida e período válido; com linha sem quantidade, o contador vira "Informe a quantidade de {N} item(ns)." e o botão fica desabilitado.
+5. **`NewPostingView.vue` (alterada):** `BaseSegmentedControl` "Importar relatório do caixa" / "Registrar manualmente" (a escolha vai para `?modo=`), troca o painel e o `PostingStepper` (`Registro · Conferência · Confirmação`, "Etapa 1 de 3"); título e subtítulo do §3 no modo manual.
 
 ## 10. Ações e erros
 
@@ -123,20 +102,18 @@ Adicionar, remover e digitar quantidades são locais (nada vai ao servidor até 
 
 ## 11. Decisões desta spec
 
-| # | Decisão | Motivo |
-|---|---------|--------|
-| D1 | O modo manual vive na mesma rota, por `?modo=` | O frame é a mesma tela com outro painel; mantém o período ao alternar |
-| D2 | Busca e adiciona, lista só com o adicionado | Decisão 29 corrigida pelo usuário; a lista pré-preenchida foi descartada |
-| D3 | Marcar como revenda grava na hora, antes de adicionar | Decisão 28: a marcação aparece no estoque assim que o admin escolhe; se falhar, o item não entra |
-| D4 | Linha sem quantidade bloqueia o continuar | Evita lançar menos do que o admin imaginou |
-| D5 | Trocar de modo limpa o estado do outro | Duas fontes ao mesmo tempo gerariam um lançamento ambíguo |
-| D6 | O período e o aviso reaproveitam a Sales 11 | Mesma regra e mesmo backend (`/periods/check`) |
+| # | Decisão |
+|---|---------|
+| D1 | O modo manual vive na mesma rota, por `?modo=` (mesma tela com outro painel; mantém o período) |
+| D2 | Busca e adiciona, lista só com o adicionado (decisão 29 corrigida pelo usuário; lista pré-preenchida descartada) |
+| D3 | Marcar como revenda grava na hora, antes de adicionar (decisão 28); se falhar, o item não entra |
+| D4 | Linha sem quantidade bloqueia o continuar |
+| D5 | Trocar de modo limpa o estado do outro (duas fontes gerariam lançamento ambíguo) |
+| D6 | O período e o aviso reaproveitam a Sales 11 (mesma regra e backend `/periods/check`) |
 
 ## 12. Ajustes em outras specs e regras
 
-- **Sales 11:** a decisão D6 dela se cumpre aqui (a aba manual entra por esta spec).
-- **Sales 04, revisão 3** (feita): `category` nas opções.
-- **Testes existentes:** `NewPostingView.test.ts` e `store.test.ts` da Sales 11 ganham os casos novos; nenhum caso antigo muda.
+**Sales 11:** a decisão D6 dela se cumpre aqui. **Sales 04, revisão 3** (feita): `category` nas opções. **Testes existentes:** `NewPostingView.test.ts` e `store.test.ts` da Sales 11 ganham casos novos; nenhum caso antigo muda.
 
 ## 13. Critérios de aceite
 

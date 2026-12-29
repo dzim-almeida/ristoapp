@@ -2,7 +2,7 @@
 
 Índice das specs do motor de movimentações: entradas, saídas, perdas, ajustes e estornos sobre o livro-razão do `inventory`. As decisões numeradas estão no [acordo](../../docs/transactions/ACORDO.md); o funcionamento do módulo, no [documento do módulo](../../docs/transactions/README.md).
 
-**Como usar este índice:** encontre a spec na tabela abaixo e abra só ela. As onze specs foram escritas em 2026-10-13, de uma vez, a pedido do usuário (em vez de uma por vez, skill `spec` §0), e aprovadas no mesmo dia, com o pedido de implementação da série; a ordem de implementação está no [roteiro](./ROTEIRO-IMPLEMENTACAO.md). O código do motor fica dentro do módulo `inventory` do backend e na feature `movements` do frontend (acordo, decisão 5).
+**Como usar este índice:** encontre a spec na tabela abaixo e abra só ela. As onze primeiras foram escritas e aprovadas em 2026-10-13; a ordem de implementação está no [roteiro](./ROTEIRO-IMPLEMENTACAO.md). O código do motor fica no módulo `inventory` do backend e na feature `movements` do frontend (acordo, decisão 5).
 
 ---
 
@@ -62,7 +62,7 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 
 ### Compras, Onda 2 (série do `purchasing`)
 
-Spec do `transactions` pedida pela série de frontend da Onda 2 de Compras (P1 A, aprovada pelo usuário em 2026-12-18). Ordem no [roteiro da Onda 2 de Compras](../purchasing/README.md#specs-de-frontend-da-onda-2-fase-4).
+Spec do `transactions` pedida pela série de frontend da Onda 2 de Compras (P1 A, aprovada pelo usuário em 2026-12-18). Ordem no [roteiro da Onda 2 de Compras](../purchasing/ROTEIRO-IMPLEMENTACAO-ONDA-2.md).
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
@@ -83,21 +83,7 @@ Ordem e commits das duas: [roteiro](../inventory/ROTEIRO-IMPLEMENTACAO-TROCA-DE-
 
 ## 2. Dependências
 
-```mermaid
-flowchart LR
-  A16["Auth 16<br/>conferir senha"] --> T04
-  I09["Inventory 09<br/>custo médio único"] --> I10["Inventory 10<br/>telas do estoque"]
-  I09 --> T01["Transactions 01<br/>livro-razão e saldo"]
-  T01 --> T02["Transactions 02<br/>lançar"]
-  T02 --> T03["Transactions 03<br/>histórico e cards"]
-  T02 --> T04["Transactions 04<br/>estorno"]
-  UI06["UI-06<br/>período e busca"] --> T05 & T06
-  T03 --> T05["Transactions 05<br/>página"]
-  T02 & T05 & I10 --> T06["Transactions 06<br/>modal"]
-  T04 & T05 --> T07["Transactions 07<br/>estorno na tela"]
-  T02 --> T08["Transactions 08<br/>entrada por fardo"]
-  T08 & T06 --> T09["Transactions 09<br/>fardo no modal"]
-```
+Grafo da série original (Auth 16, Inventory 09–10, UI-06 e Transactions 01–09) no [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §2. Em resumo: Inventory 09 → Transactions 01 → 02 → 03 e 04; 03 + UI-06 → 05; 02 + 05 + Inventory 10 → 06; 04 + 05 → 07; 02 → 08; 08 + 06 → 09. As demais specs (10 a 23) seguem a coluna "Situação" e as dependências de cada arquivo.
 
 ## 3. Endpoints
 

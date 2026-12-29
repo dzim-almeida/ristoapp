@@ -7,7 +7,7 @@ import { computed } from 'vue'
 
 import { BaseButton, BaseProgress } from '@/shared/components'
 
-import type { ExecutionProgress, GroupProgress } from '../types'
+import type { Card, ExecutionProgress } from '../types'
 import { instantTime } from '../utils'
 
 const {
@@ -19,7 +19,7 @@ const {
   nextGroup = null,
 } = defineProps<{
   progress: ExecutionProgress
-  groups: GroupProgress[]
+  groups: Card[]
   lastSavedAt?: string | null
   /** The total as a compact bar fixed at the top (phones, frame 20). */
   bar?: boolean
@@ -32,6 +32,10 @@ const {
 const emit = defineEmits<{ continue: [] }>()
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+// The cards submitted of the cards in the count (Stock-Count 56 §8.3); none without cards
+const submittedCards = computed(() => groups.filter((group) => group.submitted_at !== null).length)
+const cardsText = computed(() => `${submittedCards.value} de ${groups.length} ${groups.length === 1 ? 'cartão enviado' : 'cartões enviados'}`)
 
 const detail = computed(() => `de ${plural(progress.total, 'insumo contado', 'insumos contados')}`)
 // An item in two groups counts in both: the sum of the groups passes the total by it
@@ -55,6 +59,7 @@ const sharedText = computed(() =>
       {{ progress.total === 1 ? 'insumo contado' : 'insumos contados' }}
     </p>
     <BaseProgress :value="progress.counted" :max="progress.total" size="sm" :label="`Progresso da contagem: ${progress.counted} de ${plural(progress.total, 'insumo', 'insumos')}`" />
+    <p v-if="groups.length > 0" data-part="cards-submitted-bar" class="text-xs text-text-muted">{{ submittedCards }}/{{ groups.length }} {{ groups.length === 1 ? 'cartão' : 'cartões' }}</p>
   </div>
   <section v-else aria-labelledby="progress-title" class="flex flex-col gap-4 rounded-2xl border border-border/90 bg-surface p-5 shadow-field sm:p-6">
     <h2 id="progress-title" class="sr-only">Progresso</h2>
@@ -66,6 +71,7 @@ const sharedText = computed(() =>
       <BaseButton v-if="nextGroup" data-part="continue" @click="emit('continue')">Continuar em {{ nextGroup }}</BaseButton>
     </div>
     <BaseProgress v-if="!hideTotal" :value="progress.counted" :max="progress.total" :label="`Progresso da contagem: ${progress.counted} de ${plural(progress.total, 'insumo', 'insumos')}`" />
+    <p v-if="groups.length > 0" data-part="cards-submitted" class="text-sm font-medium text-text-body">{{ cardsText }}</p>
     <div class="flex flex-wrap items-baseline justify-between gap-3">
       <ul class="flex flex-wrap gap-x-6 gap-y-1 text-sm" data-part="counters">
         <li data-part="pending"><span class="font-bold text-amber">{{ progress.pending }}</span> <span class="text-text-muted">{{ progress.pending === 1 ? 'pendente' : 'pendentes' }}</span></li>

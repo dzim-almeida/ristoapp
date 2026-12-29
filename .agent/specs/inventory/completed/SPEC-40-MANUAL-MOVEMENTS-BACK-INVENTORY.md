@@ -8,7 +8,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 37 (data do estorno), Inventory 39 (`waste` estornável) |
 | Bloqueia     | Transactions 21 |
-| Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 102 (revista), 149, 152 e 164 (Revisão 7); [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.7 (25) e §5.3; [planejamento do CMV](../../../docs/stock-count/archive/PLANEJAMENTO-CMV.md) §8 (D2), §8.1, §15.2, §15.4 e §15.7; contrato anterior: commit `7d4a6d0^` (`routers/movements.py`, `schemas/movements.py`, `services/movements.py`); resposta do usuário de 2026-12-06: Q7A (aplicada), Q9A (aplicada) |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 102 (revista), 149, 152 e 164 (Revisão 7); [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.7 (25) e §5.3; planejamento do CMV §8 (D2), §8.1, §15.2, §15.4 e §15.7; contrato anterior: commit `7d4a6d0^` (`routers/movements.py`, `schemas/movements.py`, `services/movements.py`); resposta do usuário de 2026-12-06: Q7A (aplicada), Q9A (aplicada) |
 
 ## 1. Objetivo
 
@@ -35,17 +35,19 @@ O Ajuste entra no CMV como parte "ajustes" (D2 do planejamento; Stock-Count 30).
 
 ## 3. Arquivos afetados
 
+Caminhos em `backend/`.
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `backend/src/modules/inventory/schemas/movements.py` | alterar | `_UnitMovementRequest`, `ProductionUseRequest`, `WasteRequest`, `StockAdjustmentRequest`, `AdjustmentDirection`, `CreateMovementRequest` (§5) |
-| `backend/src/modules/inventory/services/movements.py` | alterar | `create_movement` no lugar de `create_purchase` (§6.1 e §6.2); `_sign_of`, `_costs` de volta, sem `_chosen_lot` |
-| `backend/src/modules/inventory/routers/movements.py` | alterar | Sai `purchase_body` (linhas 28 a 36 hoje); volta `create_movement_body` com `TypeAdapter(CreateMovementRequest)` e `_MOVEMENT_TAGS`, como no `7d4a6d0^` (§6.0) |
-| `backend/src/modules/inventory/constants.py` | alterar | `REVERSIBLE_TYPES` com os quatro tipos; `MOVEMENT_REASON_MIN_LENGTH = 3` de volta (saiu na Inventory 29; motivo digitado, decisão 17) |
-| `backend/src/modules/inventory/errors.py` | alterar | Sai `MANUAL_MOVEMENT_NOT_ALLOWED`; entra `SEMI_LOT_MANUAL_NOT_ALLOWED`. Os erros que a Inventory 29 tirou eram de reserva, separação e lote no corpo, e não voltam; `insufficient_stock` já existe |
-| `backend/tests/modules/inventory/test_movements_create.py` | alterar | Os casos de Saída, Perda e Ajuste da Transactions 02 voltam, sem `lot_id` e sem separado; §10 |
-| `backend/tests/modules/inventory/test_purchase_received_at.py` | alterar | `test_other_movements_are_refused` passa a esperar `201` para os três tipos, com `received_at` recusado neles |
-| `backend/tests/modules/inventory/test_manual_movements_semi.py` | criar | §10, casos 09 a 14 |
-| `backend/tests/modules/inventory/test_manual_reversal.py` | criar | §10, casos 15 a 20 |
+| `src/modules/inventory/schemas/movements.py` | alterar | `_UnitMovementRequest`, `ProductionUseRequest`, `WasteRequest`, `StockAdjustmentRequest`, `AdjustmentDirection`, `CreateMovementRequest` (§5) |
+| `src/modules/inventory/services/movements.py` | alterar | `create_movement` no lugar de `create_purchase` (§6.1 e §6.2); `_sign_of`, `_costs` de volta, sem `_chosen_lot` |
+| `src/modules/inventory/routers/movements.py` | alterar | Sai `purchase_body` (linhas 28 a 36 hoje); volta `create_movement_body` com `TypeAdapter(CreateMovementRequest)` e `_MOVEMENT_TAGS`, como no `7d4a6d0^` (§6.0) |
+| `src/modules/inventory/constants.py` | alterar | `REVERSIBLE_TYPES` com os quatro tipos; `MOVEMENT_REASON_MIN_LENGTH = 3` de volta (saiu na Inventory 29; motivo digitado, decisão 17) |
+| `src/modules/inventory/errors.py` | alterar | Sai `MANUAL_MOVEMENT_NOT_ALLOWED`; entra `SEMI_LOT_MANUAL_NOT_ALLOWED`. Os erros que a Inventory 29 tirou eram de reserva, separação e lote no corpo, e não voltam; `insufficient_stock` já existe |
+| `tests/modules/inventory/test_movements_create.py` | alterar | Os casos de Saída, Perda e Ajuste da Transactions 02 voltam, sem `lot_id` e sem separado; §10 |
+| `tests/modules/inventory/test_purchase_received_at.py` | alterar | `test_other_movements_are_refused` passa a esperar `201` para os três tipos, com `received_at` recusado neles |
+| `tests/modules/inventory/test_manual_movements_semi.py` | criar | §10, casos 09 a 14 |
+| `tests/modules/inventory/test_manual_reversal.py` | criar | §10, casos 15 a 20 |
 
 **Testes existentes que quebram:** `test_purchase_received_at.py::test_other_movements_are_refused` (os três tipos voltam a ser aceitos) e os que esperam `MANUAL_MOVEMENT_NOT_ALLOWED`. Conferir com `grep -rn "MANUAL_MOVEMENT_NOT_ALLOWED\|manual_movement" backend/tests`.
 
@@ -53,7 +55,7 @@ O Ajuste entra no CMV como parte "ajustes" (D2 do planejamento; Stock-Count 30).
 
 Prefixo `/api/v1/inventory`, sem cache.
 
-> **Contrato aprovado (Q9A, 2026-12-06):** as mudanças de contrato desta seção estão aprovadas pelo usuário, como listadas na tabela "Endpoints da série" do índice do `stock-count`.
+> **Contrato aprovado (Q9A, 2026-12-06):** as mudanças desta seção estão aprovadas pelo usuário, como listadas na tabela "Endpoints da série" do índice do `stock-count`.
 
 | Rota | Papéis | Corpo | Resposta | Erros |
 |------|--------|-------|----------|-------|
@@ -64,35 +66,13 @@ Prefixo `/api/v1/inventory`, sem cache.
 
 Como no commit `7d4a6d0^`, sem `lot_id`:
 
-```python
-class _UnitMovementRequest(_MovementRequest):
-    """Saída, Perda and Ajuste: always in a unit, dated now (count decision 149)."""
-
-    unit: Unit
-
-
-class ProductionUseRequest(_UnitMovementRequest):
-    movement_type: Literal["production_use"]
-    reason: RequiredReason
-
-
-class WasteRequest(_UnitMovementRequest):
-    movement_type: Literal["waste"]
-    reason: RequiredReason
-
-
-class StockAdjustmentRequest(_UnitMovementRequest):
-    movement_type: Literal["stock_adjustment"]
-    direction: AdjustmentDirection
-    unit_price: UnitPrice | None = None  # increase only; the screen fills in the average (decision 21)
-    reason: RequiredReason
-
-
-CreateMovementRequest = Annotated[
-    PurchaseRequest | ProductionUseRequest | WasteRequest | StockAdjustmentRequest,
-    Field(discriminator="movement_type"),
-]
-```
+| Schema | Campos |
+|--------|--------|
+| `_UnitMovementRequest` (base de `_MovementRequest`: Saída, Perda e Ajuste, sempre numa unidade e com a data de agora, decisão 149) | `unit: Unit` |
+| `ProductionUseRequest` (Saída) | `movement_type: Literal["production_use"]`; `reason: RequiredReason` |
+| `WasteRequest` (Perda) | `movement_type: Literal["waste"]`; `reason: RequiredReason` |
+| `StockAdjustmentRequest` (Ajuste) | `movement_type: Literal["stock_adjustment"]`; `direction: AdjustmentDirection`; `unit_price: UnitPrice \| None = None` (só no aumento; a tela preenche com a média, decisão 21); `reason: RequiredReason` |
+| `CreateMovementRequest` | `PurchaseRequest \| ProductionUseRequest \| WasteRequest \| StockAdjustmentRequest`, discriminado por `movement_type` |
 
 `PurchaseRequest` fica como está (com `received_at`). Os validadores da versão anterior (quantidade inteira em g e ml; preço só no aumento) voltam.
 
@@ -100,18 +80,7 @@ CreateMovementRequest = Annotated[
 
 ### 6.0. A rota antiga (conferida no commit `7d4a6d0^`)
 
-No `7d4a6d0^`, `routers/movements.py` tinha a mesma rota, `POST /inventory/movements`, com `InventoryWriterContext` e o corpo lido por:
-
-```python
-_create_movement = TypeAdapter(CreateMovementRequest)
-_MOVEMENT_TAGS = frozenset({"purchase", "production_use", "waste", "stock_adjustment"})
-
-
-def create_movement_body(body: Annotated[dict[str, Any], Body()]) -> CreateMovementRequest:
-    """The body discriminated by movement_type. Pydantic puts the tag in the error path
-    ("stock_adjustment.unit_price"); the contract names the field alone ("unit_price"), the
-    one the screen maps (Transactions 02, revision 2)."""
-```
+No `7d4a6d0^`, `routers/movements.py` tinha a mesma rota, `POST /inventory/movements`, com `InventoryWriterContext`, e lia o corpo com `create_movement_body(body: Annotated[dict[str, Any], Body()]) -> CreateMovementRequest`, um `TypeAdapter(CreateMovementRequest)` com o conjunto de tags `_MOVEMENT_TAGS` (`purchase`, `production_use`, `waste`, `stock_adjustment`). O Pydantic põe a tag no caminho do erro ("stock_adjustment.unit_price"); o contrato nomeia só o campo ("unit_price"), o que a tela mapeia (Transactions 02, revisão 2).
 
 Esta spec traz de volta esse leitor e a rota `create_movement` chamando `movements.create_movement`, no lugar de `purchase_body` e `create_purchase`. Diferenças em relação ao `7d4a6d0^`: sem `lot_id` nos corpos (§6.3), `received_at` só na Entrada (Inventory 29) e a data de agora nos demais (149).
 

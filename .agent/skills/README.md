@@ -26,7 +26,7 @@ Arquivos de apoio (modelos, scripts, exemplos) ficam na mesma pasta da skill.
 | [`doc`](./doc/SKILL.md) | Início e fim de toda tarefa da **trilha completa** (`AGENT.md` §3.1): módulo → docs → spec → ativar → concluir → documentar |
 | [`tdd`](./tdd/SKILL.md) | Qualquer código novo ou mudança de comportamento |
 | [`migration`](./migration/SKILL.md) | Criar ou alterar models; gerar, revisar e aplicar migrações Alembic |
-| [`design`](./design/SKILL.md) | Telas e componentes visuais a partir do Figma (MCP; SVGs de `docs/{module}/figma/` como plano B) |
+| [`design`](./design/SKILL.md) | Telas e componentes visuais a partir do Figma (MCP; SVG exportado pelo usuário como plano B) |
 | [`verify`](./verify/SKILL.md) | Verificação ponta a ponta local (stack, contas de teste, fluxos no navegador, evidência) quando um critério de aceite pedir, ao fim de uma série e a pedido |
 | [`environment`](./environment/SKILL.md) | Descobrir se o agente está na nuvem ou na máquina local e aplicar o caminho certo (banco de testes, migração, navegador, Figma, git); tabela sintoma → causa → correção das falhas de ambiente |
 | [`code-review`](./code-review/SKILL.md) | Antes de concluir uma spec, na versão curta da trilha leve e quando o usuário pedir revisão |

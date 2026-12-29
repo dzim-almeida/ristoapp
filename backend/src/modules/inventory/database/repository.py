@@ -769,10 +769,16 @@ async def list_active_item_ids(
 
 
 async def list_countable_item_ids(
-    session: AsyncSession, *, company_id: uuid.UUID, limit: int, cmv_only: bool = False
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    limit: int,
+    cmv_only: bool = False,
+    group_ids: Collection[uuid.UUID] | None = None,
 ) -> list[uuid.UUID]:
     """Active items, and the inactive ones with a balance, by category name, item name and id.
-    With `cmv_only`, only the items of the groups that count in the CMV (Inventory 50 §6.3)."""
+    With `cmv_only`, only the items of the groups that count in the CMV (Inventory 50 §6.3); with
+    `group_ids`, only the items of those groups, CMV or not (Inventory 65)."""
     balance = (
         select(StockMovement.balance_after)
         .where(StockMovement.company_id == company_id, StockMovement.item_id == InventoryItem.id)
@@ -789,7 +795,21 @@ async def list_countable_item_ids(
     )
     if cmv_only:  # the group is already joined by _with_category_and_group, scoped to the company
         stmt = stmt.where(InventoryGroup.counts_in_cmv.is_(True))
+    if group_ids is not None:  # the group is already joined by _with_category_and_group, scoped to the company
+        stmt = stmt.where(InventoryItem.group_id.in_(list(group_ids)))
     return list(await session.scalars(stmt))
+
+
+async def get_group_refs(
+    session: AsyncSession, *, company_id: uuid.UUID, group_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, str]:
+    """{group: name} of the company's groups among the given ids; another company's or unknown ids are absent."""
+    if not group_ids:
+        return {}
+    stmt = select(InventoryGroup.id, InventoryGroup.name).where(
+        InventoryGroup.company_id == company_id, InventoryGroup.id.in_(group_ids)
+    )
+    return {group_id: name for group_id, name in (await session.execute(stmt)).all()}
 
 
 async def get_item_group_refs(

@@ -1,15 +1,15 @@
 # Specs do Modo Operacional (`operational`) — RistoApp
 
-Índice das specs do Dispositivo Operacional e do Modo Operacional. O acordo, com as decisões numeradas (revisão 1, 2026-11-13), está em [`../../docs/operational/ACORDO.md`](../../docs/operational/ACORDO.md). Os previews de tela estão em [`../../docs/operational/previews/`](../../docs/operational/previews/README.md).
+Índice das specs do Dispositivo Operacional e do Modo Operacional. O acordo, com as decisões numeradas (revisão 1, 2026-11-13), está em [`../../docs/operational/ACORDO.md`](../../docs/operational/ACORDO.md). Os previews de tela foram removidos do repositório.
 
 ## Premissas transversais (valem para todas as specs)
 
-1. **Os previews são referência de fluxo e inspiração visual, não versão final.** Na implementação, cada tela é verificada contra o sistema de design (tokens do `style.css`, componentes de `shared/components/`) e contra o comportamento descrito na spec. Não se copia HTML, SVG nem classes dos previews.
-2. **Responsividade obrigatória.** As telas são pensadas para tablet e celular, com verificação em tempo real nos tamanhos de referência (§ abaixo). Desktop também funciona, com layout adaptado.
-3. **Teclado na tela só em dispositivos de toque.** O teclado numérico de PIN na tela aparece somente quando a mídia `(pointer: coarse)` casa (tablet e celular). Em computadores, o PIN é digitado no teclado físico, em um campo mascarado com `inputmode="numeric"`. Nunca há teclado na tela em desktop.
-4. **Verificação de design em tempo real.** Cada spec de frontend tem um critério de aceite de verificação no navegador (skill `verify`) em, no mínimo: celular 390 × 844, tablet na vertical 768 × 1024, tablet na horizontal 1280 × 800 e desktop 1440 × 900. A tela não pode ter rolagem horizontal em nenhum deles.
-5. **Componentes reutilizáveis em `shared/`.** Teclado de PIN, faixa de seleção e a casca do aparelho vivem em `shared/` como componentes apresentacionais (série UI: UI 11 a 13), porque `shared/` não importa de `features/`. A composição com serviços e store fica em cada feature.
-6. **Cada módulo na sua spec.** Mudança em outro módulo é spec desse módulo (skill `spec` §2.4). As telas de produção e de fichas do aparelho ficam em `features/production` e `features/recipes`, porque uma feature não importa componentes de outra (`rules/frontend-architecture.md`). A ordem da série está no [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
+1. **Os previews são referência de fluxo e inspiração visual, não versão final.** Cada tela é verificada contra o sistema de design (tokens do `style.css`, componentes de `shared/components/`) e contra o comportamento da spec. Não se copia HTML, SVG nem classes dos previews.
+2. **Responsividade obrigatória.** Telas pensadas para tablet e celular, com verificação em tempo real nos tamanhos de referência; desktop também funciona, com layout adaptado.
+3. **Teclado na tela só em dispositivos de toque.** O teclado numérico de PIN só aparece quando `(pointer: coarse)` casa (tablet e celular). Em computadores, o PIN é digitado no teclado físico, em campo mascarado com `inputmode="numeric"`; nunca há teclado na tela em desktop.
+4. **Verificação de design em tempo real.** Toda spec de frontend tem um critério de aceite de verificação no navegador (skill `verify`) em, no mínimo: celular 390 × 844, tablet na vertical 768 × 1024, tablet na horizontal 1280 × 800 e desktop 1440 × 900, sem rolagem horizontal.
+5. **Componentes reutilizáveis em `shared/`.** Teclado de PIN, faixa de seleção e casca do aparelho vivem em `shared/` como componentes apresentacionais (série UI: UI 11 a 13), porque `shared/` não importa de `features/`. A composição com serviços e store fica em cada feature.
+6. **Cada módulo na sua spec** (skill `spec` §2.4). As telas de produção e de fichas do aparelho ficam em `features/production` e `features/recipes`, porque uma feature não importa componentes de outra (`rules/frontend-architecture.md`). A ordem da série está no [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 
 ## Mapa
 

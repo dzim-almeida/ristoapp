@@ -2,7 +2,7 @@
 
 _Última atualização: 2026-12-02 · Status: **fechado** (modelo, recomendações e Revisões 1 e 2 aprovados pelo usuário em 2026-11-30; Revisões 3 a 5 em 2026-12-01; Revisão 6 em 2026-12-02; Revisão 7 em 2026-12-06). Não implementado_
 
-Tira das vendas e da OP a baixa do estoque. Premissas e alternativas: [ADR-002](./adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md). Substitui o [acordo da baixa](archive/ACORDO-BAIXA.md) (decisões 38 a 80).
+Tira das vendas e da OP a baixa do estoque. Premissas e alternativas: [ADR-002](./adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md). Substitui o acordo da baixa (decisões 38 a 80).
 
 **Numeração:** começa na **81**. **Origem:** `[U]` dita ou confirmada pelo usuário em 2026-11-30; `[R]` recomendação apresentada e coberta pelo "Sim, preparar"; `[P]` proposta deste texto, aceita em bloco pelo usuário. Valor **provisório** é constante fixa, a calibrar com o cliente.
 
@@ -20,7 +20,7 @@ Tira das vendas e da OP a baixa do estoque. Premissas e alternativas: [ADR-002](
 
 > **Revisão 7 (2026-12-06) — CMV por ciclos de fechamento comum, correções de baixa e perda, aprovada pelo usuário:** decisões 142 a 167, detalhadas em [ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md). Revistas no texto: 106, 111, 119, 120, 122 e 130. A perda de semi pela etiqueta da §15.1 do planejamento do CMV fica revista pela 162.
 
-> **Revisão 8 (2026-12-06) — conferência, validação e estorno da leitura, decisões do usuário na rodada 5 do design:** D1 a D8, na [seção própria](#revisão-8--conferência-validação-e-estorno-2026-12-06). Revistas no texto: 154 (D4) e a "perda por validade". Também revisa a R3 e a R14 do registro do Figma (D3 e D7).
+> **Revisão 8 (2026-12-06) — conferência, validação e estorno da leitura, decisões do usuário na rodada 5 do design:** D1 a D8, na [seção própria](#revisão-8--conferência-validação-e-estorno-da-leitura-2026-12-06). Revistas no texto: 154 (D4) e a "perda por validade". Também revisa a R3 e a R14 do registro do Figma (D3 e D7).
 
 > **Revisão 9 (2026-12-06) — fechamento das pendências da Revisão 8, decisões do usuário em grupos de 3:** decisões 168 a 178, na [seção própria](#revisão-9--fechamento-das-pendências-da-revisão-8-2026-12-06). Nenhuma spec foi alterada nesta revisão; as mudanças de texto ficam para a implementação.
 >
@@ -59,7 +59,7 @@ Tira das vendas e da OP a baixa do estoque. Premissas e alternativas: [ADR-002](
 | F36 | A rotina só aceita grupos, e uma contagem aceita até 1.000 itens. A ficha técnica envia o nível de estoque de cada ingrediente a todos os papéis. O QR da etiqueta abre `/l/{lote}?p={porção}` no app | `stock_count/schemas/routines.py`, `stock_count/constants.py`; `recipes/schemas/recipes.py` (`stock_level`); `frontend/.../production/labels.ts` e `route.ts` |
 | F32 | `stock_count` não depende de `production`, e nenhum desses módulos importa o `stock_count` | `rules/backend-architecture.md` §4 |
 
-Continuam válidos os fatos F11 a F16, F19 a F21 e F23 do [acordo da baixa](archive/ACORDO-BAIXA.md).
+Continuam válidos os fatos F11 a F16, F19 a F21 e F23 do acordo da baixa.
 
 ---
 
@@ -123,7 +123,7 @@ Continuam válidos os fatos F11 a F16, F19 a F21 e F23 do [acordo da baixa](arch
 | 112 | **Etiqueta já usada achada na geladeira:** pendência. O admin **devolve pela contagem** (grava `count_surplus` com a quantidade da etiqueta, ou a pesada no lote inteiro, e ela volta a "Guardada") ou justifica. É o último recurso, quando ninguém devolveu antes (123). Se um cozinheiro devolver antes da validação, a pendência some | **(corrigido)** |
 | 113 | **Pendências obrigatórias:** recontagem (109), sobra acima da tolerância, etiqueta já usada (112) e atestado de compras. **Avisos:** OP aberta no corte, OP concluída durante a medição e insumo recontado depois do corte (119), consumo real abaixo do estimado das OPs em mais de 15% (provisório, com atalho "Nova Entrada") e Entradas lançadas depois do marco | [R] sobra e atestado; [P] os demais |
 | 114 | **Mantidas do acordo da baixa:** sobra (49), tolerância (50), atestado (51), transação única (52), só o admin valida (53), saldo inicial como base (54), "contado há X dias" (55), estorno da contagem (56), recusa por contagem posterior (57), corretiva (58) e contar no fechamento (44). A 45 sai: o semi também grava | [R] |
-| 115 | **Contagem completa** = todos os insumos ativos, ou inativos com saldo, todas as etiquetas e o peso dos potes de lote inteiro. Só ela é corte exato de CMV; as demais mostram o consumo dos insumos contados e a marca "parcial: faltam N insumos" | [R] a ideia; [P] o critério |
+| 115 | **Contagem completa** = todos os insumos ativos, ou inativos com saldo, todas as etiquetas e o peso dos potes de lote inteiro. Só ela é corte exato de CMV; as demais mostram o consumo dos insumos contados e a marca "parcial: faltam N insumos" | [R] a ideia; [P] o critério _(Revisão 2026-12-21: a contagem parcial por grupo de insumo também traz inativo com saldo; categorias e grupos de contagem deixam de abrir contagem, Stock-Count 52)_ |
 
 ### F. Relatório e vendas
 
@@ -137,7 +137,7 @@ Continuam válidos os fatos F11 a F16, F19 a F21 e F23 do [acordo da baixa](arch
 
 | # | Decisão | Origem |
 |---|---------|--------|
-| 119 | **O CMV fecha no corte: o primeiro envio da contagem.** Produção, leituras, devoluções, descartes e compras (pelo recebimento) depois do corte são da semana seguinte. As linhas gravadas pela própria contagem pertencem ao corte, mesmo gravadas na validação (data do fato, 130). O consumo por insumo do relatório (116) continua indo de marco a marco. OP aberta no corte, OP concluída durante a medição e insumo recontado depois deixam diferença, com aviso (113), que se corrige na semana seguinte | [U] o problema; [R] a regra |
+| 119 | **O CMV fecha no corte: o primeiro envio da contagem.** Produção, leituras, devoluções, descartes e compras (pelo recebimento) depois do corte são da semana seguinte. As linhas gravadas pela própria contagem pertencem ao corte, mesmo gravadas na validação (data do fato, 130). O consumo por insumo do relatório (116) continua indo de marco a marco. OP aberta no corte, OP concluída durante a medição e insumo recontado depois deixam diferença, com aviso (113), que se corrige na semana seguinte | [U] o problema; [R] a regra _(Revisão 2026-12-21, remodelagem 204 e Stock-Count 51: o corte passa a ser a primeira **finalização** pelo admin, e não o primeiro envio; o aviso `recounted_after_cut` sai, pois a recontagem da conferência sempre vem depois do corte e o livro a leva de volta a ele; o corte continua fixo na primeira vez)_ |
 | 120 | **Lote inteiro sai por quantidade.** A leitura pede a quantidade, maior que zero e até o saldo do lote; para o cozinheiro, a recusa não diz o saldo (122). A etiqueta segue "Guardada" até o saldo zerar, sem etiqueta de sobra. Na contagem, lê-se a etiqueta **e pesa-se o pote**: grava peso − saldo do lote no marco. Falta é "saída sem leitura"; sobra segue a tolerância e a pendência da 49 | [U] o problema; [R] a regra |
 | 121 | **O semi só é corrigido pela devolução da etiqueta (123) ou pela contagem**, que pode ser avulsa e de um insumo: etiqueta que faltou (111), usada achada (112), pote pesado (120) e sem lote por quantidade (100). Em lote porcionado, **o saldo é sempre a soma das etiquetas em estoque** (guardadas ou sem impressão confirmada), conferido em toda gravação. Pote sem etiqueta é OP não concluída: conclui-se a OP | [U] o problema; [R] a regra |
 
@@ -169,7 +169,7 @@ Continuam válidos os fatos F11 a F16, F19 a F21 e F23 do [acordo da baixa](arch
 
 | # | Decisão | Origem |
 |---|---------|--------|
-| 136 | **Rotina com "Todos os insumos",** no lugar dos grupos. A composição é a da 115, calculada **ao iniciar**, para um insumo novo entrar sozinho. Acima de 1.000 itens, o início é recusado com mensagem própria; subir o limite só depois de medir (P25) | [U] a opção; [P] o detalhe |
+| 136 | **Rotina com "Todos os insumos",** no lugar dos grupos. A composição é a da 115, calculada **ao iniciar**, para um insumo novo entrar sozinho. Acima de 1.000 itens, o início é recusado com mensagem própria; subir o limite só depois de medir (P25) | [U] a opção; [P] o detalhe _(Revisão 2026-12-21: a rotina deixa de abrir contagem; a contagem completa abre pelo `POST /executions` com `scope="all"`, Stock-Count 52)_ |
 | 137 | **Fichas técnicas sem nível de estoque para o cozinheiro,** no app e no aparelho: o servidor não envia o nível, e some o link "Ver insumo no estoque" | [R] |
 | 138 | **Aba "Perdas declaradas" em Movimentações,** para admin e estoquista consultarem, com filtro por insumo, pessoa e período. Corrigir e cancelar seguem a 106: depois da validação, só o admin. Sem valores para o estoquista | [R] a aba; [P] o estoquista |
 | 139 | **Devolução pelo admin depois de 12 h:** ação "Devolver" na leitura, no detalhe do lote, com senha e justificativa e sem ler a etiqueta. As recusas da 124 valem | [R]; [P] sem a etiqueta |
@@ -200,7 +200,7 @@ Continuam válidos os fatos F11 a F16, F19 a F21 e F23 do [acordo da baixa](arch
 
 ### 3.2. Simulação
 
-Executada em 2026-11-30 por um script fora do repositório: livro com custo médio contra estoque físico. Em todos os casos, CMV = inicial + compras − final **do livro**. A coluna "físico" diz se o livro terminou igual à prateleira. Dados da [semana simulada](archive/PLANEJAMENTO-BAIXA.md) (tomate, refrigerante, molho e base).
+Executada em 2026-11-30 por um script fora do repositório: livro com custo médio contra estoque físico. Em todos os casos, CMV = inicial + compras − final **do livro**. A coluna "físico" diz se o livro terminou igual à prateleira. Dados da semana simulada (tomate, refrigerante, molho e base).
 
 | # | Caso | CMV | Físico | O que se aprende |
 |---|------|-----|--------|------------------|
@@ -321,7 +321,7 @@ Origem `[U]`: ditada ou confirmada pelo usuário em 2026-12-06. Detalhes e diver
 |----|---------|--------|
 | 142 | Fechamento: qualquer contagem completa de todos os insumos ativos fecha o ciclo, em qualquer dia (Q1A). A rotina de referência é a segunda-feira. O ciclo vai de um fechamento ao seguinte | [U] |
 | 143 | Contagem parcial avulsa, no meio da semana, para itens caros. Não fecha ciclo; é datada na data da contagem (D7) | [U] |
-| 144 | Corte no primeiro envio da contagem de fechamento; a validação só confirma. Revisa a 119 | [U] |
+| 144 | Corte no primeiro envio da contagem de fechamento; a validação só confirma. Revisa a 119 | [U] _(Revisão 2026-12-21: no primeiro envio **do admin**, a finalização; Stock-Count 51)_ |
 | 145 | Insumo ativo sem medição no fechamento: ciclo incompleto, fora do relatório. A validação aponta o insumo, sem bloqueio. Contagem tardia datada no fechamento completa o ciclo | [U] |
 | 146 | Relatório só com ciclos fechados, em R$, como "CMV fechado" (soma dos itens). Sem CMV estimado, cobertura, rateio nem visão diária | [U] |
 | 147 | Vendas fora do relatório, com CMV % suspenso até o módulo de vendas voltar. A comparação fica guardada e escondida | [U] |

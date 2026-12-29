@@ -1,53 +1,11 @@
-// Answers of the stock-count API for tests and stories (fictitious names): routine detail, previews and the
-// ad hoc count (Stock-Count 09 and 26), progress and measurement (Stock-Count 10).
+// Answers of the stock-count API for tests and stories (fictitious names): the count and its
+// progress and measurement (Stock-Count 10).
 import type {
   Execution,
   ExecutionItem,
-  Routine,
-  RoutinePreview,
   SelectionPreview,
 } from '@/features/stock-count/types'
-import { GROUP_OPTIONS, ROUTINES, execution, routine } from './overview'
-
-export function routineDetail(overrides: Partial<Routine> = {}): Routine {
-  return {
-    ...routine({
-      groups: [
-        { id: GROUP_OPTIONS[0]!.id, name: 'Insumos Secos e Grãos', is_active: true },
-        { id: GROUP_OPTIONS[1]!.id, name: 'Bebidas do Salão', is_active: true },
-      ],
-      unique_item_count: 30,
-    }),
-    instructions: 'Contar primeiro a geladeira do salão e depois o mezanino.',
-    starts_on: '2026-11-03',
-    modality_locked: false,
-    created_at: '2026-11-02T13:00:00Z',
-    updated_at: '2026-11-12T14:30:00Z',
-    ...overrides,
-  }
-}
-
-export const ROUTINE_PREVIEW: RoutinePreview = {
-  next_dates: ['2026-11-24', '2026-12-01', '2026-12-08'],
-  group_count: 3,
-  unique_item_count: 38,
-  shared_item_count: 3,
-  too_large: false,
-}
-
-// --- the routine of all items (Stock-Count 26) -------------------------------------------------------
-
-/** "Contagem completa": every item, 148 today (L02). */
-export const ALL_ITEMS_ROUTINE: Routine = routineDetail({
-  id: '6071a2b3-c4d5-4e6f-8a7b-9c0d1e2f3a99',
-  name: 'Contagem completa',
-  all_items: true,
-  groups: [],
-  unique_item_count: 148,
-})
-
-/** The preview of every item: the total of today, no group. */
-export const ALL_ITEMS_PREVIEW: RoutinePreview = { ...ROUTINE_PREVIEW, group_count: 0, unique_item_count: 148, shared_item_count: 0 }
+import { CARLA, ITEM_GROUP_OPTIONS, execution } from './overview'
 
 export function executionDetail(overrides: Partial<Execution> = {}): Execution {
   return {
@@ -71,11 +29,12 @@ export const SELECTION_PREVIEW: SelectionPreview = {
   item_count: 38,
   skipped_inactive: 2,
   groups: [
-    { id: GROUP_OPTIONS[0]!.id, name: 'Insumos Secos e Grãos', item_count: 18 },
-    { id: GROUP_OPTIONS[1]!.id, name: 'Bebidas do Salão', item_count: 15 },
-    { id: '3c4d5e6f-7081-4293-a4b5-c6d7e8f9a0b1', name: 'Carnes e Aves', item_count: 8 },
+    { id: ITEM_GROUP_OPTIONS[0]!.id, name: 'Insumos Secos e Grãos', item_count: 18, responsible: CARLA },
+    { id: ITEM_GROUP_OPTIONS[1]!.id, name: 'Bebidas do Salão', item_count: 15, responsible: CARLA },
+    { id: ITEM_GROUP_OPTIONS[2]!.id, name: 'Carnes e Aves', item_count: 8, responsible: CARLA },
   ],
   too_large: false,
+  closing: false,
 }
 
 // --- progress and measurement (Stock-Count 10) -----------------------------------------------------
@@ -99,7 +58,7 @@ export function executionItem(overrides: Partial<ExecutionItem> = {}): Execution
     },
     status: 'counted',
     version: 3,
-    groups: [{ id: GROUP_OPTIONS[1]!.id, name: 'Bebidas do Salão' }],
+    groups: [{ id: ITEM_GROUP_OPTIONS[1]!.id, name: 'Bebidas do Salão' }],
     measurements: [
       {
         id: '2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f60',
@@ -155,15 +114,17 @@ export const PENDING_ITEM = executionItem({
 
 /** CT-0031 in progress, blind, 6 of 15 with 1 excluded, three groups and an overlap. */
 export function executionInProgress(overrides: Partial<Execution> = {}): Execution {
+  // The cards follow the responsible of the count unless the test says otherwise (Stock-Count 56)
+  const owner = overrides.responsible ?? execution().responsible
+  const unsent = { responsible: owner, submitted_at: null, submitted_by_name: null }
   return executionDetail({
-    routine: { id: ROUTINES[2]!.id, name: 'Bebidas e Bar' },
     progress: { total: 15, counted: 6, pending: 8, excluded: 1 },
     instructions: 'Contar primeiro a geladeira do salão.',
     last_saved_at: '2026-11-24T10:48:00Z',
     groups: [
-      { id: GROUP_OPTIONS[0]!.id, name: 'Insumos Secos e Grãos', position: 1, total: 6, counted: 4, excluded: 1 },
-      { id: GROUP_OPTIONS[1]!.id, name: 'Bebidas do Salão', position: 2, total: 6, counted: 2, excluded: 0 },
-      { id: '3c4d5e6f-7081-4293-a4b5-c6d7e8f9a0b1', name: 'Descartáveis', position: 3, total: 4, counted: 0, excluded: 0 },
+      { id: ITEM_GROUP_OPTIONS[0]!.id, name: 'Insumos Secos e Grãos', position: 1, total: 6, counted: 4, excluded: 1, ...unsent },
+      { id: ITEM_GROUP_OPTIONS[1]!.id, name: 'Bebidas do Salão', position: 2, total: 6, counted: 2, excluded: 0, ...unsent },
+      { id: '3c4d5e6f-7081-4293-a4b5-c6d7e8f9a0b1', name: 'Descartáveis', position: 3, total: 4, counted: 0, excluded: 0, ...unsent },
     ],
     overlaps: [{ execution: { id: '6b7c8d9e-0f1a-4b2c-8d3e-4f5a6b7c8d9e', code: 'CT-0030' }, item_count: 2 }],
     ...overrides,

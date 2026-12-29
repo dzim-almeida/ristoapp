@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import func, select
 
 from src.modules.stock_count.database.model import StockCountEvent, StockCountExecution, StockCountItem
-from tests.modules.stock_count.conftest import committed_item, counted, error, save_parts, start_count, unit
+from tests.modules.stock_count.conftest import committed_item, counted, error, save_parts, start_count, submit_count, unit
 from tests.modules.stock_count.test_validation_api.helpers import (  # noqa: F401
     EXECUTIONS_URL,
     accept_cheese,
@@ -78,7 +78,7 @@ async def test_causes(client, as_admin, submitted, pantry, db_session):
     execution, items = await start_count(client, as_admin, [pantry["meat"], pantry["rice"]])
     await save_parts(client, as_admin, execution, items[0], unit("8", "kg"))
     await client.post(f"{item_url(execution, items[1])}/exclude", json={"version": 1, "reason": "Fora do estoque hoje"}, headers=as_admin)
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
+    await submit_count(client, as_admin, execution)
 
     on_excluded = await validate(client, as_admin, execution, causes=[{"item_id": items[1]["id"], "cause": "waste"}])
     from_another = await validate(client, as_admin, execution, causes=[{"item_id": submitted["items"][0]["id"], "cause": "waste"}])
@@ -143,7 +143,7 @@ async def test_validate_without_countable_or_with_pending(client, as_admin, pant
     """Case 55."""
     execution, items = await start_count(client, as_admin, [pantry["meat"]])
     await save_parts(client, as_admin, execution, items[0], unit("8", "kg"))
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
+    await submit_count(client, as_admin, execution)
     stored = await db_session.get(StockCountItem, uuid.UUID(items[0]["id"]))
     stored.status = "pending"
     await db_session.flush()

@@ -6,15 +6,15 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 18, UI 08, UI 09, Production 08 |
 | Bloqueia     | Production 10 |
-| Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 59 a 64, 80, 82, V1, V2; [roteiro](../ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 12; previews do grupo 1 em [`previews/`](../../../docs/production/previews/README.md) |
+| Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 59 a 64, 80, 82, V1, V2; [roteiro](../ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 12; previews do grupo 1 em `previews/` |
 
 > **Revisão 1 (2026-11-06):** implementação.
 > - **Devolução pela regra do backend (Inventory 18 D2):** antes de qualquer consumo, caixas das porções que voltam intactas (pode ser parte delas); depois de consumo (saldo do separado menor que a soma das porções separadas, ou lote inteiro), cada porção separada é declarada como Intacta, Usada em parte (com a quantidade) ou Usada, e a soma precisa fechar o separado. As porções vêm de `GET /lots/{lot_id}` (a lista traz só o rótulo da entrada).
 > - **Lote inteiro:** separa por quantidade, com os atalhos 2, 5 e 10 da unidade e "Tudo"; na devolução, a única porção ("Lote inteiro") volta pela mesma declaração.
-> - **Modal:** abas pelo `BaseSegmentedControl`; o rodapé muda com a aba ("Concluir · N porções separadas" no QR; "Separar N porções" no código; "Separar X" sem lote). A aba QR fica montada enquanto o modal está aberto, para a lista "Lidos agora" sobreviver a uma olhada no código. A aba "Sem lote" lista os semi-preparados com saldo sem lote num `BaseSelect` (`GET /inventory/items?kind=semi_prepared`, até 50).
-> - **Tabela agrupada:** marcação própria com as medidas do `BaseTable` (ele não tem linha de grupo). A linha do lote não mostra a conservação: a entrada (`LotRefOut`) não a traz.
+> - **Modal:** abas pelo `BaseSegmentedControl`; o rodapé muda com a aba ("Concluir · N porções separadas" no QR; "Separar N porções" no código; "Separar X" sem lote). A aba QR fica montada com o modal aberto, para a lista "Lidos agora" sobreviver a uma olhada no código. A aba "Sem lote" lista os semi-preparados com saldo sem lote num `BaseSelect` (`GET /inventory/items?kind=semi_prepared`, até 50).
+> - **Tabela agrupada:** marcação própria com as medidas do `BaseTable` (sem linha de grupo). A linha do lote não mostra a conservação: a entrada (`LotRefOut`) não a traz.
 > - **"Separar insumo"** no cabeçalho da Visão Geral, de Lotes e Validade e da Separação, com o aviso do que foi separado. A aba "Separação" deixou de ficar desabilitada (`ProductionTabs` sem a prop `separationRoute`).
-> - **TDD:** os atalhos (`portionShortcuts`, `quantityShortcuts`, `joinLabels`) foram vistos falhando antes; as telas foram escritas antes dos testes de tela.
+> - **TDD:** os atalhos (`portionShortcuts`, `quantityShortcuts`, `joinLabels`) foram vistos falhando antes; as telas vieram antes dos testes de tela.
 > - **Arquivos fora da lista:** `types.ts`, `constants.ts` (`separationKeys`), `fixtures.ts` (separações e a rota de teste), `composables/useLotLabels.ts` (`useLotLabelsQuery`, para a etiqueta da sobra), `views/SeparationView.stories.ts`, `views/LotsView.test.ts` (aba habilitada) e os testes.
 
 > **Revisão 2 (2026-11-06):** correções da verificação final (roteiro §4).
@@ -22,8 +22,6 @@
 > - **Recusa com o cartão velho:** quando outra pessoa separa uma porção com o modal aberto, a recusa recarrega o lote (`SeparateByCode`), mantém o motivo e desmarca o que não está mais guardado; `useSeparate` recarrega estoque e ordens também na recusa. Teste novo em `SeparationView.test.ts`.
 
 > **Revisão 3 (2026-12-04) — Production 21:** a separação saiu inteira do frontend (tela, rota `producao-separacao`, componentes, composables e schema), pela decisão 88 do acordo da contagem. Esta spec fica como histórico.
-
----
 
 ## 1. Objetivo
 
@@ -35,12 +33,7 @@
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- View, componentes e composables da §4; a aba "Separação" deixa de estar desabilitada (Production 08 D1).
-- O modal aceita uma pré-seleção (insumo e lote sugerido), usada pela Production 10.
-
-**Fora do escopo**
-- Leitura dentro da OP e da conclusão: Production 10 (reaproveita este modal).
+**Dentro:** view, componentes e composables da §4; a aba "Separação" deixa de estar desabilitada (Production 08 D1); o modal aceita uma pré-seleção (insumo e lote sugerido), usada pela Production 10. **Fora:** leitura dentro da OP e da conclusão (Production 10, que reaproveita este modal).
 
 ## 3. Inventário dos previews
 
@@ -56,29 +49,18 @@
 ## 4. Estrutura de arquivos
 
 ```
-features/production/route.ts                           # alterar: /producao/separacao
-features/production/views/SeparationView.vue
-features/production/components/ProductionTabs.vue      # alterar: aba habilitada
-features/production/components/SeparateButton.vue      # header button + dialog
-features/production/components/SeparationSummaryCards.vue
-features/production/components/SeparationFilters.vue
-features/production/components/SeparationTable.vue
-features/production/components/SeparateDialog.vue
-features/production/components/SeparateByQr.vue
-features/production/components/SeparateByCode.vue
-features/production/components/SeparateUnlotted.vue
-features/production/components/PortionChips.vue
-features/production/components/ReturnDialog.vue
-features/production/components/LeftoverLabelDialog.vue
-features/production/components/ExpiredLossDialog.vue
-features/production/composables/useSeparations.ts     # list, summary
-features/production/composables/useSeparate.ts        # separate (one call per QR read), undo
-features/production/composables/useReturnSeparated.ts
-features/production/composables/useExpiredLoss.ts
-features/production/utils.ts                           # alterar: shortcuts (pure), portions label
-features/production/schemas/separation.schema.ts
-features/production/service.ts                         # alterar: endpoints da §6
-features/production/views/ProductionView.vue, LotsView.vue   # alterar: SeparateButton no cabeçalho
+features/production/
+├── route.ts                  # alterar: /producao/separacao
+├── service.ts                # alterar: endpoints da §6
+├── utils.ts                  # alterar: shortcuts (pure), portions label
+├── schemas/separation.schema.ts
+├── views/                    # SeparationView.vue; ProductionView.vue e LotsView.vue (alterar: SeparateButton no cabeçalho)
+├── composables/              # useSeparations (list, summary), useSeparate (one call per QR read, undo),
+│                             # useReturnSeparated, useExpiredLoss
+└── components/               # SeparateButton (header button + dialog), SeparationSummaryCards, SeparationFilters,
+                              # SeparationTable, SeparateDialog, SeparateByQr, SeparateByCode, SeparateUnlotted,
+                              # PortionChips, ReturnDialog, LeftoverLabelDialog, ExpiredLossDialog (.vue);
+                              # ProductionTabs.vue (alterar: aba habilitada)
 ```
 
 ## 5. Rota e navegação

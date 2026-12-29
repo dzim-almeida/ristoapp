@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/shared/api/errors'
 
 import { EXECUTION_ROUTE_NAME, REVIEW_ROUTE_NAME } from '../constants'
-import { executionInProgress, executionItem, RESULT_ITEMS } from '../test-support/fixtures'
+import { executionInProgress, executionItem, executionWithCards, executionWithoutCards, RESULT_ITEMS } from '../test-support/fixtures'
 import { stockCountService } from '../service'
 import {
   SENT,
@@ -69,6 +69,41 @@ describe('ReviewView', () => {
     expect(router.currentRoute.value.name).toBe(EXECUTION_ROUTE_NAME)
   })
 
+  it('reopens the cards of the items: a column for the card, each one keeps its responsible, the notice names them (Stock-Count 58)', async () => {
+    vi.spyOn(stockCountService, 'getExecutionItem').mockResolvedValue(executionItem())
+    const recount = vi.spyOn(stockCountService, 'requestRecountBatch').mockResolvedValue([executionItem(), executionItem()])
+    await mountView(executionWithCards())
+
+    await markItems(0, 1)
+    await openBatch()
+    const dialog = document.querySelector('[role="dialog"]')!
+    expect(dialog.textContent).toContain('Os cartões destes itens voltam para medição.')
+    expect([...dialog.querySelectorAll('[data-part="item-card"]')].map((node) => node.textContent)).toEqual(['Bebidas do Salão', 'Bebidas do Salão'])
+    await type('Diferença grande demais')
+    dialogButton('Pedir recontagem de 2 itens').click()
+    await flushPromises()
+    // No responsible_id: each card goes back to who has it
+    expect(recount).toHaveBeenCalledWith(executionWithCards().id, expect.objectContaining({ reason: 'Diferença grande demais' }))
+    expect(recount.mock.calls[0]![1]).not.toHaveProperty('responsible_id')
+    expect(router.currentRoute.value.name).toBe(EXECUTION_ROUTE_NAME)
+    expect(router.options.history.state.notice).toBe('Recontagem de 2 itens pedida. O cartão Bebidas do Salão voltou para o responsável.')
+  })
+
+  it('keeps the recount of a count without cards on the whole count (Stock-Count 58 · case 10)', async () => {
+    vi.spyOn(stockCountService, 'getExecutionItem').mockResolvedValue(executionItem())
+    vi.spyOn(stockCountService, 'requestRecountBatch').mockResolvedValue([executionItem()])
+    await mountView(executionWithoutCards())
+
+    await markItems(0)
+    await openBatch()
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Trocar o responsável reatribui a contagem inteira.')
+    expect(document.querySelector('[role="dialog"] [data-part="item-card"]')).toBeNull()
+    await type('Diferença grande demais')
+    dialogButton('Pedir recontagem de 1 item').click()
+    await flushPromises()
+    expect(router.options.history.state.notice).toBe('Recontagem de 1 item pedida. A contagem voltou para Marcos Silva.')
+  })
+
   it('does not read the result again once the recount takes the count back to in progress', async () => {
     // Verification V7 (2026-11-26): the refetch answered 409 RESULT_NOT_AVAILABLE three times
     vi.spyOn(stockCountService, 'getExecutionItem').mockResolvedValue(executionItem())
@@ -103,7 +138,7 @@ describe('ReviewView', () => {
     dialogButton('Pedir recontagem de 1 item').click()
     await flushPromises()
     expect(router.currentRoute.value.name).toBe(REVIEW_ROUTE_NAME)
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Escolha um administrador ou estoquista ativo.')
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Escolha um responsável ativo (administrador, estoquista ou cozinheiro).')
     expect(wrapper!.findAll('tbody tr').length).toBeGreaterThan(0)
     expect(requestButton().text()).toContain('Pedir recontagem (1)')
     // the failed action invalidates: the review reads its result again

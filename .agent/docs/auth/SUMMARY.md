@@ -1,6 +1,6 @@
 # Auth — Resumo da implementação
 
-_Última atualização: 2026-10-13 (Spec 16)_
+_Última atualização: 2026-12-12 (Auth 18 a 21)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -37,6 +37,12 @@ _Última atualização: 2026-10-13 (Spec 16)_
 | Frontend | Rotas e guarda: `authRoutes` (`/login`, `/cadastro`, `/acesso-negado`, carregadas sob demanda), `router.ts` com `RouteMeta` tipado (`public`, `guestOnly`, `roles` herdado pelas filhas, `title`), rotas **protegidas por padrão**, `installAuthGuard` (sessão restaurada no F5 por `bootstrap()`, `redirect` validado, acesso negado por papel, login quando a sessão cai em qualquer aba, título da aba) | 12 |
 | Frontend | `App.vue` com `SessionSplash` (após 150 ms), `SessionOfflineNotice` (tenta de novo sozinho no evento `online`) e anúncio da página para leitores de tela; `ForbiddenView`; `SessionPreviewView` **provisória** como `home` | 12 |
 | Frontend | Etapa de troca de senha: `loginResponseSchema` (união por `next_step`), `authService.changePassword`, `passwordChallenge` só em memória na store, rota `/nova-senha` (`change-password`, `guestOnly` + `beforeEnter`), `useChangePassword` (aviso 60 s antes, volta ao login no fim), `ChangePasswordForm`, `ChangePasswordView`, aviso do histórico no login (`notice`), `password.schema.ts` e `TermsConsentLabel` compartilhados com o cadastro | 15 |
+| Backend | `POST /api/v1/auth/me/password`: troca da própria senha com a senha atual; mantém a sessão do cookie e apaga as outras (sem cookie, todas; apagar, não revogar: ver o aprendizado de 2026-12-12); aviso por e-mail só ao admin; `422 INVALID_PASSWORD` e `422 PASSWORD_REUSED` | 18 |
+| Backend | `auth/emails.py`: aviso "Sua senha do RistoApp foi alterada" e `send_auth_email` (background, a falha do provedor só vai ao log) | 18 |
+| Backend | Recuperação de senha do admin por código de 6 dígitos: tabela `password_reset_codes` (HMAC, 15 min, 5 erros invalidam, 3 códigos por hora; migração `1af3ac05cf25`), `POST /auth/password-reset/{request,verify,confirm}`, token de etapa `reset_password`, e-mail do código; ao concluir apaga todas as sessões e invalida os outros códigos | 19 |
+| Backend | `core/email` (`EmailSender`, motores `console`, `memory` e `resend`) e `EMAIL_BACKEND`, `EMAIL_FROM`, `RESEND_API_KEY` no `Settings` | CORE-03 |
+| Frontend | Página `/minha-conta/senha` ("Alterar senha") para todos os papéis, no menu do usuário; a rota-mãe "Minha conta" passou ao `router.ts` | 20 |
+| Frontend | `/recuperar-senha` em três passos (e-mail, código, senha nova), "Esqueci minha senha" do login levando a ela, aviso de sucesso no login (`noticeTone`); `VITE_PASSWORD_HELP_URL` removido | 21 |
 | Frontend | Vitest + @vue/test-utils + jsdom + axios-mock-adapter (`npm run test`) | 09 |
 | Testes | Suíte em dois modos (`TEST_DB=neon` padrão / `local`), schema via `alembic upgrade head`, fixtures `db_session` (rollback por teste) e `client` (`get_db` sobrescrito) | 01 (Revisão 5) |
 
@@ -64,6 +70,8 @@ _Última atualização: 2026-10-13 (Spec 16)_
 - `backend/src/modules/auth/database/repository.py`: consultas e inserts de auth
 - `backend/src/modules/auth/public.py`: **contrato público** do módulo, o único arquivo que outros módulos importam
 - `backend/src/modules/auth/members.py`: funções de membros do contrato (Spec 13), usadas pelo `team`
+- `backend/src/modules/auth/{emails.py,security/reset_codes.py}`: e-mails do módulo e o código de recuperação em HMAC (Auth 18 e 19)
+- `frontend/src/features/auth/{views/OwnPasswordView.vue,views/PasswordResetView.vue,composables/usePasswordReset.ts}`: troca da própria senha e recuperação (Auth 20 e 21)
 - `backend/src/modules/auth/dependencies.py`: implementação de `SecurityContext`, `get_security_context`, `require_roles`, aliases e `verify_origin`
 - `backend/src/modules/auth/{schema,errors,constants}.py`
 - `backend/src/main.py`: `create_app()`, CORS, handlers e routers
@@ -87,6 +95,8 @@ _Última atualização: 2026-10-13 (Spec 16)_
 - Testes de API: fixture `client` (`httpx.AsyncClient`) + `@pytest.mark.anyio`. Testes de banco: fixture `db_session`.
 
 ## Pendências conhecidas
+- **Recuperação por e-mail (acordo, P1 a P6; com o usuário):** registrar o domínio próprio, criar a conta no Resend e verificar o domínio (SPF, DKIM, DMARC), configurar `EMAIL_BACKEND=resend`, `EMAIL_FROM` e `RESEND_API_KEY` no Render **antes do deploy** (em produção o `Settings` não sobe sem eles), testar a entrega no Gmail e no Outlook, incluir o Resend na Política de Privacidade e acompanhar o limite de 100 e-mails por dia do plano gratuito.
+- **Verificação no navegador da série (feita em 2026-12-12, local, backend `console`):** pendem só o que exige o mundo real: teclado numérico e gerenciador de senhas no celular, o aviso de 60 s antes do fim do passo 3 (10 min de espera; coberto por teste), e o menu do cozinheiro (coberto por teste).
 - Login e "Crie sua senha": conferir manualmente o preenchimento por gerenciadores de senha (Spec 10 §12, Spec 15 §11).
 - Deploy: `frontend/vercel.json` criado (proxy `/api/*` para o Render e rewrite das rotas para `/index.html`). **Trocar `https://backend.invalid` pela URL do backend no Render** antes do deploy; o endereço reservado garante que nada vá para um servidor alheio enquanto isso.
 - Trocar a `SessionPreviewView` pela home do `inventory` (Spec 12 §8.5); o import no `router.ts` está marcado como `PROVISÓRIO`.

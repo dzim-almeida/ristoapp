@@ -32,23 +32,25 @@ Cada grupo de insumo (`inventory_groups`) ganha a opção **"conta no CMV"** (`c
 
 ## 3. Arquivos afetados
 
+Caminhos em `backend/`.
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `backend/src/modules/inventory/database/model.py` | alterar | `counts_in_cmv` no `InventoryGroup` (§6.1) |
-| `backend/alembic/versions/<rev>_inventory_add_group_cmv_flag.py` | criar | Coluna com padrão `true` (§6.6) |
-| `backend/src/modules/inventory/schemas/groups.py` | alterar | `counts_in_cmv` em `ListGroupsQuery` e `GroupOut`; `GroupCmvRequest` (§5) |
-| `backend/src/modules/inventory/routers/groups.py` | alterar | `PATCH /groups/{group_id}/cmv` (§4) |
-| `backend/src/modules/inventory/services/groups.py` | alterar | `_to_out`, `list_groups` com filtro, `set_counts_in_cmv` (§6.2) |
-| `backend/src/modules/inventory/database/repository.py` | alterar | Filtro de `list_groups`; `list_countable_item_ids(..., cmv_only)`; `has_cmv_group` (§6.3) |
-| `backend/src/modules/inventory/services/count_reads.py` | alterar | `list_cmv_countable_item_ids`, `has_cmv_group` (§6.4) |
-| `backend/src/modules/inventory/public.py` | alterar | Exporta as duas leituras |
-| `backend/src/modules/inventory/README.md` | alterar | Linha de `count_reads` (insumos CMV) se o resumo citar as leituras |
-| `backend/tests/modules/inventory/test_item_groups_cmv.py` | criar | Casos 01 a 14 |
-| `backend/tests/modules/inventory/test_item_groups_cmv_migration.py` | criar | Casos 15 e 16 (Postgres local, padrão de `test_item_groups_migration.py`) |
+| `src/modules/inventory/database/model.py` | alterar | `counts_in_cmv` no `InventoryGroup` (§6.1) |
+| `alembic/versions/<rev>_inventory_add_group_cmv_flag.py` | criar | Coluna com padrão `true` (§6.6) |
+| `src/modules/inventory/schemas/groups.py` | alterar | `counts_in_cmv` em `ListGroupsQuery` e `GroupOut`; `GroupCmvRequest` (§5) |
+| `src/modules/inventory/routers/groups.py` | alterar | `PATCH /groups/{group_id}/cmv` (§4) |
+| `src/modules/inventory/services/groups.py` | alterar | `_to_out`, `list_groups` com filtro, `set_counts_in_cmv` (§6.2) |
+| `src/modules/inventory/database/repository.py` | alterar | Filtro de `list_groups`; `list_countable_item_ids(..., cmv_only)`; `has_cmv_group` (§6.3) |
+| `src/modules/inventory/services/count_reads.py` | alterar | `list_cmv_countable_item_ids`, `has_cmv_group` (§6.4) |
+| `src/modules/inventory/public.py` | alterar | Exporta as duas leituras |
+| `src/modules/inventory/README.md` | alterar | Linha de `count_reads` (insumos CMV) se o resumo citar as leituras |
+| `tests/modules/inventory/test_item_groups_cmv.py` | criar | Casos 01 a 14 |
+| `tests/modules/inventory/test_item_groups_cmv_migration.py` | criar | Casos 15 e 16 (Postgres local, padrão de `test_item_groups_migration.py`) |
 
 Conferido no código (2026-12-13):
 - `InventoryGroup` tem `name`, `normalized_name` e `is_system`; o grupo de sistema é criado por `production_group` (`services/groups.py:151`) com `insert_system_group`: o `server_default` vale para ele sem mudança nessa função.
-- `_get_editable` recusa toda escrita no grupo de sistema com `409 GROUP_SYSTEM_LOCKED` (decisões 10 e 11 do [acordo dos grupos](../../../docs/inventory/ACORDO-GRUPOS.md)). A rota nova não passa por ele (D2).
+- `_get_editable` recusa toda escrita no grupo de sistema com `409 GROUP_SYSTEM_LOCKED` (decisões 10 e 11 do [acordo dos grupos](../../../docs/inventory/ACORDO-GRUPOS.md)); a rota nova não passa por ele (D2).
 - `group_snapshot` (só `name`) alimenta a auditoria de criar, renomear e excluir; `test_item_groups.py:225`, `:310` e `:387` conferem esses `changes` exatos. A rota nova grava a própria diferença e não muda `group_snapshot`: nenhum desses testes quebra.
 - `list_countable_item_ids` (`database/repository.py:669`) ordena por categoria (`CATEGORY_LABEL_KEY`), nome e id e corta em `limit`; o filtro por grupo entra no SQL, antes do corte.
 - Grupo não se inativa e só é excluído sem insumos (decisão 11): não há grupo marcado "inativo" a tratar.
@@ -75,61 +77,26 @@ Erros da rota nova:
 
 ## 5. Schemas (`schemas/groups.py`)
 
-```python
-class ListGroupsQuery(PaginationParams):
-    model_config = ConfigDict(extra="forbid")
-
-    search: ... = None  # as today
-    counts_in_cmv: bool | None = None  # None: every group (L2)
-
-
-class GroupCmvRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    counts_in_cmv: StrictBool
-
-
-class GroupOut(BaseModel):
-    ...  # fields of today
-    counts_in_cmv: bool  # decision 179
-```
+| Schema | Mudança |
+|--------|---------|
+| `ListGroupsQuery` (`extra="forbid"`) | `counts_in_cmv: bool \| None = None` (nulo: todos os grupos, L2); `search` como hoje |
+| `GroupCmvRequest` (`extra="forbid"`) | `counts_in_cmv: StrictBool` |
+| `GroupOut` | `counts_in_cmv: bool` (decisão 179); demais campos como hoje |
 
 ## 6. Especificação técnica
 
 ### 6.1. Model
 
-```python
-class InventoryGroup(...):
-    ...
-    # Decision 179 of the CMV groups agreement; starts marked (L1, Revision 1)
-    counts_in_cmv: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
-```
+`InventoryGroup` ganha `counts_in_cmv: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))` (decisão 179 do acordo dos grupos CMV; começa marcado, L1, Revisão 1).
 
 ### 6.2. `services/groups.py`
 
-```python
-async def set_counts_in_cmv(
-    session: AsyncSession, ctx: SecurityContext, group_id: uuid.UUID, payload: GroupCmvRequest
-) -> GroupOut:
-    """The admin marks or unmarks the group, the system one included (D2). The same value changes
-    nothing and writes no audit. Open counts and closed cycles are not touched (L5)."""
-    group = await _get(session, ctx, group_id, for_update=True)
-    if group.counts_in_cmv != payload.counts_in_cmv:
-        before = group.counts_in_cmv
-        group.counts_in_cmv = payload.counts_in_cmv
-        await audit_group(
-            session, ctx, group, AuditAction.UPDATE,
-            audit.diff({"counts_in_cmv": before}, {"counts_in_cmv": payload.counts_in_cmv}),
-        )  # fmt: skip
-        await session.commit()
-        await session.refresh(group, ["updated_at"])
-        _log("inventory_group_cmv_changed", ctx, group_id=str(group.id), counts_in_cmv=payload.counts_in_cmv)
-    (out,) = await _outs(session, ctx, [group])
-    return out
-```
+`set_counts_in_cmv(session, ctx: SecurityContext, group_id, payload: GroupCmvRequest) -> GroupOut`: o admin marca ou desmarca o grupo, inclusive o de sistema (D2). O mesmo valor não muda nada e não grava auditoria. Contagens abertas e ciclos fechados não são tocados (L5).
+1. `_get(session, ctx, group_id, for_update=True)`.
+2. Se o valor mudou: grava `group.counts_in_cmv`, chama `audit_group(session, ctx, group, AuditAction.UPDATE, audit.diff({"counts_in_cmv": before}, {"counts_in_cmv": after}))`, faz `commit` e `refresh` de `updated_at`, e loga `inventory_group_cmv_changed` (`group_id`, `counts_in_cmv`).
+3. Devolve o `GroupOut` (`_outs`).
 
-- `_to_out` inclui `counts_in_cmv`.
-- `list_groups` repassa `query.counts_in_cmv` ao repositório.
+- `_to_out` inclui `counts_in_cmv`; `list_groups` repassa `query.counts_in_cmv` ao repositório.
 - `audit.diff` (`services/audit.py:19`) dá `{"counts_in_cmv": {"from": before, "to": after}}`, o formato das outras auditorias.
 
 ### 6.3. `database/repository.py`
@@ -140,18 +107,10 @@ async def set_counts_in_cmv(
 
 ### 6.4. `services/count_reads.py` e `public.py`
 
-```python
-async def list_cmv_countable_item_ids(session: AsyncSession, ctx: TenantContext, *, limit: int) -> list[uuid.UUID]:
-    """What a complete count holds since the CMV groups agreement (decisions 150 and 180): the active
-    items and the inactive ones with a balance, of the groups that count in the CMV, by category name
-    then item name."""
+- `list_cmv_countable_item_ids(session, ctx: TenantContext, *, limit) -> list[UUID]`: o que uma contagem completa guarda desde o acordo dos grupos CMV (decisões 150 e 180): os insumos ativos e os inativos com saldo, dos grupos que contam no CMV, por nome da categoria e depois do insumo.
+- `has_cmv_group(session, ctx: TenantContext) -> bool`: se algum grupo da empresa conta no CMV (L3: a contagem completa precisa de um).
 
-
-async def has_cmv_group(session: AsyncSession, ctx: TenantContext) -> bool:
-    """Whether some group of the company counts in the CMV (L3: a complete count needs one)."""
-```
-
-`list_countable_item_ids` continua no `public.py` sem mudança de comportamento (outros usos: nenhum fora da contagem hoje; a Stock-Count 37 e 36 deixam de usá-la).
+`list_countable_item_ids` continua no `public.py` sem mudança de comportamento (outros usos: nenhum fora da contagem hoje; as Stock-Count 36 e 37 deixam de usá-la).
 
 ### 6.5. Grupo de sistema
 

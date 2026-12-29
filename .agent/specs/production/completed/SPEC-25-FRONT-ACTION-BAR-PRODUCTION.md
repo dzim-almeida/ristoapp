@@ -8,8 +8,6 @@
 | Bloqueia     | — |
 | Referência   | Pedido do usuário (2026-12-19) |
 
----
-
 ## 1. Objetivo
 
 Nova produção e Detalhe da ordem trocam o `<footer>` pela `BaseActionBar`.

@@ -12,7 +12,7 @@ Registra o planejamento do módulo de fichas técnicas: cadastro de Prato Final 
 
 | Material | Conteúdo |
 |----------|----------|
-| [`RistoApp — Fase 2 Módulo de Fichas Técnicas.pdf`](./RistoApp%20—%20Fase%202%20Módulo%20de%20Fichas%20Técnicas.pdf) (2026-10-21, 14 páginas) | Plano do time: escopo, conceitos, painel, cadastro, composição e FC, sub-receita como insumo, custeio, modelagem BOM, permissões, impactos no estoque, decisões D1–D9 e pontos em aberto |
+| `RistoApp — Fase 2 Módulo de Fichas Técnicas.pdf` (arquivo removido; 2026-10-21, 14 páginas) | Plano do time: escopo, conceitos, painel, cadastro, composição e FC, sub-receita como insumo, custeio, modelagem BOM, permissões, impactos no estoque, decisões D1–D9 e pontos em aberto |
 | Figma ([`figma/LINKS.md`](./figma/LINKS.md)) | `Visão Geral Fichas Técnicas` (`398-1472`), `Cadastro de Ficha Técnica - Com Dados Financeiros` (`398-493`) e `Cadastro de Sub-produto - Com Dados Financeiros` (`401-2189`). Lidos pelo Figma MCP (`get_metadata` dos três frames, `get_design_context` do painel) e pelos SVGs versionados renderizados no Chromium |
 | [`../inventory/SUMMARY.md`](../inventory/SUMMARY.md) e [`../transactions/SUMMARY.md`](../transactions/SUMMARY.md) | O que o estoque e o motor de movimentações já entregam |
 | Código | `inventory/database/model.py`, `repository.py` (`get_stock_snapshots`, `list_items`, `list_item_states`), `services/items.py`, `services/movements.py`, `services/packages.py`, `schemas/items.py`, `schemas/categories.py`, `routers/`, `errors.py`, `units.py`, `normalization.py`; `auth/public.py`; `main.py`; `tests/test_architecture.py`; `frontend/src/shared/components/` |

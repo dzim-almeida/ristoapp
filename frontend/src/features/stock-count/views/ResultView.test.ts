@@ -10,7 +10,7 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from '../constants'
-import { EVENTS, executionInProgress, executionItem, ITEM_LABELS, ITEM_LOTS, NOW, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SEMI_ITEM } from '../test-support/fixtures'
+import { EVENTS, executionInProgress, executionItem, executionWithCards, executionWithoutCards, ITEM_LABELS, ITEM_LOTS, NOW, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SEMI_ITEM } from '../test-support/fixtures'
 import { stockCountService } from '../service'
 import { mockScreenWidth } from '../test-support/test-screen'
 import { LATER_ROUTES, signIn } from '../test-support/test-utils'
@@ -113,7 +113,7 @@ describe('ResultView', () => {
     // Stock-Count 12 · case 22
     await mountView(COMPLETED)
 
-    expect(wrapper!.get('h1').text()).toBe('Bebidas e Bar')
+    expect(wrapper!.get('h1').text()).toBe('Câmara fria — sexta')
     expect(wrapper!.get('[data-part="code"]').text()).toBe('CT-0031')
     // Stock-Count 20 · case 7: the validation wrote off the stock
     expect(wrapper!.get('[data-part="result-message"]').text()).toBe('Validada por Carlos André em 24/11 às 10:02. O estoque foi baixado.')
@@ -159,6 +159,23 @@ describe('ResultView', () => {
     expect(wrapper!.text()).not.toContain('R$')
   })
 
+  it('shows the cards of a validated count, kept as history even when reversed (Stock-Count 58 · decision 197)', async () => {
+    const validated = executionWithCards({ status: 'completed', validated_at: '2026-11-24T13:02:00Z', validated_by_name: 'Carlos André' })
+    await mountView(validated)
+    expect(wrapper!.findAll('[data-part="summary-card"]')).toHaveLength(3)
+    expect(wrapper!.text()).toContain('Enviado por Carla Lima')
+    wrapper!.unmount()
+
+    await mountView({ ...validated, reversed_at: '2026-11-25T12:00:00Z', reversed_by_name: 'Carla Lima', reversal_reason: 'Validada com a compra errada.' })
+    expect(wrapper!.findAll('[data-part="summary-card"]')).toHaveLength(3)
+  })
+
+  it('has no block of cards in an old count without responsibles, and filters by group (Stock-Count 58 · case 20)', async () => {
+    await mountView(executionWithoutCards({ status: 'completed', validated_at: '2026-11-24T13:02:00Z', validated_by_name: 'Carlos André' }))
+    expect(wrapper!.find('[data-part="cards-summary"]').exists()).toBe(false)
+    expect(wrapper!.findAllComponents(BaseSelect).some((select) => select.props('label') === 'Filtrar por grupo')).toBe(true)
+  })
+
   it('never writes R$ for the stockist', async () => {
     // Stock-Count 12 · case 26
     await mountView(COMPLETED, 'stockist')
@@ -170,6 +187,8 @@ describe('ResultView', () => {
     // Stock-Count 12 · case 27
     await mountView(executionInProgress({ status, submitted_at: null }))
     expect(wrapper!.text()).toContain('Resultado ainda não disponível')
+    // Stock-Count 58 · case 21
+    expect(wrapper!.text()).toContain('O resultado só aparece depois que a contagem é finalizada. Os responsáveis enviam os cartões e o administrador finaliza a contagem.')
     await wrapper!.findAll('button').find((button) => button.text() === 'Voltar ao progresso')!.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.name).toBe(EXECUTION_ROUTE_NAME)
@@ -206,7 +225,7 @@ describe('ResultView', () => {
     // Stock-Count 12 · case 30
     await mountView(COMPLETED, 'admin', { query: '?divergencia=sem-custo&busca=vodka' })
     expect(vi.mocked(stockCountService.getResult).mock.lastCall![1]).toEqual({ search: 'vodka', groupId: null, divergence: 'no_cost', page: 1 })
-    wrapper!.findAllComponents(BaseSelect).find((select) => select.props('label') === 'Filtrar por grupo')!.vm.$emit('update:modelValue', COMPLETED.groups[0]!.id)
+    wrapper!.findAllComponents(BaseSelect).find((select) => select.props('label') === 'Filtrar por cartão')!.vm.$emit('update:modelValue', COMPLETED.groups[0]!.id)
     await flushPromises()
     expect(vi.mocked(stockCountService.getResult).mock.lastCall![1]).toMatchObject({ groupId: COMPLETED.groups[0]!.id, page: 1 })
     wrapper!.unmount()
@@ -362,6 +381,13 @@ describe('ResultView · the closing and its late count (Stock-Count 32 §10.4)',
   const CLOSING = { ...COMPLETED, kind: 'closing' as const, closing_missing_items: 2 }
   const LATE = executionInProgress({ id: '7d8e9f0a-1b2c-4d3e-8f4a-5b6c7d8e9f0a', kind: 'late', code: 'CT-0037', closing: { id: COMPLETED.id, code: COMPLETED.code } })
   const button = (text: string) => wrapper!.findAll('button').find((node) => node.text() === text)
+  // The late count needs a name (Stock-Count 55 §8.8)
+  const typeName = async (text: string) => {
+    const input = dialog().querySelector<HTMLInputElement>('input[placeholder^="Ex.: Câmara"]')!
+    input.value = text
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushPromises()
+  }
 
   it('says "Faltam 2 insumos sem medição" and creates the late count from "Contar os que faltaram" (case 08)', async () => {
     vi.spyOn(stockCountService, 'createLateCount').mockResolvedValue(LATE)
@@ -369,9 +395,10 @@ describe('ResultView · the closing and its late count (Stock-Count 32 §10.4)',
     expect(wrapper!.get('[data-part="closing-status"]').text()).toContain('Faltam 2 insumos sem medição')
     button('Contar os que faltaram')!.trigger('click')
     await flushPromises()
+    await typeName('Tardia — sexta')
     dialogButton('Criar contagem tardia').click()
     await flushPromises()
-    expect(stockCountService.createLateCount).toHaveBeenCalledWith(COMPLETED.id, { responsible_id: '99999999-9999-4999-8999-999999999999', modality: 'blind', start: false })
+    expect(stockCountService.createLateCount).toHaveBeenCalledWith(COMPLETED.id, { name: 'Tardia — sexta', responsible_id: '99999999-9999-4999-8999-999999999999', modality: 'blind', start: false })
     expect(router.currentRoute.value.name).toBe(EXECUTION_ROUTE_NAME)
   })
 
@@ -396,6 +423,7 @@ describe('ResultView · the closing and its late count (Stock-Count 32 §10.4)',
     await mountView(CLOSING)
     button('Contar os que faltaram')!.trigger('click')
     await flushPromises()
+    await typeName('Tardia')
     dialogButton('Criar contagem tardia').click()
     await flushPromises()
     expect(dialog().textContent).toContain('Sal grosso')
