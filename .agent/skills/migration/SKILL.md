@@ -36,6 +36,8 @@ Antes de agir, confira `alembic/versions/` (revisões e head) e leia `@/docs/_sh
 
 Se o módulo é novo, adicione o import dos models dele no `alembic/env.py`. **Módulo não registrado = o autogenerate propõe `drop_table` das tabelas dele.**
 
+Abra o `alembic/env.py` **antes de gerar**, mesmo num módulo antigo. O relatório final diz o que você conferiu nele (o import do módulo) e no arquivo gerado.
+
 ### 1.3. Conferir o estado do banco
 
 ```bash

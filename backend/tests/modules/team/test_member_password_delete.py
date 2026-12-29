@@ -1,10 +1,12 @@
 """Team 03: new temporary password and deletion of a pending member."""
 
 import re
+from datetime import UTC, datetime
 
 import pytest
 from sqlalchemy import func, select
 
+from src.modules.auth.constants import TERMS_VERSION
 from src.modules.auth.database.model import CompanyMember, RefreshToken, User
 from src.modules.auth.security.password import hash_password
 from tests.modules.team.conftest import create_session_token, error
@@ -188,6 +190,22 @@ async def test_deleted_email_is_available_again(client, as_admin, make_member, c
     response = await client.post(f"{BASE}/check-email", headers=as_admin, json={"email": user.email})
 
     assert response.json()["data"] == {"status": "available"}
+
+
+async def test_member_with_a_reissued_password_cannot_be_deleted(client, db_session, as_admin, verified):
+    """A new temporary password makes the member pending again, but not deletable."""
+    user, member = verified
+    user.terms_accepted_at = datetime.now(UTC)
+    user.terms_version = TERMS_VERSION
+    await db_session.flush()
+    reset = await client.post(f"{BASE}/{member.id}/temporary-password", headers=as_admin)
+
+    response = await remove(client, as_admin, member.id)
+
+    assert reset.json()["data"]["member"]["status"] == "pending"
+    assert response.status_code == 409
+    assert error(response)["code"] == "MEMBER_ALREADY_VERIFIED"
+    assert await count(db_session, User, User.id, user.id) == 1
 
 
 # --- logs and headers ------------------------------------------------------------------------
