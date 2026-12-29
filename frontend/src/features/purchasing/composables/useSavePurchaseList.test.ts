@@ -54,10 +54,17 @@ async function setup(initial: PurchaseListDetail | null) {
 const apiError = (code: string, message = 'Falhou', fields: Record<string, string> = {}, status = 409) => new ApiError(status, code, message, fields)
 
 beforeEach(() => {
+  // Pin "today": the schema refuses a changed "Começa em" before today, so the dates below must stay in the future.
+  // Only Date is faked: TanStack Query and flushPromises keep the real timers.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-19T15:00:00Z'))
   allowNextLeave.mockReset()
   document.body.innerHTML = ''
 })
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
 
 describe('useSavePurchaseList (Purchasing 16 §8.5)', () => {
   it('creates a valid new list, fills the cache of the detail and goes to it with the notice', async () => {
