@@ -151,3 +151,95 @@ def test_settings_requires_mandatory_variables(monkeypatch, missing):
 
 def test_get_settings_is_cached():
     assert get_settings() is get_settings()
+
+
+PRODUCTION = {
+    "ENVIRONMENT": "production",
+    "OPERATIONAL_PAIRING_SECRET": "pairing-secret-with-at-least-32-characters",
+    "EMAIL_BACKEND": "resend",
+    "RESEND_API_KEY": "re_test_key_not_real_0123456789",
+    "EMAIL_FROM": "RistoApp <nao-responda@mail.exemplo.com.br>",
+}
+
+
+def test_settings_requires_the_resend_key_when_the_backend_is_resend():
+    """CORE-03 · case 11."""
+    with pytest.raises(ValidationError, match="RESEND_API_KEY"):
+        build(EMAIL_BACKEND="resend")
+
+
+def test_settings_rejects_an_email_from_without_an_address():
+    """CORE-03 · case 12."""
+    with pytest.raises(ValidationError, match="EMAIL_FROM"):
+        build(EMAIL_FROM="sem-endereco")
+
+
+def test_settings_rejects_a_non_resend_email_backend_in_production():
+    """CORE-03 · case 13."""
+    with pytest.raises(ValidationError, match="EMAIL_BACKEND"):
+        build(**{**PRODUCTION, "EMAIL_BACKEND": "console"})
+
+
+def test_settings_rejects_an_invalid_email_domain_in_production():
+    """CORE-03 · case 14."""
+    with pytest.raises(ValidationError, match="EMAIL_FROM"):
+        build(**{**PRODUCTION, "EMAIL_FROM": "RistoApp <nao-responda@ristoapp.invalid>"})
+
+
+def test_settings_accepts_resend_with_a_real_domain_in_production():
+    """CORE-03 · case 15."""
+    settings = build(**PRODUCTION)
+
+    assert settings.EMAIL_BACKEND == "resend"
+    assert settings.RESEND_API_KEY is not None
+    assert "re_test_key_not_real" not in repr(settings)
+
+
+def test_settings_rejects_a_reply_to_without_an_address():
+    """CORE-04 · case 19."""
+    with pytest.raises(ValidationError, match="EMAIL_REPLY_TO must be an address"):
+        build(EMAIL_REPLY_TO="suporte")
+
+
+def test_settings_rejects_an_invalid_reply_to_domain_in_production():
+    """CORE-04 · case 20."""
+    with pytest.raises(ValidationError, match="real mailbox"):
+        build(**{**PRODUCTION, "EMAIL_REPLY_TO": "suporte@x.invalid"})
+
+
+def test_settings_rejects_a_logo_url_over_plain_http():
+    """CORE-04 · case 21."""
+    with pytest.raises(ValidationError, match="https"):
+        build(EMAIL_LOGO_URL="http://app.exemplo.com/email/logo.png")
+
+
+def test_settings_accepts_production_without_reply_to_and_logo():
+    """CORE-04 · case 22 (D4: both stay optional in production)."""
+    settings = build(**PRODUCTION)
+
+    assert settings.EMAIL_REPLY_TO is None
+    assert settings.EMAIL_LOGO_URL is None
+
+
+def test_settings_accepts_production_with_reply_to_and_logo():
+    """CORE-04 · case 22 (complement: valid values are kept)."""
+    settings = build(
+        **PRODUCTION,
+        EMAIL_REPLY_TO="Suporte RistoApp <suporte@seudominio.com.br>",
+        EMAIL_LOGO_URL="https://app.seudominio.com.br/email/logo.png",
+    )
+
+    assert settings.EMAIL_REPLY_TO == "Suporte RistoApp <suporte@seudominio.com.br>"
+    assert settings.EMAIL_LOGO_URL == "https://app.seudominio.com.br/email/logo.png"
+
+
+@pytest.mark.parametrize("value", ["", "   "])
+def test_settings_reads_empty_reply_to_and_logo_url_as_unset(monkeypatch, value):
+    """CORE-04 · case 23 (an empty line in .env arrives as "")."""
+    monkeypatch.setenv("EMAIL_REPLY_TO", value)
+    monkeypatch.setenv("EMAIL_LOGO_URL", value)
+
+    settings = Settings(_env_file=None, **VALID)
+
+    assert settings.EMAIL_REPLY_TO is None
+    assert settings.EMAIL_LOGO_URL is None

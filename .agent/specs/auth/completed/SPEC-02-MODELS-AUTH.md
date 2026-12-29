@@ -8,6 +8,8 @@
 | Bloqueia     | Specs 03 a 08                              |
 | Referência   | RFC — Seção 2 (Modelagem Relacional)       |
 
+> **Revisão 7 (2026-12-12) — recuperação de senha ([Auth 19](./SPEC-19-PASSWORD-RESET-AUTH.md)):** a "tabela de tokens de verificação" prevista no §2 (fora do escopo) nasceu como `password_reset_codes` (código de 6 dígitos em HMAC, sem `company_id`), migração `1af3ac05cf25`. A confirmação de e-mail (`users.email_verified_at`) continua fora do escopo.
+>
 > **Revisão 6 (2026-10-01) — um vínculo por usuário ([Spec 13](./SPEC-13-MEMBERS-CONTRACT-AUTH.md), [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md)):** `company_members` ganha `UNIQUE(user_id)` (`uq_company_members_user_id`). O caso 10 (mesmo usuário em duas empresas, aceito) passa a ser o caso 05 da Spec 13 (rejeitado). A constraint composta `uq_company_members_user_company` continua. Decisão do usuário.
 >
 > **Revisão 5 (2026-09-24) — implementação:** a migração é a `337a542d3fe4` (`auth: create auth schema`), que revisa a `4622fa727f96` (`users` com `id`, `email`, `created_at`). Ajustes manuais sobre o autogenerate: (1) os três `CHECK` de `users` e o `server_default gen_random_uuid()` de `users.id`; (2) a PK de `users` é renomeada para `pk_users` **só se** ainda se chamar `users_pkey` (o downgrade mantém `pk_users`); (3) `name` e `password_hash` entram direto como `NOT NULL` (o usuário confirmou que `users` não tem dados em nenhum ambiente). A linha `sqlalchemy.url` do `alembic.ini` ficou vazia. O schema de testes é criado por `alembic upgrade head` no `tests/conftest.py` (R5 da Spec 01). Os casos 14, 14a e 14b gravam timestamps no passado (dentro da transação do teste o `now()` é constante).

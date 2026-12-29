@@ -8,6 +8,10 @@
 | Bloqueia     | Spec 12 (rotas e guardas)                                 |
 | Referência   | Frame "Login Administrativo (Light)" do Figma. O SVG que ficava em `.agent/docs/auth/figma/` foi removido do repositório; ver [`figma/README.md`](../../../docs/auth/figma/README.md) |
 
+> **Revisão 6 (2026-12-12) — Auth 21:** "Esqueci minha senha" leva sempre a `/recuperar-senha`; `VITE_PASSWORD_HELP_URL` e `PASSWORD_HELP_URL` saem (a Revisão 1, item 2, fica superada) e o caso 33 passa a ser o caso 40 da [Auth 21](./SPEC-21-FRONT-PASSWORD-RESET-AUTH.md). O aviso do histórico aceita `noticeTone` (`neutral` ou `success`).
+>
+> **Revisão 5 (2026-12-12) — recuperação de senha ([Auth 19](./SPEC-19-PASSWORD-RESET-AUTH.md)):** o backend da recuperação por código (só admins) existe. O link "Esqueci minha senha" continua levando ao suporte até a [Auth 21](./SPEC-21-FRONT-PASSWORD-RESET-AUTH.md), que o troca por `/recuperar-senha` e retira o `VITE_PASSWORD_HELP_URL`.
+>
 > **Revisão 4 (2026-10-01) — troca de senha ([Spec 15](./SPEC-15-FRONT-PASSWORD-CHANGE-AUTH.md)):** `useLogin` leva à rota `change-password` quando `next_step = "change_password"`; `toFeedback` trata `TEMPORARY_PASSWORD_EXPIRED`; `readLoginPrefill` passa a devolver `{ email, notice }` (o `notice` é exibido como alerta e lido uma vez); `/nova-senha` entra no `FALLBACK_PATHS`.
 >
 > **Revisão 3 (2026-09-25) — validação do formulário (bug do teste ponta a ponta da Spec 12; correção aprovada):** com `validators: { onBlur, onSubmit }` no nível do formulário, sair de um campo valida o formulário inteiro e grava erro em **todos** os campos (ex.: "Informe sua senha." com a senha ainda vazia); o erro só sai quando o campo perde o foco de novo e o TanStack Form bloqueia o envio (`canSubmit`) enquanto houver erro, então no fluxo e-mail → Tab → senha → Enter o login não enviava. **Agora:** `validators: { onChange, onSubmit }` (erros sempre atualizados) e a mensagem só aparece depois que o campo perdeu o foco (`isBlurred`) ou houve tentativa de envio. O comportamento visto é o descrito abaixo; muda só o mecanismo. Os testes de componente passaram a simular o preenchimento real (com `blur`).

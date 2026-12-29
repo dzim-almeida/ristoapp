@@ -15,6 +15,7 @@ const router = createRouter({
     { path: '/', name: 'painel', component: empty },
     { path: '/login', name: 'login', component: empty },
     { path: '/cadastro', name: 'register', component: empty },
+    { path: '/recuperar-senha', name: 'recover-password', component: empty },
     { path: '/:pathMatch(.*)*', component: empty },
   ],
 })

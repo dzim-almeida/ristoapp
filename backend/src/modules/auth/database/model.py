@@ -7,10 +7,13 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
+    SmallInteger,
     String,
     UniqueConstraint,
     false,
     func,
+    text,
     true,
 )
 from sqlalchemy.dialects.postgresql import UUID
@@ -176,3 +179,31 @@ class RefreshToken(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     @property
     def is_revoked(self) -> bool:
         return self.revoked_at is not None
+
+
+# ---------------------------------------------------------------------------
+# password_reset_codes — password reset by code, admins only (Auth 19)
+# ---------------------------------------------------------------------------
+
+class PasswordResetCode(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Password reset code of an admin (Auth 19). The code itself is never stored, only its HMAC."""
+
+    __tablename__ = "password_reset_codes"
+    __table_args__ = (
+        CheckConstraint("failed_attempts BETWEEN 0 AND 5", name="failed_attempts_range"),
+        CheckConstraint("used_at IS NULL OR verified_at IS NOT NULL", name="used_after_verified"),
+        # The hourly limit counts by user and creation time (agreement 2.2)
+        Index("ix_password_reset_codes_user_id_created_at", "user_id", "created_at"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    code_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    failed_attempts: Mapped[int] = mapped_column(
+        SmallInteger, default=0, server_default=text("0"), nullable=False
+    )
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

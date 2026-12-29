@@ -22,6 +22,12 @@ TEMPORARY_PASSWORD_GROUP_SIZE = 4
 # time to think of a password and read the terms on a tablet.
 CHALLENGE_TOKEN_TTL_MINUTES = 10
 
+# Password reset by code, admins only (Auth 19; agreement 2.1, 2.2 and 3.5).
+PASSWORD_RESET_CODE_LENGTH = 6
+PASSWORD_RESET_CODE_TTL_MINUTES = 15
+PASSWORD_RESET_MAX_FAILED_ATTEMPTS = 5  # mirrored by ck_password_reset_codes_failed_attempts_range
+PASSWORD_RESET_MAX_CODES_PER_HOUR = 3
+
 
 class LoginStep(StrEnum):
     """`next_step` of the login response (Spec 14 §5)."""
