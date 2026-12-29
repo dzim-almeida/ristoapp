@@ -50,6 +50,9 @@ os.environ.update(
         "REFRESH_COOKIE_DOMAIN": "",
         "EMAIL_BACKEND": "memory",
         "EMAIL_FROM": "RistoApp <nao-responda@ristoapp.invalid>",
+        # Empty reads as "not set" (CORE-04): no reply-to and no logo in the tests
+        "EMAIL_REPLY_TO": "",
+        "EMAIL_LOGO_URL": "",
     }
 )
 # A key from the developer's .env never reaches the tests; an empty string would become SecretStr("")

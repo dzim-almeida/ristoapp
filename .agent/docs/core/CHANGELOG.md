@@ -1,5 +1,18 @@
 # Core — Histórico de alterações
 
+## 2026-12-28 — CORE-04 Layout dos e-mails e endereço de resposta
+**Módulos afetados:** core, auth (os dois e-mails passam ao layout), frontend (arquivo estático `public/email/logo.png`), infraestrutura (`.env.example`)
+### Adicionado
+- `src/core/email/layout.py`: blocos de texto puro `Paragraph` (com `muted`) e `Highlight`, `EmailBrand`, `get_email_brand()` (lido do `Settings`, uma vez por processo) e `compose_email`, que gera juntas a versão HTML e a de texto. HTML em tabelas com CSS dentro das tags: pré-cabeçalho escondido, cabeçalho com o logo (ou "RistoApp" em texto, sem imagem quebrada) e faixa vermelha, corpo, rodapé, `lang="pt-BR"` e esquema de cores claro. Tudo o que vem de fora é escapado, o `Highlight` incluído.
+- `EmailMessage.reply_to`: a Resend recebe `reply_to` (lista) só quando a mensagem tem um; o motor `console` mostra `reply_to=` no log.
+- `Settings.EMAIL_REPLY_TO` (precisa ter um endereço; em produção, fora de `.invalid`) e `EMAIL_LOGO_URL` (só `https://`), opcionais também em produção; linha vazia no `.env` vira `None`.
+- `frontend/public/email/logo.png`: o `logo.svg` em 332×80 (2x), fundo transparente, gerado com o Chromium.
+- Testes: `tests/core/test_email_layout.py` (casos 01 a 15), casos 16 a 18 em `test_email.py`, 19 a 23 em `test_config.py`.
+### Alterado
+- Rodapé: com `EMAIL_REPLY_TO`, "Precisa de ajuda? Responda este e-mail ou escreva para ..."; sem ele, "Este é um e-mail automático. Não responda.". As duas variáveis no `backend/.env.example`, vazias; `tests/conftest.py` as fixa vazias.
+### Decisões
+- Spec aprovada pelo usuário em 2026-12-28 com todas as recomendações (D1 a D8). Entrega real no Gmail e no Outlook não verificada: depende do domínio (pendência P4 do acordo do `auth`).
+
 ## 2026-12-12 — CORE-03 Envio de e-mail (`core/email`)
 **Módulos afetados:** core, auth (specs 18 e 19 passam a usar o pacote), infraestrutura (`pyproject.toml`, `.env.example`)
 ### Adicionado

@@ -1,11 +1,18 @@
-"""E-mails of the auth module (Auth 18 and 19). Text shown to the user in PT-BR."""
+"""E-mails of the auth module (Auth 18 and 19), in the shared layout (CORE-04).
+Text shown to the user in PT-BR."""
 
-import html
 import logging
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from src.core.email import EmailMessage, EmailSender, EmailSendError
+from src.core.email import (
+    EmailMessage,
+    EmailSender,
+    EmailSendError,
+    Highlight,
+    Paragraph,
+    compose_email,
+)
 from src.modules.auth.constants import PASSWORD_RESET_CODE_TTL_MINUTES
 
 logger = logging.getLogger(__name__)
@@ -22,46 +29,38 @@ def password_changed_email(*, to: str, name: str, changed_at: datetime) -> Email
     local = changed_at.astimezone(BRASILIA)
     when = f"{local:%d/%m/%Y} às {local:%H:%M}"
     first = _first_name(name)
-    lines = [
-        f"Olá, {first}.",
-        f"A senha da sua conta no RistoApp foi alterada em {when} (horário de Brasília).",
-        "Se foi você, não precisa fazer nada.",
-        "Se não foi você, fale com o suporte do RistoApp o quanto antes.",
-        "Este é um e-mail automático. Não responda.",
-    ]
-    return EmailMessage(
+    return compose_email(
         to=to,
         subject="Sua senha do RistoApp foi alterada",
-        text="\n\n".join(lines),
-        html="".join(f"<p>{html.escape(line)}</p>" for line in lines),
+        preheader=f"A senha da sua conta foi alterada em {when}.",
+        blocks=[
+            Paragraph(f"Olá, {first}."),
+            Paragraph(f"A senha da sua conta no RistoApp foi alterada em {when} (horário de Brasília)."),
+            Paragraph("Se foi você, não precisa fazer nada."),
+            Paragraph("Se não foi você, fale com o suporte do RistoApp o quanto antes."),
+        ],
     )
 
 
 def password_reset_code_email(*, to: str, name: str, code: str) -> EmailMessage:
-    """The subject never carries the code: phones show it on the lock screen (L11)."""
+    """Neither the subject nor the preheader carries the code: phones show both on the
+    lock screen (L11)."""
     first = _first_name(name)
-    before = [
-        f"Olá, {first}.",
-        "Use este código para redefinir a senha da sua conta no RistoApp:",
-    ]
-    after = [
-        f"Ele vale por {PASSWORD_RESET_CODE_TTL_MINUTES} minutos e só pode ser usado uma vez.",
-        "Se você não pediu a redefinição, ignore este e-mail: sua senha continua a mesma.",
-        "Este é um e-mail automático. Não responda.",
-    ]
-    # The code is digits only (generated here): it needs no escaping
-    code_html = f'<p style="font-size:28px;font-weight:700;letter-spacing:6px">{code}</p>'
-    return EmailMessage(
+    return compose_email(
         to=to,
         subject="Código para redefinir sua senha — RistoApp",
-        text="\n\n".join([*before, code, *after]),
-        html="".join(
-            [
-                *(f"<p>{html.escape(line)}</p>" for line in before),
-                code_html,
-                *(f"<p>{html.escape(line)}</p>" for line in after),
-            ]
+        preheader=(
+            f"Use o código para criar uma nova senha. Ele vale por {PASSWORD_RESET_CODE_TTL_MINUTES} minutos."
         ),
+        blocks=[
+            Paragraph(f"Olá, {first}."),
+            Paragraph("Use este código para redefinir a senha da sua conta no RistoApp:"),
+            Highlight(code),
+            Paragraph(f"Ele vale por {PASSWORD_RESET_CODE_TTL_MINUTES} minutos e só pode ser usado uma vez."),
+            Paragraph(
+                "Se você não pediu a redefinição, ignore este e-mail: sua senha continua a mesma.", muted=True
+            ),
+        ],
     )
 
 

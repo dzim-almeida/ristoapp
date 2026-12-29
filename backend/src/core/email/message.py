@@ -10,6 +10,8 @@ class EmailMessage:
     subject: str
     text: str
     html: str | None = None
+    # Where replies go (the support mailbox). None: replies go to EMAIL_FROM (CORE-04)
+    reply_to: str | None = None
 
 
 class EmailSender(Protocol):

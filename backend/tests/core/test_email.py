@@ -21,8 +21,8 @@ SUBJECT = "Seu código de verificação"
 API_KEY = "re_test_key_not_real"
 
 
-def _message(html: str | None = "<p>Código 123456</p>") -> EmailMessage:
-    return EmailMessage(to=RECIPIENT, subject=SUBJECT, text="Código 123456", html=html)
+def _message(html: str | None = "<p>Código 123456</p>", reply_to: str | None = None) -> EmailMessage:
+    return EmailMessage(to=RECIPIENT, subject=SUBJECT, text="Código 123456", html=html, reply_to=reply_to)
 
 
 @pytest.fixture
@@ -194,3 +194,46 @@ def test_secret_str_of_the_key_never_shows_in_the_settings_repr(factory_env):
 
     assert isinstance(settings.RESEND_API_KEY, SecretStr)
     assert "re_test_key_not_real" not in repr(settings)
+
+
+SUPPORT = "suporte@exemplo.com"
+
+
+def _resend_capturing(bodies: list[dict]) -> ResendEmailSender:
+    def handler(request: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(request.content))
+        return httpx.Response(200, json={"id": "abc"})
+
+    return ResendEmailSender("RistoApp <a@ristoapp.invalid>", API_KEY, transport=httpx.MockTransport(handler))
+
+
+@pytest.mark.anyio
+async def test_resend_sender_sends_the_reply_to_as_a_list():
+    """CORE-04 · case 16."""
+    bodies: list[dict] = []
+
+    await _resend_capturing(bodies).send(_message(reply_to=SUPPORT))
+
+    assert bodies[0]["reply_to"] == [SUPPORT]
+
+
+@pytest.mark.anyio
+async def test_resend_sender_omits_reply_to_when_the_message_has_none():
+    """CORE-04 · case 17 (the body stays as in CORE-03)."""
+    bodies: list[dict] = []
+
+    await _resend_capturing(bodies).send(_message())
+
+    assert "reply_to" not in bodies[0]
+    assert set(bodies[0]) == {"from", "to", "subject", "text", "html"}
+
+
+@pytest.mark.anyio
+async def test_console_sender_logs_the_reply_to(caplog):
+    """CORE-04 · case 18."""
+    sender = ConsoleEmailSender("RistoApp <nao-responda@ristoapp.invalid>")
+
+    with caplog.at_level(logging.INFO, logger="src.core.email"):
+        await sender.send(_message(reply_to=SUPPORT))
+
+    assert f"reply_to={SUPPORT}" in caplog.text

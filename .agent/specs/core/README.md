@@ -23,7 +23,7 @@ Ordem da série no [acordo do `auth`](../../docs/auth/ACORDO.md) §5.
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
 | CORE-03 | [`SPEC-03-EMAIL-CORE.md`](./completed/SPEC-03-EMAIL-CORE.md) | Backend | Concluída | `core/email` (mensagem, interface, motores `console`, `memory` e `resend`), variáveis `EMAIL_*` e checagem de produção |
-| CORE-04 | [`SPEC-04-EMAIL-LAYOUT-CORE.md`](./SPEC-04-EMAIL-LAYOUT-CORE.md) | Backend | Backlog | Layout único dos e-mails (logo, corpo, rodapé, pré-cabeçalho), `EMAIL_REPLY_TO` e `EMAIL_LOGO_URL`; os dois e-mails do `auth` passam a usá-lo |
+| CORE-04 | [`SPEC-04-EMAIL-LAYOUT-CORE.md`](./completed/SPEC-04-EMAIL-LAYOUT-CORE.md) | Backend | Concluída | Layout único dos e-mails (logo, corpo, rodapé, pré-cabeçalho), `EMAIL_REPLY_TO` e `EMAIL_LOGO_URL`; os dois e-mails do `auth` passam a usá-lo |
 
 ## 2. Dependências
 

@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-09-25: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-28 — E-mails no layout compartilhado (CORE-04)
+**Módulos afetados:** auth (backend), core
+### Alterado
+- `password_changed_email` e `password_reset_code_email` passam a `compose_email`: cabeçalho com o logo, rodapé e pré-cabeçalho. Assunto, conteúdo, primeiro nome, horário de Brasília e destinatário iguais. "Não responda" sai do corpo e vai para o rodapé (que, com `EMAIL_REPLY_TO`, manda responder ao suporte). O código fica num `Highlight`, fora do assunto e do pré-cabeçalho (L11).
+- Pré-cabeçalhos: "A senha da sua conta foi alterada em {data} às {hora}." e "Use o código para criar uma nova senha. Ele vale por 15 minutos.".
+- Testes: casos 24 a 28 da CORE-04 em `test_auth_emails.py`; os casos 17 a 20 da Auth 18 sem edição.
+
 ## 2026-12-28 — Rodada final do frontend e critérios das Specs 20 e 21
 **Módulos afetados:** auth (docs)
 ### Verificado

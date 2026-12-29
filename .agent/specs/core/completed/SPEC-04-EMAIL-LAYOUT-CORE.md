@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-28) |
 | Camada       | Backend (FastAPI) · um arquivo estático no frontend (`public/email/logo.png`) |
 | Dependências | CORE-03 (`core/email`), Auth 18 e Auth 19 (os dois e-mails do `auth`) |
 | Bloqueia     | — |
-| Referência   | Pedido do usuário em 2026-12-28 (guia da Resend, seção "HTML dos e-mails"); [acordo do `auth`](../../docs/auth/ACORDO.md) L10, L11 e pendências P1 a P6; [CORE-03](./completed/SPEC-03-EMAIL-CORE.md) §4 e §6 |
+| Referência   | Pedido do usuário em 2026-12-28 (guia da Resend, seção "HTML dos e-mails"); [acordo do `auth`](../../../docs/auth/ACORDO.md) L10, L11 e pendências P1 a P6; [CORE-03](./SPEC-03-EMAIL-CORE.md) §4 e §6 |
+
+> **Revisão 1 (2026-12-28) — implementação:** sem desvios do contrato. Fora da lista (arquivos de apoio): `tests/conftest.py` fixa `EMAIL_REPLY_TO` e `EMAIL_LOGO_URL` vazios junto das outras variáveis, para o `.env` do desenvolvedor não mudar o caso 15. Detalhes: `_html` recebe também o assunto (para o `<title>`); o `<head>` traz, além do `color-scheme`, o `supported-color-schemes` (mesmo fim da D8, para versões antigas do Apple Mail). Testes a mais: produção com as duas variáveis válidas (complemento do caso 22), o caso 14 com e sem marca e o caso 23 também com só espaços. O caso 20 da Auth 18 falha quando `test_auth_emails.py` roda sozinho (o registro de log aparece duas vezes), antes e depois desta spec; na suíte completa ele passa. Notas de revisão registradas na [CORE-03](./SPEC-03-EMAIL-CORE.md) (Revisão 2), na [Auth 18](../../auth/completed/SPEC-18-OWN-PASSWORD-CHANGE-AUTH.md) (Revisão 4) e na [Auth 19](../../auth/completed/SPEC-19-PASSWORD-RESET-AUTH.md) (Revisão 3), como pede a §8.
 
 ---
 
@@ -316,16 +318,16 @@ Notas de revisão a acrescentar quando esta spec for implementada:
 
 ## 9. Critérios de aceite
 
-- [ ] Os dois e-mails do `auth` saem com cabeçalho, corpo e rodapé do layout, em HTML e em texto.
-- [ ] Assunto, conteúdo e destinatário iguais aos de hoje; o código nunca aparece no assunto nem no pré-cabeçalho.
-- [ ] Com `EMAIL_REPLY_TO`, a Resend recebe `reply_to` e o rodapé diz "Responda este e-mail ou escreva para ..."; sem ele, o rodapé diz "Não responda" e a Resend não recebe `reply_to`.
-- [ ] Com `EMAIL_LOGO_URL`, o cabeçalho mostra o logo; sem ele, mostra "RistoApp" em texto.
-- [ ] `EMAIL_LOGO_URL` com `http://` e `EMAIL_REPLY_TO` sem `@` derrubam a subida com mensagem clara.
-- [ ] Nenhum dado vindo de fora aparece sem escape no HTML (nome, `reply_to`, `logo_url`).
-- [ ] `frontend/public/email/logo.png` existe, em 332×80, conferido visualmente.
-- [ ] Testes existentes da CORE-03, Auth 18 e Auth 19 passando sem edição (salvo o que a §3 lista).
-- [ ] Prévia do HTML num navegador: um arquivo gerado no scratchpad com os dois e-mails, aberto no Chromium, com print conferido (skill `verify`, sem a stack).
-- [ ] Entrega real no Gmail e no Outlook: **não verificável** antes do domínio (pendência P4 do acordo do `auth`). Fica para o teste de entrega do guia da Resend.
+- [x] Os dois e-mails do `auth` saem com cabeçalho, corpo e rodapé do layout, em HTML e em texto.
+- [x] Assunto, conteúdo e destinatário iguais aos de hoje; o código nunca aparece no assunto nem no pré-cabeçalho.
+- [x] Com `EMAIL_REPLY_TO`, a Resend recebe `reply_to` e o rodapé diz "Responda este e-mail ou escreva para ..."; sem ele, o rodapé diz "Não responda" e a Resend não recebe `reply_to`.
+- [x] Com `EMAIL_LOGO_URL`, o cabeçalho mostra o logo; sem ele, mostra "RistoApp" em texto.
+- [x] `EMAIL_LOGO_URL` com `http://` e `EMAIL_REPLY_TO` sem `@` derrubam a subida com mensagem clara.
+- [x] Nenhum dado vindo de fora aparece sem escape no HTML (nome, `reply_to`, `logo_url`).
+- [x] `frontend/public/email/logo.png` existe, em 332×80, conferido visualmente.
+- [x] Testes existentes da CORE-03, Auth 18 e Auth 19 passando sem edição (salvo o que a §3 lista).
+- [x] Prévia do HTML num navegador: um arquivo gerado no scratchpad com os dois e-mails, aberto no Chromium, com print conferido (skill `verify`, sem a stack).
+- [ ] Entrega real no Gmail e no Outlook: **não verificável** antes do domínio (pendência P4 do acordo do `auth`). Fica para o teste de entrega do guia da Resend. _Não verificado em 2026-12-28: sem domínio._
 
 ## 10. Casos de teste
 

@@ -22,8 +22,8 @@ class ConsoleEmailSender:
 
     async def send(self, message: EmailMessage) -> None:
         logger.info(
-            "email_console from=%s to=%s subject=%s\n%s",
-            self._sender, message.to, message.subject, message.text,
+            "email_console from=%s to=%s subject=%s reply_to=%s\n%s",
+            self._sender, message.to, message.subject, message.reply_to, message.text,
         )
 
 
@@ -54,6 +54,8 @@ class ResendEmailSender:
         }
         if message.html is not None:
             payload["html"] = message.html
+        if message.reply_to is not None:
+            payload["reply_to"] = [message.reply_to]  # the API takes a list
         try:
             async with httpx.AsyncClient(timeout=RESEND_TIMEOUT_SECONDS, transport=self._transport) as client:
                 response = await client.post(

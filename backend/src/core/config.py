@@ -2,7 +2,7 @@ from email.utils import parseaddr
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -40,6 +40,10 @@ class Settings(BaseSettings):
     EMAIL_BACKEND: Literal["console", "memory", "resend"] = "console"
     EMAIL_FROM: str = "RistoApp <nao-responda@ristoapp.invalid>"
     RESEND_API_KEY: SecretStr | None = None
+    # Layout of the e-mails (CORE-04). Both optional: without them, the footer says "Não responda"
+    # and the header shows the name instead of the logo.
+    EMAIL_REPLY_TO: str | None = None  # e.g. suporte@seudominio.com.br
+    EMAIL_LOGO_URL: str | None = None  # https URL of the PNG served by the frontend
 
     @property
     def is_production(self) -> bool:
@@ -86,6 +90,12 @@ class Settings(BaseSettings):
             "domain": refresh["domain"],
         }
 
+    @field_validator("EMAIL_REPLY_TO", "EMAIL_LOGO_URL", mode="before")
+    @classmethod
+    def _empty_email_layout_as_none(cls, value: object) -> object:
+        # An empty line in .env arrives as "": treat it as "not set" (CORE-04)
+        return None if isinstance(value, str) and not value.strip() else value
+
     @model_validator(mode="after")
     def validate_security(self) -> "Settings":
         self.REFRESH_COOKIE_SAMESITE = self.REFRESH_COOKIE_SAMESITE.lower()
@@ -128,6 +138,15 @@ class Settings(BaseSettings):
                 raise ValueError("EMAIL_BACKEND must be resend in production.")
             if parseaddr(self.EMAIL_FROM)[1].endswith(".invalid"):
                 raise ValueError("EMAIL_FROM must use the verified sending domain in production.")
+        if self.EMAIL_REPLY_TO is not None:
+            reply_address = parseaddr(self.EMAIL_REPLY_TO)[1]
+            if "@" not in reply_address:
+                raise ValueError("EMAIL_REPLY_TO must be an address, e.g. 'suporte@example.com'.")
+            if self.is_production and reply_address.endswith(".invalid"):
+                raise ValueError("EMAIL_REPLY_TO must be a real mailbox in production.")
+        if self.EMAIL_LOGO_URL is not None and not self.EMAIL_LOGO_URL.startswith("https://"):
+            # Mail clients block or warn about images over plain http
+            raise ValueError("EMAIL_LOGO_URL must be an https URL.")
 
         return self
 
