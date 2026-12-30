@@ -52,6 +52,7 @@ Ver: todos (o cozinheiro sem R$, CMV, lucro, margem e selo). Escrever fichas: ad
 | Assunto | Arquivo |
 |---------|---------|
 | Decisões numeradas | [`ACORDO.md`](./ACORDO.md) |
+| Decisões da importação de pratos e produções | [`ACORDO-IMPORTACAO.md`](./ACORDO-IMPORTACAO.md) |
 | Specs e ordem | [`specs/tech-spec/README.md`](../../specs/tech-spec/README.md), [roteiro](../../specs/tech-spec/ROTEIRO-IMPLEMENTACAO.md) |
 | Telas | [`figma/LINKS.md`](./figma/LINKS.md) |
 | Aprendizados | [`learn/README.md`](./learn/README.md) |
