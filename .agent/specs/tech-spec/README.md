@@ -60,14 +60,14 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 |------|---------|--------|----------|---------------|
 | Tech-spec 23 | [`SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md`](./completed/SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md) | Backend | Concluída (2026-12-23) | Fichas passam para o insumo novo, com conferência da quantidade e do custo |
 
-### Série da importação de pratos e produções (aprovada, implementação não iniciada)
+### Série da importação de pratos e produções (em implementação)
 
 Do [acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) e da [planilha aprovada](../../docs/tech-spec/MODELO-PLANILHA-IMPORTACAO.md). A cobertura das 39 decisões está no acordo §5. Ordem e verificação final no [roteiro da importação](./ROTEIRO-IMPLEMENTACAO-IMPORTACAO.md).
 
 | Ordem | Spec | Arquivo | Camada | Situação | O que entrega |
 |-------|------|---------|--------|----------|---------------|
 | 1 | Inventory 68 | [`SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md`](../inventory/completed/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md) | Backend | Concluída (2026-12-30) | Insumo produzido com limites opcionais; catálogos de insumos e modos no `public.py` |
-| 2 | Tech-spec 25 | [`SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md`](./SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md) | Backend | Backlog, aprovada (2026-12-30) | Modelo Excel gerado com as listas da empresa |
+| 2 | Tech-spec 25 | [`SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md`](./completed/SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md) | Backend | Concluída (2026-12-30) | Modelo Excel gerado com as listas da empresa |
 | 3 | Tech-spec 26 | [`SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md`](./SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) | Backend | Backlog, aprovada (2026-12-30) | Leitura, validação, dependências e prévia; sai o formato em blocos |
 | 4 | Tech-spec 27 | [`SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md`](./SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) | Backend | Backlog, aprovada (2026-12-30) | Confirmação tudo ou nada, pendências e log |
 | 5 | Tech-spec 28 | [`SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md`](./SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md) | Backend | Backlog, aprovada (2026-12-30) | Prato antigo com mais de 1 porção: dividir por N ou corrigir para 1 |

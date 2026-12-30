@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Inventory 68](../inventory/completed/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md) |
-| Bloqueia     | [Tech-spec 26](./SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) |
-| Referência   | [Acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 1, 2, 3, 15, 22, 27, 33 e 39; [modelo aprovado](../../docs/tech-spec/MODELO-PLANILHA-IMPORTACAO.md), versão 1 |
+| Dependências | [Inventory 68](../../inventory/completed/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md) |
+| Bloqueia     | [Tech-spec 26](../SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) |
+| Referência   | [Acordo da importação](../../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 1, 2, 3, 15, 22, 27, 33 e 39; [modelo aprovado](../../../docs/tech-spec/MODELO-PLANILHA-IMPORTACAO.md), versão 1 |
+
+> **Revisão 1 (2026-12-30) — conclusão:** a abertura no Excel ficou **não verificada** (sem Excel nesta máquina), como o §9 prevê: o arquivo gerado foi enviado ao usuário e a resposta é esperada antes do merge. No LibreOffice, sem erro de fórmula, vazio e com uma ficha de cada tipo. Com 2.000 insumos, 0,8 s. Textos, chaves, larguras, limites e fórmulas conferidos por script contra o modelo aprovado. Caracteres de controle em nomes da empresa são tirados do arquivo, porque o `openpyxl` recusa a célula e o download falharia.
 
 ---
 
@@ -52,7 +54,7 @@ Nenhum schema HTTP.
 
 ## 6. Especificação técnica
 
-A fonte da estrutura e dos textos é o [modelo aprovado](../../docs/tech-spec/MODELO-PLANILHA-IMPORTACAO.md): copie de lá as chaves, os títulos, as dicas, as validações, as larguras, as cores, as fórmulas e a aba "Comece aqui". Esta seção só fecha o que ele deixa em aberto.
+A fonte da estrutura e dos textos é o [modelo aprovado](../../../docs/tech-spec/MODELO-PLANILHA-IMPORTACAO.md): copie de lá as chaves, os títulos, as dicas, as validações, as larguras, as cores, as fórmulas e a aba "Comece aqui". Esta seção só fecha o que ele deixa em aberto.
 
 ### 6.1. `import_layout.py`
 
@@ -173,18 +175,18 @@ As fórmulas de cada aba são gravadas em todas as linhas de dados. Fórmulas em
 
 ## 8. Ajustes em outras specs
 
-[Tech-spec 17 (importação)](./completed/SPEC-17-IMPORT-TECH-SPEC.md) e [Tech-spec 20](./completed/SPEC-20-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) ganham a nota de revisão na Tech-spec 26, quando a leitura antiga sai.
+[Tech-spec 17 (importação)](./SPEC-17-IMPORT-TECH-SPEC.md) e [Tech-spec 20](./SPEC-20-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) ganham a nota de revisão na Tech-spec 26, quando a leitura antiga sai.
 
 ## 9. Critérios de aceite
 
-- [ ] O arquivo tem as oito abas na ordem do modelo, com chaves, títulos, cores, larguras, painéis e proteção conferidos por teste.
-- [ ] As listas trazem só os registros ativos da empresa, sem custo e sem saldo.
-- [ ] Nenhum dado da empresa vira fórmula.
-- [ ] As abas de preenchimento saem sem linha de exemplo.
-- [ ] Com 2.000 insumos, o arquivo é gerado em até 3 s nesta máquina.
-- [ ] Recalculado no LibreOffice, nenhuma fórmula dá erro, com a planilha vazia e com uma ficha de cada tipo.
+- [x] O arquivo tem as oito abas na ordem do modelo, com chaves, títulos, cores, larguras, painéis e proteção conferidos por teste.
+- [x] As listas trazem só os registros ativos da empresa, sem custo e sem saldo.
+- [x] Nenhum dado da empresa vira fórmula.
+- [x] As abas de preenchimento saem sem linha de exemplo.
+- [x] Com 2.000 insumos, o arquivo é gerado em até 3 s nesta máquina.
+- [x] Recalculado no LibreOffice, nenhuma fórmula dá erro, com a planilha vazia e com uma ficha de cada tipo.
 - [ ] **Verificação do usuário:** o arquivo gerado abre no Excel sem aviso de reparo, com listas, dicas e coluna Conferência funcionando (acordo §6). Sem Excel na máquina, registrar como "não verificado" e pedir ao usuário antes do merge.
-- [ ] Suíte completa do backend verde.
+- [x] Suíte completa do backend verde.
 
 ## 10. Casos de teste
 

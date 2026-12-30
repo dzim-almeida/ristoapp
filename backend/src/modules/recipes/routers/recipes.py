@@ -1,3 +1,4 @@
+import asyncio
 import json
 import uuid
 from collections.abc import AsyncGenerator
@@ -31,7 +32,7 @@ from src.modules.recipes.schemas.recipes import (
     UpdateRecipeRequest,
     UpdateRecipeStatusRequest,
 )
-from src.modules.recipes.services import imports, listing, recipes
+from src.modules.recipes.services import import_template, imports, listing, recipes
 
 # The resource "recipe" of the module recipes: /api/v1/recipes/recipes (Tech-spec 03 §4)
 router = APIRouter(prefix="/api/v1/recipes", tags=["recipes"])
@@ -76,10 +77,15 @@ async def list_recipes(
 
 
 @router.get("/recipes/import/template")
-async def recipe_import_template(_: RecipeWriterContext) -> Response:
-    return Response(imports.template(),
-                    media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    headers={"Content-Disposition": 'attachment; filename="modelo-ficha-tecnica.xlsx"'})
+async def recipe_import_template(ctx: RecipeWriterContext, session: AsyncSession = Depends(get_db)) -> Response:
+    """The approved model with the active lists of the company (Tech-spec 25)."""
+    lists = await import_template.load_lists(session, ctx)
+    content = await asyncio.to_thread(import_template.build_template, lists)  # CPU: off the event loop
+    return Response(
+        content,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="modelo-fichas-tecnicas.xlsx"'},
+    )
 
 
 class _ImportTooLarge(MultiPartException):

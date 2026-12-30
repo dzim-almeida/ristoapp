@@ -2,6 +2,17 @@
 
 > Entradas anteriores a 2026-12-11: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Tech-spec 25: modelo de planilha com as listas da empresa (backend)
+**Módulos afetados:** tech-spec (backend, `recipes`). Sem migração.
+### Alterado
+- `GET /recipes/import/template` gera o Excel aprovado (`modelo-fichas-tecnicas.xlsx`): abas Produções, Pratos, Ingredientes, Conservação e Modo de preparo, vazias, com listas, dicas e coluna Conferência, e os insumos, categorias e modos de conservação ativos da empresa. Sem custos e sem saldos.
+### Adicionado
+- `services/import_layout.py`: a definição única das abas, colunas, títulos e limites, usada para gerar e para ler.
+### Decisões
+- Nenhum texto da empresa vira fórmula no arquivo (insumo chamado `=1+1` continua texto).
+### Não verificado
+- Abertura no Excel (pedida ao usuário). Recalculado no LibreOffice sem erro.
+
 ## 2026-12-25 — Busca de insumo sem categoria na composição
 **Módulos afetados:** tech-spec (frontend, `recipes`)
 ### Corrigido
