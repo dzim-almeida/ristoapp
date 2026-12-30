@@ -12,7 +12,15 @@ from sqlalchemy import func, select
 from src.core.errors import ConflictError
 from src.main import app
 from src.modules.inventory.database.model import ConservationMode, InventoryCategory, InventoryItem, StockMovement
-from src.modules.recipes.database.model import Recipe, RecipeCategory, RecipeCategoryGroup, RecipeItem, RecipeShelfLife, RecipeStep
+from src.modules.recipes.database.model import (
+    Recipe,
+    RecipeAuditLog,
+    RecipeCategory,
+    RecipeCategoryGroup,
+    RecipeItem,
+    RecipeShelfLife,
+    RecipeStep,
+)
 from src.modules.recipes.services import recipes as recipes_service
 from tests.modules.recipes.conftest import RECIPES_URL, sauce_body
 from tests.modules.recipes.import_workbook import dish, kept, line, production, workbook
@@ -242,7 +250,7 @@ async def test_another_file_with_the_old_hash(kitchen, client, as_admin, preview
 @pytest.mark.parametrize("failure", [RuntimeError("boom"), ConflictError(code="ITEM_ALREADY_EXISTS", message="x")])
 async def test_a_failure_in_the_last_recipe_undoes_all(kitchen, confirm, db_session, monkeypatch, failure):  # noqa: F811
     """Case 12."""
-    models = (Recipe, RecipeItem, RecipeShelfLife, InventoryItem, InventoryCategory)
+    models = (Recipe, RecipeAuditLog, RecipeItem, RecipeShelfLife, InventoryItem, InventoryCategory)
     before = [await _count(db_session, model) for model in models]
     write = recipes_service.write_recipe
 

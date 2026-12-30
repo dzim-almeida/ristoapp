@@ -109,8 +109,10 @@ function shelfLifeLine(changes: Changes): string[] {
 
 /** A field the screen does not know, or in another shape, is left out. */
 export function describeRecipeHistory(entry: RecipeHistoryEntry, yieldUnit: Unit): RecipeHistoryText {
-  const title = TITLES[entry.action] ?? TITLES.update!
   const { changes } = entry
+  // Dividing always changes the quantities; "Já são de 1 prato" never does
+  const corrected = entry.action === 'single_dish' && !(changes && 'items' in changes)
+  const title = corrected ? 'Corrigida para 1 prato' : (TITLES[entry.action] ?? TITLES.update!)
   if (!changes) return { title, details: [] }
   return {
     title,

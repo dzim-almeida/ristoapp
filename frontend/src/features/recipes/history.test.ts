@@ -20,11 +20,19 @@ describe('describeRecipeHistory', () => {
     ['update', 'Ficha alterada'],
     ['deactivate', 'Ficha inativada'],
     ['reactivate', 'Ficha reativada'],
-    ['single_dish', 'Dividida para 1 prato'],
     ['unit_change', 'Unidade de um insumo trocada'],
     ['something_new', 'Ficha alterada'],
   ])('titles the action %s', (action, title) => {
     expect(describeRecipeHistory(entry(action), 'kg')).toEqual({ title, details: [] })
+  })
+
+  it('says a dish of several portions was divided only when its quantities were', () => {
+    const portions = { from: 4, to: 1 }
+    const items = { added: [], removed: [], changed: [{ name: 'Queijo', from: line('Queijo', '800.000'), to: line('Queijo', '200.000') }] }
+
+    expect(describeRecipeHistory(entry('single_dish', { portions, items }), 'un').title).toBe('Dividida para 1 prato')
+    // "Já são de 1 prato": the quantities stay
+    expect(describeRecipeHistory(entry('single_dish', { portions }), 'un').title).toBe('Corrigida para 1 prato')
   })
 
   it.each([

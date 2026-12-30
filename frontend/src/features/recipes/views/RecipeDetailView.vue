@@ -72,6 +72,7 @@ async function showConverted(message: string, tone: 'success' | 'danger' = 'succ
 }
 
 async function onPortionsChanged(message: string): Promise<void> {
+  void historyQuery.refetch()
   await query.refetch()
   await showConverted(message, 'danger')
 }

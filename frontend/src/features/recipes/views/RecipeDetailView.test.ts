@@ -594,6 +594,8 @@ describe('RecipeDetailView of a dish with several portions (Tech-spec 38 · case
     expect(text()).toContain(message)
     expect(asks().exists()).toBe(false)
     expect(wrapper!.get('h1').text()).toBe('Risoto de Funghi')
+    // What the other person did is in the history too
+    expect(recipesService.getHistory).toHaveBeenCalledTimes(2)
     expect(document.activeElement?.id).toBe('recipe-detail-title')
   })
 
