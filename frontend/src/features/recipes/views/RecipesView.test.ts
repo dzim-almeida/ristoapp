@@ -103,6 +103,13 @@ describe('RecipesView', () => {
     expect(wrapper!.get('[data-part="range"]').text()).toBe('Exibindo 1–2 de 38 pratos')
   })
 
+  it('shows no notice of an import: the result has its own screen now (Tech-spec 29)', async () => {
+    window.history.replaceState({ recipeImportNotice: '1 ficha técnica cadastrada com sucesso.' }, '')
+    await mountView('admin')
+
+    expect(wrapper!.text()).not.toContain('cadastrada com sucesso')
+  })
+
   it('keeps the search and the filters inside the table card', async () => {
     // Manual test 2026-10-26, item 1: the table keeps the pattern of the stock overview
     vi.spyOn(recipesService, 'listRecipes').mockResolvedValue(page([recipe(1)]))

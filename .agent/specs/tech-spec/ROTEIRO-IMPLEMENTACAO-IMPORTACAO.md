@@ -35,7 +35,7 @@ flowchart LR
 | 3 | [Tech-spec 26](./completed/SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) | `tech-spec` | Backend | 1, 2 | `tdd` |
 | 4 | [Tech-spec 27](./completed/SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) | `tech-spec` | Backend | 1, 3 | `tdd` |
 | 5 | [Tech-spec 28](./completed/SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md) | `tech-spec` | Backend | 3 | `tdd` |
-| 6 | [Tech-spec 29](./SPEC-29-FRONT-IMPORT-TECH-SPEC.md) | `tech-spec` | Frontend | 3, 4 | `tdd`, `design`, `verify` |
+| 6 | [Tech-spec 29](./completed/SPEC-29-FRONT-IMPORT-TECH-SPEC.md) | `tech-spec` | Frontend | 3, 4 | `tdd`, `design`, `verify` |
 | 7 | [Tech-spec 30](./SPEC-30-FRONT-SINGLE-DISH-TECH-SPEC.md) | `tech-spec` | Frontend | 5 | `tdd`, `design`, `verify` |
 
 Todas terminam com a skill `code-review`, no formato da §3 dela, antes do commit. Nenhuma tem migração nem dependência nova: se aparecer necessidade, é divergência, pare e pergunte.

@@ -482,6 +482,8 @@ async def test_a_period_above_the_ceiling(kitchen, preview):
     assert problems(data["productions"][0]) == [
         ("Conservação", [5], "Prazo", "Refrigerado aceita até 5 dias. A planilha tem 6 dias."),
     ]
+    # The period was read: the preview shows it, as the frame 02
+    assert [row["shelf_life"]["hours"] for row in data["productions"][0]["shelf_lives"]] == [144]
 
 
 async def test_stock_limits(kitchen, preview):

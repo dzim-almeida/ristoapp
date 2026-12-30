@@ -635,12 +635,13 @@ class _Builder:
                 hours = None
         if mode is None:
             return
-        ceiling = mode.max_shelf_life
-        if hours is not None and ceiling is not None and hours > ceiling.hours:
-            describe = inventory_public.describe_shelf_life
-            fail("value", f"{mode.name} aceita até {describe(ceiling.hours)}. A planilha tem {describe(hours)}.")
         if len(draft.errors) > before:
             return
+        ceiling = mode.max_shelf_life
+        if hours is not None and ceiling is not None and hours > ceiling.hours:
+            # Still listed: the period was read, it is only too long
+            describe = inventory_public.describe_shelf_life
+            fail("value", f"{mode.name} aceita até {describe(ceiling.hours)}. A planilha tem {describe(hours)}.")
         if hours is None:
             hours = mode.default_shelf_life.hours
             draft.warn(

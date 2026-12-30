@@ -2,11 +2,18 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-30) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Tech-spec 25](./completed/SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md), [Tech-spec 26](./completed/SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md), [Tech-spec 27](./completed/SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) |
+| Dependências | [Tech-spec 25](./SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md), [Tech-spec 26](./SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md), [Tech-spec 27](./SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) |
 | Bloqueia     | — |
-| Referência   | [Acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 2, 4 a 6, 14 a 19, 30, 34 e 36 a 38; [Figma](../../docs/tech-spec/figma/LINKS.md) Importação 01 (`2270:4777`), 02 (`2270:4949`), 03 (`2270:5350`), 04 (`2270:5935`), 05 (`2271:5277`), 06 (`2271:5735`) e 07 (`2271:5903`) |
+| Referência   | [Acordo da importação](../../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 2, 4 a 6, 14 a 19, 30, 34 e 36 a 38; [Figma](../../../docs/tech-spec/figma/LINKS.md) Importação 01 (`2270:4777`), 02 (`2270:4949`), 03 (`2270:5350`), 04 (`2270:5935`), 05 (`2271:5277`), 06 (`2271:5735`) e 07 (`2271:5903`) |
+
+> **Revisão 1 (2026-12-30) — implementação e comparação com os frames em 1280 px:**
+> - **Diferenças que ficaram, por usarem os componentes e o padrão do sistema:** a contagem da barra fica ao lado de "Cancelar" (`BaseActionBar`), os títulos dos cartões usam a fonte de título, as linhas da tabela de insumos têm 64 px e o ícone dos avisos neutros vem numa caixa.
+> - Entre 640 e 1279 px, o detalhe aberto fica na largura visível, parado enquanto a tabela rola para o lado.
+> - "Lista vazia" do filtro sem frame: "Nenhuma produção com erro.", "Nenhum prato já cadastrado."
+> - Arquivo que o navegador não consegue ler: "Não foi possível ler o arquivo. Selecione outra vez."
+> - Fora da lista: `components/NewTabLink.vue` (os links em nova aba), `components/RecipeImportUnassigned.vue` (linhas sem ficha), `views/import-recipes.fixture.ts` (resposta real da API, usada nos testes e nas stories), `utils.ts` e `types.ts`. No backend, a Tech-spec 26 ganhou a Revisão 2.
 
 ---
 
@@ -252,18 +259,18 @@ Caixa com nome "Marcar {ficha}"; botão de abrir com "Ver detalhes de {ficha}" e
 
 ## 8. Ajustes em outras specs
 
-[Tech-spec 21](./completed/SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md): nota de revisão, §10 (importação) substituída.
+[Tech-spec 21](./SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md): nota de revisão, §10 (importação) substituída.
 
 ## 9. Critérios de aceite
 
-- [ ] Cada fase e estado confere com o frame em 1280 px, salvo as diferenças do §3 (skill `design`).
-- [ ] Marcar e desmarcar nunca deixam uma seleção que a API recuse.
-- [ ] Corrigir a planilha no Excel e clicar em "Conferir de novo" não dá erro de conexão.
-- [ ] Nada na tela afirma que nenhuma ficha entrou sem resposta da API.
-- [ ] Em 390, 768 e 1024 px a página não rola para o lado e todo dado continua acessível.
-- [ ] axe sem violações nas stories.
-- [ ] Skill `verify`: arquivo com 1 produção sem limites, 1 prato que rende 8, 1 insumo que falta e 1 erro. Cadastrar o insumo, conferir de novo, importar e abrir as fichas gravadas.
-- [ ] Vitest, lint e `vue-tsc -p tsconfig.app.json` verdes.
+- [x] Cada fase e estado confere com o frame em 1280 px, salvo as diferenças do §3 (skill `design`).
+- [x] Marcar e desmarcar nunca deixam uma seleção que a API recuse.
+- [x] Corrigir a planilha no Excel e clicar em "Conferir de novo" não dá erro de conexão.
+- [x] Nada na tela afirma que nenhuma ficha entrou sem resposta da API.
+- [x] Em 390, 768 e 1024 px a página não rola para o lado e todo dado continua acessível.
+- [x] axe sem violações nas stories.
+- [x] Skill `verify`: arquivo com 1 produção sem limites, 1 prato que rende 8, 1 insumo que falta e 1 erro. Cadastrar o insumo, conferir de novo, importar e abrir as fichas gravadas.
+- [x] Vitest, lint e `vue-tsc -p tsconfig.app.json` verdes.
 
 ## 10. Casos de teste
 

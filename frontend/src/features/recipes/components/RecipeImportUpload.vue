@@ -1,17 +1,22 @@
 <script setup lang="ts">
-import { FileSpreadsheet, Upload } from '@lucide/vue'
+import { Download, FileSpreadsheet, RefreshCw, Upload } from '@lucide/vue'
 import { computed, ref, useTemplateRef } from 'vue'
 
 import { BaseAlert, BaseButton, BaseIconTile, BaseSpinner } from '@/shared/components'
 
-const { file, reading, disabled, error } = defineProps<{
+import type { ImportFailure } from '../composables/useRecipeImport'
+
+const { file, contents = '', reading, disabled, failure, downloading = false } = defineProps<{
   file: File | null
+  /** "4 produções e 8 pratos", once the file was read. */
+  contents?: string
   reading: boolean
   disabled: boolean
-  error: string
+  failure: ImportFailure | null
+  downloading?: boolean
 }>()
 
-const emit = defineEmits<{ choose: [file: File] }>()
+const emit = defineEmits<{ choose: [file: File]; retry: []; download: [] }>()
 const input = useTemplateRef<HTMLInputElement>('input')
 const dragging = ref(false)
 const sizeFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
@@ -20,7 +25,7 @@ const metadata = computed(() => {
   const size = file.size < 1024 * 1024
     ? `${Math.max(1, Math.round(file.size / 1024))} KB`
     : `${sizeFormatter.format(file.size / (1024 * 1024))} MB`
-  return `${size} · ${file.name.toLowerCase().endsWith('.csv') ? 'CSV' : 'Excel'}`
+  return [size, 'Excel', contents].filter(Boolean).join(' · ')
 })
 
 function take(chosen: File | undefined): void {
@@ -41,7 +46,7 @@ function onDrop(event: DragEvent): void {
 
 <template>
   <div class="flex flex-col gap-4">
-    <input ref="input" type="file" accept=".csv,.xlsx" class="sr-only" tabindex="-1" aria-hidden="true" :disabled="disabled" @change="onChange" />
+    <input ref="input" type="file" accept=".xlsx" class="sr-only" tabindex="-1" aria-hidden="true" :disabled="disabled" @change="onChange" />
 
     <div
       data-part="dropzone"
@@ -57,7 +62,7 @@ function onDrop(event: DragEvent): void {
           <p class="truncate text-sm font-bold text-text" :title="file.name">{{ file.name }}</p>
           <p class="text-xs text-text-muted">{{ metadata }}</p>
         </div>
-        <BaseButton variant="secondary" size="sm" :leading-icon="Upload" :disabled="disabled" @click="input?.click()">
+        <BaseButton variant="secondary" size="sm" :leading-icon="Upload" :disabled="disabled" class="max-sm:w-full" @click="input?.click()">
           Trocar arquivo
         </BaseButton>
       </div>
@@ -69,11 +74,23 @@ function onDrop(event: DragEvent): void {
 
       <div v-if="reading" role="status" class="flex items-center gap-3 p-4 text-sm text-text-body">
         <BaseSpinner aria-hidden="true" />
-        Lendo o arquivo…
+        Lendo o arquivo e conferindo as fichas…
       </div>
     </div>
 
-    <BaseAlert v-if="error" tone="danger" live>{{ error }}</BaseAlert>
-    <p class="text-xs text-text-muted">Até 5 MB e 5.000 linhas, em CSV ou Excel (.xlsx). No Excel, só a primeira aba é importada.</p>
+    <BaseAlert v-if="failure" :tone="failure.tone" :title="failure.title" live>
+      {{ failure.message }}
+      <div v-if="failure.action === 'template'" class="mt-3">
+        <BaseButton variant="secondary" size="sm" :leading-icon="Download" :loading="downloading" @click="emit('download')">
+          Baixar modelo Excel
+        </BaseButton>
+      </div>
+      <div v-else-if="failure.action === 'retry'" class="mt-3">
+        <BaseButton variant="secondary" size="sm" :leading-icon="RefreshCw" :disabled="disabled" @click="emit('retry')">
+          Tentar de novo
+        </BaseButton>
+      </div>
+    </BaseAlert>
+    <p v-if="!contents" class="text-xs text-text-muted">Até 5 MB e 200 fichas, só no modelo do RistoApp em Excel (.xlsx).</p>
   </div>
 </template>

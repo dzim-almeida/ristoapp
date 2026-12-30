@@ -14,6 +14,14 @@ import type {
   suggestedConservationModesSchema,
 } from './schemas/conservation-mode.schema'
 import type { healthSchema, recipeTypeSchema, unitSchema } from './schemas/common.schema'
+import type {
+  importDishSchema,
+  importIssueSchema,
+  importPreviewSchema,
+  importProductionSchema,
+  importResultSchema,
+  importStatusSchema,
+} from './schemas/import.schema'
 import type { recipeListItemSchema, recipesSummarySchema, recipeUsagesSchema } from './schemas/recipe-list.schema'
 import type {
   finalDishFinancialsSchema,
@@ -130,6 +138,16 @@ export interface RecipesFilters {
 
 /** Actions of a row of the recipe table (Tech-spec 06 §9.5); "Ver" is a link. */
 export type RecipeAction = { kind: 'deactivate' } | { kind: 'reactivate' }
+
+// --- import (Tech-spec 29) -----------------------------------------------------------------------
+
+export type ImportStatus = z.infer<typeof importStatusSchema>
+export type ImportIssue = z.infer<typeof importIssueSchema>
+export type ImportProduction = z.infer<typeof importProductionSchema>
+export type ImportDish = z.infer<typeof importDishSchema>
+export type ImportRecipe = ImportProduction | ImportDish
+export type RecipeImportPreview = z.infer<typeof importPreviewSchema>
+export type RecipeImportResult = z.infer<typeof importResultSchema>
 
 // --- recipe form (Tech-spec 07) ----------------------------------------------------------------
 

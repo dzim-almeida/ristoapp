@@ -24,9 +24,6 @@ import { groupOf, typeOf } from '../utils'
 
 // The API also answers null values and 403: the role here is a convenience (decision 31). On the
 // shared device the reader is the cook profile, read only (Tech-spec 16)
-const recipeImportNotice = typeof history.state?.recipeImportNotice === 'string' ? history.state.recipeImportNotice : ''
-if (recipeImportNotice) history.replaceState({ ...history.state, recipeImportNotice: undefined }, '')
-
 const { device, canEdit, isAdmin, canViewCosts, detailRouteName } = useRecipesApi()
 
 const {
@@ -150,7 +147,6 @@ const deactivateOpen = computed({
       </div>
     </header>
 
-    <BaseAlert v-if="recipeImportNotice" floating tone="success" live>{{ recipeImportNotice }}</BaseAlert>
     <BaseAlert v-if="actions.notice.value" :floating="actions.noticeTone.value === 'success'" :tone="actions.noticeTone.value" live>{{ actions.notice.value }}</BaseAlert>
 
     <RecipeGroupSwitch v-if="!device" v-model="tabGroup" />

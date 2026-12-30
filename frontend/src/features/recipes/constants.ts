@@ -67,3 +67,11 @@ export const CONTROL_UNIT_SUFFIXES: Record<ControlUnit, string> = { kg: 'KG', l:
 
 /** Link to the semi-prepared item, written as text: features do not import each other. */
 export const INVENTORY_ITEM_ROUTE_NAME = 'estoque-insumo'
+/** "Novo Insumo" of the stock, opened by the import (Tech-spec 29). */
+export const ADD_ITEM_ROUTE_NAME = 'estoque-insumo-novo'
+
+/** Limits of the import (import decision 33), checked before sending. */
+export const IMPORT_MAX_BYTES = 5 * 1024 * 1024
+export const IMPORT_PAGE_SIZE = 20
+/** Long lists of the import show this many entries and "Ver todos". */
+export const IMPORT_LIST_LIMIT = 10

@@ -293,3 +293,5 @@ Segue a Tech-spec 20 §6.7.
 
 ### Serviço (`service.test.ts`)
 27. `group` e `recipe_type` nos parâmetros; `createCategory` com `group`; `linkCategoryGroup` e `unlinkCategoryGroup` nas URLs certas.
+
+> **Revisão (2026-12-30) — §10 (importação) substituída pela [Tech-spec 29](./SPEC-29-FRONT-IMPORT-TECH-SPEC.md):** a tela foi refeita, com produções e pratos. O link "Abrir Categorias de Ficha" continua, só para o admin, e abre no grupo da aba.

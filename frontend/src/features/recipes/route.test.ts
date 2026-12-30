@@ -14,6 +14,7 @@ import { useNavigation } from '@/shared/layout/MainLayout/useNavigation'
 import {
   CONSERVATION_MODES_ROUTE_NAME,
   RECIPE_CATEGORIES_ROUTE_NAME,
+  RECIPE_IMPORT_ROUTE_NAME,
   RECIPE_NEW_ROUTE_NAME,
   RECIPE_ROUTE_NAME,
   RECIPES_OVERVIEW_ROUTE_NAME,
@@ -162,6 +163,12 @@ describe('recipes routes', () => {
     refresh.mockResolvedValue(session('cook'))
     await router.push('/fichas-tecnicas/nova')
     expect(router.currentRoute.value.name).toBe('forbidden')
+  })
+
+  it('names the import "Importar fichas" and denies it to a cook (Tech-spec 29)', () => {
+    const page = recipesRoutes[0]!.children!.find((route) => route.name === RECIPE_IMPORT_ROUTE_NAME)
+
+    expect(page?.meta).toMatchObject({ title: 'Importar fichas', roles: ['admin', 'stockist'] })
   })
 
   it('opens a recipe for a cook, as "Ficha Técnica" in the breadcrumb', async () => {

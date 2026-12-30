@@ -12,12 +12,13 @@ O formulário monta a composição (bruto, líquido e fator de correção: dois 
 |---------|------------------|
 | `route.ts` | `recipesRoutes` e as rotas do aparelho compartilhado (`DEVICE_RECIPE*`) |
 | `views/` | `RecipesView` (abas Pratos e Produção), `RecipeFormView`, `RecipeCategoriesView` (abas por grupo, vincular e tirar do grupo), `ConservationModesView` e `ImportRecipesView` |
-| `components/` | `RecipeGroupSwitch` (as abas, nas duas telas), `RecipeLinkCategoryDialog`, tabelas e filtros, formulário da ficha (dados, composição, passos, validade), cartões financeiros e barra de margem, diálogos e menus, e `health-presentation.ts` e `margin-presentation.ts` com os textos e tons |
-| `composables/` | Leitura (`useRecipes`, `useRecipe`, `useRecipeCosting`, `useRecipeGroupCounts`, `useLinkableRecipeCategories`...) e ações (`useSaveRecipe`, `useRecipeStatusActions`, `useSaveRecipeCategory`, `useRecipeCategoryGroupActions`...) |
-| `import-service.ts` | Modelo Excel, prévia e confirmação da importação |
+| `components/` | `RecipeGroupSwitch` (as abas, nas duas telas), `RecipeLinkCategoryDialog`, tabelas e filtros, formulário da ficha (dados, composição, passos, validade), cartões financeiros e barra de margem, diálogos e menus, `RecipeImport*` (guia, envio, insumos que faltam, linhas sem ficha, conferência, detalhe e resultado da importação), `NewTabLink`, e `health-presentation.ts` e `margin-presentation.ts` com os textos e tons |
+| `composables/` | Leitura (`useRecipes`, `useRecipe`, `useRecipeCosting`, `useRecipeGroupCounts`, `useLinkableRecipeCategories`...) e ações (`useSaveRecipe`, `useRecipeStatusActions`, `useSaveRecipeCategory`, `useRecipeCategoryGroupActions`, `useRecipeImport`...) |
+| `import-service.ts` | Modelo Excel, prévia e confirmação da importação de pratos e produções |
+| `import-selection.ts` | Quais fichas do arquivo estão marcadas, com as dependências entre elas: funções puras |
 | `service.ts` | `recipesService`: chamadas de `/recipes` |
 | `device/` | `service.ts`: o serviço das mesmas leituras pelo cliente do aparelho compartilhado |
-| `schemas/` | Schemas zod de ficha, lista, categoria, modo de conservação e filtros |
+| `schemas/` | Schemas zod de ficha, lista, categoria, modo de conservação, importação e filtros |
 | `types.ts` | `Unit`, `RecipeType`, `Health`, `RecipeCategory`, `Paginated`... |
 | `constants.ts` | Tamanhos de página, limites e chaves de cache |
 | `composition.ts` | Bruto, líquido e fator de uma linha da composição: funções puras sobre decimais em texto |

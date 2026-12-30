@@ -15,6 +15,8 @@
 > - Nas fichas de um ciclo, o bloqueio pela outra produção aparece junto do erro próprio, como a regra do §6.9 diz.
 > - Fora da lista: dois testes da confirmação antiga (`test_recipe_category_groups_concurrency.py` e `test_item_replacement_recipes.py`) saem aqui e voltam no formato novo na Tech-spec 27; `services/import_template.py` passa a usar `unit_label` de `import_values.py`.
 
+> **Revisão 2 (2026-12-30) — prazo acima do teto continua em `shelf_lives`:** o frame 02 mostra "Refrigerado, 10 dias" na ficha com esse erro, e a API devolvia a lista vazia. O prazo foi lido; só passa do teto. Achado na comparação da Tech-spec 29 com o Figma.
+
 ---
 
 ## 1. Objetivo

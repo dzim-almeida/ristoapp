@@ -2,6 +2,18 @@
 
 > Entradas anteriores a 2026-12-11: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Tech-spec 29: tela de importação de pratos e produções (frontend)
+**Módulos afetados:** tech-spec (frontend, `recipes`; ajuste na prévia do backend).
+### Alterado
+- `/fichas-tecnicas/importar` refeita: guia do modelo, envio só de `.xlsx`, conferência em abas de Produções e Pratos com filtro, detalhe por ficha, confirmação e tela de resultado com o que falta completar.
+- "Conferir de novo" refaz a prévia sem reenviar o arquivo e mantém o que foi desmarcado. Desmarcar uma produção desmarca quem a usa, com "Marcar de novo".
+- Sem resposta ao cadastrar, a tela não diz que nada entrou: pede para conferir de novo.
+- Prazo acima do teto aparece na coluna Conservação da ficha com erro (Tech-spec 26, Revisão 2).
+### Removido
+- Cartão "Colunas dos ingredientes", envio de CSV e o aviso de importação em Fichas Técnicas.
+### Verificado
+- Comparação com os frames 01 a 07 em 1280 px; 390, 768 e 1024 px sem rolagem lateral da página; axe sem violações nas 16 stories, em 1280 e 390 px.
+
 ## 2026-12-30 — Tech-spec 28: prato com mais de 1 porção vira ficha de 1 prato (backend)
 **Módulos afetados:** tech-spec (backend, `recipes`). Sem migração.
 ### Adicionado
