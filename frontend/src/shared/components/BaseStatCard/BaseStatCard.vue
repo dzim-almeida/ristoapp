@@ -12,6 +12,7 @@ const {
   loading = false,
   suffix,
   caption,
+  compact = false,
 } = defineProps<{
   /** "Administradores" */
   label: string
@@ -25,6 +26,8 @@ const {
   suffix?: string
   /** Line under the value and the icon ("Último: 03/11 a 09/11"), as the sales cards (Sales 10). */
   caption?: string
+  /** For cards two by two on a phone: less padding, no icon, and label and caption wrap instead of being cut. */
+  compact?: boolean
 }>()
 
 defineSlots<{
@@ -38,7 +41,7 @@ const display = computed(() => (typeof value === 'number' ? NUMBER.format(value)
 </script>
 
 <template>
-  <div class="flex h-full flex-col items-start gap-3 rounded-xl border border-border/80 bg-surface p-5">
+  <div :class="['flex h-full flex-col items-start gap-3 rounded-xl border border-border/80 bg-surface p-5', compact && 'max-sm:gap-2 max-sm:p-4']">
     <!-- Measures of the Movements Figma (317:1256, UI-07 §6.4): 12 px radius, 20 px padding inside
          the border, no shadow, the icon at the top right. An indicator only: the toggle variant left
          with the "Abaixo do mínimo" button (UI-05 revision 8). h-full: the cards of a row keep one
@@ -46,7 +49,7 @@ const display = computed(() => (typeof value === 'number' ? NUMBER.format(value)
          whoever uses them -->
     <div class="flex w-full items-start justify-between gap-2">
       <dl class="flex min-w-0 flex-col gap-1">
-        <dt class="truncate text-2xs font-semibold tracking-wider text-text-muted uppercase">{{ label }}</dt>
+        <dt :class="['truncate text-2xs font-semibold tracking-wider text-text-muted uppercase', compact && 'max-sm:whitespace-normal']">{{ label }}</dt>
         <dd class="text-xl font-bold text-text tabular-nums">
           <BaseSkeleton v-if="loading" width="w-10" height="h-7" />
           <template v-else>
@@ -54,10 +57,10 @@ const display = computed(() => (typeof value === 'number' ? NUMBER.format(value)
           </template>
         </dd>
       </dl>
-      <BaseIconTile :icon="icon" :tone="tone" size="sm" look="soft" />
+      <BaseIconTile :icon="icon" :tone="tone" size="sm" look="soft" :class="compact && 'max-sm:hidden'" />
     </div>
     <!-- The caption of the sales cards (Sales 10): 12 px under the row, as the Figma 640:2 -->
     <div v-if="$slots.caption" data-part="caption" class="max-w-full text-xs"><slot name="caption" /></div>
-    <p v-else-if="caption" data-part="caption" class="max-w-full truncate text-xs text-text-muted">{{ caption }}</p>
+    <p v-else-if="caption" data-part="caption" :class="['max-w-full truncate text-xs text-text-muted', compact && 'max-sm:whitespace-normal']">{{ caption }}</p>
   </div>
 </template>

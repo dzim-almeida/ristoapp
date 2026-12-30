@@ -21,7 +21,7 @@ const GROUP: Group = {
   created_at: '2026-10-07T15:00:00Z',
   updated_at: '2026-10-07T15:00:00Z',
 }
-const SYSTEM: Group = { ...GROUP, id: '1c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e', name: 'Produção', is_system: true, category_count: 4, item_count: 12 }
+const SYSTEM: Group = { ...GROUP, id: '1c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e', name: 'Preparos', is_system: true, category_count: 4, item_count: 12 }
 
 const CATEGORY: GroupCategory = { id: '5c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e', name: 'Aves', is_active: true, item_count: 14 }
 
@@ -71,7 +71,7 @@ describe('GroupsTable', () => {
 
     const row = wrapper!.get('tbody tr')
     expect(row.text()).toContain('Sistema')
-    expect(row.text()).toContain('Insumos produzidos pelas fichas de produção')
+    expect(row.text()).toContain('Insumos produzidos pelos preparos')
     expect(row.find('[aria-label="Grupo mantido pelo sistema"]').exists()).toBe(true)
     expect(row.find('button').exists()).toBe(false)
   })
@@ -160,7 +160,7 @@ describe('GroupCategoriesTable', () => {
     wrapper!.unmount()
 
     mountComponent(GroupCategoriesTable, { categories: [], canWrite: true, isSystem: true })
-    expect(wrapper!.text()).toContain('As categorias deste grupo vêm das fichas técnicas de produção.')
+    expect(wrapper!.text()).toContain('As categorias deste grupo vêm das fichas de preparo.')
     expect(wrapper!.findAll('button')).toHaveLength(0)
   })
 })

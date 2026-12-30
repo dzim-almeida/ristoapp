@@ -5,13 +5,12 @@ import { CONTROL_UNIT_LABELS } from '../constants'
 import { fieldMessage, type RecipeFieldErrors, type RecipeForm } from '../composables/useRecipeForm'
 import type { ControlUnit } from '../types'
 
-const { form, serverErrors, submitted, editing = false, readonly = false } = defineProps<{
+const { form, serverErrors, submitted, editing = false } = defineProps<{
   form: RecipeForm
   serverErrors: RecipeFieldErrors
   submitted: boolean
   /** The unit does not change after the creation: read-only text (decision 9, D3). */
   editing?: boolean
-  readonly?: boolean
 }>()
 
 const emit = defineEmits<{ edited: [field: string] }>()
@@ -32,7 +31,7 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
       <div data-field="controlUnit">
         <BaseField label="Unidade de controle de estoque" :error="message(field.state.meta, 'controlUnit')" required>
           <BaseInput
-            v-if="editing || readonly"
+            v-if="editing"
             :model-value="field.state.value ? CONTROL_UNIT_LABELS[field.state.value] : ''"
             name="controlUnit"
             readonly

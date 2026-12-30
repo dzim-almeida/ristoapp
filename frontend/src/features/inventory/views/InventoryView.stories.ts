@@ -34,7 +34,7 @@ const ITEMS: ItemListEntry[] = [
 
 const GERAL = { id: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b', name: 'Geral', isSystem: false, itemCount: 5 }
 const CARNES_GROUP = { id: '5a1e2d3c-4b5a-4c6d-8e7f-1a2b3c4d5e6f', name: 'Carnes e Aves', isSystem: false, itemCount: 42 }
-const PRODUCAO = { id: '0c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f', name: 'Produção', isSystem: true, itemCount: 1 }
+const PRODUCAO = { id: '0c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f', name: 'Preparos', isSystem: true, itemCount: 1 }
 const GROUPS: GroupFilterOption[] = [GERAL, CARNES_GROUP, PRODUCAO]
 
 function groupDetail(group: GroupFilterOption, categories: { id: string; name: string }[]): GroupDetail {

@@ -8,6 +8,8 @@
 | Bloqueia     | Tech-spec 21 (abas Pratos e Produção) |
 | Referência   | [acordo dos grupos](../../../docs/inventory/ACORDO-GRUPOS.md) decisões 2, 3, 9, 10, 14, 20 e 21, §4 e §5 (linha 3); [ADR-003](../../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md) §2; [Inventory 46](../../inventory/completed/SPEC-46-ITEM-GROUPS-INVENTORY.md) D3 e §6.6; [Inventory 47](../../inventory/completed/SPEC-47-ITEM-GROUP-REQUIRED-INVENTORY.md) §6.6; padrão: [Tech-spec 01](./SPEC-01-MODULE-CATEGORIES-TECH-SPEC.md) e [Tech-spec 03](./SPEC-03-RECIPE-CRUD-SUB-RECIPE-TECH-SPEC.md) |
 
+> **Revisão de 2026-12-30, [Inventory 70](../../inventory/completed/SPEC-70-PREPARO-NAMING-INVENTORY.md):** o grupo "Produção" (das categorias de ficha e de insumo) passa a se chamar **"Preparos"** nas mensagens e no banco. O valor `production` não muda.
+
 ---
 
 > **Revisão 1 (2026-12-12) — resumo do painel por tipo (aprovada pelo usuário; pedida pela [Tech-spec 21](./SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) D3):** `GET /recipes/summary` aceita `recipe_type` e devolve `without_shelf_life` e `counts` (§4.9, §6.8, casos 54 a 60). Resolve o ponto "cards do painel por aba" do escopo.
@@ -198,6 +200,8 @@ Só dados, idempotente: repete os passos 4, 5, 7 e 8 da Inventory 46 §6.2.2 par
 - `set_semi_prepared_category`: trava o insumo (`_lock_semi_prepared`); mesma categoria → nada; senão troca, grava auditoria `update` do insumo (`category_id` de/para) e, se nenhum insumo do grupo de sistema usar mais a categoria antiga, desvincula-a do grupo com auditoria `update` do grupo (D3).
 
 ### 6.7. Importação de fichas — `recipes/services/imports.py`
+
+> **Revisão 3 (2026-12-30) — substituída pela [Tech-spec 26](./SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) §6.10:** a categoria aceita singular e plural, a sugestão nunca é aplicada sozinha e o grupo pode ser Pratos ou Produção. O caso 42 (vínculo desfeito durante a confirmação) passa a responder `409 IMPORT_CHANGED` ([Tech-spec 27](./SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) §6.1).
 
 A importação só cria prato final. A categoria da planilha precisa ser ativa e vinculada a `dish` (decisão 21). Textos (`status = "invalid"`; para estoquista, prefixo "Peça a um administrador. "):
 

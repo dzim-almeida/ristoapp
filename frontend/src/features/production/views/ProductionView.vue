@@ -109,7 +109,7 @@ async function readLabel(): Promise<void> {
         <h1 id="production-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Visão Geral de Produção</h1>
         <p class="mt-1 text-sm text-text-muted">
           <template v-if="device">Consulte as ordens da cozinha. Ações com cadeado pedem o PIN de quem executa.</template>
-          <template v-else>Gerencie suas preparações, acompanhe as ordens de produção e mantenha a rastreabilidade da cozinha.</template>
+          <template v-else>Gerencie seus preparos, acompanhe as ordens de produção e mantenha a rastreabilidade da cozinha.</template>
         </p>
       </div>
       <!-- Every role opens orders (decision 17). BaseButton is always a <button>: RouterLink custom

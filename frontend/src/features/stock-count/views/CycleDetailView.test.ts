@@ -65,7 +65,7 @@ describe('CycleDetailView', () => {
     expect(rows[0]!.get('[data-part="item-entries"]').text()).toBe('R$ 80,00')
     expect(rows[0]!.get('[data-part="item-closing"]').text()).toBe('R$ 115,00')
     expect(rows[0]!.get('[data-part="item-cmv"]').text()).toBe('R$ 365,00')
-    expect(rows[1]!.text()).toContain('Semi')
+    expect(rows[1]!.text()).toContain('Produzido')
     const totals = wrapper!
     expect(totals.get('[data-part="total-opening"]').text()).toBe('R$ 927,70')
     expect(totals.get('[data-part="total-entries"]').text()).toBe('R$ 80,00')

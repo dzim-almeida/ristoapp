@@ -3,8 +3,7 @@ import { Clock } from '@lucide/vue'
 
 import { BaseInput } from '@/shared/components'
 
-const { readonly = false, invalid = false } = defineProps<{
-  readonly?: boolean
+const { invalid = false } = defineProps<{
   invalid?: boolean
 }>()
 
@@ -33,7 +32,6 @@ const digits = (value: string | null | undefined) => (value ?? '').replace(/\D/g
       maxlength="2"
       placeholder="00"
       align="end"
-      :readonly="readonly"
       class="w-14"
       @update:model-value="(value) => (model = { ...model, hours: digits(value) })"
       @blur="emit('blur')"
@@ -47,7 +45,6 @@ const digits = (value: string | null | undefined) => (value ?? '').replace(/\D/g
       maxlength="2"
       placeholder="00"
       align="end"
-      :readonly="readonly"
       :invalid="invalid"
       class="w-14"
       @update:model-value="(value) => (model = { ...model, minutes: digits(value) })"

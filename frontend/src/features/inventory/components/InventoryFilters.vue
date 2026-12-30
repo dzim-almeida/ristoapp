@@ -133,9 +133,9 @@ function onCategory(value: string | null): void {
     <BaseSelect
       :model-value="status"
       :options="STATUS_OPTIONS"
-      label="Filtrar por status"
+      label="Filtrar por situação"
       :highlighted="status !== 'all'"
-      class="md:w-44"
+      class="md:w-48"
       @update:model-value="emit('update:status', ($event ?? 'all') as ItemStatusFilter)"
     />
   </BaseFilterBar>

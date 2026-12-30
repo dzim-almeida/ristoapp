@@ -205,7 +205,7 @@ describe('LotDetailView', () => {
 
     expect(productionService.getOrder).toHaveBeenCalledWith(LOT.reference_id)
     const section = wrapper!.get('[aria-labelledby="lot-inputs-title"]')
-    expect(section.text()).toContain('Insumos da receita')
+    expect(section.text()).toContain('Insumos da ficha')
     const rows = section.findAll('tbody tr')
     expect(rows[0]!.text()).toContain('Tomate Italiano')
     expect(rows[0]!.get('[data-part="origin-lot"]').text()).toBe('Sem lote')

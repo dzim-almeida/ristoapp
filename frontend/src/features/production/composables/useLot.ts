@@ -24,7 +24,7 @@ export function useLot(lotId: Ref<string>, withMovements: Ref<boolean> = ref(tru
     queryFn: () => api.getLotLabels(lotId.value),
     enabled: found,
   })
-  // "Insumos da receita" (Production 21, D05): the items of the order of the lot, with the lots read
+  // "Insumos da ficha" (Production 21, D05): the items of the order of the lot, with the lots read
   const orderId = computed(() => lot.data.value?.reference_id ?? '')
   const order = useQuery({
     queryKey: computed(() => key(productionKeys.order(orderId.value))),

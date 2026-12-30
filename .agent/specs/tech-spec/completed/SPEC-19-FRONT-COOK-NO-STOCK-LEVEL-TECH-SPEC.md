@@ -14,6 +14,8 @@
 
 > **Revisão 3 (2026-12-04), verificação ponta a ponta, F15:** quem não vê custos (o cozinheiro e o aparelho) lê o subtítulo "Padronização de receitas e rendimento da cozinha.", sem falar de custo.
 
+> **Revisão 4 (2026-12-30), [Tech-spec 38](./SPEC-38-FRONT-DETAIL-TECH-SPEC.md):** o cozinheiro lê a página de detalhe, que não mostra nível de estoque a ninguém; as stories `Cook` e `PreparationCook` passaram para `RecipeDetailView`.
+
 ---
 
 ## 1. Objetivo

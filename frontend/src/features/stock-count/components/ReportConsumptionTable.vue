@@ -85,7 +85,7 @@ const share = (item: ReportItem) => (cycle === null || item.cost_missing ? 0 : c
             <span class="flex min-w-0 flex-col">
               <span class="flex flex-wrap items-center gap-2">
                 <span data-part="item-name" class="font-semibold break-words text-text">{{ row.item.name }}</span>
-                <span v-if="row.kind === 'semi_prepared'" data-part="semi-tag" class="rounded-full border border-border bg-surface-subtle px-2 py-0.5 text-2xs font-semibold text-text-body">Semi</span>
+                <span v-if="row.kind === 'semi_prepared'" data-part="semi-tag" class="rounded-full border border-border bg-surface-subtle px-2 py-0.5 text-2xs font-semibold text-text-body">Produzido</span>
               </span>
               <span class="text-xs text-text-muted">{{ row.use ? REPORT_USE_LABELS[row.use] : '—' }}</span>
             </span>
@@ -106,7 +106,7 @@ const share = (item: ReportItem) => (cycle === null || item.cost_missing ? 0 : c
         <span class="flex flex-col">
           <span class="flex flex-wrap items-center gap-2">
             <span data-part="item-name" class="font-semibold text-text">{{ row.item.name }}</span>
-            <span v-if="row.kind === 'semi_prepared'" data-part="semi-tag" class="rounded-full border border-border bg-surface-subtle px-2 py-0.5 text-2xs font-semibold text-text-body">Semi</span>
+            <span v-if="row.kind === 'semi_prepared'" data-part="semi-tag" class="rounded-full border border-border bg-surface-subtle px-2 py-0.5 text-2xs font-semibold text-text-body">Produzido</span>
           </span>
           <span class="text-xs text-text-muted">{{ row.use ? REPORT_USE_LABELS[row.use] : '—' }}</span>
         </span>

@@ -131,6 +131,13 @@ async def test_the_opening_refuses_an_invalid_selection(db_session, client, as_s
         assert await _count(db_session, model) == 0, model
 
 
+async def test_opening_a_dish_says_only_preparations_do(client, as_stockist, kitchen):
+    """Inventory 70 · case 11."""
+    response = await client.post(ORDERS_URL, json=selection((kitchen["lasanha"], "1")), headers=as_stockist)
+
+    assert response.json()["error"]["message"] == "Só preparos abrem ordem de produção."
+
+
 async def test_each_company_has_its_own_codes_and_stock(
     db_session, client, as_stockist, as_admin_b, kitchen, company_b, make_item, make_category, with_cost, make_recipe
 ):

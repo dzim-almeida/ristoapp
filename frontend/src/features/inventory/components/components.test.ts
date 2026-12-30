@@ -301,15 +301,15 @@ describe('InventoryFilters', () => {
         groupIds: [GROUP_A, GROUP_B],
         categories: [
           { groupId: GROUP_A, groupName: 'Carnes e Aves', categories: [{ id: ITEM.category!.id, name: 'Bovinos' }] },
-          { groupId: GROUP_B, groupName: 'Produção', categories: [{ id: ITEM.category!.id, name: 'Bovinos' }] },
+          { groupId: GROUP_B, groupName: 'Preparos', categories: [{ id: ITEM.category!.id, name: 'Bovinos' }] },
         ],
       },
     })
     const select = wrapper.findAllComponents({ name: 'BaseSelect' })[0]!
     const options = select.props('options') as { label: string; disabled?: boolean }[]
 
-    expect(options.map((option) => option.label)).toEqual(['Todas as categorias', 'CARNES E AVES', 'Bovinos', 'PRODUÇÃO', 'Bovinos'])
-    expect(options.filter((option) => option.disabled).map((option) => option.label)).toEqual(['CARNES E AVES', 'PRODUÇÃO'])
+    expect(options.map((option) => option.label)).toEqual(['Todas as categorias', 'CARNES E AVES', 'Bovinos', 'PREPAROS', 'Bovinos'])
+    expect(options.filter((option) => option.disabled).map((option) => option.label)).toEqual(['CARNES E AVES', 'PREPAROS'])
     wrapper.unmount()
   })
 
@@ -324,7 +324,7 @@ describe('InventoryFilters', () => {
         groupIds: [GROUP_A, GROUP_B],
         categories: [
           { groupId: GROUP_A, groupName: 'Carnes e Aves', categories: [{ id: ITEM.category!.id, name: 'Bovinos' }] },
-          { groupId: GROUP_B, groupName: 'Produção', categories: [{ id: ITEM.category!.id, name: 'Bovinos' }] },
+          { groupId: GROUP_B, groupName: 'Preparos', categories: [{ id: ITEM.category!.id, name: 'Bovinos' }] },
         ],
       },
     })
@@ -374,13 +374,13 @@ describe('InventoryFilters', () => {
       'Filtrar por categoria',
       'Filtrar por nível',
       'Filtrar por revenda',
-      'Filtrar por status',
+      'Filtrar por situação',
     ])
     expect(selects[0]!.props('options').map((option: { label: string }) => option.label)).toEqual([
       'Todas as categorias',
       'Carnes',
     ])
-    expect(selects[3]!.props('options').map((option: { label: string }) => option.label)).toEqual(['Todos os status', 'Ativos', 'Inativos'])
+    expect(selects[3]!.props('options').map((option: { label: string }) => option.label)).toEqual(['Todas as situações', 'Ativos', 'Inativos'])
     // Inventory 25 §3
     expect(selects[2]!.props('options').map((option: { label: string }) => option.label)).toEqual([
       'Revenda e demais',

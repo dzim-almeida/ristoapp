@@ -153,7 +153,7 @@ async def get_group_refs(
 ) -> dict[uuid.UUID, ItemGroupRef]:
     """The item groups of the company among the given ids (remodeling decision 186: a partial count
     by item group refuses an unknown one). Reads only; another company's or unknown ids are absent.
-    The system group (Produção) is a group like the others."""
+    The system group (Preparos) is a group like the others."""
     rows = await repository.get_group_refs(session, company_id=ctx.company_id, group_ids=list(set(group_ids)))
     return {group_id: ItemGroupRef(id=group_id, name=name) for group_id, name in rows.items()}
 

@@ -22,7 +22,8 @@ from src.modules.inventory.public import (
 from src.modules.recipes import errors
 from src.modules.recipes.costing import format_code, line_cost, net_from_factor, round_half_up
 from src.modules.recipes.database import repository
-from src.modules.recipes.database.model import Recipe, RecipeItem
+from src.modules.recipes.database.model import Recipe, RecipeAuditAction, RecipeItem
+from src.modules.recipes.services import history
 
 _ONE_PLACE = Decimal("0.1")
 
@@ -105,12 +106,23 @@ class RecipeReplacement:
         now = datetime.now(UTC)  # a plain value: the recipes go in one batch, not one statement each
         for line, recipe in rows:
             gross = quantities[recipe.id]
+            before = history.line_snapshot(item.id, item.name, line)
             line.inventory_item_id = new_item.id
             line.input_unit = Unit(conversion.new_base)  # kg and l would need more than 3 places (§6.1)
             line.gross_quantity = line.gross_base = gross
             # The factor stays: how much of the item is lost in the preparation has no unit
             line.net_quantity = net_from_factor(gross, line.correction_factor) or conversion.step
             recipe.updated_at = now
+            # One entry per recipe, from the old item to the new one (Tech-spec 32 §6.2)
+            after = history.line_snapshot(new_item.id, new_item.name, line)
+            changed = [{"name": new_item.name, "from": before, "to": after}]
+            history.record(
+                session,
+                ctx,
+                recipe,
+                RecipeAuditAction.UNIT_CHANGE,
+                {"items": {"added": [], "removed": [], "changed": changed}},
+            )
         await session.flush()
 
 

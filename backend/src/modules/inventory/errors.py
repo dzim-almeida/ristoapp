@@ -13,6 +13,7 @@ from src.modules.inventory.constants import (
     CATEGORY_LIMIT_PER_COMPANY,
     GROUPS_PER_COMPANY_MAX,
     PRODUCTION_GROUP_NAME,
+    RESERVED_GROUP_NAMES,
     CONSERVATION_MODES_ACTIVE_MAX,
     PACKAGES_PER_ITEM_MAX,
 )
@@ -94,7 +95,7 @@ def category_not_in_group() -> AppError:
 
 def group_name_already_exists(*, reserved: bool = False) -> AppError:
     message = (
-        f"O nome {PRODUCTION_GROUP_NAME} é reservado para o grupo dos insumos produzidos."
+        f"Os nomes {' e '.join(RESERVED_GROUP_NAMES)} são reservados pelo sistema. Escolha outro."
         if reserved
         else "Já existe um grupo com este nome."
     )
@@ -442,7 +443,7 @@ def semi_prepared_managed_by_recipe(field: str | None = None) -> AppError:
     # Name, status, packages and base unit of a sub-recipe item follow the recipe (tech-spec decision 9)
     return ConflictError(
         code="SEMI_PREPARED_MANAGED_BY_RECIPE",
-        message="Este insumo é de uma produção. Altere-o pela ficha técnica.",
+        message="Este insumo vem de um preparo. Altere-o pela ficha técnica.",
         field=field,
     )
 

@@ -95,7 +95,7 @@ export const Full = screen({ categories: CATEGORIES })
 export const Production = screen({ categories: CATEGORIES, group: 'production' })
 /** A company with no category in any group: the suggested ones are offered. */
 export const Empty = screen({ categories: [], counts: { dish: 0, production: 0 } })
-/** The group has none but the company has: "Nenhuma categoria em Produção". */
+/** The group has none but the company has: "Nenhuma categoria em Preparos". */
 export const EmptyGroup = screen({ categories: [CATEGORIES[0]!], group: 'production', counts: { dish: 1, production: 0 } })
 /** 15 of 15: chip, warning and the two buttons disabled. */
 export const LimitReached = screen({ categories: CATEGORIES, counts: { dish: 15, production: 2 } })

@@ -173,7 +173,7 @@ describe('GroupsView', () => {
 
   it.each(['stockist', 'cook'] as const)('is read only for a %s', async (role) => {
     // case 54
-    vi.spyOn(inventoryService, 'listGroups').mockResolvedValue(page([group(1), group(2, { name: 'Produção', is_system: true })]))
+    vi.spyOn(inventoryService, 'listGroups').mockResolvedValue(page([group(1), group(2, { name: 'Preparos', is_system: true })]))
 
     await mountView('/estoque/grupos', role)
 

@@ -113,7 +113,7 @@ function onSubmit(): void {
     <form :id="FORM_ID" novalidate class="flex flex-col gap-5" @submit.prevent="onSubmit">
       <BaseAlert v-if="generalError" tone="danger" live>{{ generalError }}</BaseAlert>
       <BaseAlert v-if="category && otherGroupNotice" tone="info">
-        Esta categoria está em Pratos e em Produção: o novo nome vale nos dois grupos.
+        Esta categoria está em Pratos e em Preparos: o novo nome vale nos dois grupos.
       </BaseAlert>
 
       <form.Field name="name">

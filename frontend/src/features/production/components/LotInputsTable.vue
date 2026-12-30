@@ -19,25 +19,25 @@ const { items, loading = false } = defineProps<{
 const columns: TableColumn[] = [
   { key: 'item', label: 'Insumo' },
   { key: 'origin', label: 'Lote de origem' },
-  { key: 'quantity', label: 'Quantidade da receita', align: 'end' },
+  { key: 'quantity', label: 'Quantidade da ficha', align: 'end' },
 ]
 
 const semi = (row: OrderItem) => row.item.kind === 'semi_prepared'
 </script>
 
 <template>
-  <!-- "Insumos da receita" (D05): the raw items have no lot, they leave by the counts; a
+  <!-- "Insumos da ficha" (D05): the raw items have no lot, they leave by the counts; a
        semi-prepared one shows the lots read in the order -->
   <section aria-labelledby="lot-inputs-title" class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
     <header class="flex items-start gap-3 p-6 pb-4">
       <BaseIconTile :icon="Box" tone="brand" size="sm" />
       <div>
-        <h2 id="lot-inputs-title" class="text-base font-semibold text-text">Insumos da receita</h2>
+        <h2 id="lot-inputs-title" class="text-base font-semibold text-text">Insumos da ficha</h2>
         <p class="text-xs text-text-muted">De onde veio este lote. Produzidos mostram o lote lido na produção.</p>
       </div>
     </header>
     <div class="border-t border-divider [&>div]:rounded-none [&>div]:border-0">
-      <BaseTable :columns="columns" :rows="items" :row-key="(row: OrderItem) => row.item.id" caption="Insumos da receita" :loading="loading">
+      <BaseTable :columns="columns" :rows="items" :row-key="(row: OrderItem) => row.item.id" caption="Insumos da ficha" :loading="loading">
         <template #cell-item="{ row }">
           <p class="font-medium text-text">{{ row.item.name }}</p>
           <p data-part="input-kind" class="text-xs text-text-muted">{{ semi(row) ? 'Produzido' : 'Comprado' }}</p>

@@ -3,7 +3,7 @@ import { computed } from 'vue'
 
 import { BaseAlert, BaseConfirmDialog } from '@/shared/components'
 
-import type { PendingDeactivation } from '../composables/useRecipeStatusActions'
+import type { PendingDeactivation } from '../composables/useRecipeActions'
 
 const { pending, loading = false, error = null } = defineProps<{
   pending: PendingDeactivation | null
@@ -30,17 +30,17 @@ const more = computed(() => (usages.value ? usages.value.total - usages.value.re
     @confirm="emit('confirm')"
   >
     <div v-if="pending" class="flex flex-col gap-3">
-      <p>{{ pending.recipe.name }} sai dos indicadores do painel. Você pode reativá-la depois.</p>
+      <p>{{ pending.recipe.name }} sai dos indicadores de Fichas Técnicas. Você pode reativá-la depois.</p>
       <!-- A sub-recipe: its semi-prepared item goes with it, and the recipes that use it are named -->
       <template v-if="usages">
         <p v-if="usages.total === 0">O insumo produzido também será inativado.</p>
         <template v-else>
-          <p>Esta produção é usada por {{ usages.total }} ficha(s) ativa(s):</p>
+          <p>Este preparo é usado por {{ usages.total }} ficha(s) ativa(s):</p>
           <ul data-part="usages" class="list-disc pl-5">
             <li v-for="user in usages.recipes" :key="user.id">{{ user.name }}</li>
             <li v-if="more > 0">e mais {{ more }}</li>
           </ul>
-          <p>As fichas continuam válidas, com um aviso no ingrediente.</p>
+          <p>As fichas continuam válidas, com um aviso no insumo.</p>
         </template>
       </template>
       <BaseAlert v-if="error" tone="danger" live>{{ error }}</BaseAlert>

@@ -91,3 +91,5 @@ Mensagem (pt-BR, ao usuário): "Prato final rende sempre 1 prato." Código e cam
 8. Isolamento: prato de outra empresa não é alterado (`company_id`).
 
 **Testes existentes a revisar:** fixtures de prato final em `tests/` que usam rendimento diferente de 1 (grep `final_dish` e `yield_quantity`). Ajustar só o que a regra nova quebra, e registrar cada um na nota de revisão.
+
+> **Revisão (2026-12-30) — [Tech-spec 28](./SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md):** o rendimento antigo do prato não muda o custo, mas **divide o consumo esperado das vendas** (`sales/services/planning.py` divide por `yield_base`). Ele não é só um registro. Um prato com mais de 1 porção passa a 1 `un` quando é convertido para ficha de 1 prato.
