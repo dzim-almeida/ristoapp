@@ -346,7 +346,7 @@ async def test_each_company_uses_its_own_registrations(
 async def test_the_log_has_counts_only(kitchen, confirm, client, as_admin, preview, company_a, admin_a, caplog):  # noqa: F811
     """Case 17."""
     with caplog.at_level(logging.INFO, logger="src.modules.recipes"):
-        response = await confirm(workbook(dishes=[dish(markup=None)], lines=[line("Lasanha", "Queijo")]))
+        response = await confirm(workbook(dishes=[dish(markup=None)], lines=[line("Lasanha", "Queijo"), line("Lasanha", "Queijo")]))
         await _confirm(client, as_admin, workbook(**SIMPLE), "0" * 64, [1])
 
     assert response.status_code == 201

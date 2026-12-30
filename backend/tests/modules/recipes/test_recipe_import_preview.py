@@ -615,6 +615,39 @@ async def test_cycles(kitchen, preview):
     assert {row["status"] for row in data["productions"]} == {"error"}
 
 
+async def test_recipes_of_a_cycle_do_not_block_each_other(kitchen, preview):
+    """Finding 14 of the verification: the cycle is one problem, told once. Who is out of it is blocked."""
+    names = ["Aa", "Bb", "Cc", "Dd"]
+    data = await preview(
+        productions=[*(production(name) for name in names[:3]), production("Dd", yield_quantity=None)],
+        dishes=[dish()],
+        lines=[
+            line("Aa", "Bb"), line("Bb", "Aa"), line("Bb", "Dd"),
+            line("Cc", "Aa"), line("Dd", "Tomate"), line("Lasanha", "Cc"),
+        ],
+        shelf_lives=[kept(name) for name in names],
+    )
+
+    def blocks(row: dict) -> list[tuple[str, int]]:
+        return [(block["name"], block["error_count"]) for block in row["blocked_by"]]
+
+    first, second, third, _ = data["productions"]
+    assert (blocks(first), len(first["errors"])) == ([], 1)
+    assert (blocks(second), len(second["errors"])) == ([("Dd", 1)], 1)  # Dd has its own error
+    assert blocks(third) == [("Aa", 1)]
+    assert blocks(data["dishes"][0]) == [("Cc", 0)]
+    assert {row["status"] for row in (*data["productions"], *data["dishes"])} == {"error"}
+
+
+async def test_an_empty_markup_is_not_a_warning(kitchen, preview):
+    """Finding 17 of the verification: the default is told in the detail, and the recipe is ready."""
+    data = await preview(dishes=[dish(markup=None)], lines=[line("Lasanha", "Queijo")])
+
+    lasagna = data["dishes"][0]
+    assert (lasagna["status"], lasagna["warnings"]) == ("ready", [])
+    assert (lasagna["markup"], lasagna["is_default_markup"]) == ("2.80", True)
+
+
 async def test_depth(kitchen, preview, make_recipe):
     """Case 44: five levels pass, six don't, and the registered ones count."""
     def chain(size: int) -> dict:

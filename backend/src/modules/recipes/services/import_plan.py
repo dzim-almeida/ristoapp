@@ -276,11 +276,6 @@ class _Builder:
                 values["menu_price"] = self._number(draft, "menu_price", required=True)
                 values["batch_dishes"] = self._integer(draft, "batch_dishes", default=1)
                 values["markup"] = self._number(draft, "markup", default=DEFAULT_MARKUP)
-                if draft.row.values["markup"] is None:
-                    draft.warn(
-                        f"Markup: está vazio. Vale o padrão do sistema, {_two_places(DEFAULT_MARKUP)}.",
-                        draft.sheet.column("markup").title,
-                    )
                 values["serving_container"] = self._text(draft, "serving_container")
                 values["prep_time_minutes"] = self._integer(draft, "prep_time_minutes")
                 values["labor_cost"] = self._number(draft, "labor_cost", default=_ZERO)
@@ -712,7 +707,7 @@ class _Builder:
         """One cycle per production, the first in the order of the lines. Returns who is in one."""
         in_cycle: set[int] = set()
         for draft in self.drafts:
-            path = self._cycle_from(draft.id) if draft.is_production else None
+            path = self._path(draft.id, draft.id) if draft.is_production else None
             if path is None:
                 continue
             in_cycle.add(draft.id)
@@ -727,12 +722,13 @@ class _Builder:
             )
         return in_cycle
 
-    def _cycle_from(self, start: int) -> list[int] | None:
+    def _path(self, start: int, goal: int) -> list[int] | None:
+        """From a recipe down to a production it uses at any level, the first in the order of the lines."""
         stack = [(used, [start, used]) for used in reversed(self.by_id[start].uses)]
         seen: set[int] = set()
         while stack:
             node, path = stack.pop()
-            if node == start:
+            if node == goal:
                 return path
             if node in seen:
                 continue
@@ -771,7 +767,8 @@ class _Builder:
 
     def block(self) -> None:
         """A production that can't enter blocks who uses it directly (decision 14); the effect goes
-        down by itself, since a blocked recipe can't enter either."""
+        down by itself, since a blocked recipe can't enter either. Two productions of one cycle don't
+        block each other: the error of the cycle already says it, and it is solved in one place."""
         fails: dict[int, bool] = {}
 
         def in_error(recipe_id: int) -> bool:
@@ -787,7 +784,7 @@ class _Builder:
                     id=used, name=self.by_id[used].name, line=lines[0], error_count=len(self.by_id[used].errors)
                 )
                 for used, lines in draft.uses.items()
-                if in_error(used)
+                if in_error(used) and self._path(used, draft.id) is None
             ]
 
     # --- request bodies ---------------------------------------------------------------------------
