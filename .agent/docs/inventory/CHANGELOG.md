@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-18: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Insumos inativos no fim da lista de estoque (revisão 6 da Inventory 03)
+**Módulos afetados:** inventory (backend). Sem migração.
+### Alterado
+- `GET /items`: os insumos inativos vêm depois de todos os ativos, na ordem por nome e na ordem por nível, contando a lista inteira e não cada página. Na Visão Geral de Estoque, que abre em "Todos os status", eles ficam nas últimas páginas.
+
 ## 2026-12-23 — Troca da unidade de medida por um insumo novo (Inventory 62, 63 e 64)
 **Módulos afetados:** inventory (backend e frontend); tech-spec, purchasing, production, stock-count e sales (backend); transactions (tipo de lançamento novo). Migração `9c1e5a7f3b28`. [ADR-004](./adr/ADR-004-TROCA-DE-UNIDADE-E-CUSTO-MANUAL.md).
 ### Adicionado

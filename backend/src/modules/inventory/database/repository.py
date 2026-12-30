@@ -1447,12 +1447,13 @@ async def list_items(
         stmt = stmt.where(severity == _LEVEL_SEVERITY_FILTER[query.stock_level])
 
     total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    active_first = case((InventoryItem.is_active, 0), else_=1)  # whatever the sort, across the pages
     if query.sort is ItemSort.STOCK_LEVEL:
         # Within a level, the lowest balance / minimum first; a zero minimum goes last
         ratio = balance / func.nullif(InventoryItem.min_stock, 0)
-        order = (severity, ratio.asc().nulls_last(), InventoryItem.normalized_name, InventoryItem.id)
+        order = (active_first, severity, ratio.asc().nulls_last(), InventoryItem.normalized_name, InventoryItem.id)
     else:
-        order = (InventoryItem.normalized_name, InventoryItem.id)
+        order = (active_first, InventoryItem.normalized_name, InventoryItem.id)
     page = stmt.order_by(*order).limit(query.page_size).offset(query.offset)
     rows = (await session.execute(page)).tuples().all()
     return [

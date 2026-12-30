@@ -81,6 +81,36 @@ async def test_status_filter(client, as_admin, level_scenario, status, expected)
     assert _names(response) == expected
 
 
+async def test_inactive_items_go_last_by_name(client, as_admin, level_scenario, make_item):
+    """Inventory 03 · case 29 (revision 6): an inactive name that sorts first still goes last."""
+    await make_item(name="Abacate", is_active=False)
+
+    response = await client.get(URL, params={"status": "all"}, headers=as_admin)
+
+    assert _names(response) == [*ACTIVE_BY_NAME, "Abacate", "Gengibre"]
+
+
+async def test_inactive_items_go_last_by_severity(client, as_admin, level_scenario, make_item):
+    """Inventory 03 · case 30 (revision 6): out of stock, but inactive; Gengibre is critical."""
+    await make_item(name="Abacate", is_active=False)
+
+    response = await client.get(URL, params={"status": "all", "sort": "stock_level"}, headers=as_admin)
+
+    assert _names(response) == [*ACTIVE_BY_NAME, "Abacate", "Gengibre"]
+
+
+async def test_inactive_items_go_last_across_pages(client, as_admin, level_scenario, make_item):
+    """Inventory 03 · case 31 (revision 6): the end of the whole list, not of each page."""
+    await make_item(name="Abacate", is_active=False)
+    params = {"status": "all", "page_size": 5}
+
+    first = await client.get(URL, params=params, headers=as_admin)
+    second = await client.get(URL, params=params | {"page": 2}, headers=as_admin)
+
+    assert _names(first) == ACTIVE_BY_NAME[:5]
+    assert _names(second) == ["Farinha", "Abacate", "Gengibre"]
+
+
 async def test_stock_level_filter(client, as_admin, level_scenario):
     """Inventory 03 · case 06."""
     response = await client.get(URL, params={"stock_level": "critical"}, headers=as_admin)
