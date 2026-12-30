@@ -22,7 +22,7 @@ O formulário monta a composição (bruto, líquido e fator de correção: dois 
 | `types.ts` | `Unit`, `RecipeType`, `Health`, `RecipeCategory`, `Paginated`... |
 | `constants.ts` | Tamanhos de página, limites e chaves de cache |
 | `composition.ts` | Bruto, líquido e fator de uma linha da composição: funções puras sobre decimais em texto |
-| `utils.ts` | Funções puras: data, percentual e substantivos no plural |
+| `utils.ts` | Funções pequenas: data, percentual, substantivos no plural e o foco depois de "Ver todos" |
 
 ## Dependências
 

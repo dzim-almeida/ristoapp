@@ -15,6 +15,12 @@
 > - Arquivo que o navegador não consegue ler: "Não foi possível ler o arquivo. Selecione outra vez."
 > - Fora da lista: `components/NewTabLink.vue` (os links em nova aba), `components/RecipeImportUnassigned.vue` (linhas sem ficha), `views/import-recipes.fixture.ts` (resposta real da API, usada nos testes e nas stories), `utils.ts` e `types.ts`. No backend, a Tech-spec 26 ganhou a Revisão 2.
 
+> **Revisão 2 (2026-12-30) — correções da [verificação](../../../docs/tech-spec/VERIFICACAO-IMPORTACAO.md), sem mudar textos nem telas aprovadas:**
+> - A falha ao cadastrar vem à vista, acima da barra, e recebe o foco (achado 1).
+> - O foco não se perde quando o botão usado some: "Marcar de novo", "Conferir de novo", "Escolher arquivo", "Tentar de novo", "Ver todos" e "Importar outro arquivo" (achados 2 e 19).
+> - Abaixo de 640 px, os cartões de situação ficam 2 por linha, sem ícone (`BaseStatCard` `compact`, achado 11).
+> - Sair durante a gravação destaca "Não feche esta página." e fecha o menu do celular (achado 16).
+
 ---
 
 ## 1. Objetivo

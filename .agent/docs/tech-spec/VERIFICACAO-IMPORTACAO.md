@@ -5,7 +5,7 @@
 - **Base:** [roteiro](../../specs/tech-spec/ROTEIRO-IMPLEMENTACAO-IMPORTACAO.md) §4, [acordo](./ACORDO-IMPORTACAO.md) e [frames](./figma/LINKS.md)
 - **Como:** pilha local (Postgres, FastAPI e Vite), Chromium com Playwright, dados fictícios, como admin, estoquista e cozinheiro, em 390, 768, 1024 e 1280 px
 
-**Resultado:** os 12 fluxos passaram. Há 17 achados: **6 erros** e **11 sugestões**. Nenhum impede o uso nem grava dado errado. Nada foi corrigido nesta etapa.
+**Resultado:** os 12 fluxos passaram. Há 17 achados: **6 erros** e **11 sugestões**. Nenhum impede o uso nem grava dado errado. As correções estão no próprio achado, na linha **Corrigido**, com o commit.
 
 ## 1. Suítes
 
@@ -63,6 +63,7 @@ Uma rodada, depois da última mudança de código.
 - **Observado:** o aviso fica depois da tabela, embaixo da barra fixa. Só se vê "Cadastrar" desabilitado, sem motivo. O `BaseAlert` rola a página só no tom `danger`, e estes são `warning`.
 - **Correção:** levar a página até o aviso, descontando a barra, e pôr o foco nele.
 - **Muda algo aprovado:** não.
+- **Corrigido** (`4a14798c`): a página vai até o aviso e o foco fica nele; Tab leva a "Conferir de novo". Vale também para a falha com "nenhuma ficha entrou".
 
 **2. O foco do teclado se perde quando o botão usado some** · baixa
 - **Onde:** "Marcar de novo" e "Conferir de novo" na importação; as duas respostas do aviso na ficha de 4 porções.
@@ -71,6 +72,7 @@ Uma rodada, depois da última mudança de código.
 - **Observado:** o foco vai para o `body`, e o Tab recomeça do topo da página.
 - **Correção:** mover o foco para a linha desmarcada, o título da conferência ou o título da ficha.
 - **Muda algo aprovado:** não.
+- **Corrigido** (`4a14798c`): "Marcar de novo" volta à caixa da produção, ou ao título da conferência se a linha não está à vista; "Conferir de novo", ao título da conferência; as respostas da ficha, ao título dela.
 
 **3. "Usam Molho Base" também é dito de quem não o usa direto** · baixa
 - **Onde:** aviso de fichas desmarcadas junto, em `ImportRecipesView.vue`.
@@ -95,6 +97,7 @@ Uma rodada, depois da última mudança de código.
 - **Observado:** `scrollable-region-focusable`.
 - **Correção:** `tabindex="0"` e nome acessível na área que rola.
 - **Muda algo aprovado:** não. Está fora dos arquivos da importação.
+- **Corrigido** (`93fa26eb`): a área só recebe o foco quando a tabela é mais larga que ela. axe em 390 px: 3 violações antes, nenhuma depois.
 
 **6. O aviso de sucesso cobre "Cancelar" no celular** · baixa, anterior a esta série
 - **Onde:** `BaseAlert` flutuante com a `BaseActionBar`, em 390 px.
@@ -103,6 +106,7 @@ Uma rodada, depois da última mudança de código.
 - **Observado:** por 6 segundos, ele cobre o "Cancelar", porque a barra fica mais alta com os botões empilhados.
 - **Correção:** posicionar o aviso pela altura real da barra.
 - **Muda algo aprovado:** não, mas mexe num componente de todas as telas.
+- **Corrigido** (`58dffc42`): o aviso sobe até ficar 10 px acima da barra, também no fim da página, onde o rodapé a empurra. No computador ele fica onde estava.
 
 ### Sugestões
 
@@ -145,6 +149,7 @@ Uma rodada, depois da última mudança de código.
 - **Observado:** cerca de 530 px só com os 4 cartões.
 - **Correção:** 2 por linha.
 - **Muda algo aprovado:** não.
+- **Corrigido** (`11aec42b`): de 520 para 256 px. No celular os cartões perdem o ícone, e a legenda quebra a linha em vez de ser cortada.
 
 **12. A barra de ações ocupa um quinto da tela do celular** · baixa
 - **Onde:** `BaseActionBar`, em 390 px.
@@ -153,6 +158,7 @@ Uma rodada, depois da última mudança de código.
 - **Observado:** cerca de 165 px fixos, com "Cancelar" acima do botão principal.
 - **Correção:** "Cancelar" e o botão principal lado a lado, com a contagem em cima.
 - **Muda algo aprovado:** não, mas mexe num componente de todas as telas.
+- **Corrigido** (`bb6e3163`): de 166 para 110 px na importação e de 118 para 70 px na ficha. Botões que não cabem lado a lado, e barras com três botões, continuam um por linha.
 
 **13. O aviso de fichas desmarcadas junto pode ficar fora da vista** · baixa
 - **Onde:** topo do cartão da conferência.
@@ -185,6 +191,7 @@ Uma rodada, depois da última mudança de código.
 - **Observado:** nada acontece. A barra só diz "Não feche esta página.", o que já dizia antes do clique.
 - **Correção:** destacar esse texto ao bloquear a saída.
 - **Muda algo aprovado:** não.
+- **Corrigido** (`4a14798c`): o texto ganha destaque a cada tentativa, e o leitor de tela o lê de novo. Abaixo de 1024 px, o menu que cobria a barra fecha.
 
 **17. Markup vazio deixa todo prato "Com aviso"** · baixa
 - **Onde:** prévia, decisão 8 do acordo.
@@ -193,6 +200,12 @@ Uma rodada, depois da última mudança de código.
 - **Observado:** quem não usa markup vê todos os pratos com aviso, e avisos como o de insumo sem custo se perdem no meio.
 - **Correção:** tratar o markup padrão como informação no detalhe, sem mudar a situação.
 - **Muda algo aprovado:** sim, a decisão 8 e os frames 03 e 04.
+
+**19. Outros botões que levam o foco ao sumir** · baixa, achado ao corrigir o 2
+- **Onde:** "Escolher arquivo", "Tentar de novo", "Ver todos" e "Importar outro arquivo", na importação.
+- **Observado:** o mesmo do achado 2: o Tab recomeça do topo da página.
+- **Muda algo aprovado:** não.
+- **Corrigido** (`4a14798c`): o foco vai para o título do cartão do arquivo, a conferência, a primeira linha nova ou o título da página.
 
 ## 5. Decisões
 

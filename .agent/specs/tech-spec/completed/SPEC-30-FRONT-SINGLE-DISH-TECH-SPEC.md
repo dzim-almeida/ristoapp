@@ -14,6 +14,8 @@
 > - **Defeito antigo corrigido em `RecipeFormView.vue`:** com a ficha já em cache, `startFrom` usava `costing` antes de ele existir e o console mostrava erro. O teste foi acrescentado.
 > - O `BaseDialog` traz o "X" de fechar, que o frame 09 não tem. Ficou o padrão do sistema.
 
+> **Revisão 2 (2026-12-30) — [verificação](../../../docs/tech-spec/VERIFICACAO-IMPORTACAO.md), achado 2:** ao terminar a conversão, ou quando a ficha mudou, o foco vai para o título da ficha.
+
 ---
 
 ## 1. Objetivo

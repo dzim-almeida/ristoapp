@@ -16,6 +16,8 @@
 
 > **Revisão 4 (2026-12-12) — [Tech-spec 21](./SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md):** o campo "Categoria" lista só as categorias ativas do grupo do tipo (Pratos para o prato). Trocar o tipo limpa a categoria que não pertence ao novo grupo, com aviso; a categoria atual inativa ou fora do grupo continua como opção ("(inativa)" / "(fora do grupo)"). "Nova categoria" cria no grupo do tipo. A rota `nova` aceita `?tipo=`.
 
+> **Revisão 5 (2026-12-30) — [verificação da importação](../../../docs/tech-spec/VERIFICACAO-IMPORTACAO.md), achado 5:** a área da tabela de composição recebe o foco e tem nome ("Composição da ficha") quando a tabela é mais larga que ela, para rolar pelo teclado.
+
 ---
 
 ## 1. Objetivo

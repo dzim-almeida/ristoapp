@@ -754,7 +754,7 @@ describe('focus and position (verification of the import)', () => {
     expect(document.activeElement).toBe(button('Conferir de novo').element)
   })
 
-  it('keeps a place for the focus when the other buttons leave (finding 18)', async () => {
+  it('keeps a place for the focus when the other buttons leave (finding 19)', async () => {
     await open()
     service.preview.mockRejectedValueOnce(new ApiError(0, 'NETWORK_ERROR', 'Sem conexão.'))
     button('Escolher arquivo').element.focus()
@@ -769,7 +769,7 @@ describe('focus and position (verification of the import)', () => {
     expect(document.activeElement?.id).toBe('import-title')
   })
 
-  it('goes to the first line that "Ver todos" brings (finding 18)', async () => {
+  it('goes to the first line that "Ver todos" brings (finding 19)', async () => {
     const missing_items = Array.from({ length: 12 }, (_, index) => ({ name: `Insumo ${index}`, lines: [5 + index], recipes: ['Lasanha'] }))
     const unassigned = missing_items.map((item, index) => ({ sheet: 'Ingredientes', lines: [40 + index], field: 'Ficha', message: `${item.name} sem ficha.` }))
     const pending_limits = missing_items.map((item, index) => ({ item_id: `limit-${index}`, name: item.name, missing_min: true, missing_max: true }))

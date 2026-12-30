@@ -2,6 +2,16 @@
 
 > Entradas anteriores a 2026-12-11: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Correções da verificação da importação, lote A
+**Módulos afetados:** tech-spec (frontend, `recipes`) e components. Achados 1, 2, 5, 6, 11, 12, 16 e 19 do [relatório](./VERIFICACAO-IMPORTACAO.md).
+### Corrigido
+- A falha ao cadastrar vem à vista, acima da barra fixa, com o foco nela.
+- O foco do teclado não volta ao topo quando o botão usado some, na importação e no aviso das porções.
+- A tabela de composição da ficha rola pelo teclado no celular.
+### Alterado
+- No celular, os cartões de situação ficam 2 por linha.
+- Tentar sair durante o cadastro destaca "Não feche esta página."
+
 ## 2026-12-30 — Tech-spec 30: aviso na ficha do prato com mais de 1 porção (frontend)
 **Módulos afetados:** tech-spec (frontend, `recipes`).
 ### Adicionado
