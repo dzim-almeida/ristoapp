@@ -8,6 +8,8 @@
 | Bloqueia     | [Stock-Count 61](./SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md), [Stock-Count 62](./SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões **206**, 209, **211**, 216, **218**, 219, **221**, **222**, 223, **224**, **225**, **226**, 220, 227; §1.3 (medições); fatos F2, F3, F8 e F9 |
 
+> **Revisão 1 (2026-12-30) — CMV % do período (decisão do usuário, 222 corrigida):** o período passa a usar só os ciclos de faturamento confiável, os mesmos nas duas somas, em vez de sumir quando falta um. `PeriodSalesOut` troca `cycles_without_revenue` por `cycles_used` e ganha `cmv`. Mudam a §5, a §6.2, a §9 e os casos 04 e 23.
+
 ---
 
 ## 1. Objetivo
@@ -112,10 +114,13 @@ class CycleSalesOut(BaseModel):
 
 
 class PeriodSalesOut(BaseModel):
-    revenue: Decimal | None  # sum of the closed cycles; None while one of them has none
-    cmv_percent: Decimal | None  # sum of the CMV over the sum of the revenue, never a mean (222)
-    covered_percent: Decimal | None
-    cycles_without_revenue: int  # closed cycles without a reliable revenue
+    """Only over the closed cycles with a reliable revenue: the same ones in every field (222)."""
+
+    cycles_used: int  # how many of `cycles` entered; 0 = every field below is None
+    cmv: Decimal | None  # CMV of the cycles used; differs from CmvCyclesOut.total when some are out
+    revenue: Decimal | None  # revenue of the cycles used
+    cmv_percent: Decimal | None  # cmv over revenue, never a mean of percents
+    covered_percent: Decimal | None  # of the revenue of the cycles used
 
 
 class CycleCompositionOut(BaseModel):
@@ -162,7 +167,7 @@ def period_sales(cycles: Sequence[CycleOut]) -> PeriodSalesOut | None: ...
 - `cmv_percent = total / revenue × 100`, duas casas, meio para cima (`CENTS`, `HUNDRED`), como hoje. CMV negativo dá porcentagem negativa: o alerta de sobra já existe.
 - `covered_percent = covered_revenue / revenue × 100`, uma casa.
 - Produto sem ficha ou em "Ignorar" não vira motivo (221).
-- **Período (222):** só com `revenue` preenchido em **todos** os ciclos de `cycles`. Um ciclo com `no_revenue` conta com faturamento zero. Soma zero: `cmv_percent` nulo. Ciclo incompleto não entra na soma do CMV nem na do faturamento.
+- **Período (222):** usa só os ciclos de `cycles` com `revenue` preenchido, e `cmv`, `revenue` e `covered_percent` somam **exatamente os mesmos** ciclos. Um ciclo com `no_revenue` entra, com faturamento zero e o CMV dele: o dado é confiável. Um ciclo com qualquer outro motivo fica fora das duas somas. `cycles_used = 0`: tudo nulo. Soma de faturamento zero: `cmv_percent` e `covered_percent` nulos. Ciclo incompleto nunca entra. `CmvCyclesOut.total` não muda: continua somando todos os ciclos fechados.
 
 ### 6.3. Uma leitura para todos os ciclos (226)
 
@@ -249,7 +254,8 @@ def _expected(summary: SalesSummary, item_id: uuid.UUID, lineage: ItemLineage) -
 
 - [ ] Os oito cenários da §1.3 do acordo dão o resultado da coluna "Certo" (casos 05 a 12).
 - [ ] CMV do ciclo e relatório da mesma contagem usam a mesma janela.
-- [ ] Nenhum `cmv_percent` sai com motivo, e nenhum fica nulo sem motivo.
+- [ ] Nenhum `cmv_percent` de ciclo sai com motivo, e nenhum fica nulo sem motivo.
+- [ ] No período, CMV e faturamento somam os mesmos ciclos, e `cycles_used` diz quantos.
 - [ ] O CMV em R$, as parcelas e o CMV por insumo são idênticos com a leitura ligada e desligada.
 - [ ] A composição soma o CMV total, com e sem vendas.
 - [ ] As consultas de vendas são as mesmas para 1 e para 5 ciclos.
@@ -267,7 +273,7 @@ A constante é ligada por `monkeypatch` em `cmv`, `report` e `executions.reading
 | 01 | R$ 0,01 sobre R$ 8,00 | `0.13` |
 | 02 | Cada motivo sozinho | Só ele em `reasons`; `cmv_percent` nulo |
 | 03 | Sem um dos dias confirmados | `unconfirmed_closings` com o fechamento certo; `start` e `end` nulos |
-| 04 | Período: dois ciclos com R$ 300/2.800 e R$ 400/1.200; e um deles sem faturamento | `17.50` (700/4.000, não a média 22,02); nulo com `cycles_without_revenue = 1` |
+| 04 | Período: dois ciclos com R$ 300/2.800 e R$ 400/1.200; e o segundo sem faturamento confiável | `17.50` (700/4.000, não a média 22,02), `cycles_used = 2`; e `10.71` (só o ciclo de R$ 300/2.800), `cmv = "300.00"`, `cycles_used = 1` |
 
 `tests/modules/stock_count/test_cycle_sales_api.py`. Base: dois fechamentos com CMV de R$ 300, dias 1 e 8 de `cycle_world`, com o dia de vendas sugerido confirmado.
 
@@ -294,7 +300,7 @@ A constante é ligada por `monkeypatch` em `cmv`, `report` e `executions.reading
 | 20 | Cancelar um lançamento da janela | O ciclo passa a `missing_days`; CMV em R$ igual |
 | 21 | Estornar o fechamento final | O ciclo sai dos fechados, como hoje; a janela volta quando a contagem tardia o completa, com o dia do fechamento |
 | 22 | 5 ciclos e 1 ciclo | Mesmo número de comandos SQL em tabelas `sale_*` |
-| 23 | Período com três ciclos bons; e com um sem dia confirmado | Soma sobre soma; nulo |
+| 23 | Período com três ciclos bons; com um sem dia confirmado; com os três sem; e com um só de dias marcados (`no_revenue`) | Soma sobre soma, `cycles_used = 3`; só os dois confiáveis nas duas somas, com `total` ainda dos três; tudo nulo, `cycles_used = 0`; o CMV dele entra com faturamento zero |
 | 24 | Lista, ciclo e relatório da mesma contagem | O mesmo `sales` |
 | 25 | Estoquista e cozinheiro no CMV e no ciclo | `403` |
 | 26 | Empresa B com vendas, dias marcados e confirmações nos mesmos dias; e o ciclo da A pedido pela B | Nada dela entra; `404 CYCLE_NOT_FOUND` |

@@ -318,9 +318,9 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 | 9 | [Stock-Count 57 — Cozinheiro na contagem: "Minhas contagens" e o cartão sem valores](./completed/SPEC-57-FRONT-COOK-COUNT-CARD-STOCK-COUNT.md) | Frontend | Concluída (2026-12-21) | 190, 192, 194, 200 | Stock-Count 56, 40, 41 |
 | 10 | [Stock-Count 58 — Conferência e resultado por cartão, recontagem por cartão e textos do corte na finalização](./completed/SPEC-58-FRONT-REVIEW-CARD-RECOUNT-HISTORY-STOCK-COUNT.md) | Frontend | Concluída (2026-12-21) | 195, 197, 201, 202, 204 | Stock-Count 56, 41, 44 |
 
-## Série das vendas no CMV (specs em revisão)
+## Série das vendas no CMV (specs aprovadas)
 
-[Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) (decisões 205 a 228) e [ADR-003 de vendas](../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md). Escrita em 2026-12-30, à espera da revisão do usuário. As nove specs, a ordem e a verificação final estão no [roteiro](../sales/ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md). Branch: `feat/sales-cmv`.
+[Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) (decisões 205 a 228) e [ADR-003 de vendas](../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md). Escrita e aprovada pelo usuário em 2026-12-30. As nove specs, a ordem e a verificação final estão no [roteiro](../sales/ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md). Branch: `feat/sales-cmv`.
 
 | Ordem | Spec | Camada | Situação | Decisões | Depende de |
 |-------|------|--------|----------|----------|------------|

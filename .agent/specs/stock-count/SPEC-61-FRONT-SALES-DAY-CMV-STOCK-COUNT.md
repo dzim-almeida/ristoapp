@@ -8,7 +8,9 @@
 | Bloqueia     | [Stock-Count 62](./SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões 205 a 211, 216, **218**, 219, 221, 222, 224, 227 e P5. **Sem frame no Figma** |
 
-> **Antes de implementar:** o usuário confirma o P5 do acordo (dispensar o design), a mesma pergunta da Sales 27. Os textos da §8 são propostas, aprovadas junto com a spec.
+> **Aprovada em 2026-12-30 pelo usuário**, sem frame no Figma (P5) e com os textos da §8.
+
+> **Revisão 1 (2026-12-30) — CMV % do período (decisão do usuário, 222 corrigida):** o cartão mostra a porcentagem dos ciclos confiáveis e diz quantos entraram, em vez de sumir quando falta um. Mudam a §8.6, a D5, a §11 e o caso 15.
 
 ---
 
@@ -148,7 +150,7 @@ Em `crossing_posting`, o dia citado é o último dia de vendas do fechamento que
 
 ### 8.6. CMV por período
 
-- **`CmvSummaryCards`:** quarto cartão "CMV % do período", só com `cmv.sales`. Com valor: `28,4%` e "R$ 11.200,00 de faturamento · 92% com ficha". Sem: "—" e "{N} de {M} ciclos sem faturamento confiável". Todos com faturamento, mas soma zero: "—" e "Sem faturamento no período". A grade passa a 4 colunas a partir de `xl` e 2 em `md`.
+- **`CmvSummaryCards`:** quarto cartão "CMV % do período", só com `cmv.sales`. N é `cycles_used` e M é a quantidade de `cycles`. Com todos os ciclos: `28,4%` e "R$ 11.200,00 de faturamento · 92% com ficha". Com parte deles: a mesma porcentagem e a mesma linha, mais "Calculado com {N} de {M} ciclos: R$ 3.180,80 de CMV. Os outros não têm faturamento confiável." (o CMV vem de `sales.cmv`, porque o cartão do total soma todos os ciclos). Com nenhum: "—" e "Nenhum ciclo do período tem faturamento confiável." Com N maior que zero e faturamento somado zero: "—" e "Sem faturamento no período". A grade passa a 4 colunas a partir de `xl` e 2 em `md`.
 - **`CyclesTable`:** colunas "Faturamento" e "CMV %" quando algum ciclo tem `sales`. Sem valor, "—" na primeira e, na segunda, o primeiro motivo em texto curto, com o link para o ciclo:
 
 | Motivo | Texto curto |
@@ -188,7 +190,7 @@ Coluna "Esperado das vendas", só com a leitura ligada (§3): `quantityText(expe
 | D2 | O diálogo não pergunta "tem certeza?" | O dia vem preenchido e à vista; finalizar é a confirmação (205) |
 | D3 | Só o resultado permite corrigir, não a conferência | Um lugar só. A finalização, logo antes, já perguntou |
 | D4 | Motivos com ação ao lado | A 218 pede o motivo; sem o caminho, o admin não sabe onde resolver |
-| D5 | O cartão do período diz quantos ciclos faltam | A tela lista 366 dias. Pela 222, um só ciclo antigo sem dia confirmado esconde a porcentagem do período. A tela não pode parecer quebrada |
+| D5 | O cartão do período diz quantos ciclos entraram e o CMV deles | A tela lista 366 dias e os fechamentos antigos nascem sem dia confirmado. Pela 222, a porcentagem usa só os confiáveis; sem dizer quais somas usou, ela não bateria com o cartão do CMV total |
 | D6 | Campos novos com `.default(null)` | Publicação do backend e do frontend em instantes diferentes |
 
 ## 11. Critérios de aceite
@@ -196,6 +198,7 @@ Coluna "Esperado das vendas", só com a leitura ligada (§3): `quantityText(expe
 - [ ] Com `sales_day` e `sales` nulos, nenhuma tela muda (os testes atuais passam sem alterar asserção).
 - [ ] O dia enviado é o que estava na tela; "Confirmar depois" envia nulo.
 - [ ] Nenhum lugar mostra CMV % sem faturamento confiável, e todo ciclo sem CMV % mostra ao menos um motivo.
+- [ ] O CMV % do período calculado com parte dos ciclos sempre diz quantos entraram.
 - [ ] Todo motivo da API tem texto e, quando há o que fazer, a ação.
 - [ ] Nada aparece para estoquista e cozinheiro.
 - [ ] Tabelas sem corte em 390 px, 768 px e 1.280 px.
@@ -220,7 +223,7 @@ Coluna "Esperado das vendas", só com a leitura ligada (§3): `quantityText(expe
 | 12 | `ResultView.test.ts` | Cartão só para o admin; `state.action = 'sales-day'` abre o diálogo |
 | 13 | `CycleSalesPanel.test.ts` | Com CMV %; cobertura de 100% sem a frase; cada motivo com a ação; mais de 5 lançamentos |
 | 14 | `CycleSalesPanel.test.ts` | Sem as rotas de vendas, texto sem link |
-| 15 | `CmvSummaryCards.test.ts` | Sem `sales`, três cartões; com valor; com ciclos pendentes; soma zero |
+| 15 | `CmvSummaryCards.test.ts` | Sem `sales`, três cartões; todos os ciclos, sem a frase; parte deles, com "Calculado com 5 de 12 ciclos" e o CMV usado; nenhum; soma zero |
 | 16 | `CyclesTable.test.ts` | Sem `sales`, as quatro colunas de hoje; com ele, as seis; motivo curto; celular |
 | 17 | `ReportConsumptionTable.test.ts` | Sem leitura, sem coluna; com ela, esperado e lacuna; contagem parcial |
 | 18 | `CycleDetailView.test.ts` | O painel aparece com `sales` |

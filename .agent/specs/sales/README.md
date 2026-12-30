@@ -54,9 +54,9 @@ Acordo: [contagem e etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.
 | [Sales 20](./completed/SPEC-20-ANALYTIC-SALES-SALES.md) | Backend | Concluída (2026-12-01) | Vendas sem escrita no livro nem divergência; leitura do esperado e do faturamento |
 | [Sales 21](./completed/SPEC-21-FRONT-ANALYTIC-SALES-SALES.md) | Frontend | Concluída (2026-12-04) | Telas sem baixa nem divergência; "Cancelado" e cancelamento só com justificativa |
 
-### Série das vendas no CMV (specs em revisão)
+### Série das vendas no CMV (specs aprovadas)
 
-Acordo: [vendas de volta à contagem e ao CMV](../../docs/sales/ACORDO-VENDAS-E-CMV.md) (decisões 205 a 228) e [ADR-003](../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md). Escrita em 2026-12-30, à espera da revisão do usuário. Ordem, cuidados e verificação final no [roteiro da série](./ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md).
+Acordo: [vendas de volta à contagem e ao CMV](../../docs/sales/ACORDO-VENDAS-E-CMV.md) (decisões 205 a 228) e [ADR-003](../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md). Escrita e aprovada pelo usuário em 2026-12-30. Ordem, cuidados e verificação final no [roteiro da série](./ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md).
 
 | Ordem | Spec | Camada | Situação | O que entrega |
 |-------|------|--------|----------|---------------|

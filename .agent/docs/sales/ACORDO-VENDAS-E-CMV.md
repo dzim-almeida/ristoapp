@@ -1,6 +1,8 @@
 # Acordo — vendas de volta à contagem e ao CMV
 
-_Última atualização: 2026-12-30 · Status: **fechado nas decisões [U]** (recomendações aprovadas pelo usuário em 2026-12-30); as [P] são detalhes propostos pelo agente, listados na §6. Specs escritas em 2026-12-30, em revisão pelo usuário. Não implementado._
+_Última atualização: 2026-12-30 · Status: **fechado**. As recomendações [U] e as nove specs foram aprovadas pelo usuário em 2026-12-30, com a 222 corrigida e o P5 confirmado; os detalhes [P] seguem como nas specs aprovadas. Não implementado._
+
+> **Revisão 1 (2026-12-30), decidida pelo usuário:** (a) a **222** muda: o CMV % do período é calculado só com os ciclos de faturamento confiável, e a tela diz quantos entraram. Na versão anterior, um só ciclo sem faturamento confiável escondia a porcentagem do período; como a tela lista os últimos 12 meses, ela poderia ficar meses vazia. (b) **P5**: as telas novas seguem sem frame no Figma.
 
 As vendas foram desligadas da contagem de propósito enquanto o módulo era remodelado (decisão 147 do [acordo da contagem e da etiqueta](../stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md)). A tela de vendas continua funcionando e gravando lançamentos, mas o CMV e o relatório da contagem não leem nada deles. Esta série corrige o que daria número errado e só então religa a leitura.
 
@@ -81,7 +83,7 @@ Permissão e isolamento conferidos e corretos hoje: estoquista e cozinheiro rece
 | 219 | **Valor no registro manual:** campo opcional, com o total vendido no período. Sem ele, o CMV % não aparece e a tela diz o motivo. O **esperado** continua valendo, porque só depende das quantidades | [U] o campo e o motivo; [P] o total por registro e o esperado | Vendas 29 |
 | 220 | **Testes obrigatórios** em toda spec de backend da série: permissão, isolamento entre empresas, estorno e lançamentos simultâneos, no que se aplicar | [U] | — |
 | 221 | Produto sem ficha ou em "Ignorar" **não anula** o CMV %: o faturamento é real e o CMV também. Ele afeta só o esperado, e por isso a porcentagem coberta fica ao lado | [P] | — |
-| 222 | O CMV % do **período** consultado só aparece quando todos os ciclos fechados dentro dele têm faturamento confiável. É a soma do CMV sobre a soma do faturamento, nunca a média das porcentagens | [P] | — |
+| 222 | **(corrigido)** O CMV % do **período** consultado usa só os ciclos fechados com faturamento confiável, **os mesmos** no CMV e no faturamento, e a tela diz "calculado com N de M ciclos". É a soma do CMV deles sobre a soma do faturamento deles, nunca a média das porcentagens. Sem nenhum ciclo confiável, não há porcentagem | [U] | — |
 
 ### 2.4. Cálculo e alcance
 
@@ -156,7 +158,7 @@ Nada impede escrever as specs. Os itens [P] seguem a recomendação, salvo respo
 | P2 | 209: finalizar sem confirmar o dia | Permitir; o CMV % fica pendente. Impedir travaria a contagem por um dado de análise |
 | P3 | 224: mostrar "Vendas" na composição do CMV | Sim. O não explicado passa a ser só o que nem produção nem venda explicam |
 | P4 | 214: lançar venda num dia marcado como sem vendas | Aceitar o lançamento e desfazer a marcação, com aviso. A venda é o dado mais forte |
-| P5 | Telas novas sem frame no Figma | Dispensar o design e reaproveitar os componentes existentes, como na remodelagem (203). A confirmar antes das specs 7 e 8 |
+| P5 | Telas novas sem frame no Figma | Dispensar o design e reaproveitar os componentes existentes, como na remodelagem (203). **Confirmado pelo usuário em 2026-12-30** |
 
 ## 7. Fora do escopo (registrado)
 

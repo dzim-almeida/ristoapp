@@ -6,7 +6,7 @@
 | Acordo | [Vendas de volta à contagem e ao CMV](../../docs/sales/ACORDO-VENDAS-E-CMV.md), decisões 205 a 228 |
 | ADR | [ADR-003](../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md) |
 | Branch | `feat/sales-cmv` (uma para a série, um commit por spec, PR único para a `develop` no fim, só a pedido do usuário) |
-| Situação | Specs escritas em 2026-12-30, em revisão. Nada implementado |
+| Situação | Specs aprovadas pelo usuário em 2026-12-30. Nada implementado |
 
 Este roteiro fixa a ordem, os cuidados e a verificação. A regra está na spec.
 
@@ -22,8 +22,8 @@ Este roteiro fixa a ordem, os cuidados e a verificação. A regra está na spec.
 | 4 | [Sales 26 — Leitura única](./SPEC-26-WINDOW-SUMMARY-SALES.md) | `sales` | Backend | 1, 2, 3 | `tdd` |
 | 5 | [Stock-Count 59 — Último dia de vendas](../stock-count/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) | `stock-count` | Backend + migração | 3 (cadeia de migração) | `tdd`, `migration` |
 | 6 | [Stock-Count 60 — Vendas no CMV e no relatório](../stock-count/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) | `stock-count` | Backend | 4, 5 | `tdd` |
-| 7 | [Sales 27 — Telas de vendas](./SPEC-27-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) | `sales` | Frontend | 1, 2, 3; resposta da pergunta 1 (§3) | `tdd`, `design` |
-| 8 | [Stock-Count 61 — Telas da contagem e do CMV](../stock-count/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | `stock-count` | Frontend | 6, 7; resposta da pergunta 1 (§3) | `tdd`, `design` |
+| 7 | [Sales 27 — Telas de vendas](./SPEC-27-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) | `sales` | Frontend | 1, 2, 3 | `tdd`, `design` |
+| 8 | [Stock-Count 61 — Telas da contagem e do CMV](../stock-count/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | `stock-count` | Frontend | 6, 7 | `tdd`, `design` |
 | 9 | [Stock-Count 62 — Religar](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | `stock-count` | Backend + docs | todas | `tdd`, `verify` |
 
 ```mermaid
@@ -57,12 +57,12 @@ flowchart LR
 
 **Migração na nuvem:** o `downgrade -1` pede confirmação do usuário (`AGENT.md` §6.2) e pode ser recusado pelo ambiente. O teste de migração em banco próprio cobre a descida da Stock-Count 59.
 
-## 3. Perguntas antes de implementar
+## 3. Perguntas respondidas pelo usuário (2026-12-30)
 
-| # | Pergunta | Recomendação | Impede |
+| # | Pergunta | Resposta | Passos |
 |---|----------|--------------|--------|
-| 1 | As telas sem frame no Figma (P5 do acordo) seguem sem design, com os componentes que já existem? | Sim, como na remodelagem da contagem | Passos 7 e 8 |
-| 2 | O CMV % do período só aparece com **todos** os ciclos dos últimos 12 meses confiáveis, porque a tela não tem mais escolha de período (222 [P]). Manter? | Manter e mostrar "{N} de {M} ciclos sem faturamento confiável". A porcentagem de cada ciclo aparece desde o primeiro. Se incomodar no uso, voltar com a escolha de período numa spec própria | Passo 8 |
+| 1 | As telas sem frame no Figma (P5 do acordo) seguem sem design, com os componentes que já existem? | **Sim**, como na remodelagem da contagem | 7 e 8 |
+| 2 | O CMV % do período exige **todos** os ciclos dos últimos 12 meses confiáveis? | **Não** (222 corrigida): usa só os ciclos confiáveis, os mesmos no CMV e no faturamento, e a tela diz quantos entraram | 6 e 8 |
 
 Respondidas por regra do projeto, só para ciência: a rota do dia de vendas é `PATCH`, não `PUT` (Stock-Count 59 §4.2); `POST /closed-days` aceita um intervalo (Sales 24 D1).
 

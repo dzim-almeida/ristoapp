@@ -4,7 +4,7 @@
 **Módulos afetados:** sales, stock-count (docs)
 ### Adicionado
 - [Acordo](./ACORDO-VENDAS-E-CMV.md) (decisões 205 a 228) e [ADR-003](./adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md): dia de vendas confirmado no fechamento, dia sem vendas, valor no registro manual, período repetido bloqueia o CMV % e a ordem das nove specs.
-- As nove specs (Sales 23 a 27 e Stock-Count 59 a 62) e o [roteiro](../../specs/sales/ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md), em revisão. A rota do dia de vendas passou de `PUT` para `PATCH`, pelo contrato da API.
+- As nove specs (Sales 23 a 27 e Stock-Count 59 a 62) e o [roteiro](../../specs/sales/ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md), aprovados pelo usuário com um ajuste: o CMV % do período usa só os ciclos confiáveis (222). A rota do dia de vendas passou de `PUT` para `PATCH`, pelo contrato da API.
 
 ## 2026-12-23 — Sales 22: revenda ligada ao caixa na troca de unidade do insumo (backend)
 **Módulos afetados:** sales (backend). Sem migração.

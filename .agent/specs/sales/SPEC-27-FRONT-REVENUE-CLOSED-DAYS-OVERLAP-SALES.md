@@ -8,7 +8,7 @@
 | Bloqueia     | [Stock-Count 61](../stock-count/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) (liga para "Dias sem vendas"), [Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões 212 a 219, 227 e P5. **Sem frame no Figma** |
 
-> **Antes de implementar:** o usuário confirma o P5 do acordo (dispensar o design e reaproveitar os componentes de `shared/components`). Os textos da §8 são propostas, aprovadas junto com a spec.
+> **Aprovada em 2026-12-30 pelo usuário**, sem frame no Figma (P5: reaproveitar os componentes de `shared/components`) e com os textos da §8.
 
 ---
 
