@@ -65,4 +65,18 @@ describe('BaseActionBar', () => {
     expect(wrapper.attributes('data-part')).toBe('form-bar')
     expect(wrapper.classes()).toContain('extra')
   })
+
+  it('puts the status above the actions, side by side when they fit, on a phone', () => {
+    // Verification of the import, finding 12 (the widths are checked in the browser)
+    const wrapper = mount(BaseActionBar, { slots })
+
+    expect(wrapper.get('[data-part="status"]').attributes('class')).toMatch(/max-sm:w-full .*:order-first/)
+    expect(wrapper.get('[data-part="start"]').classes()).toContain('max-sm:grow')
+    expect(wrapper.get('[data-part="end"]').classes()).toContain('max-sm:grow')
+    expect(wrapper.get('[data-part="start"]').element.parentElement!.classList).toContain('flex-wrap')
+  })
+
+  it('is found by the floating notice, which sits above it', () => {
+    expect(mount(BaseActionBar, { slots }).attributes('data-action-bar')).toBe('')
+  })
 })

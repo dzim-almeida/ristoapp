@@ -207,7 +207,7 @@ class CreateSubRecipeRequest(BaseModel):
 
     @model_validator(mode="after")
     def stock_range(self) -> Self:
-        if self.max_stock <= self.min_stock:
+        if self.min_stock is not None and self.max_stock is not None and self.max_stock <= self.min_stock:
             raise field_error(
                 type(self).__name__,
                 ("max_stock",),
@@ -215,6 +215,13 @@ class CreateSubRecipeRequest(BaseModel):
                 str(self.max_stock),
             )
         return self
+
+
+class ImportSubRecipeRequest(CreateSubRecipeRequest):
+    """A spreadsheet can leave the stock limits for later (import decision 11)."""
+
+    min_stock: StockQuantity | None = None
+    max_stock: StockQuantity | None = None
 
 
 CreateRecipeRequest = Annotated[CreateFinalDishRequest | CreateSubRecipeRequest, Field(discriminator="recipe_type")]
@@ -435,6 +442,44 @@ class RecipeUsageOut(BaseModel):
 class RecipeUsagesOut(BaseModel):
     total: int
     recipes: list[RecipeUsageOut]
+
+
+# --- a dish saved with more than 1 portion (Tech-spec 28) --------------------------------------
+
+
+class SingleDishMode(StrEnum):
+    DIVIDE = "divide"  # quantities are of N dishes
+    KEEP = "keep"  # quantities are already of 1 dish
+
+
+class SingleDishRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    mode: SingleDishMode
+    portions: Annotated[int, Field(ge=2, le=9999)]  # what the person saw on the screen
+    merge_other_fees: StrictBool = False
+
+
+class SingleDishLineOut(BaseModel):
+    name: str
+    unit_before: Unit
+    gross_before: Decimal
+    unit_after: Unit
+    gross_after: Decimal
+
+
+class SingleDishValuesOut(BaseModel):
+    labor_cost: Decimal
+    additional_costs: Decimal
+    other_fees: Decimal
+    cost_per_dish: Decimal  # consolidated cost per portion
+
+
+class SingleDishPreviewOut(BaseModel):
+    portions: int
+    items: list[SingleDishLineOut]  # by position
+    before: SingleDishValuesOut
+    after: SingleDishValuesOut
 
 
 # --- list, summary and by item (Tech-spec 04) -------------------------------------------------

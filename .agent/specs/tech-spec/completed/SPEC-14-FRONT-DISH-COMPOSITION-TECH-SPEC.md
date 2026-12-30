@@ -86,3 +86,5 @@ Contrato da Tech-spec 13: para `final_dish`, a leitura devolve `yield_quantity =
 7. Sem preço no cardápio: mensagem `NO_PRICE_MESSAGE` e nenhum `BaseCompositionBar`.
 
 **Testes existentes a revisar:** testes de `MarginBar` (removidos junto com o arquivo) e fixtures de prato final com rendimento ≠ 1.
+
+> **Revisão (2026-12-30) — texto do rendimento antigo ([Tech-spec 30](./SPEC-30-FRONT-SINGLE-DISH-TECH-SPEC.md) §6.3):** passou a ser "Este prato foi cadastrado com rendimento de {x}. Ele não entra no custo, mas divide o consumo esperado das vendas." O anterior dizia que o valor era "só registro", e não é.

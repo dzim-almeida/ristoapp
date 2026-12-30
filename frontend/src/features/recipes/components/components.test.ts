@@ -1,7 +1,7 @@
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, ref, unref, type MaybeRef } from 'vue'
+import { defineComponent, h, nextTick, ref, unref, type MaybeRef } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { BaseTooltipProvider } from '@/shared/components'
@@ -974,7 +974,7 @@ describe('RecipeDataSection of a final dish (Tech-spec 14)', () => {
     const old = dishForm({ yieldQuantity: '0.450', yieldUnit: 'kg' }, true)
     await flushPromises()
     expect(old.wrapper.get('[data-part="old-dish-yield"]').text()).toBe(
-      'Este prato foi cadastrado com rendimento de 0,45 kg. Pratos agora rendem 1 prato; o valor antigo fica só como registro e não entra no custo.',
+      'Este prato foi cadastrado com rendimento de 0,45 kg. Ele não entra no custo, mas divide o consumo esperado das vendas.',
     )
     old.wrapper.unmount()
 
@@ -1148,5 +1148,33 @@ describe('money and optional fields (manual test 2026-10-26)', () => {
 
     expect(wrapper.get('[data-field="initialStock"] label').text()).toBe('Estoque inicial (opcional)')
     wrapper.unmount()
+  })
+})
+
+describe('RecipeCompositionSection scroll', () => {
+  it('is reached by the keyboard only while the table is wider than its area', async () => {
+    // Verification of the import, finding 5. jsdom lays nothing out: the widths come from here
+    const callbacks: (() => void)[] = []
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: () => void) { callbacks.push(callback) }
+      observe() {}
+      disconnect() {}
+    })
+    const wrapper = mountComposition([])
+    const area = wrapper.get<HTMLElement>('div:has(> table)')
+    const resize = async (scroll: number) => {
+      Object.defineProperty(area.element, 'scrollWidth', { value: scroll, configurable: true })
+      Object.defineProperty(area.element, 'clientWidth', { value: 300, configurable: true })
+      callbacks.forEach((callback) => callback())
+      await nextTick()
+    }
+
+    await resize(480)
+    expect(area.attributes()).toMatchObject({ tabindex: '0', role: 'group', 'aria-label': 'Composição da ficha' })
+    await resize(300)
+    expect(area.attributes('tabindex')).toBeUndefined()
+    expect(area.attributes('role')).toBeUndefined()
+    wrapper.unmount()
+    vi.unstubAllGlobals()
   })
 })

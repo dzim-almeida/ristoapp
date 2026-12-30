@@ -18,6 +18,7 @@ import {
 import { compareDecimal, formatMoney } from '@/shared/utils/decimal'
 
 import { allowedUnits, divideDecimal, onFactor, onGross, onNet } from '../composition'
+import { useScrollFocus } from '../composables/useScrollFocus'
 import { INVENTORY_ITEM_ROUTE_NAME, UNIT_LABELS } from '../constants'
 import { RECIPE_ROUTE_NAME } from '../route'
 import { RECIPE_LIMITS, lineFromItem } from '../schemas/recipe-form.schema'
@@ -46,8 +47,11 @@ const {
 
 const emit = defineEmits<{ 'update:items': [items: CompositionLineValues[]]; touched: [itemId: string] }>()
 
+const CAPTION = 'Composição da ficha'
 const picking = ref(false)
 const root = useTemplateRef<HTMLElement>('root')
+const box = useTemplateRef<HTMLElement>('box')
+const scrollFocus = useScrollFocus(box, CAPTION)
 const usedItemIds = computed(() => items.map((line) => line.itemId))
 const full = computed(() => items.length >= RECIPE_LIMITS.itemsMax)
 
@@ -138,12 +142,13 @@ async function add(item: ItemOption): Promise<void> {
     <BaseAlert v-if="listError" tone="danger" live>{{ listError }}</BaseAlert>
 
     <!-- One box for the table and its total: the border and the radius of the table go away -->
-    <div class="overflow-hidden rounded-2xl border border-border [&>div:first-child]:rounded-none [&>div:first-child]:border-0">
+    <div ref="box" class="overflow-hidden rounded-2xl border border-border [&>div:first-child]:rounded-none [&>div:first-child]:border-0">
       <BaseTable
         :columns="COLUMNS"
         :rows="rows"
         :row-key="(row: Row) => row.line.itemId"
-        caption="Composição da ficha"
+        :caption="CAPTION"
+        v-bind="scrollFocus"
         :row-expanded="(row: Row) => Boolean(row.error)"
       >
         <template #cell-name="{ row }">

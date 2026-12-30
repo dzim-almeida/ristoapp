@@ -14,6 +14,14 @@ import type {
   suggestedConservationModesSchema,
 } from './schemas/conservation-mode.schema'
 import type { healthSchema, recipeTypeSchema, unitSchema } from './schemas/common.schema'
+import type {
+  importDishSchema,
+  importIssueSchema,
+  importPreviewSchema,
+  importProductionSchema,
+  importResultSchema,
+  importStatusSchema,
+} from './schemas/import.schema'
 import type { recipeHistoryEntrySchema } from './schemas/recipe-history.schema'
 import type { recipeListItemSchema, recipeListShelfLifeSchema, recipesSummarySchema, recipeUsagesSchema } from './schemas/recipe-list.schema'
 import type {
@@ -27,6 +35,7 @@ import type {
   stockLevelSchema,
   subRecipeFinancialsSchema,
 } from './schemas/recipe.schema'
+import type { singleDishPreviewSchema } from './schemas/single-dish.schema'
 
 export type Unit = z.infer<typeof unitSchema>
 export type RecipeType = z.infer<typeof recipeTypeSchema>
@@ -141,6 +150,30 @@ export type RecipeAction = { kind: 'deactivate' } | { kind: 'reactivate' } | { k
 export type RecipeRef = Pick<RecipeListItem, 'id' | 'name' | 'recipe_type' | 'is_active'>
 
 export type RecipeHistoryEntry = z.infer<typeof recipeHistoryEntrySchema>
+
+// --- import (Tech-spec 29) -----------------------------------------------------------------------
+
+export type ImportStatus = z.infer<typeof importStatusSchema>
+export type ImportIssue = z.infer<typeof importIssueSchema>
+export type ImportProduction = z.infer<typeof importProductionSchema>
+export type ImportDish = z.infer<typeof importDishSchema>
+export type ImportRecipe = ImportProduction | ImportDish
+export type RecipeImportPreview = z.infer<typeof importPreviewSchema>
+export type RecipeImportResult = z.infer<typeof importResultSchema>
+
+// --- dish with several portions (Tech-spec 30) ---------------------------------------------------
+
+/** divide: the quantities are of N dishes; keep: they already are of 1 dish. */
+export type SingleDishMode = 'divide' | 'keep'
+export type SingleDishPreview = z.infer<typeof singleDishPreviewSchema>
+
+/** Body of both routes of /recipes/recipes/{id}/single-dish. */
+export interface SingleDishBody {
+  mode: SingleDishMode
+  /** What the person saw on the screen. */
+  portions: number
+  merge_other_fees: boolean
+}
 
 // --- recipe form (Tech-spec 07) ----------------------------------------------------------------
 

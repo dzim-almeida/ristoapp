@@ -20,6 +20,8 @@
 
 > **Revisão 6 (2026-12-30), [Tech-spec 38](../SPEC-38-FRONT-DETAIL-TECH-SPEC.md):** `/fichas-tecnicas/:recipeId` abre a página de detalhe; o formulário de edição fica em `/fichas-tecnicas/:recipeId/editar`, só para admin e estoquista. O modo de leitura do cozinheiro saiu do formulário. Salvar a edição volta à ficha, e o diálogo da ficha nova oferece "Ver ficha".
 
+> **Revisão 7 (2026-12-30) — [verificação da importação](../../../docs/tech-spec/VERIFICACAO-IMPORTACAO.md), achado 5:** a área da tabela de composição recebe o foco e tem nome ("Composição da ficha") quando a tabela é mais larga que ela, para rolar pelo teclado. Desde a integração (Revisão 5), a área é a do `BaseTable`, e o detalhe faz o mesmo (`useScrollFocus`).
+
 ---
 
 ## 1. Objetivo

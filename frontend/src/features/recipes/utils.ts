@@ -1,4 +1,6 @@
-// Pure functions of the recipes feature.
+// Small functions shared by the recipes feature.
+import { nextTick } from 'vue'
+
 import { formatDecimal, formatMoney } from '@/shared/utils/decimal'
 
 import { RECIPE_TYPE_LABELS, UNIT_LABELS } from './constants'
@@ -74,13 +76,50 @@ export function suggestedNotice(result: SuggestedRecipeCategories): string {
   return `${head} ${skipped} já ${skipped === 1 ? 'existia' : 'existiam'}.`
 }
 
-/** "Farinha, Sal, Ovo e mais 1": up to three names, then how many are left. */
-export function namesText(names: string[]): string {
-  const parts = names.length > 3 ? [...names.slice(0, 3), `mais ${names.length - 3}`] : names
-  return parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} e ${parts.at(-1)}`
-}
-
 /** "30.1" → "30,1%" (one place, as the API rounds it); null → "—". */
 export function formatPercent(value: string | null): string {
   return value === null ? '—' : `${formatDecimal(value, { minPlaces: 1, maxPlaces: 1 })}%`
+}
+
+// --- import (Tech-spec 29) ----------------------------------------------------------------------
+
+const counted = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`
+
+export const productionsCount = (count: number): string => counted(count, 'preparo', 'preparos')
+export const dishesCount = (count: number): string => counted(count, 'prato', 'pratos')
+export const recipesCount = (count: number): string => counted(count, 'ficha', 'fichas')
+
+/** "3 preparos e 5 pratos"; only one type: "3 preparos". */
+export function recipesByType(productions: number, dishes: number): string {
+  if (productions === 0) return dishesCount(dishes)
+  if (dishes === 0) return productionsCount(productions)
+  return `${productionsCount(productions)} e ${dishesCount(dishes)}`
+}
+
+/** "A", "A e B", "A, B e C"; above `max`, "A, B, C e mais 4". */
+export function joinNames(names: string[], max = 3): string {
+  if (names.length > max) return `${names.slice(0, max).join(', ')} e mais ${names.length - max}`
+  return names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} e ${names.at(-1)}`
+}
+
+/** Where to look in the spreadsheet: "Insumos, linha 39", "Insumos, linhas 12 e 19". */
+export function sheetLines(sheet: string, lines: number[]): string {
+  return `${sheet}, ${lines.length === 1 ? 'linha' : 'linhas'} ${joinNames(lines.map(String), Infinity)}`
+}
+
+/** As it is saved: kg and L with 3 places ("0,150 kg"), the others without trailing zeros ("6,25 g"). */
+export function formatSavedQuantity(value: string, unit: Unit): string {
+  return `${formatDecimal(value, { minPlaces: unit === 'kg' || unit === 'l' ? 3 : 0 })} ${UNIT_LABELS[unit]}`
+}
+
+/** As typed in the spreadsheet: "1,2 kg". */
+export function formatTypedQuantity(value: string, unit: Unit): string {
+  return `${formatDecimal(value)} ${UNIT_LABELS[unit]}`
+}
+
+/** After "Ver todos", whose button leaves: the focus goes to the first line it brought. */
+export async function focusLine(list: HTMLElement | null, index: number): Promise<void> {
+  await nextTick()
+  const line = list?.children[index]
+  if (line instanceof HTMLElement) line.focus()
 }

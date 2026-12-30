@@ -73,6 +73,102 @@
 ### Alterado
 - Prato com insumo sem custo não é mais avaliado: preço sugerido, lucro, margem, faixa, CMV % e saúde vêm `null` (lista, detalhe, prévia e aparelho) e ele sai das médias. Custo médio R$ 0,00 continua valendo como custo.
 
+## 2026-12-30 — Nomes novos na importação
+**Módulos afetados:** tech-spec (backend e frontend, `recipes`), só a importação. Sem migração e sem mudança de rota.
+### Alterado
+- A tela, a planilha e as mensagens dizem **preparo**, **insumo** e **preço de venda** (ADR-005 do `inventory` (na branch `chore/recipes-review-specs`)).
+- Com todas as fichas do arquivo já cadastradas, a barra diz isso, em vez de pedir para corrigir erros.
+### Removido
+- A planilha da versão 1 não é mais aceita: a mensagem oferece o modelo novo.
+### Decisões
+- Entra na `develop` só junto com a `feat/recipes-review`: até lá, o Estoque e as outras telas de Fichas ainda dizem "Produção".
+
+## 2026-12-30 — Ajustes da verificação da importação, lote B
+**Módulos afetados:** tech-spec (backend e frontend, `recipes`) e inventory (frontend). Achados 3, 4, 7 a 10, 13 a 15, 17 e 18 do [relatório](./VERIFICACAO-IMPORTACAO.md), aprovados pelo usuário. Sem migração e sem mudança de rota.
+### Alterado
+- Prévia: embaixo da situação não há mais o motivo do erro nem a contagem de avisos; os detalhes mostram. Abaixo de 1280 px, a situação e o botão de detalhes vêm logo depois do nome.
+- Prévia: o aviso de fichas desmarcadas junto fica preso acima da barra e diz "dependem de".
+- Resultado: três ou mais produções sem limites viram uma linha, com link para a lista do Estoque.
+- Markup vazio não é mais aviso. Produções que se usam uma à outra mostram o erro uma vez cada, sem o bloqueio repetido.
+- Modelo: a coluna Conferência aceita o prato com o nome do próprio insumo, e as quantidades usam o formato "Geral".
+### Adicionado
+- Pergunta antes de sair, cancelar ou recarregar a conferência com fichas desmarcadas.
+- "Cadastrar insumo" abre o cadastro com o nome que faltava.
+
+## 2026-12-30 — Correções da verificação da importação, lote A
+**Módulos afetados:** tech-spec (frontend, `recipes`) e components. Achados 1, 2, 5, 6, 11, 12, 16 e 19 do [relatório](./VERIFICACAO-IMPORTACAO.md).
+### Corrigido
+- A falha ao cadastrar vem à vista, acima da barra fixa, com o foco nela.
+- O foco do teclado não volta ao topo quando o botão usado some, na importação e no aviso das porções.
+- A tabela de composição da ficha rola pelo teclado no celular.
+### Alterado
+- No celular, os cartões de situação ficam 2 por linha.
+- Tentar sair durante o cadastro destaca "Não feche esta página."
+
+## 2026-12-30 — Tech-spec 30: aviso na ficha do prato com mais de 1 porção (frontend)
+**Módulos afetados:** tech-spec (frontend, `recipes`).
+### Adicionado
+- Aviso no topo da ficha e diálogo com "Hoje" e "Depois" para dividir a ficha por N ou dizer que ela já é de 1 prato. Só para quem edita, e travado com alterações não salvas.
+### Alterado
+- O texto do rendimento antigo diz que ele divide o consumo esperado das vendas.
+### Corrigido
+- Erro no console ao abrir uma ficha que já estava em cache (`costing` usado antes de existir).
+### Verificado
+- No navegador, como estoquista: um prato de 4 porções dividido e outro mantido. Os valores finais são os do "Depois". Em 390 px não há rolagem lateral, e o axe não acusa nada nas 4 stories novas.
+
+## 2026-12-30 — Tech-spec 29: tela de importação de pratos e produções (frontend)
+**Módulos afetados:** tech-spec (frontend, `recipes`; ajuste na prévia do backend).
+### Alterado
+- `/fichas-tecnicas/importar` refeita: guia do modelo, envio só de `.xlsx`, conferência em abas de Produções e Pratos com filtro, detalhe por ficha, confirmação e tela de resultado com o que falta completar.
+- "Conferir de novo" refaz a prévia sem reenviar o arquivo e mantém o que foi desmarcado. Desmarcar uma produção desmarca quem a usa, com "Marcar de novo".
+- Sem resposta ao cadastrar, a tela não diz que nada entrou: pede para conferir de novo.
+- Prazo acima do teto aparece na coluna Conservação da ficha com erro (Tech-spec 26, Revisão 2).
+### Removido
+- Cartão "Colunas dos ingredientes", envio de CSV e o aviso de importação em Fichas Técnicas.
+### Verificado
+- Comparação com os frames 01 a 07 em 1280 px; 390, 768 e 1024 px sem rolagem lateral da página; axe sem violações nas 16 stories, em 1280 e 390 px.
+
+## 2026-12-30 — Tech-spec 28: prato com mais de 1 porção vira ficha de 1 prato (backend)
+**Módulos afetados:** tech-spec (backend, `recipes`). Sem migração.
+### Adicionado
+- `POST /recipes/{id}/single-dish/preview` e `POST /recipes/{id}/single-dish`: dividir tudo por N (`divide`) ou só corrigir o número quando as quantidades já são de 1 prato (`keep`), com a opção de somar "Outros valores" aos gastos adicionais. A prévia e a gravação usam a mesma conta.
+- O rendimento vai para 1 `un` nos dois modos: um rendimento antigo dividia o consumo esperado das vendas.
+- `409 RECIPE_PORTIONS_CHANGED` impede dividir duas vezes.
+
+## 2026-12-30 — Tech-spec 27: confirmação da importação, tudo ou nada (backend)
+**Módulos afetados:** tech-spec (backend, `recipes`). Sem migração.
+### Alterado
+- `POST /recipes/import/confirm` (`file`, `file_hash` e `ids`) responde `201` e grava as fichas marcadas numa transação: produções antes de quem as usa, depois os pratos. Devolve os totais, as produções sem limites de estoque e os insumos sem custo.
+- Qualquer cadastro mudado desde a prévia: `409 IMPORT_CHANGED`, e nada é gravado. Seleção sem a produção do arquivo que a ficha usa: `422 IMPORT_SELECTION_INVALID`.
+### Adicionado
+- Produção pode nascer sem estoque mínimo ou máximo, só pela importação.
+- Log `recipes_import_confirmed`, com contagens e duração, sem nomes nem valores.
+### Verificado
+- 200 fichas de 10 ingredientes (80 produções e 120 pratos): 3,4 s e 2.309 consultas (antes, 10,6 s e 6.606).
+
+## 2026-12-30 — Tech-spec 26: leitura e prévia da importação de pratos e produções (backend)
+**Módulos afetados:** tech-spec (backend, `recipes`), core (`tabular`). Sem migração.
+### Alterado
+- `POST /recipes/import/preview` lê o modelo novo e devolve cada produção e cada prato como seriam gravados, com todos os erros e avisos (aba, linhas, campo e mensagem), as dependências entre fichas do arquivo (`uses`, `blocked_by`), os insumos que faltam e as linhas sem ficha. Resposta tipada; erros do arquivo em `422` com códigos `IMPORT_*`.
+- "Rende quantos pratos" divide quantidades, mão de obra e gastos; kg passa para g e L para ml quando 3 casas não bastam.
+### Adicionado
+- `core/tabular.read_workbook`: abas pelo nome, com o número real de cada linha.
+### Removido
+- Importação em blocos: CSV, associação de colunas, troca automática de categoria e o modelo antigo. `POST /recipes/import/confirm` volta na Tech-spec 27.
+### Verificado
+- 200 fichas de 10 ingredientes com 1.000 insumos: 0,5 s e 12 consultas.
+
+## 2026-12-30 — Tech-spec 25: modelo de planilha com as listas da empresa (backend)
+**Módulos afetados:** tech-spec (backend, `recipes`). Sem migração.
+### Alterado
+- `GET /recipes/import/template` gera o Excel aprovado (`modelo-fichas-tecnicas.xlsx`): abas Produções, Pratos, Ingredientes, Conservação e Modo de preparo, vazias, com listas, dicas e coluna Conferência, e os insumos, categorias e modos de conservação ativos da empresa. Sem custos e sem saldos.
+### Adicionado
+- `services/import_layout.py`: a definição única das abas, colunas, títulos e limites, usada para gerar e para ler.
+### Decisões
+- Nenhum texto da empresa vira fórmula no arquivo (insumo chamado `=1+1` continua texto).
+### Não verificado
+- Abertura no Excel (pedida ao usuário). Recalculado no LibreOffice sem erro.
+
 ## 2026-12-25 — Busca de insumo sem categoria na composição
 **Módulos afetados:** tech-spec (frontend, `recipes`)
 ### Corrigido

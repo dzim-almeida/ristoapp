@@ -1,4 +1,4 @@
-import json
+import asyncio
 import uuid
 from collections.abc import AsyncGenerator
 from typing import Annotated, Any
@@ -8,15 +8,17 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import Response
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
-from pydantic import TypeAdapter, ValidationError
+from pydantic import Field, TypeAdapter, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
-from src.core.errors import BadRequestError
 from src.core.schemas import PaginatedResponse, PaginationParams, SuccessResponse
 from src.modules.auth.public import AdminContext, CurrentContext
+from src.modules.recipes import errors
+from src.modules.recipes.constants import IMPORT_MAX_BYTES
 from src.modules.recipes.dependencies import RecipeWriterContext
 from src.modules.recipes.schemas.history import RecipeHistoryEntryOut
+from src.modules.recipes.schemas.imports import ImportConfirmOut, ImportPreviewOut
 from src.modules.recipes.schemas.recipes import (
     CreateRecipeRequest,
     ListRecipesQuery,
@@ -29,10 +31,12 @@ from src.modules.recipes.schemas.recipes import (
     RecipesSummaryOut,
     RecipesSummaryQuery,
     RecipeUsagesOut,
+    SingleDishPreviewOut,
+    SingleDishRequest,
     UpdateRecipeRequest,
     UpdateRecipeStatusRequest,
 )
-from src.modules.recipes.services import deletion, history, imports, listing, recipes
+from src.modules.recipes.services import deletion, history, import_template, imports, listing, recipes, single_dish
 
 # The resource "recipe" of the module recipes: /api/v1/recipes/recipes (Tech-spec 03 §4)
 router = APIRouter(prefix="/api/v1/recipes", tags=["recipes"])
@@ -77,10 +81,15 @@ async def list_recipes(
 
 
 @router.get("/recipes/import/template")
-async def recipe_import_template(_: RecipeWriterContext) -> Response:
-    return Response(imports.template(),
-                    media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    headers={"Content-Disposition": 'attachment; filename="modelo-ficha-tecnica.xlsx"'})
+async def recipe_import_template(ctx: RecipeWriterContext, session: AsyncSession = Depends(get_db)) -> Response:
+    """The approved model with the active lists of the company (Tech-spec 25)."""
+    lists = await import_template.load_lists(session, ctx)
+    content = await asyncio.to_thread(import_template.build_template, lists)  # CPU: off the event loop
+    return Response(
+        content,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="modelo-fichas-tecnicas.xlsx"'},
+    )
 
 
 class _ImportTooLarge(MultiPartException):
@@ -91,54 +100,61 @@ async def _limit_upload(stream: AsyncGenerator[bytes, None]) -> AsyncGenerator[b
     size = 0
     async for chunk in stream:
         size += len(chunk)
-        if size > imports.MAX_BYTES + 256 * 1024:
+        if size > IMPORT_MAX_BYTES + 256 * 1024:
             raise _ImportTooLarge("Recipe import exceeds the upload limit.")
         yield chunk
 
 
-async def _import_upload(request: Request) -> tuple[str, bytes, dict[str, str], str | None, list[int]]:
+async def _import_form(request: Request, fields: frozenset[str] = frozenset()) -> tuple[bytes, dict[str, str]]:
+    """The file and exactly the text `fields` of the form, each once (api-contract §7.1)."""
     if not request.headers.get("content-type", "").startswith("multipart/form-data"):
-        raise BadRequestError(message="Envie o arquivo usando o formulário de importação.")
+        raise errors.import_request_invalid()
     try:
         form = await MultiPartParser(
-            request.headers, _limit_upload(request.stream()), max_files=1, max_fields=3, max_part_size=256 * 1024,
+            request.headers, _limit_upload(request.stream()), max_files=1, max_fields=3, max_part_size=256 * 1024
         ).parse()
     except _ImportTooLarge:
-        raise imports.FileErrors().import_file_too_large() from None
+        raise errors.import_file_too_large() from None
     except MultiPartException:
-        raise BadRequestError(message="Envio de ficha técnica inválido.") from None
+        raise errors.import_request_invalid() from None
     try:
+        sent = form.multi_items()
         file = form.get("file")
-        if not isinstance(file, UploadFile):
-            raise BadRequestError(message="Selecione um arquivo Excel.")
-        mapping = json.loads(str(form.get("mapping", "{}")))
-        ids = json.loads(str(form.get("ids", "[]")))
-        fingerprint = form.get("file_hash")
-        if fingerprint is not None and (not isinstance(fingerprint, str) or len(fingerprint) != 64):
-            raise ValueError
-        if not isinstance(mapping, dict) or any(key not in imports.FIELDS or not isinstance(value, str)
-                                                for key, value in mapping.items()):
-            raise ValueError
-        if not isinstance(ids, list) or any(type(value) is not int or value < 1 for value in ids):
-            raise ValueError
-        return file.filename or "", await file.read(imports.MAX_BYTES + 1), mapping, fingerprint, ids
-    except (TypeError, ValueError):
-        raise BadRequestError(message="Associação ou seleção inválida.") from None
+        if file is None or file == "":  # the browser sends an empty part when nothing was chosen
+            raise errors.import_file_required()
+        texts = {name: value for name, value in sent if isinstance(value, str)}
+        if not isinstance(file, UploadFile) or texts.keys() != fields or len(sent) != len(fields) + 1:
+            raise errors.import_request_invalid()
+        return await file.read(IMPORT_MAX_BYTES + 1), texts
     finally:
         await form.close()
 
 
-@router.post("/recipes/import/preview", response_model=SuccessResponse[dict])
-async def preview_recipe_import(request: Request, ctx: RecipeWriterContext, session: AsyncSession = Depends(get_db)):
-    name, data, mapping, _, _ = await _import_upload(request)
-    result, _ = await imports.preview(session, ctx, name, data, mapping)
-    return SuccessResponse(data=result)
+@router.post("/recipes/import/preview", response_model=SuccessResponse[ImportPreviewOut])
+async def preview_recipe_import(
+    request: Request, ctx: RecipeWriterContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ImportPreviewOut]:
+    data, _ = await _import_form(request)
+    return SuccessResponse(data=await imports.preview(session, ctx, data))
 
 
-@router.post("/recipes/import/confirm", response_model=SuccessResponse[dict])
-async def confirm_recipe_import(request: Request, ctx: RecipeWriterContext, session: AsyncSession = Depends(get_db)):
-    name, data, mapping, fingerprint, ids = await _import_upload(request)
-    return SuccessResponse(data=await imports.confirm(session, ctx, name, data, mapping, fingerprint, ids))
+_import_ids = TypeAdapter(list[Annotated[int, Field(strict=True, ge=1)]])
+
+
+@router.post(
+    "/recipes/import/confirm", status_code=status.HTTP_201_CREATED, response_model=SuccessResponse[ImportConfirmOut]
+)
+async def confirm_recipe_import(
+    request: Request, ctx: RecipeWriterContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ImportConfirmOut]:
+    data, form = await _import_form(request, frozenset({"file_hash", "ids"}))
+    try:
+        ids = _import_ids.validate_json(form["ids"])
+    except ValidationError:
+        raise errors.import_request_invalid() from None
+    if len(form["file_hash"]) != 64:
+        raise errors.import_request_invalid()
+    return SuccessResponse(data=await imports.confirm(session, ctx, data, form["file_hash"], ids))
 
 
 # Fixed paths before any path with {recipe_id}
@@ -224,3 +240,17 @@ async def recipe_usages(
     recipe_id: uuid.UUID, ctx: RecipeWriterContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[RecipeUsagesOut]:
     return SuccessResponse(data=await recipes.recipe_usages(session, ctx, recipe_id))
+
+
+@router.post("/recipes/{recipe_id}/single-dish/preview", response_model=SuccessResponse[SingleDishPreviewOut])
+async def preview_single_dish(
+    recipe_id: uuid.UUID, payload: SingleDishRequest, ctx: RecipeWriterContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[SingleDishPreviewOut]:
+    return SuccessResponse(data=await single_dish.preview_single_dish(session, ctx, recipe_id, payload))
+
+
+@router.post("/recipes/{recipe_id}/single-dish", response_model=SuccessResponse[RecipeOut])
+async def apply_single_dish(
+    recipe_id: uuid.UUID, payload: SingleDishRequest, ctx: RecipeWriterContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[RecipeOut]:
+    return SuccessResponse(data=await single_dish.apply_single_dish(session, ctx, recipe_id, payload))

@@ -8,6 +8,8 @@
 | Bloqueia     | — |
 | Referência   | Pedido do usuário (2026-12-19): manter o status de conclusão que aparece rapidamente embaixo, no meio da tela, no lugar do cartão fixo no início das páginas |
 
+> **Revisão 1 (2026-12-30) — [verificação da importação](../../../docs/tech-spec/VERIFICACAO-IMPORTACAO.md), achado 6:** `bottom-24` continua sendo o lugar do aviso. Quando a barra de ações (UI 18) chega nele, por ter duas linhas ou por estar no fim da página, o aviso fica 10 px acima dela e a acompanha na rolagem (revisa a D1).
+
 ---
 
 ## 1. Objetivo

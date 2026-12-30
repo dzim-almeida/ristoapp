@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ShoppingBasket } from '@lucide/vue'
 import { useMediaQuery } from '@vueuse/core'
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 
 import { BaseSectionHeader, BaseTable, type TableColumn } from '@/shared/components'
 import { formatDecimal, formatMoney } from '@/shared/utils/decimal'
 
+import { useScrollFocus } from '../composables/useScrollFocus'
 import { INVENTORY_ITEM_ROUTE_NAME, UNIT_LABELS } from '../constants'
 import type { RecipeLine } from '../types'
 import MissingCostIcon from './MissingCostIcon.vue'
@@ -23,7 +24,10 @@ const { lines, ingredientsCost = null, showValues, linkStock, detailRouteName } 
   detailRouteName: string
 }>()
 
+const CAPTION = 'Composição da ficha'
 const phone = useMediaQuery('(max-width: 639px)')
+const box = useTemplateRef<HTMLElement>('box')
+const scrollFocus = useScrollFocus(box, CAPTION)
 const missingCost = computed(() => lines.some((line) => line.missing_cost))
 
 const QUANTITIES: TableColumn[] = [
@@ -52,8 +56,15 @@ function to({ inventory_item: item }: RecipeLine): RouteLocationRaw | null {
     <BaseSectionHeader id="recipe-composition-title" title="Composição" description="Insumos e preparos usados nesta ficha." :icon="ShoppingBasket" />
 
     <!-- One box for the table and its total, as in the form -->
-    <div class="overflow-hidden rounded-2xl border border-border [&>div:first-child]:rounded-none [&>div:first-child]:border-0">
-      <BaseTable :columns="columns" :rows="lines" :row-key="(line: RecipeLine) => line.id" caption="Composição da ficha" :stacked="phone">
+    <div ref="box" class="overflow-hidden rounded-2xl border border-border [&>div:first-child]:rounded-none [&>div:first-child]:border-0">
+      <BaseTable
+        :columns="columns"
+        :rows="lines"
+        :row-key="(line: RecipeLine) => line.id"
+        :caption="CAPTION"
+        :stacked="phone"
+        v-bind="scrollFocus"
+      >
         <template #cell-name="{ row }">
           <RecipeCompositionName
             :name="row.inventory_item.name"

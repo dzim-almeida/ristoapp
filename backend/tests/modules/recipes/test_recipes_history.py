@@ -1,19 +1,19 @@
 """The history of the changes of a recipe card (Tech-spec 32 §10)."""
 
-import io
-import json
 from decimal import Decimal
 
 import pytest
-from openpyxl import load_workbook
 from sqlalchemy import select, text
 from sqlalchemy.exc import DBAPIError
 
 from src.modules.recipes.database.model import RecipeAuditLog
 from src.modules.recipes.public import recipe_replacement
-from src.modules.recipes.services import imports
 from tests.item_replacement import replace
 from tests.modules.recipes.conftest import RECIPES_URL, error, shelf_life_line
+from tests.modules.recipes.import_workbook import dish, kept, line, production, workbook
+
+# Fixtures of the preview tests
+from tests.modules.recipes.test_recipe_import_preview import kitchen, preview  # noqa: F401
 
 pytestmark = pytest.mark.anyio
 
@@ -199,40 +199,22 @@ async def test_status_changes(client, as_admin, created_pizza):
     ]
 
 
-async def test_an_import_records_one_creation_per_recipe(
-    client, as_admin, db_session, make_item, make_recipe_category, company_a
-):
-    """Tech-spec 32 · case 09. The workbook of the current import: rewrite with the new one
-    when feat/recipes-import-remodel is integrated."""
-    await make_recipe_category(name="Entrada")
-    await make_item(name="Farinha de trigo")
-    book = load_workbook(io.BytesIO(imports.template()))
-    sheet = book.active
-    block = [list(row) for row in sheet.values]
-    for name in ("Prato dois", "Prato três"):
-        sheet.append([])
-        for row in block:
-            sheet.append([row[0], name, *row[2:]] if row[0] == "Ficha técnica:" else row)
-    output = io.BytesIO()
-    book.save(output)
-    upload = {"file": ("fichas.xlsx", output.getvalue())}
-
-    preview = await client.post(f"{IMPORT_URL}/preview", headers=as_admin, files=upload)
-    assert preview.status_code == 200, preview.text
-    form = {
-        "mapping": json.dumps(preview.json()["data"]["mapping"]),
-        "file_hash": preview.json()["data"]["file_hash"],
-        "ids": "[1, 2, 3]",
-    }
-    response = await client.post(f"{IMPORT_URL}/confirm", headers=as_admin, files=upload, data=form)
-    assert response.status_code == 200, response.text
+async def test_an_import_records_one_creation_per_recipe(client, as_admin, admin_a, kitchen, preview, db_session, company_a):  # noqa: F811
+    """Tech-spec 32 · case 09: a preparation, who uses it and another dish."""
+    data = workbook(
+        productions=[production("Molho")],
+        dishes=[dish("Lasanha"), dish("Queijo assado")],
+        lines=[line("Molho", "Tomate"), line("Lasanha", "Molho", 0.2), line("Queijo assado", "Queijo")],
+        shelf_lives=[kept("Molho")],
+    )
+    form = {"file_hash": (await preview(data))["file_hash"], "ids": "[1, 2, 3]"}
+    response = await client.post(f"{IMPORT_URL}/confirm", headers=as_admin, files={"file": ("fichas.xlsx", data)}, data=form)
+    assert response.status_code == 201, response.text
 
     rows = await db_session.scalars(select(RecipeAuditLog).where(RecipeAuditLog.company_id == company_a.id))
 
-    assert sorted((row.action, row.recipe_name, row.changes) for row in rows) == [
-        ("create", "Exemplo de prato", None),
-        ("create", "Prato dois", None),
-        ("create", "Prato três", None),
+    assert sorted((row.action, row.recipe_name, row.actor_name, row.changes) for row in rows) == [
+        ("create", name, admin_a[0].name, None) for name in ("Lasanha", "Molho", "Queijo assado")
     ]
 
 

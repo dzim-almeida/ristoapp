@@ -220,9 +220,17 @@ Do [acordo da remodelagem da contagem](../../docs/stock-count/ACORDO-REMODELAGEM
 |------|--------|----------|---------|
 | [Inventory 65 — Leituras públicas dos insumos contáveis por grupo de insumo](./completed/SPEC-65-GROUP-COUNTABLE-READS-INVENTORY.md) | Backend | Concluída (2026-12-21) | `get_group_refs` e `list_countable_item_ids_of_groups` no `public.py`, para a parcial por grupo de insumo (Stock-Count 52) |
 
-## 13. Série da revisão das fichas técnicas
+## 13. Série da importação de pratos e produções
 
-Do [acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) e da [ADR-005](../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md). Ordem no [roteiro](../tech-spec/ROTEIRO-REVISAO-FICHAS.md). Os números 66 a 68 estão em branches ainda não integradas (`feat/dashboard` e `feat/recipes-import-remodel`).
+Do [acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md). O índice da série está no [índice do `tech-spec`](../tech-spec/README.md). As Inventory 66 e 67 pertencem à série do painel (branch `feat/dashboard`).
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Inventory 68 — Limites opcionais no produzido e catálogos](./completed/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md) | Backend | Concluída (2026-12-30) | `SemiPreparedRequest` sem limites obrigatórios; `get_item_catalog` e `get_conservation_mode_catalog` |
+
+## 14. Série da revisão das fichas técnicas
+
+Do [acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) e da [ADR-005](../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md). Ordem no [roteiro](../tech-spec/ROTEIRO-REVISAO-FICHAS.md). As Inventory 66 e 67 estão na `feat/dashboard`, ainda não integrada.
 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|

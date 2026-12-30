@@ -8,7 +8,8 @@ import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { recipeKeys } from '../constants'
-import type { ConservationModeOption, FinalDishFinancials, Recipe } from '../types'
+import { recipesService } from '../service'
+import type { ConservationModeOption, FinalDishFinancials, Recipe, SingleDishPreview } from '../types'
 import RecipeFormView from './RecipeFormView.vue'
 
 const PRATOS = { id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d71', name: 'Pratos Principais', is_active: true }
@@ -268,3 +269,50 @@ export const Inactive = screen('stockist', RECIPE_ID, { ...RECIPE, is_active: fa
 export const SubRecipeEdition = screen('admin', RECIPE_ID, SUB_RECIPE)
 /** An old sub-recipe without shelf life: the block asks for a mode (decision 56). */
 export const SubRecipeWithoutShelfLife = screen('admin', RECIPE_ID, { ...SUB_RECIPE, shelf_lives: [] })
+
+// --- dish with several portions (Tech-spec 30, frames 08 and 09), fictitious data -------------------
+
+const OF_FOUR: Recipe = {
+  ...RECIPE,
+  code: 'REC-018',
+  name: 'Escondidinho de Carne',
+  yield_quantity: '1.000',
+  yield_unit: 'un',
+  portions: 4,
+  financials: { ...RECIPE.financials, labor_cost: '12.00', additional_costs: '0.00', other_fees: '3.00' } as Recipe['financials'],
+}
+const DIVIDED: SingleDishPreview = {
+  portions: 4,
+  items: [
+    { name: 'Carne seca', unit_before: 'g', gross_before: '800.000', unit_after: 'g', gross_after: '200.000' },
+    { name: 'Mandioca', unit_before: 'kg', gross_before: '1.200', unit_after: 'kg', gross_after: '0.300' },
+    { name: 'Queijo coalho', unit_before: 'g', gross_before: '200.000', unit_after: 'g', gross_after: '50.000' },
+  ],
+  before: { labor_cost: '12.00', additional_costs: '0.00', other_fees: '3.00', cost_per_dish: '14.20' },
+  after: { labor_cost: '3.00', additional_costs: '0.75', other_fees: '0.00', cost_per_dish: '14.20' },
+}
+
+/** The preview is answered here: the story never calls the API. */
+function answering(preview: SingleDishPreview, label: string): Pick<Story, 'beforeEach' | 'play'> {
+  return {
+    beforeEach: () => {
+      const original = recipesService.previewSingleDish
+      recipesService.previewSingleDish = async () => preview
+      return () => {
+        recipesService.previewSingleDish = original
+      }
+    },
+    play: async ({ canvas, userEvent }) => {
+      await userEvent.click(await canvas.findByRole('button', { name: label }))
+    },
+  }
+}
+
+export const SeveralPortions = screen('admin', RECIPE_ID, OF_FOUR)
+/** An old yield: the expected consumption is not 4 times larger. */
+export const SeveralPortionsOldYield = screen('stockist', RECIPE_ID, { ...OF_FOUR, yield_quantity: '4.000' })
+export const DivideDish: Story = { ...screen('admin', RECIPE_ID, OF_FOUR), ...answering(DIVIDED, 'São de 4: dividir por 4') }
+export const KeepQuantities: Story = {
+  ...screen('admin', RECIPE_ID, OF_FOUR),
+  ...answering({ ...DIVIDED, after: { ...DIVIDED.before, cost_per_dish: '56.80' } }, 'Já são de 1 prato'),
+}

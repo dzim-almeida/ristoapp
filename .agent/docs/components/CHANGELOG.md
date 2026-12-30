@@ -2,6 +2,16 @@
 
 > Entradas anteriores a 2026-11-06: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Barra de ações, aviso flutuante e cartão no celular
+**Módulos afetados:** components (`shared/components`); valem para toda tela que usa `BaseActionBar` ou `BaseAlert floating`. Achados 6, 11 e 12 da [verificação da importação](../tech-spec/VERIFICACAO-IMPORTACAO.md).
+### Alterado
+- `BaseActionBar`: abaixo de 640 px, o texto fica em cima e os dois botões ficam lado a lado quando cabem. Barras com três botões não mudam (UI 18, Revisão 1).
+- `BaseAlert floating`: fica acima da barra de ações quando ela chega ao lugar dele (UI 20, Revisão 1).
+### Adicionado
+- `BaseStatCard` com `compact`: para cartões 2 por linha no celular, sem ícone e com os textos quebrando a linha.
+### Verificado
+- Em 390 e 1280 px, antes e depois: Novo insumo, Detalhe do insumo, Trocar unidade, Nova produção, Nova contagem, Nova compra, Nova lista e Ficha técnica. No computador nada mudou.
+
 ## 2026-12-19 — Barra de ações, rolagem do erro e aviso flutuante (UI 18 a 20)
 **Módulos afetados:** components (`shared/components`), consumidores: `purchasing`, `inventory`, `recipes`, `production`, `stock-count`, `team`, `movements`, `operational`, `sales`
 ### Adicionado

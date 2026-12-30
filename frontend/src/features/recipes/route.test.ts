@@ -168,6 +168,12 @@ describe('recipes routes', () => {
     expect(router.currentRoute.value.name).toBe('forbidden')
   })
 
+  it('names the import "Importar fichas" and denies it to a cook (Tech-spec 29)', () => {
+    const page = recipesRoutes[0]!.children!.find((route) => route.name === RECIPE_IMPORT_ROUTE_NAME)
+
+    expect(page?.meta).toMatchObject({ title: 'Importar fichas', roles: ['admin', 'stockist'] })
+  })
+
   it('opens a recipe for a cook, as "Ficha Técnica" in the breadcrumb', async () => {
     vi.spyOn(authService, 'refresh').mockResolvedValue(session('cook'))
     await router.push('/fichas-tecnicas/11111111-1111-4111-8111-111111111111')

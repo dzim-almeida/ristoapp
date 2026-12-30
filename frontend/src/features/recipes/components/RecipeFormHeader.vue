@@ -21,7 +21,7 @@ const emit = defineEmits<{ back: []; reactivate: [] }>()
     <div class="pb-3">
       <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" @click="emit('back')">{{ backLabel }}</BaseButton>
     </div>
-    <h1 id="recipe-form-title" class="text-2xl font-bold tracking-tight break-words text-text">{{ title }}</h1>
+    <h1 id="recipe-form-title" tabindex="-1" class="text-2xl font-bold tracking-tight break-words text-text outline-none">{{ title }}</h1>
     <p data-part="subtitle" class="text-sm text-text-muted">{{ subtitle }}</p>
     <BaseAlert v-if="inactive" class="mt-4" live>
       <div class="flex flex-wrap items-center justify-between gap-3">

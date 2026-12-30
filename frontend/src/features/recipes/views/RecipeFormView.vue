@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query'
-import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { BaseAlert, BaseButton, BaseCard, BaseConfirmDialog, BaseEmptyState, BaseSkeleton } from '@/shared/components'
@@ -16,6 +16,8 @@ import RecipeShelfLifeSection from '../components/RecipeShelfLifeSection.vue'
 import RecipeStepsSection from '../components/RecipeStepsSection.vue'
 import SemiPreparedLinkNotice from '../components/SemiPreparedLinkNotice.vue'
 import SemiPreparedStockSection from '../components/SemiPreparedStockSection.vue'
+import SingleDishDialog from '../components/SingleDishDialog.vue'
+import SingleDishNotice from '../components/SingleDishNotice.vue'
 import SubRecipeFinancials from '../components/SubRecipeFinancials.vue'
 import { useConservationModeOptions } from '../composables/useConservationModes'
 import { useLeaveGuard } from '../composables/useLeaveGuard'
@@ -46,6 +48,7 @@ import type {
   RecipeFormValues,
   RecipeType,
   ShelfLifeLineValues,
+  SingleDishMode,
   SubRecipeFinancials as SubRecipeFinancialsValues,
 } from '../types'
 
@@ -367,6 +370,38 @@ async function onReactivate(): Promise<void> {
   }
 }
 
+// --- dish with several portions (Tech-spec 30) ---------------------------------------------------
+const severalPortions = computed(() => recipe.value?.recipe_type === 'final_dish' && recipe.value.portions > 1)
+/** What the dialog is about; it keeps the recipe as it was while it closes. */
+const singleDish = shallowRef<{ recipe: Recipe; mode: SingleDishMode } | null>(null)
+const singleDishOpen = ref(false)
+
+function answerPortions(mode: SingleDishMode): void {
+  if (!recipe.value || dirty.value) return
+  singleDish.value = { recipe: recipe.value, mode }
+  singleDishOpen.value = true
+}
+
+/** The notice leaves with the button that opened the dialog: the focus goes to the title, not to the top of the page. */
+async function focusTitle(): Promise<void> {
+  await nextTick()
+  document.getElementById('recipe-form-title')?.focus()
+}
+
+function onSingleDish(converted: Recipe): void {
+  startFrom(converted)
+  say(singleDish.value?.mode === 'divide' ? `Ficha dividida por ${singleDish.value.recipe.portions}.` : 'Ficha corrigida para 1 prato.')
+  void focusTitle()
+}
+
+/** Someone changed the recipe since it was opened: the form shows it as it is now. */
+async function onPortionsChanged(message: string): Promise<void> {
+  const { data } = await query.refetch()
+  if (data) startFrom(data)
+  say(message, 'danger')
+  await focusTitle()
+}
+
 // --- texts -----------------------------------------------------------------------------------
 const TYPE_LABELS: Record<RecipeType, string> = { final_dish: 'Prato', sub_recipe: 'Preparo' }
 const title = computed(() => (isNew.value ? 'Cadastro de Ficha Técnica' : (recipe.value?.name ?? '')))
@@ -462,6 +497,7 @@ const savedMessage = computed(() =>
       <BaseAlert v-if="notice" :floating="notice.tone === 'success'" :tone="notice.tone" live>{{ notice.message }}</BaseAlert>
 
       <BaseAlert v-if="copy.source.value" tone="info">Cópia de {{ copy.source.value.name }}. Nada foi salvo ainda.</BaseAlert>
+      <SingleDishNotice v-if="severalPortions && recipe" :recipe="recipe" :locked="dirty" @answer="answerPortions" />
 
       <form ref="formElement" novalidate aria-labelledby="recipe-form-title" class="flex flex-col gap-6" @submit.prevent="onSubmit">
         <BaseAlert v-if="alert" tone="danger" live>{{ alert }}</BaseAlert>
@@ -579,6 +615,16 @@ const savedMessage = computed(() =>
         :message="savedMessage"
         @another="registerAnother"
         @view="backToDetail(saved.id)"
+      />
+
+      <SingleDishDialog
+        v-if="singleDish"
+        v-model:open="singleDishOpen"
+        :recipe="singleDish.recipe"
+        :mode="singleDish.mode"
+        @applied="onSingleDish"
+        @changed="onPortionsChanged"
+        @gone="gone = true"
       />
 
       <BaseConfirmDialog

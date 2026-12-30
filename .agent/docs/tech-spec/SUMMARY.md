@@ -1,6 +1,6 @@
 # Fichas Técnicas (`tech-spec`) — Resumo da implementação
 
-_Última atualização: 2026-12-30 (revisão das fichas: Tech-spec 31 a 33 e 35 a 38); 2026-12-23 (Tech-spec 23: fichas na troca de unidade do insumo); 2026-12-12 (Tech-spec 20 e 21, fim da série dos grupos); 2026-11-06 (Tech-spec 10 e 11, série da parte 3 do `production`); 2026-10-26 (Tech-spec 08, fim da série; verificação final feita)_
+_Última atualização: 2026-12-30 (Tech-spec 25 a 38: importação de pratos e preparos e revisão das fichas, juntas); 2026-12-23 (Tech-spec 23: fichas na troca de unidade do insumo); 2026-12-12 (Tech-spec 20 e 21, fim da série dos grupos); 2026-11-06 (Tech-spec 10 e 11, série da parte 3 do `production`); 2026-10-26 (Tech-spec 08, fim da série; verificação final feita)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -21,6 +21,10 @@ _Última atualização: 2026-12-30 (revisão das fichas: Tech-spec 31 a 33 e 35 
 | Frontend | Abas Pratos e Produção na Visão Geral (cards, colunas e filtros por aba), formulário com a categoria do grupo do tipo, Categorias de Ficha por grupo (limite, vincular, tirar do grupo) e importação sem criar categoria | Tech-spec 21 |
 | Frontend | Página "Modos de conservação" (`/fichas-tecnicas/modos-conservacao`, sugeridos, teto, inativar) e bloco "Validade" na sub-receita, com o erro do teto no campo | Tech-spec 11 |
 | Backend | Fichas na troca de unidade do insumo: toda ficha passa para o insumo novo com a quantidade convertida, conferida pela pessoa antes | Tech-spec 23 |
+| Backend | Importação de pratos e produções: modelo Excel com as listas da empresa, prévia (validação, unidades, dependências entre fichas) e confirmação tudo ou nada | Tech-spec 25 a 27 |
+| Backend | Prato gravado com mais de 1 porção: prévia e conversão, dividindo por N ou só corrigindo para 1 | Tech-spec 28 |
+| Frontend | Tela `/fichas-tecnicas/importar`: guia, envio, conferência em abas, confirmação e resultado | Tech-spec 29 |
+| Frontend | Aviso e diálogo na ficha do prato com mais de 1 porção | Tech-spec 30 |
 | Backend | Custo incompleto: ficha com insumo sem custo fica sem saúde, CMV e preço sugerido, e fora da média; custo total, rendimento, custo por unidade e validade na lista | Tech-spec 31 |
 | Backend | Histórico de alterações (`GET /recipes/{id}/history`), com valores antes e depois; tabela somente-inserção | Tech-spec 32 (em parte) |
 | Backend | `DELETE /recipes/{id}` (só admin) para ficha nunca usada; no preparo, sai também o insumo produzido | Tech-spec 33 |
@@ -30,10 +34,11 @@ _Última atualização: 2026-12-30 (revisão das fichas: Tech-spec 31 a 33 e 35 
 | Frontend | Página de detalhe para todos os papéis e para o aparelho, com exclusão, duplicação e histórico; edição em rota própria | Tech-spec 38 (em parte) |
 
 ## Arquivos principais
-- `backend/src/modules/recipes/` — `routers/`, `services/` (`recipes.py`, `listing.py`, `composition.py`, `costing.py`, `tree.py`), `costing.py` (contas puras), `database/`, `schemas/`
+- `backend/src/modules/recipes/` — `routers/`, `services/` (`recipes.py`, `listing.py`, `composition.py`, `costing.py`, `tree.py`, `import_*.py` e `imports.py` da importação, `single_dish.py`), `costing.py` (contas puras), `database/`, `schemas/`
 - `backend/src/modules/inventory/public.py` — contrato do estoque usado pelas fichas
 - `frontend/src/features/recipes/service.ts` — todas as rotas de `/recipes` e a busca de insumos (`GET /inventory/items`)
 - `frontend/src/features/recipes/schemas/recipe-form.schema.ts` — regras do formulário, corpos de `POST` e `PATCH`, prévia e mapeamento de erros
+- `frontend/src/features/recipes/import-service.ts` e `import-selection.ts` — chamadas da importação e as dependências entre as fichas marcadas
 - `frontend/src/features/recipes/composition.ts` — bruta, líquida e FC em texto decimal (divisão exata com `BigInt`)
 - `frontend/src/features/recipes/views/` — `RecipesView`, `RecipeDetailView` (leitura), `RecipeFormView` (cadastro e edição), `RecipeCategoriesView`
 
@@ -50,10 +55,17 @@ _Última atualização: 2026-12-30 (revisão das fichas: Tech-spec 31 a 33 e 35 
 - `BaseCombobox` sem opção desabilitada: o insumo repetido na composição é recusado ao escolher, com a mensagem, em vez de aparecer desabilitado (Tech-spec 07, revisão 1).
 - A linha da composição não traz o código do preparo: a tela mostra só "Preparo".
 - A story `Inventory/CategoriesView` não renderiza no Storybook (faltam as rotas do estoque no decorator); é anterior à série.
+- **Prato de 1 porção com rendimento antigo:** sem aviso nem correção na tela ([acordo](./ACORDO-IMPORTACAO.md) §7).
+- **Integração da importação:** entra na `develop` só junto com a `feat/recipes-review`, e os textos do aviso de 4 porções mudam com a Sales 24 ([acordo](./ACORDO-IMPORTACAO.md) §6).
 
+## Importação de pratos e preparos
 
-## Importação de pratos finais
+Decisões no [acordo](./ACORDO-IMPORTACAO.md) e colunas no [modelo de planilha](./MODELO-PLANILHA-IMPORTACAO.md).
 
-Em Fichas Técnicas, use **Importar fichas** para baixar o modelo e enviar um `.xlsx` de até 5 MB. Repita o bloco começando em **Ficha técnica:** na mesma aba ou em abas separadas. Associe os cabeçalhos da tabela de ingredientes, confira as fichas e selecione o que deseja cadastrar.
-
-O rendimento é importado como número de porções. Peso, tamanho e código informado integram os detalhes do prato. O código interno é gerado pelo sistema. O preço de venda ideal pode preencher o preço de venda quando não houver valor explícito, com aviso na prévia. O preço da embalagem compõe os gastos adicionais. A ficha usa os custos do Estoque.
+- **Arquivo:** só o modelo do RistoApp em `.xlsx`, até 5 MB e 200 fichas, mesmo que todas sejam preparos ([acordo](./ACORDO-IMPORTACAO.md) §6). As abas são Preparos, Pratos, Insumos, Conservação e Modo de preparo (versão 2 do modelo). A versão 1, o formato em blocos e o CSV são recusados.
+- **Rotas:** `GET /recipes/recipes/import/template`, `POST …/import/preview` e `POST …/import/confirm`, para admin e estoquista.
+- **Prévia:** não grava nada. Cada ficha sai como pronta, com aviso, com erro ou já cadastrada. A ficha que usa um preparo com erro fica bloqueada.
+- **Prato que rende N:** as quantidades e os gastos são divididos por N, e a ficha é gravada como 1 prato.
+- **Confirmação:** recebe o arquivo de novo, o hash e as fichas marcadas, e refaz a leitura. Se os cadastros mudaram, responde `IMPORT_CHANGED` e nada entra. Entram todas ou nenhuma.
+- **Preparo importado:** cria o insumo produzido sem saldo, com os limites pendentes quando a planilha não os traz.
+- **Não importa:** saldo inicial, insumo, categoria nem modo de conservação. Ficha que já existe é ignorada.

@@ -44,3 +44,16 @@ export const WithCaptionSlot: Story = {
     template: '<div style="width: 280px"><BaseStatCard v-bind="args"><template #caption><span class="text-amber">contado há 9 dias</span></template></BaseStatCard></div>',
   }),
 }
+
+/** Two by two on a phone (below 640 px): no icon, and the texts wrap. From 640 px on it is the card above. */
+export const Compact: Story = {
+  render: () => ({
+    components: { BaseStatCard },
+    setup: () => ({ Users, Shield }),
+    template: `
+      <ul class="grid grid-cols-2 gap-3">
+        <li><BaseStatCard label="Já cadastradas" :value="3" caption="Serão ignoradas" :icon="Users" compact /></li>
+        <li><BaseStatCard label="Com erro" :value="2" caption="Não entram: corrija no Excel" :icon="Shield" tone="brand" compact /></li>
+      </ul>`,
+  }),
+}

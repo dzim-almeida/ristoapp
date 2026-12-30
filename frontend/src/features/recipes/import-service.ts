@@ -1,53 +1,39 @@
-import { z } from 'zod'
-
+// Import of productions and dishes from the RistoApp workbook (Tech-spec 25 to 27).
 import { http } from '@/shared/api/client'
 import { successEnvelope } from '@/shared/api/envelope'
 
-const prefix = '/recipes/recipes/import'
-const row = z.object({
-  id: z.number().int().positive(),
-  name: z.string(),
-  category: z.string(),
-  portions: z.string(),
-  items: z.number().int().nonnegative(),
-  price: z.string(),
-  status: z.enum(['valid', 'duplicate', 'invalid']),
-  errors: z.array(z.string()),
-  warnings: z.array(z.string()),
-  composition: z.array(z.object({ name: z.string(), unit: z.string(), gross: z.string(), net: z.string() })),
-})
-const preview = z.object({
-  file_hash: z.string(),
-  headers: z.array(z.string()),
-  mapping: z.record(z.string(), z.string()),
-  rows: z.array(row),
-  missing: z.array(z.string()),
-})
-export type RecipeImportPreview = z.infer<typeof preview>
+import { importPreviewSchema, importResultSchema } from './schemas/import.schema'
+import type { RecipeImportPreview, RecipeImportResult } from './types'
 
-function body(file: File, mapping: Record<string, string>): FormData {
+const prefix = '/recipes/recipes/import'
+
+function body(file: File, fields: Record<string, string> = {}): FormData {
   const form = new FormData()
   form.append('file', file)
-  form.append('mapping', JSON.stringify(mapping))
+  for (const [name, value] of Object.entries(fields)) form.append(name, value)
   return form
 }
 
-const options = { headers: { 'Content-Type': undefined }, timeout: 60_000 }
+// Without the JSON default of the client, axios sends the form with its boundary (api-contract §7.1)
+const headers = { 'Content-Type': undefined }
 
 export const recipeImportService = {
+  /** GET /recipes/recipes/import/template: the workbook with the lists of the company. */
   async template(): Promise<Blob> {
     const { data } = await http.get<Blob>(`${prefix}/template`, { responseType: 'blob' })
     return data
   },
-  async preview(file: File, mapping: Record<string, string>): Promise<RecipeImportPreview> {
-    const { data } = await http.post<unknown>(`${prefix}/preview`, body(file, mapping), options)
-    return successEnvelope(preview).parse(data).data
+
+  /** POST /recipes/recipes/import/preview: every recipe as it would be saved; writes nothing. */
+  async preview(file: File): Promise<RecipeImportPreview> {
+    const { data } = await http.post<unknown>(`${prefix}/preview`, body(file), { headers, timeout: 60_000 })
+    return successEnvelope(importPreviewSchema).parse(data).data
   },
-  async confirm(file: File, mapping: Record<string, string>, hash: string, ids: number[]): Promise<number> {
-    const form = body(file, mapping)
-    form.append('file_hash', hash)
-    form.append('ids', JSON.stringify(ids))
-    const { data } = await http.post<unknown>(`${prefix}/confirm`, form, options)
-    return successEnvelope(z.object({ created: z.number().int().nonnegative() })).parse(data).data.created
+
+  /** POST /recipes/recipes/import/confirm: the marked recipes, all or none. */
+  async confirm(file: File, hash: string, ids: number[]): Promise<RecipeImportResult> {
+    const form = body(file, { file_hash: hash, ids: JSON.stringify(ids) })
+    const { data } = await http.post<unknown>(`${prefix}/confirm`, form, { headers, timeout: 120_000 })
+    return successEnvelope(importResultSchema).parse(data).data
   },
 }

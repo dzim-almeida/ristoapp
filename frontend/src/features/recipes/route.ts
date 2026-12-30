@@ -69,7 +69,7 @@ export const recipesRoutes: RouteRecordRaw[] = [
         path: 'importar',
         name: RECIPE_IMPORT_ROUTE_NAME,
         component: () => import('./views/ImportRecipesView.vue'),
-        meta: { title: 'Importar fichas técnicas', roles: ['admin', 'stockist'] },
+        meta: { title: 'Importar fichas', roles: ['admin', 'stockist'] },
       },
       {
         // Before ':recipeId'; the cook only reads (decision 31)

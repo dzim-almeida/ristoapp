@@ -60,9 +60,25 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 |------|---------|--------|----------|---------------|
 | Tech-spec 23 | [`SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md`](./completed/SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md) | Backend | Concluída (2026-12-23) | Fichas passam para o insumo novo, com conferência da quantidade e do custo |
 
+### Série da importação de pratos e produções (concluída)
+
+Do [acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) e da [planilha aprovada](../../docs/tech-spec/MODELO-PLANILHA-IMPORTACAO.md). A cobertura das 39 decisões está no acordo §5. Ordem e verificação final no [roteiro da importação](./ROTEIRO-IMPLEMENTACAO-IMPORTACAO.md).
+
+| Ordem | Spec | Arquivo | Camada | Situação | O que entrega |
+|-------|------|---------|--------|----------|---------------|
+| 1 | Inventory 68 | [`SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md`](../inventory/completed/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md) | Backend | Concluída (2026-12-30) | Insumo produzido com limites opcionais; catálogos de insumos e modos no `public.py` |
+| 2 | Tech-spec 25 | [`SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md`](./completed/SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md) | Backend | Concluída (2026-12-30) | Modelo Excel gerado com as listas da empresa |
+| 3 | Tech-spec 26 | [`SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md`](./completed/SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) | Backend | Concluída (2026-12-30) | Leitura, validação, dependências e prévia; sai o formato em blocos |
+| 4 | Tech-spec 27 | [`SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md`](./completed/SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) | Backend | Concluída (2026-12-30) | Confirmação tudo ou nada, pendências e log |
+| 5 | Tech-spec 28 | [`SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md`](./completed/SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md) | Backend | Concluída (2026-12-30) | Prato antigo com mais de 1 porção: dividir por N ou corrigir para 1 |
+| 6 | Tech-spec 29 | [`SPEC-29-FRONT-IMPORT-TECH-SPEC.md`](./completed/SPEC-29-FRONT-IMPORT-TECH-SPEC.md) | Frontend | Concluída (2026-12-30) | Envio, prévia, confirmação e resultado da importação |
+| 7 | Tech-spec 30 | [`SPEC-30-FRONT-SINGLE-DISH-TECH-SPEC.md`](./completed/SPEC-30-FRONT-SINGLE-DISH-TECH-SPEC.md) | Frontend | Concluída (2026-12-30) | Aviso na ficha do prato com mais de 1 porção |
+
+A Tech-spec 24 pertence à série do painel (branch `feat/dashboard`).
+
 ### Série da revisão das fichas (aprovada em 2026-12-30)
 
-Do [acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) e da [ADR-005](../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md). Ordem, branch e verificação no [roteiro](./ROTEIRO-REVISAO-FICHAS.md). A série usa também as [Inventory 69 e 70](../inventory/README.md). Os números 24 a 30 estão em branches ainda não integradas (`feat/dashboard`: 24; `feat/recipes-import-remodel`: 25 a 30).
+Do [acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) e da [ADR-005](../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md). Ordem, branch e verificação no [roteiro](./ROTEIRO-REVISAO-FICHAS.md). A série usa também as [Inventory 69 e 70](../inventory/README.md).
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
@@ -89,6 +105,12 @@ flowchart LR
   T04 & T05 --> T06["Tech-spec 06<br/>painel (tela)"]
   T06 --> T07["Tech-spec 07<br/>Prato Final (tela)"]
   T07 --> T08["Tech-spec 08<br/>Sub-receita (tela)"]
+  I68["Inventory 68<br/>limites e catálogos"] --> T25["Tech-spec 25<br/>modelo Excel"]
+  T25 --> T26["Tech-spec 26<br/>prévia da importação"]
+  T26 --> T27["Tech-spec 27<br/>confirmação"]
+  T26 --> T28["Tech-spec 28<br/>prato com mais de 1 porção"]
+  T27 --> T29["Tech-spec 29<br/>importação (tela)"]
+  T28 --> T30["Tech-spec 30<br/>aviso na ficha (tela)"]
 ```
 
 ## 3. Endpoints
@@ -109,6 +131,10 @@ Prefixo `/api/v1/recipes`, todos com `Cache-Control: no-store`. Papéis pela dec
 | `GET /recipes` | todos | Tech-spec 04 |
 | `GET /recipes/summary` | todos | Tech-spec 04 |
 | `GET /recipes/by-item/{item_id}` | todos | Tech-spec 04 |
+| `GET /recipes/import/template` | admin, estoquista | Tech-spec 25 |
+| `POST /recipes/import/preview` | admin, estoquista | Tech-spec 26 |
+| `POST /recipes/import/confirm` | admin, estoquista | Tech-spec 27 |
+| `POST /recipes/{recipe_id}/single-dish`, `POST /recipes/{recipe_id}/single-dish/preview` | admin, estoquista | Tech-spec 28 |
 | `GET /recipes/{recipe_id}/history` | admin, estoquista | Tech-spec 32 |
 | `DELETE /recipes/{recipe_id}` | admin | Tech-spec 33 |
 

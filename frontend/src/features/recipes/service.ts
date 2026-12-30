@@ -18,6 +18,7 @@ import {
 import { recipeHistoryEntrySchema } from './schemas/recipe-history.schema'
 import { recipeListItemSchema, recipesSummarySchema, recipeUsagesSchema } from './schemas/recipe-list.schema'
 import { itemOptionSchema, recipeCostingSchema, recipeSchema } from './schemas/recipe.schema'
+import { singleDishPreviewSchema } from './schemas/single-dish.schema'
 import type {
   ConservationMode,
   ConservationModeFilters,
@@ -39,6 +40,8 @@ import type {
   RecipesSummary,
   RecipeType,
   RecipeUsages,
+  SingleDishBody,
+  SingleDishPreview,
   SuggestedConservationModes,
   SuggestedRecipeCategories,
 } from './types'
@@ -52,6 +55,7 @@ const recipeListEnvelope = paginatedEnvelope(recipeListItemSchema)
 const summaryEnvelope = successEnvelope(recipesSummarySchema)
 const usagesEnvelope = successEnvelope(recipeUsagesSchema)
 const recipeEnvelope = successEnvelope(recipeSchema)
+const singleDishEnvelope = successEnvelope(singleDishPreviewSchema)
 const costingEnvelope = successEnvelope(recipeCostingSchema)
 const containersEnvelope = successEnvelope(z.array(z.string()))
 const itemOptionsEnvelope = paginatedEnvelope(itemOptionSchema)
@@ -253,6 +257,17 @@ export const recipesService = {
 
   async updateRecipe(recipeId: string, body: RecipePatch): Promise<Recipe> {
     const { data } = await http.patch<unknown>(recipeUrl(recipeId), body)
+    return recipeEnvelope.parse(data).data
+  },
+
+  /** How a dish of several portions becomes a recipe of one; writes nothing (Tech-spec 28). */
+  async previewSingleDish(recipeId: string, body: SingleDishBody): Promise<SingleDishPreview> {
+    const { data } = await http.post<unknown>(`${recipeUrl(recipeId)}/single-dish/preview`, body)
+    return singleDishEnvelope.parse(data).data
+  },
+
+  async applySingleDish(recipeId: string, body: SingleDishBody): Promise<Recipe> {
+    const { data } = await http.post<unknown>(`${recipeUrl(recipeId)}/single-dish`, body)
     return recipeEnvelope.parse(data).data
   },
 
