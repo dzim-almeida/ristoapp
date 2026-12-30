@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-30) |
+| Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI), sem migração |
 | Dependências | Inventory 12, 47 e 62 |
-| Bloqueia     | [Tech-spec 33](../tech-spec/SPEC-33-DELETE-RECIPE-TECH-SPEC.md) |
-| Referência   | [Acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) R9 e R10 |
+| Bloqueia     | [Tech-spec 33](../../tech-spec/SPEC-33-DELETE-RECIPE-TECH-SPEC.md) |
+| Referência   | [Acordo da revisão](../../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) R9 e R10 |
+
+> **Revisão 1 (2026-12-30), implementação:** (1) `_drop_unused_link` só audita o grupo quando havia o vínculo (na troca de categoria, auditava mesmo sem ele). (2) `delete_newly_created` sinaliza a recusa com `HistoryKeepsItemError` e `ItemReferencedError`, de `services/items.py`, que `delete_item` traduz. (3) Os casos 5 e 6 usam as fábricas de `tests/modules/stock_count/conftest.py`.
 
 ---
 
@@ -67,19 +69,19 @@ O miolo atual de `delete_item`, sem travar, sem `commit` e sem log: confere `is_
 | # | Decisão | Motivo |
 |---|---------|--------|
 | D1 | Um erro só para "tem histórico" e "alguém aponta" | A ficha responde a mesma coisa nos dois casos |
-| D2 | Expor a trava exclusiva | Quem abre ordem, liga produto do caixa ou monta contagem pega a compartilhada antes de ler. Com a exclusiva, ninguém grava uma referência nova no meio da exclusão ([aprendizado](../../docs/inventory/learn/2026-12-23-row-locks-miss-new-references.md)) |
+| D2 | Expor a trava exclusiva | Quem abre ordem, liga produto do caixa ou monta contagem pega a compartilhada antes de ler. Com a exclusiva, ninguém grava uma referência nova no meio da exclusão ([aprendizado](../../../docs/inventory/learn/2026-12-23-row-locks-miss-new-references.md)) |
 | D3 | O código do erro de espera continua `UNIT_CHANGE_BUSY` | É contrato publicado e a mensagem é genérica |
 
 ## 8. Ajustes em outras specs
 
-Nota de revisão na [Inventory 12](./completed/SPEC-12-PUBLIC-CONTRACT-SEMI-PREPARED-INVENTORY.md) (contrato) e na [Inventory 62](./completed/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) §6.2 (segundo uso da trava exclusiva).
+Nota de revisão na [Inventory 12](./SPEC-12-PUBLIC-CONTRACT-SEMI-PREPARED-INVENTORY.md) (contrato) e na [Inventory 62](./SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) §6.2 (segundo uso da trava exclusiva).
 
 ## 9. Critérios de aceite
 
-- [ ] Os testes de `delete_item` passam sem alteração.
-- [ ] Nada é apagado quando a função recusa, e a sessão continua utilizável.
-- [ ] O saldo inicial sai junto, e a auditoria guarda o retrato dele.
-- [ ] Suíte completa do backend verde.
+- [x] Os testes de `delete_item` passam sem alteração.
+- [x] Nada é apagado quando a função recusa, e a sessão continua utilizável.
+- [x] O saldo inicial sai junto, e a auditoria guarda o retrato dele.
+- [x] Suíte completa do backend verde.
 
 ## 10. Casos de teste
 

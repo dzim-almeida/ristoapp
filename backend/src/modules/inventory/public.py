@@ -127,9 +127,11 @@ from src.modules.inventory.services.purchase_ledger import (
 )
 from src.modules.inventory.services.semi_prepared import (
     InventoryContractError,
+    SemiPreparedInUseError,
     SemiPreparedNameTakenError,
     SemiPreparedRequest,
     create_semi_prepared,
+    delete_semi_prepared,
     rename_semi_prepared,
     set_semi_prepared_category,
     set_semi_prepared_status,
@@ -137,7 +139,7 @@ from src.modules.inventory.services.semi_prepared import (
 # The change of the unit of an item (Inventory 62): the lock every writer of a row pointing to an item takes
 # first, the contract of the modules and the chains of replaced items
 from src.modules.inventory.conversion import ItemLineage, UnitConversion
-from src.modules.inventory.services.references import hold_item_references
+from src.modules.inventory.services.references import claim_item_references, hold_item_references
 from src.modules.inventory.services.replacement import (
     NewItem,
     RecipeChange,
@@ -236,9 +238,11 @@ __all__ = [
     "search_item_ids",
     # The item of a sub-recipe
     "InventoryContractError",
+    "SemiPreparedInUseError",  # Inventory 69
     "SemiPreparedNameTakenError",
     "SemiPreparedRequest",
     "create_semi_prepared",
+    "delete_semi_prepared",  # Inventory 69
     "rename_semi_prepared",
     "set_semi_prepared_category",
     "set_semi_prepared_status",
@@ -416,5 +420,6 @@ __all__ = [
     "UnitConversion",
     "get_item_lineage",
     "hold_item_references",
+    "claim_item_references",  # Inventory 69: the deletion of a recipe
     "register_replacement_handler",
 ]

@@ -17,6 +17,8 @@
 > 6. **`is_reversible`** da lista de movimentações é falso em insumo trocado: a API e a tela dizem o mesmo.
 > 7. Arquivos de apoio: `tests/item_replacement.py`, `tests/unit_change_world.py` e `test_item_replacement_migration.py`.
 
+> **Revisão de 2026-12-30, [Inventory 69](./SPEC-69-DELETE-SEMI-PREPARED-INVENTORY.md):** a trava exclusiva dos vínculos (§6.2) passa a ter um segundo uso, a exclusão de ficha (Tech-spec 33), e é exportada pelo `public.py`.
+
 ---
 
 ## 1. Objetivo

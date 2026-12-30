@@ -217,9 +217,12 @@ INVENTORY_PUBLIC_API = {
     "get_stock_items",
     "search_item_ids",
     "InventoryContractError",
+    "SemiPreparedInUseError",  # Inventory 69
     "SemiPreparedNameTakenError",
     "SemiPreparedRequest",
+    "claim_item_references",  # Inventory 69
     "create_semi_prepared",
+    "delete_semi_prepared",  # Inventory 69
     "rename_semi_prepared",
     "set_semi_prepared_category",  # Tech-spec 20
     "set_semi_prepared_status",

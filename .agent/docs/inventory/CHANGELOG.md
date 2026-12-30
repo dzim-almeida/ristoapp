@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-18: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Inventory 69: excluir o insumo produzido pelo contrato público (backend)
+**Módulos afetados:** inventory (backend). Sem migração.
+### Adicionado
+- `delete_semi_prepared` e `claim_item_references` no `public.py`, para a exclusão de ficha (Tech-spec 33). Recusa o insumo com qualquer lançamento além de saldo inicial e estorno, lote, contagem ou grupo de contagem.
+
 ## 2026-12-30 — Insumos inativos no fim da lista de estoque (revisão 6 da Inventory 03)
 **Módulos afetados:** inventory (backend). Sem migração.
 ### Alterado
