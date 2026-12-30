@@ -13,7 +13,7 @@ O formulário monta a composição (bruto, líquido e fator de correção: dois 
 | `route.ts` | `recipesRoutes` e as rotas do aparelho compartilhado (`DEVICE_RECIPE*`) |
 | `views/` | `RecipesView` (abas Pratos e Preparos), `RecipeFormView`, `RecipeCategoriesView` (abas por grupo, vincular e tirar do grupo), `ConservationModesView` e `ImportRecipesView` |
 | `components/` | `RecipeGroupSwitch` (as abas, nas duas telas), `RecipeLinkCategoryDialog`, tabelas e filtros, formulário da ficha (dados, composição, passos, validade), cartões financeiros e barra de margem, diálogos e menus, selos de saúde e situação, `RecipeListValue` (um valor da lista, na tabela e no cartão do celular), e `health-presentation.ts` e `margin-presentation.ts` com os textos e tons |
-| `composables/` | Leitura (`useRecipes`, `useRecipe`, `useRecipeCosting`, `useRecipeGroupCounts`, `useLinkableRecipeCategories`...) e ações (`useSaveRecipe`, `useRecipeStatusActions`, `useSaveRecipeCategory`, `useRecipeCategoryGroupActions`...) |
+| `composables/` | Leitura (`useRecipes`, `useRecipe`, `useRecipeCosting`, `useRecipeGroupCounts`, `useLinkableRecipeCategories`...) e ações (`useSaveRecipe`, `useRecipeStatusActions`, `useSaveRecipeCategory`, `useRecipeCategoryGroupActions`...); `useLeaveGuard` (pergunta antes de sair com alterações) e `useRecipeCopy` (`?copiar={id}`) |
 | `import-service.ts` | Modelo Excel, prévia e confirmação da importação |
 | `service.ts` | `recipesService`: chamadas de `/recipes` |
 | `device/` | `service.ts`: o serviço das mesmas leituras pelo cliente do aparelho compartilhado |

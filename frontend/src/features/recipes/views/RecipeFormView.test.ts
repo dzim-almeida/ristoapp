@@ -3,13 +3,14 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
-import { createMemoryHistory, createRouter, type Router } from 'vue-router'
+import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
 import { ApiError } from '@/shared/api/errors'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
+import { recipeKeys } from '../constants'
 import { recipesService } from '../service'
 import type { ConservationModeOption, ItemOption, Recipe, RecipeCosting } from '../types'
 import RecipeFormView from './RecipeFormView.vue'
@@ -110,7 +111,7 @@ beforeAll(() => {
   window.scrollTo = () => {}
 })
 
-async function mountView(path: string, role: Role = 'admin') {
+async function mountView(path: string, role: Role = 'admin', cached?: Recipe) {
   useAuthStore().setSession({
     access_token: 't',
     token_type: 'bearer',
@@ -121,19 +122,25 @@ async function mountView(path: string, role: Role = 'admin') {
     history: createMemoryHistory(),
     routes: [
       { path: '/fichas-tecnicas', name: 'fichas-tecnicas-visao-geral', component: { render: () => null } },
-      { path: '/fichas-tecnicas/nova', name: 'ficha-tecnica-nova', component: { render: () => null } },
+      { path: '/fichas-tecnicas/nova', name: 'ficha-tecnica-nova', component: RecipeFormView },
       { path: '/fichas-tecnicas/modos-conservacao', name: 'fichas-tecnicas-modos-conservacao', component: { render: () => null } },
-      { path: '/fichas-tecnicas/:recipeId', name: 'ficha-tecnica', component: { render: () => null } },
+      { path: '/fichas-tecnicas/:recipeId', name: 'ficha-tecnica', component: RecipeFormView, props: true },
+      { path: '/login', name: 'login', component: { render: () => null } },
+      { path: '/estoque', name: 'estoque', component: { render: () => null } },
       { path: '/estoque/insumos/:itemId', name: 'estoque-insumo', component: { render: () => null } },
     ],
   })
+  // A page behind, for the back button of the browser
+  await router.push('/estoque')
   await router.push(path)
-  const recipeId = path.includes('/nova') ? undefined : path.split('/').pop()
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  if (cached) queryClient.setQueryData(recipeKeys.recipe(cached.id), cached)
+  // Rendered by the router, as in the app: onBeforeRouteLeave works
   wrapper = mount(
-    { render: () => h(BaseTooltipProvider, () => h(RecipeFormView, { recipeId })) },
+    { render: () => h(BaseTooltipProvider, () => h(RouterView)) },
     {
       attachTo: document.body,
-      global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }]] },
+      global: { plugins: [router, [VueQueryPlugin, { queryClient }]] },
     },
   )
   await flushPromises()
@@ -265,7 +272,7 @@ describe('RecipeFormView registration', () => {
     await flushPromises()
 
     expect((wrapper!.get('input[name="name"]').element as HTMLInputElement).value).toBe('')
-    expect(wrapper!.findAll('[data-part="composition-row"]')).toHaveLength(0)
+    expect(wrapper!.findAll('[data-part="composition-name"]')).toHaveLength(0)
     expect(router.currentRoute.value.path).toBe('/fichas-tecnicas/nova')
   }, 15_000)
 
@@ -293,6 +300,248 @@ describe('RecipeFormView registration', () => {
   })
 })
 
+describe('RecipeFormView leaving (Tech-spec 37 §6.5)', () => {
+  const dialog = () => document.querySelector('[role="alertdialog"]')
+  const path = () => router.currentRoute.value.fullPath
+
+  it.each([
+    ['the menu', () => router.push('/estoque')],
+    ['the back button of the browser', () => router.back()],
+    ['"Voltar para Fichas Técnicas"', () => button('Voltar para Fichas Técnicas')!.trigger('click')],
+  ])('asks before leaving by %s, and stays on "Continuar editando" (case 10)', async (_way, leave) => {
+    await mountView('/fichas-tecnicas/nova')
+    await typeText('name', 'Risoto')
+
+    void leave()
+    await flushPromises()
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain('Descartar alterações?'))
+    expect(path()).toBe('/fichas-tecnicas/nova')
+
+    bodyButton('Continuar editando').click()
+    await flushPromises()
+    expect(path()).toBe('/fichas-tecnicas/nova')
+    expect((wrapper!.get('input[name="name"]').element as HTMLInputElement).value).toBe('Risoto')
+  })
+
+  it('goes to the asked page on "Descartar" (case 10)', async () => {
+    await mountView('/fichas-tecnicas/nova')
+    await typeText('name', 'Risoto')
+    await router.push('/estoque?pagina=2')
+    await flushPromises()
+
+    bodyButton('Descartar').click()
+    await flushPromises()
+
+    expect(path()).toBe('/estoque?pagina=2')
+  })
+
+  it('leaves at once without changes, to the login, and warns the browser only with changes (case 11)', async () => {
+    const closing = () => {
+      const event = new Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+    expect(closing()).toBe(false)
+
+    await typeDecimal('menuPrice', '45,00')
+    expect(closing()).toBe(true)
+    await router.push('/login')
+    expect(path()).toBe('/login')
+    expect(closing()).toBe(false)
+    wrapper!.unmount()
+
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+    await router.push('/estoque')
+    expect(path()).toBe('/estoque')
+  })
+
+  it('leaves at once after saving (case 11)', async () => {
+    vi.spyOn(recipesService, 'updateRecipe').mockResolvedValue({
+      ...RECIPE,
+      financials: { ...RECIPE.financials!, menu_price: '45.00' } as Recipe['financials'],
+    })
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+    await typeDecimal('menuPrice', '45,00')
+    await submit()
+
+    await router.push('/estoque')
+    expect(path()).toBe('/estoque')
+  })
+
+  it('leaves at once after the registration (case 11)', async () => {
+    vi.spyOn(recipesService, 'createRecipe').mockResolvedValue(RECIPE)
+    await mountView('/fichas-tecnicas/nova')
+    await fillDish()
+    await submit()
+
+    bodyButton('Voltar para Fichas Técnicas').click()
+    await flushPromises()
+
+    expect(path()).toBe('/fichas-tecnicas')
+  }, 15_000)
+})
+
+describe('RecipeFormView copy (Tech-spec 37 §6.6)', () => {
+  const SUB_COPY: Recipe = {
+    ...RECIPE,
+    recipe_type: 'sub_recipe',
+    name: 'Molho Pomodoro',
+    category: { id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d70', name: 'Antigas', is_active: false },
+    yield_quantity: '2.500',
+    portions: 10,
+    inventory_item: { id: '44444444-4444-4444-8444-444444444444', unit: 'kg', is_active: true },
+    shelf_lives: [
+      {
+        conservation_mode_id: REFRIGERADO.id,
+        name: 'Refrigerado',
+        temperature_range: 'até 4 °C',
+        is_active: true,
+        shelf_life: { value: 3, unit: 'days', hours: 72 },
+        max_shelf_life: { value: 5, unit: 'days', hours: 120 },
+      },
+    ],
+    financials: {
+      ingredients_cost: '25.90',
+      cost_per_portion: '2.59',
+      ingredients_cost_per_unit: '10.3600',
+      labor_cost: '5.00',
+      losses_cost: '0.00',
+      consolidated_cost: '30.90',
+      cost_per_unit: '12.3600',
+      cost_per_dose: '3.09',
+    },
+  }
+  const copyPath = `/fichas-tecnicas/nova?copiar=${RECIPE_ID}`
+  const valueOf = (name: string) => (wrapper!.get(`input[name="${name}"]`).element as HTMLInputElement).value
+
+  it('fills the form from a dish and sends nothing until it is saved (case 12)', async () => {
+    const create = vi.spyOn(recipesService, 'createRecipe').mockResolvedValue(RECIPE)
+    await mountView(copyPath)
+
+    expect(text()).toContain('Cópia de Risoto de Cogumelos Trufado. Nada foi salvo ainda.')
+    expect(valueOf('name')).toBe('Cópia de Risoto de Cogumelos Trufado')
+    expect(valueOf('menuPrice')).toBe('42,00')
+    // The old fees of 1,20 go into the additional costs of 1,80
+    expect(valueOf('additionalCosts')).toBe('3,00')
+    expect(wrapper!.find('[data-field="otherFees"]').exists()).toBe(false)
+    expect(wrapper!.findAll('[data-part="composition-name"]')).toHaveLength(2)
+    const name = document.activeElement as HTMLInputElement
+    expect(name.name).toBe('name')
+    expect([name.selectionStart, name.selectionEnd]).toEqual([0, name.value.length])
+    expect(create).not.toHaveBeenCalled()
+
+    // Already a change: leaving asks
+    await router.push('/estoque')
+    await flushPromises()
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Descartar alterações?')
+    bodyButton('Continuar editando').click()
+    await flushPromises()
+
+    await submit()
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Cópia de Risoto de Cogumelos Trufado', category_id: PRATOS.id, other_fees: '0.00', additional_costs: '3.00' }),
+    )
+  }, 15_000)
+
+  it('starts a clean registration after the copy is saved', async () => {
+    vi.spyOn(recipesService, 'createRecipe').mockResolvedValue(RECIPE)
+    await mountView(copyPath)
+    await submit()
+
+    bodyButton('Cadastrar outra').click()
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/fichas-tecnicas/nova')
+    expect(valueOf('name')).toBe('')
+    expect(text()).not.toContain('Nada foi salvo ainda.')
+  }, 15_000)
+
+  it('fills a preparation without stock nor inactive category, with its shelf life (case 13)', async () => {
+    vi.mocked(recipesService.getRecipe).mockResolvedValue(SUB_COPY)
+    await mountView(copyPath)
+
+    expect(valueOf('name')).toBe('Cópia de Molho Pomodoro')
+    expect([valueOf('initialStock'), valueOf('minStock'), valueOf('maxStock')]).toEqual(['', '', ''])
+    expect(shelfLine(0).text()).toContain('Refrigerado')
+    const category = wrapper!.findAllComponents(BaseSelect).find((select) => select.props('placeholder') === 'Escolha a categoria')!
+    expect(category.props('modelValue')).toBeNull()
+  })
+
+  it('does not copy a dish with portions to solve (case 14)', async () => {
+    vi.mocked(recipesService.getRecipe).mockResolvedValue({ ...RECIPE, portions: 4 })
+    await mountView(copyPath)
+
+    expect(text()).toContain('Resolva as porções desta ficha antes de duplicar.')
+    expect(wrapper!.find('form').exists()).toBe(false)
+    await button('Abrir a ficha')!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe(`/fichas-tecnicas/${RECIPE_ID}`)
+  })
+
+  it('shows the recipe as not found for a bad id or another company (case 14)', async () => {
+    await mountView('/fichas-tecnicas/nova?copiar=abc')
+    expect(wrapper!.get('h1').text()).toBe('Ficha técnica não encontrada.')
+    wrapper!.unmount()
+
+    vi.mocked(recipesService.getRecipe).mockRejectedValue(new ApiError(404, 'RECIPE_NOT_FOUND', 'Ficha técnica não encontrada.'))
+    await mountView(copyPath)
+    expect(wrapper!.get('h1').text()).toBe('Ficha técnica não encontrada.')
+  })
+})
+
+describe('RecipeFormView costs (Tech-spec 37)', () => {
+  it('keeps the fees of an old recipe until they are saved as zero (case 1)', async () => {
+    const zeroed = { ...RECIPE, financials: { ...RECIPE.financials!, other_fees: '0.00' } as Recipe['financials'] }
+    const update = vi.spyOn(recipesService, 'updateRecipe').mockResolvedValue(zeroed)
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+
+    await typeDecimal('otherFees', '0,00')
+    expect(wrapper!.find('[data-field="otherFees"]').exists()).toBe(true)
+    await submit()
+
+    expect(update).toHaveBeenCalledWith(RECIPE_ID, { other_fees: '0.00' })
+    expect(wrapper!.find('[data-field="otherFees"]').exists()).toBe(false)
+  })
+
+  it('has no old fees in a new recipe nor in one at zero (case 1)', async () => {
+    await mountView('/fichas-tecnicas/nova')
+    expect(wrapper!.find('[data-field="otherFees"]').exists()).toBe(false)
+  })
+
+  it('names the ingredient without cost, and the recipe can still be saved (case 2)', async () => {
+    const incomplete: Recipe = {
+      ...RECIPE,
+      missing_cost: true,
+      items: [RECIPE.items[0]!, { ...RECIPE.items[1]!, cost: '0.00', missing_cost: true }],
+      financials: {
+        ...RECIPE.financials!,
+        suggested_price: null,
+        profit: null,
+        margin_percent: null,
+        margin_band: null,
+        cmv_percent: null,
+        health: null,
+      } as Recipe['financials'],
+    }
+    vi.mocked(recipesService.getRecipe).mockResolvedValue(incomplete)
+    const update = vi.spyOn(recipesService, 'updateRecipe').mockResolvedValue(incomplete)
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+
+    expect(wrapper!.get('[data-part="missing-costs"]').text()).toContain('Falta o custo de Vinho Branco Seco.')
+    await typeText('name', 'Risoto da casa')
+    await submit()
+    expect(update).toHaveBeenCalledWith(RECIPE_ID, { name: 'Risoto da casa' })
+  })
+
+  it('shows the same cost of the ingredients in the composition and in the card (case 6)', async () => {
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+
+    expect(wrapper!.get('[data-part="composition-total"]').text()).toContain('R$ 7,73')
+    expect(wrapper!.get('[data-part="ingredients-cost"]').text()).toBe('R$ 7,73')
+  })
+})
+
 describe('RecipeFormView edition', () => {
   it('opens the recipe with its code and type, without the type cards', async () => {
     await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
@@ -300,7 +549,15 @@ describe('RecipeFormView edition', () => {
     expect(wrapper!.get('h1').text()).toBe('Risoto de Cogumelos Trufado')
     expect(wrapper!.get('[data-part="subtitle"]').text()).toBe('REC-004 · Prato')
     expect(wrapper!.find('[data-field="recipeType"]').exists()).toBe(false)
-    expect(wrapper!.findAll('[data-part="composition-row"]')).toHaveLength(2)
+    expect(wrapper!.findAll('[data-part="composition-name"]')).toHaveLength(2)
+  })
+
+  it('opens a recipe already read without an error (found in Storybook)', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await expect(mountView(`/fichas-tecnicas/${RECIPE_ID}`, 'admin', RECIPE)).resolves.toBeUndefined()
+
+    expect((wrapper!.get('input[name="name"]').element as HTMLInputElement).value).toBe('Risoto de Cogumelos Trufado')
+    expect(warn).not.toHaveBeenCalled()
   })
 
   it('opens untouched: a saved factor of 4 places is not an edit', async () => {
@@ -310,9 +567,9 @@ describe('RecipeFormView edition', () => {
     await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
 
     expect((wrapper!.get('input[name="items[1].factor"]').element as HTMLInputElement).value).toBe('1,14')
-    await button('Cancelar')!.trigger('click')
-    await flushPromises()
-    expect(document.querySelector('[role="alertdialog"]')).toBeNull()
+    const closing = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(closing)
+    expect(closing.defaultPrevented).toBe(false)
 
     await typeDecimal('menuPrice', '45,00')
     await submit()
@@ -331,9 +588,24 @@ describe('RecipeFormView edition', () => {
     await submit()
 
     const rows = wrapper!.findAll('tbody tr')
-    const errorRow = rows.findIndex((row) => row.attributes('data-part') === 'row-error')
+    const errorRow = rows.findIndex((row) => row.attributes('data-part') === 'expanded')
     expect(rows[errorRow]!.text()).toBe(message)
-    expect(rows[errorRow - 1]!.attributes('data-row')).toBe('1')
+    expect(rows[errorRow - 1]!.attributes('data-key')).toBe(VINHO_ID)
+  })
+
+  it('keeps the message under its line after another one is removed (Tech-spec 37 · case 8)', async () => {
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+    // Only the wine is left without quantity
+    await typeDecimal('items[1].gross', '')
+    await wrapper!.get('input[name="items[1].gross"]').trigger('blur')
+    await flushPromises()
+    await wrapper!.get('button[aria-label="Remover Arroz Arbóreo Tipo 00"]').trigger('click')
+    await flushPromises()
+
+    const rows = wrapper!.findAll('tbody tr')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]!.attributes('data-key')).toBe(VINHO_ID)
+    expect(rows[1]!.text()).toBe('Informe a quantidade bruta.')
   })
 
   it('offers to reactivate an inactive recipe', async () => {
@@ -470,7 +742,7 @@ describe('RecipeFormView of a sub-recipe (Tech-spec 08)', () => {
     vi.mocked(recipesService.getRecipe).mockResolvedValue({ ...SUB, financials: null, items })
     await mountView(`/fichas-tecnicas/${RECIPE_ID}`, 'cook')
 
-    expect(wrapper!.findAll('[data-part="composition-row"]')).toHaveLength(SUB.items.length)
+    expect(wrapper!.findAll('[data-part="composition-name"]')).toHaveLength(SUB.items.length)
     expect(wrapper!.find('[data-part="stock-level"]').exists()).toBe(false)
     const notice = wrapper!.get('[data-part="semi-prepared-link"]')
     expect(notice.text()).toContain('Saldo, mínimo e máximo são geridos lá.')
@@ -478,12 +750,12 @@ describe('RecipeFormView of a sub-recipe (Tech-spec 08)', () => {
     expect(notice.find('a').exists()).toBe(false)
   })
 
-  it('keeps the stock level and the link for the admin (Tech-spec 19 · case 5)', async () => {
+  it('keeps the link for the admin, without a stock level in the composition (Tech-spec 37 · case 7)', async () => {
     vi.mocked(recipesService.getRecipe).mockResolvedValue(SUB)
     await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
 
-    expect(wrapper!.findAll('[data-part="stock-level"]')).toHaveLength(SUB.items.length)
     expect(wrapper!.get('[data-part="semi-prepared-link"]').text()).toContain('Ver insumo no estoque')
+    expect(text()).not.toContain('Estoque normal')
   })
 
   it('links the edition to its item, without the stock card', async () => {
@@ -494,7 +766,7 @@ describe('RecipeFormView of a sub-recipe (Tech-spec 08)', () => {
     const notice = wrapper!.get('[data-part="semi-prepared-link"]')
     expect(notice.text()).toContain('Ver insumo no estoque')
     expect(notice.get('a').attributes('href')).toBe('/estoque/insumos/44444444-4444-4444-8444-444444444444')
-    expect(notice.get('[data-part="control-unit"]').text()).toBe('Unidade de controle: Quilograma (KG)')
+    expect(notice.get('[data-part="control-unit"]').text()).toBe('Unidade de controle: Quilograma (kg)')
     expect(wrapper!.find('input[name="minStock"]').exists()).toBe(false)
     expect(wrapper!.get('[data-part="rename-hint"]').text()).toBe('Renomear o preparo também renomeia o insumo no Estoque.')
     expect(button('Salvar preparo')).toBeDefined()
@@ -514,7 +786,7 @@ describe('RecipeFormView of a sub-recipe (Tech-spec 08)', () => {
     expect(text()).toContain('Estoque do insumo produzido')
     expect(wrapper!.find('input[name="menuPrice"]').exists()).toBe(false)
     expect((wrapper!.get('input[name="name"]').element as HTMLInputElement).value).toBe('Molho da casa')
-    expect(wrapper!.findAll('[data-part="composition-row"]')).toHaveLength(1)
+    expect(wrapper!.findAll('[data-part="composition-name"]')).toHaveLength(1)
   }, 15_000)
 })
 

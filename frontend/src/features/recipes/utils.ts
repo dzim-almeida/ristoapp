@@ -54,6 +54,12 @@ export function suggestedNotice(result: SuggestedRecipeCategories): string {
   return `${head} ${skipped} já ${skipped === 1 ? 'existia' : 'existiam'}.`
 }
 
+/** "Farinha, Sal, Ovo e mais 1": up to three names, then how many are left. */
+export function namesText(names: string[]): string {
+  const parts = names.length > 3 ? [...names.slice(0, 3), `mais ${names.length - 3}`] : names
+  return parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} e ${parts.at(-1)}`
+}
+
 /** "30.1" → "30,1%" (one place, as the API rounds it); null → "—". */
 export function formatPercent(value: string | null): string {
   return value === null ? '—' : `${formatDecimal(value, { minPlaces: 1, maxPlaces: 1 })}%`

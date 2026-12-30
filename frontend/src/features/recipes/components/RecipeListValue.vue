@@ -1,19 +1,17 @@
 <script setup lang="ts">
-import { TriangleAlert } from '@lucide/vue'
 import { computed } from 'vue'
 
-import { BaseBadge, BaseTooltip } from '@/shared/components'
+import { BaseBadge } from '@/shared/components'
 import { formatDecimal, formatMoney } from '@/shared/utils/decimal'
 
 import { RECIPE_TYPE_LABELS, UNIT_LABELS } from '../constants'
 import type { RecipeListItem, RecipeListValueKey } from '../types'
 import { formatPercent, perUnitText, shelfLifeText } from '../utils'
 import { HEALTH_CMV_CLASSES } from './health-presentation'
+import MissingCostIcon from './MissingCostIcon.vue'
 
 // One value of a recipe of the list, the same in the table cell and in the phone card
 const { recipe, value } = defineProps<{ recipe: RecipeListItem; value: RecipeListValueKey }>()
-
-const MISSING_COST = 'Algum insumo está sem custo: o valor real é maior.'
 
 const text = computed(() => {
   switch (value) {
@@ -65,17 +63,7 @@ const others = computed(() => shelfLives.value.slice(1).map(shelfLifeText).join(
     <span v-else class="text-text-muted">—</span>
   </span>
   <span v-else :data-part="value" class="inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums" :class="[tone, isCost && 'font-semibold']">
-    <!-- Some ingredient without cost: the value is lower than real (review R1) -->
-    <BaseTooltip v-if="isCost && recipe.missing_cost" :text="MISSING_COST">
-      <span
-        data-part="missing-cost"
-        tabindex="0"
-        class="inline-flex shrink-0 rounded-sm text-amber focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
-      >
-        <TriangleAlert class="size-4" aria-hidden="true" />
-        <span class="sr-only">{{ MISSING_COST }}</span>
-      </span>
-    </BaseTooltip>
+    <MissingCostIcon v-if="isCost && recipe.missing_cost" />
     {{ text }}
   </span>
 </template>

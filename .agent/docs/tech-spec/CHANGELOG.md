@@ -2,6 +2,24 @@
 
 > Entradas anteriores a 2026-12-11: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Tech-spec 37 (em parte): formulário com custos que fecham, saída protegida e cópia (frontend)
+**Módulos afetados:** tech-spec (frontend, `recipes`)
+### Adicionado
+- Alerta "Falta o custo de…" com os insumos sem custo; preço sugerido, lucro e margem ficam em "—".
+- Cartão "Outros valores" nas fichas antigas que têm esse custo, até ser zerado.
+- CMV ao lado da margem, com uma frase quando os dois discordam.
+- Linha "Custo dos insumos" na composição, com o valor da API; o nome do insumo abre a ficha ou o estoque em nova aba.
+- `/fichas-tecnicas/nova?copiar={id}`: cadastro preenchido com outra ficha.
+### Alterado
+- Preparo: parcelas numa linha e resultados na outra; "Custo por porção" é o custo total dividido pelas porções.
+- Unidades com uma grafia só (kg, g, L, ml, un); sai o selo de nível de estoque da composição.
+- Qualquer saída com alterações pergunta antes: voltar, menu, link, botão do navegador e fechar a aba.
+### Corrigido
+- O erro de uma linha aparecia no insumo errado depois de remover outra.
+- Abrir uma ficha já lida dava erro no console e não zerava a prévia de custos.
+### Pendente
+- §6.7 (textos da Tech-spec 30): depende da integração com a importação.
+
 ## 2026-12-30 — Tech-spec 36: lista de fichas com custo, rendimento e validade (frontend)
 **Módulos afetados:** tech-spec (frontend, `recipes`)
 ### Adicionado

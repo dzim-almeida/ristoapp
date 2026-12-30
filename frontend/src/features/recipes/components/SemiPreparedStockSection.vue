@@ -5,7 +5,7 @@ import { computed } from 'vue'
 import { BaseDecimalInput, BaseField, BaseSectionHeader } from '@/shared/components'
 import { compareDecimal } from '@/shared/utils/decimal'
 
-import { CONTROL_UNIT_SUFFIXES } from '../constants'
+import { UNIT_LABELS } from '../constants'
 import { fieldMessage, type RecipeFieldErrors, type RecipeForm } from '../composables/useRecipeForm'
 
 const { form, serverErrors, submitted, consolidatedCost = null } = defineProps<{
@@ -20,7 +20,7 @@ const emit = defineEmits<{ edited: [field: string] }>()
 
 const controlUnit = form.useStore((state) => state.values.controlUnit)
 const initialStock = form.useStore((state) => state.values.initialStock)
-const suffix = computed(() => (controlUnit.value ? CONTROL_UNIT_SUFFIXES[controlUnit.value] : undefined))
+const suffix = computed(() => (controlUnit.value ? UNIT_LABELS[controlUnit.value] : undefined))
 
 /** The API refuses an initial balance at R$ 0 (Tech-spec 03 D2): told before the round trip. */
 const zeroCost = computed(
@@ -53,7 +53,7 @@ const FIELDS = [
     <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
       <form.Field v-for="input in FIELDS" :key="input.name" :name="input.name">
         <template #default="{ field }">
-          <div :data-field="input.name" class="flex flex-col gap-1.5">
+          <div :data-field="input.name" class="flex flex-col gap-1.5 [&_[data-part=suffix]]:normal-case">
             <BaseField :label="input.label" :error="message(field.state.meta, input.name)" :required="input.required">
               <BaseDecimalInput
                 :model-value="field.state.value"

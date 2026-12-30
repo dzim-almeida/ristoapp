@@ -60,10 +60,8 @@ export const RECIPE_GONE_NOTICE = 'Esta ficha técnica não existe mais. A lista
 /** Units as shown on screen: liters with a capital L (as the inventory, decision 9). */
 export const UNIT_LABELS: Record<Unit, string> = { kg: 'kg', g: 'g', l: 'L', ml: 'ml', un: 'un' }
 
-/** Units of control of a sub-recipe, as the Figma (401:2334). */
-export const CONTROL_UNIT_LABELS: Record<ControlUnit, string> = { kg: 'Quilograma (KG)', l: 'Litro (L)', un: 'Unidade (UN)' }
-/** Suffix of the quantities in the unit of control: "KG", "L", "UN". */
-export const CONTROL_UNIT_SUFFIXES: Record<ControlUnit, string> = { kg: 'KG', l: 'L', un: 'UN' }
+/** Units of control of a sub-recipe (Figma 401:2334), with the spelling of UNIT_LABELS (Tech-spec 37 §6.4). */
+export const CONTROL_UNIT_LABELS: Record<ControlUnit, string> = { kg: 'Quilograma (kg)', l: 'Litro (L)', un: 'Unidade (un)' }
 
 /** Link to the semi-prepared item, written as text: features do not import each other. */
 export const INVENTORY_ITEM_ROUTE_NAME = 'estoque-insumo'

@@ -16,6 +16,8 @@
 
 > **Revisão 4 (2026-12-12) — [Tech-spec 21](./SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md):** o campo "Categoria" lista só as categorias ativas do grupo do tipo (Pratos para o prato). Trocar o tipo limpa a categoria que não pertence ao novo grupo, com aviso; a categoria atual inativa ou fora do grupo continua como opção ("(inativa)" / "(fora do grupo)"). "Nova categoria" cria no grupo do tipo. A rota `nova` aceita `?tipo=`.
 
+> **Revisão 5 (2026-12-30), [Tech-spec 37](../SPEC-37-FRONT-FORM-TECH-SPEC.md):** "Outros valores" de uma ficha antiga volta a aparecer, para a soma fechar; com um insumo sem custo, um alerta diz qual e os resultados mostram "—"; o CMV aparece ao lado da margem, com uma frase quando os dois discordam; sair com alterações pergunta em qualquer caminho; `?copiar={id}` abre a cópia de uma ficha.
+
 ---
 
 ## 1. Objetivo

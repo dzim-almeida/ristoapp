@@ -5,17 +5,20 @@ import { computed } from 'vue'
 import { BaseAlert, BaseDecimalInput, BaseSectionHeader } from '@/shared/components'
 import { formatDecimal, formatMoney } from '@/shared/utils/decimal'
 
-import { CONTROL_UNIT_SUFFIXES } from '../constants'
+import { UNIT_LABELS } from '../constants'
 import { fieldMessage, type RecipeFieldErrors, type RecipeForm } from '../composables/useRecipeForm'
 import type { SubRecipeFinancials } from '../types'
 import FinancialCard from './FinancialCard.vue'
+import MissingCostsAlert from './MissingCostsAlert.vue'
 
-const { form, financials, portions, stale = false, failed = false, serverErrors, submitted } = defineProps<{
+const { form, financials, portions, missingCosts = [], stale = false, failed = false, serverErrors, submitted } = defineProps<{
   form: RecipeForm
   /** The preview, or the saved recipe until the first change; null before any cost. */
   financials: SubRecipeFinancials | null
   /** Valid portions (doses) of the form, for the badge; null while invalid. */
   portions: number | null
+  /** Names of the ingredients without cost. */
+  missingCosts?: string[]
   stale?: boolean
   failed?: boolean
   serverErrors: RecipeFieldErrors
@@ -26,7 +29,7 @@ const emit = defineEmits<{ edited: [field: string] }>()
 
 const controlUnit = form.useStore((state) => state.values.controlUnit)
 const yieldQuantity = form.useStore((state) => state.values.yieldQuantity)
-const unit = computed(() => (controlUnit.value ? CONTROL_UNIT_SUFFIXES[controlUnit.value] : ''))
+const unit = computed(() => (controlUnit.value ? UNIT_LABELS[controlUnit.value] : ''))
 
 type Meta = Parameters<typeof fieldMessage>[0]
 const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[name], submitted)
@@ -34,13 +37,8 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
 const money = (value: string | null | undefined) => formatMoney(value ?? null)
 const portionsBadge = computed(() => (portions === null ? undefined : portions === 1 ? '1 porção' : `${portions} porções`))
 
-/** "R$ 10,36 / KG (lote 2,5 KG)": the ingredients per unit of control (§9.3). */
-const perUnitHint = computed(() => {
-  const perUnit = financials?.ingredients_cost_per_unit
-  if (!perUnit || !yieldQuantity.value) return '—'
-  return `${money(perUnit)} / ${unit.value} (lote ${formatDecimal(yieldQuantity.value)} ${unit.value})`
-})
-const doseHint = computed(() => `${money(financials?.cost_per_dose)} por porção`)
+const batchHint = computed(() => (yieldQuantity.value ? `Lote de ${formatDecimal(yieldQuantity.value)} ${unit.value}` : 'Informe o rendimento'))
+const portionHint = computed(() => `Insumos por porção: ${money(financials?.cost_per_portion)}`)
 
 const INPUT_CARDS = [
   { name: 'laborCost', label: 'Mão de obra do lote (opcional)', hint: 'Preparo, cocção e resfriamento' },
@@ -58,15 +56,13 @@ const INPUT_CARDS = [
     />
 
     <BaseAlert v-if="failed" tone="danger" live>Não foi possível atualizar os custos.</BaseAlert>
+    <MissingCostsAlert :names="missingCosts" />
 
-    <!-- Six cards in two rows of three (Figma 401:2538, 401:2568); no price, markup nor margin
-         (decision 22) -->
+    <!-- The parts of the cost in a row, the results in the other (Tech-spec 37 §6.3); no price, markup
+         nor margin (decision 22) -->
     <div data-part="financial-cards" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" :class="stale && 'opacity-60'">
       <FinancialCard label="Custo dos insumos" badge="Auto" hint="Soma dos insumos listados">
         <p data-part="ingredients-cost" class="font-mono text-base font-semibold text-text">{{ money(financials?.ingredients_cost) }}</p>
-      </FinancialCard>
-      <FinancialCard label="Custo porção" :badge="portionsBadge" :hint="perUnitHint">
-        <p data-part="cost-per-portion" class="font-mono text-base font-semibold text-text">{{ money(financials?.cost_per_portion) }}</p>
       </FinancialCard>
       <form.Field v-for="card in INPUT_CARDS" :key="card.name" :name="card.name">
         <template #default="{ field }">
@@ -93,8 +89,11 @@ const INPUT_CARDS = [
       <FinancialCard label="Custo total" hint="Insumos + Mão de obra + Perdas" look="total">
         <p data-part="consolidated-cost" class="font-mono text-base font-semibold text-danger">{{ money(financials?.consolidated_cost) }}</p>
       </FinancialCard>
-      <FinancialCard :label="`Custo total por ${unit}`" :hint="doseHint">
+      <FinancialCard label="Custo por" :unit="unit" :hint="batchHint">
         <p data-part="cost-per-unit" class="font-mono text-base font-semibold text-text">{{ money(financials?.cost_per_unit) }}</p>
+      </FinancialCard>
+      <FinancialCard label="Custo por porção" :badge="portionsBadge" :hint="portionHint">
+        <p data-part="cost-per-dose" class="font-mono text-base font-semibold text-text">{{ money(financials?.cost_per_dose) }}</p>
       </FinancialCard>
     </div>
   </section>

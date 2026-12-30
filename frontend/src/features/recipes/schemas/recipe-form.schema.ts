@@ -2,7 +2,7 @@
 // text: compared with compareDecimal, never Number.
 import { z } from 'zod'
 
-import { compareDecimal } from '@/shared/utils/decimal'
+import { addDecimal, compareDecimal } from '@/shared/utils/decimal'
 
 import { formatShelfLife, isShelfLifeInRange, SHELF_LIFE_RANGE_MESSAGE, shelfLifeHours } from './conservation-mode.schema'
 
@@ -87,7 +87,7 @@ export function lineFromItem(item: ItemOption): CompositionLineValues {
     itemName: item.name,
     itemUnit: item.unit,
     kind: item.kind,
-    stockLevel: item.stock_level,
+    subRecipeId: null,
     isActive: item.is_active,
     unit: item.unit,
     gross: null,
@@ -309,7 +309,7 @@ export function recipeFormValues(recipe: Recipe): RecipeFormValues {
       itemName: line.inventory_item.name,
       itemUnit: line.inventory_item.unit,
       kind: line.inventory_item.kind,
-      stockLevel: line.inventory_item.stock_level ?? null,
+      subRecipeId: line.inventory_item.sub_recipe_id,
       isActive: line.inventory_item.is_active,
       unit: line.unit,
       gross: line.gross_quantity,
@@ -342,6 +342,27 @@ export function recipeFormValues(recipe: Recipe): RecipeFormValues {
             }))
           : // An old sub-recipe without shelf life: one line to fill (decision 56)
             [emptyShelfLine()],
+  }
+}
+
+/**
+ * "Duplicar" (Tech-spec 37 §6.6): a new recipe with everything of the other one but its stock. The
+ * old "Outros valores" go into the additional costs. `categoryIds` are the active categories of the
+ * group; null when they did not load, and then the API checks the category.
+ */
+export function recipeCopyValues(recipe: Recipe, categoryIds: string[] | null): RecipeFormValues {
+  const values = recipeFormValues(recipe)
+  const { id, is_active: active } = recipe.category
+  const dish = recipe.recipe_type === 'final_dish'
+  return {
+    ...values,
+    name: `Cópia de ${recipe.name}`.slice(0, RECIPE_LIMITS.nameMax),
+    categoryId: active && (categoryIds?.includes(id) ?? true) ? id : null,
+    // A dish is one dish: the yield of an old one is a record of that recipe only
+    yieldQuantity: dish ? null : values.yieldQuantity,
+    yieldUnit: dish ? 'kg' : values.yieldUnit,
+    additionalCosts: values.otherFees === null ? values.additionalCosts : addDecimal(values.additionalCosts ?? '0', values.otherFees, 2),
+    otherFees: null,
   }
 }
 

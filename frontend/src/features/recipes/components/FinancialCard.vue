@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { CircleAlert } from '@lucide/vue'
 
-const { label, hint, badge, look = 'auto', error } = defineProps<{
+const { label, unit, hint, badge, look = 'auto', error } = defineProps<{
   /** "CUSTO DOS INSUMOS" */
   label: string
+  /** Unit after the label, in its own spelling: "CUSTO POR kg" (Tech-spec 37 §6.4). */
+  unit?: string
   /** Line under the value: "Soma dos insumos listados". */
   hint: string
   /** Small tag at the right of the label: "Auto", "1 porção". */
@@ -31,7 +33,9 @@ defineSlots<{ default(): unknown }>()
     ]"
   >
     <div class="flex min-h-6 items-center justify-between gap-2">
-      <p class="text-2xs font-bold tracking-wide uppercase" :class="look === 'total' ? 'text-text' : 'text-text-body'">{{ label }}</p>
+      <p class="text-2xs font-bold tracking-wide uppercase" :class="look === 'total' ? 'text-text' : 'text-text-body'">
+        {{ label }} <span v-if="unit" data-part="unit" class="normal-case">{{ unit }}</span>
+      </p>
       <span v-if="badge" class="shrink-0 rounded border border-border bg-surface px-1.5 py-0.5 text-2xs font-semibold text-text-muted">
         {{ badge }}
       </span>

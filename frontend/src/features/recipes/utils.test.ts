@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { perUnitText, recipesNoun, shelfLifeText } from './utils'
+import { namesText, perUnitText, recipesNoun, shelfLifeText } from './utils'
 
 describe('texts of the recipe list (Tech-spec 36)', () => {
   it('names what the footer counts, by the tab and the total (case 8)', () => {
@@ -19,5 +19,14 @@ describe('texts of the recipe list (Tech-spec 36)', () => {
   it('writes a shelf life with its conservation mode (case 6)', () => {
     expect(shelfLifeText({ name: 'Quente', shelf_life: { value: 6, unit: 'hours', hours: 6 } })).toBe('Quente\u00a0· 6 horas')
     expect(shelfLifeText({ name: 'Congelado', shelf_life: { value: 1, unit: 'days', hours: 24 } })).toBe('Congelado\u00a0· 1 dia')
+  })
+})
+
+describe('namesText', () => {
+  it('lists up to three names and counts the others (Tech-spec 37 · case 3)', () => {
+    expect(namesText(['Farinha'])).toBe('Farinha')
+    expect(namesText(['Farinha', 'Sal'])).toBe('Farinha e Sal')
+    expect(namesText(['Farinha', 'Sal', 'Ovo'])).toBe('Farinha, Sal e Ovo')
+    expect(namesText(['Farinha', 'Sal', 'Ovo', 'Leite'])).toBe('Farinha, Sal, Ovo e mais 1')
   })
 })

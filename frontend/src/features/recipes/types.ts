@@ -159,14 +159,21 @@ export interface CompositionLineValues {
   itemName: string
   itemUnit: Unit
   kind: ItemKind
-  /** null when the API sends none: cooks and the device (count decision 137). */
-  stockLevel: StockLevel | null
+  /** Recipe of a saved preparation; null for a bought item and for a line just added (the preview tells it). */
+  subRecipeId: string | null
   isActive: boolean
   unit: Unit
   gross: string | null
   net: string | null
   factor: string | null
   lastEdited: LastEdited
+}
+
+/** A line of the composition as the preview, or the saved recipe, answers it. */
+export interface LineCost {
+  cost: string | null
+  missingCost: boolean
+  subRecipeId: string | null
 }
 
 /** Values of the recipe form (Tech-spec 07 §6.2). Decimals as fixed-point text, null while empty. */

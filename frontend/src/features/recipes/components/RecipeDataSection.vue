@@ -16,7 +16,7 @@ import {
 import { compareDecimal, formatDecimal } from '@/shared/utils/decimal'
 
 import { divideDecimal } from '../composition'
-import { CONTROL_UNIT_SUFFIXES, UNIT_LABELS } from '../constants'
+import { UNIT_LABELS } from '../constants'
 import { fieldMessage, type RecipeFieldErrors, type RecipeForm } from '../composables/useRecipeForm'
 import { readPortions, RECIPE_LIMITS } from '../schemas/recipe-form.schema'
 import { groupOf } from '../utils'
@@ -65,7 +65,7 @@ const portions = form.useStore((state) => state.values.portions)
  * item 11). A dish has no yield to split (Tech-spec 14). */
 const portionMeasure = computed(() => {
   const count = readPortions(portions.value)
-  const unit = !isFinalDish.value && controlUnit.value && CONTROL_UNIT_SUFFIXES[controlUnit.value]
+  const unit = !isFinalDish.value && controlUnit.value && UNIT_LABELS[controlUnit.value]
   if (count === null || !unit || !yieldQuantity.value || compareDecimal(yieldQuantity.value, '0') <= 0) return null
   const each = divideDecimal(yieldQuantity.value, String(count), 3)
   return each === null ? null : `Cada porção: ${formatDecimal(each)} ${unit}`
@@ -273,7 +273,8 @@ function chooseContainer(option: ComboboxOption | null): void {
       </div>
       <form.Field v-else name="yieldQuantity">
         <template #default="{ field }">
-          <div data-field="yieldQuantity">
+          <!-- normal-case: the unit has one spelling on the screen, "kg" (Tech-spec 37 §6.4) -->
+          <div data-field="yieldQuantity" class="[&_[data-part=suffix]]:normal-case">
             <BaseField label="Rendimento total (lote padrão)" :error="message(field.state.meta, 'yieldQuantity')" required>
               <BaseDecimalInput
                 :model-value="field.state.value"
@@ -281,7 +282,7 @@ function chooseContainer(option: ComboboxOption | null): void {
                 :places="3"
                 fixed
                 placeholder="0,000"
-                :suffix="controlUnit ? CONTROL_UNIT_SUFFIXES[controlUnit] : undefined"
+                :suffix="controlUnit ? UNIT_LABELS[controlUnit] : undefined"
                 :readonly="readonly"
                 :invalid="Boolean(message(field.state.meta, 'yieldQuantity'))"
                 @update:model-value="

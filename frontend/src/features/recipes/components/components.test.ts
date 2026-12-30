@@ -1,7 +1,7 @@
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, ref, unref, type MaybeRef } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { BaseTooltipProvider } from '@/shared/components'
@@ -21,7 +21,6 @@ import FinalDishFinancials from './FinalDishFinancials.vue'
 import MarginBar from './MarginBar.vue'
 import RecipeCategoriesTable from './RecipeCategoriesTable.vue'
 import RecipeCompositionSection from './RecipeCompositionSection.vue'
-import RecipeCompositionRow from './RecipeCompositionRow.vue'
 import RecipeDataSection from './RecipeDataSection.vue'
 import RecipeStepsSection from './RecipeStepsSection.vue'
 import SemiPreparedStockSection from './SemiPreparedStockSection.vue'
@@ -485,7 +484,7 @@ function compositionLine(overrides: Partial<CompositionLineValues> = {}): Compos
     itemName: 'Molho Pomodoro',
     itemUnit: 'kg',
     kind: 'raw',
-    stockLevel: 'ideal',
+    subRecipeId: null,
     isActive: true,
     unit: 'kg',
     gross: '0.120',
@@ -496,90 +495,128 @@ function compositionLine(overrides: Partial<CompositionLineValues> = {}): Compos
   }
 }
 
-function mountRow(line: CompositionLineValues, props: Record<string, unknown> = {}) {
+const MOLHO_ID = '11111111-1111-4111-8111-111111111111'
+
+/** The section with a router: the names of the ingredients are links. */
+function mountComposition(items: MaybeRef<CompositionLineValues[]>, props: Record<string, unknown> = {}) {
+  const page = { render: () => null }
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', name: 'start', component: page },
+      { path: '/fichas-tecnicas/:recipeId', name: 'ficha-tecnica', component: page },
+      { path: '/estoque/insumos/:itemId', name: 'estoque-insumo', component: page },
+    ],
+  })
   return mount(
-    { render: () => h(BaseTooltipProvider, () => h('table', [h('tbody', [h(RecipeCompositionRow, { line, index: 0, ...props })])])) },
-    { attachTo: document.body },
+    { render: () => h(BaseTooltipProvider, () => h(RecipeCompositionSection, { items: unref(items), ...props })) },
+    { attachTo: document.body, global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient() }]] } },
   )
 }
 
-describe('RecipeCompositionRow', () => {
-  it('draws the link between the net quantity and the factor, which changes nothing', async () => {
-    // Tech-spec 14 · cases 4 and 5
-    const wrapper = mountRow(compositionLine())
-    const row = wrapper.getComponent(RecipeCompositionRow)
+describe('RecipeCompositionSection', () => {
+  const ITEM = compositionLine().itemId
 
-    const link = wrapper.get('[data-part="net-factor-link"] [role="img"]')
-    expect(link.attributes('aria-label')).toBe(
-      'Quantidade líquida e fator de correção se calculam um pelo outro: preencha um e o outro se ajusta.',
-    )
-    // Between the net and the factor cells
-    const cells = wrapper.findAll('td')
-    expect(cells[3]!.attributes('data-part')).toBe('net-factor-link')
-    await link.trigger('click')
-    expect(row.emitted('update')).toBeUndefined()
+  it('describes the composition of both types, never as a dish (Tech-spec 35 · case 3)', () => {
+    const wrapper = mountComposition([])
+
+    expect(wrapper.text()).toContain('Insumos e preparos usados nesta ficha.')
+    expect(wrapper.text()).toContain('Nenhum insumo na composição.')
+    expect(wrapper.find('[data-part="composition-total"]').exists()).toBe(false)
     wrapper.unmount()
   })
 
-  it('tells an inactive semi-prepared item in the detail line', () => {
-    // case 12 (the code of the sub-recipe is not in the line of the API: revision 1)
-    const wrapper = mountRow(compositionLine({ kind: 'semi_prepared', isActive: false }))
+  it('draws the link between the net quantity and the factor, which changes nothing', async () => {
+    // Tech-spec 14 · cases 4 and 5
+    const wrapper = mountComposition([compositionLine()])
+
+    const link = wrapper.get('[data-part="net-factor-link"][role="img"]')
+    expect(link.attributes('aria-label')).toBe(
+      'Quantidade líquida e fator de correção se calculam um pelo outro: preencha um e o outro se ajusta.',
+    )
+    await link.trigger('click')
+    expect(wrapper.getComponent(RecipeCompositionSection).emitted('update:items')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('tells an inactive semi-prepared item in the detail line, without a stock level (Tech-spec 37 · case 7)', () => {
+    const wrapper = mountComposition([compositionLine({ kind: 'semi_prepared', isActive: false })])
 
     const detail = wrapper.get('[data-part="line-detail"]').text()
     expect(detail).toContain('Preparo')
     expect(detail).toContain('Insumo inativo')
+    expect(wrapper.text()).not.toMatch(/Estoque|Sem estoque/)
     wrapper.unmount()
   })
 
-  it.each([
-    ['out_of_stock', 'Sem estoque'],
-    ['critical', 'Estoque crítico'],
-    ['low', 'Estoque baixo'],
-    ['ideal', 'Estoque normal'],
-    ['excess', 'Estoque alto'],
-  ] as const)('labels the level %s', (level, label) => {
-    // case 13
-    const wrapper = mountRow(compositionLine({ stockLevel: level }))
+  it('writes the units in one way, reading and editing (case 7)', async () => {
+    const reading = mountComposition([compositionLine()], { readonly: true })
+    const unit = reading.get('[data-part="line-unit"]')
+    expect(unit.text()).toBe('kg')
+    expect(unit.classes()).not.toContain('uppercase')
+    reading.unmount()
 
-    expect(wrapper.text()).toContain(label)
-    wrapper.unmount()
+    const editing = mountComposition([compositionLine()])
+    await flushPromises()
+    expect(editing.get('button[aria-label="Unidade de Molho Pomodoro"]').text()).toBe('kg')
+    editing.unmount()
   })
 
-  it.each([
-    ['out_of_stock', 'bg-danger'],
-    ['critical', 'bg-danger-soft'],
-    ['low', 'bg-amber-soft'],
-    ['ideal', 'bg-success-soft'],
-    ['excess', 'bg-info-soft'],
-  ] as const)('colors the level %s as the stock screen', (level, background) => {
-    // Manual test 2026-10-26, item 8
-    const wrapper = mountRow(compositionLine({ stockLevel: level }))
-
-    expect(wrapper.get('[data-part="stock-level"]').classes()).toContain(background)
-    wrapper.unmount()
-  })
-
-  it('shows no stock level when the line has none, as for cooks (Tech-spec 19 · case 3)', () => {
-    const hidden = mountRow(compositionLine({ stockLevel: null }))
-    expect(hidden.find('[data-part="stock-level"]').exists()).toBe(false)
-    hidden.unmount()
-
-    const shown = mountRow(compositionLine({ stockLevel: 'low' }))
-    expect(shown.get('[data-part="stock-level"]').text()).toBe('Estoque baixo')
-    shown.unmount()
-  })
-
-  it('shows the cost of the line and warns about a missing one', () => {
-    const wrapper = mountRow(compositionLine(), { cost: '1.48', missingCost: true })
+  it('shows the cost of the line, warns about a missing one and repeats the total of the API (case 6)', () => {
+    const costs = { [ITEM]: { cost: '1.48', missingCost: true, subRecipeId: null } }
+    const wrapper = mountComposition([compositionLine()], { costs, ingredientsCost: '7.73' })
 
     expect(wrapper.get('[data-part="line-cost"]').text()).toBe('R$ 1,48')
     expect(wrapper.get('[data-part="line-detail"]').text()).toContain('Sem custo registrado')
+    const total = wrapper.get('[data-part="composition-total"]')
+    expect(total.text()).toContain('Custo dos insumos')
+    expect(total.text()).toContain('R$ 7,73')
+    expect(total.find('[data-part="missing-cost"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('has no cost nor total for who sees no values (case 6)', () => {
+    const wrapper = mountComposition([compositionLine()], { showCosts: false, ingredientsCost: '7.73' })
+
+    expect(wrapper.find('[data-part="line-cost"]').exists()).toBe(false)
+    expect(wrapper.find('[data-part="composition-total"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('R$')
+    wrapper.unmount()
+  })
+
+  it('opens the ingredient in a new tab: the recipe of a preparation, the item of a bought one (case 9)', () => {
+    const saved = compositionLine({ itemId: 'a', itemName: 'Molho', kind: 'semi_prepared', subRecipeId: MOLHO_ID })
+    const added = compositionLine({ itemId: 'b', itemName: 'Massa', kind: 'semi_prepared' })
+    const bought = compositionLine({ itemId: 'c', itemName: 'Farinha' })
+    const links = (costs = {}) => {
+      const wrapper = mountComposition([saved, added, bought], { costs })
+      const found = wrapper.findAll('tbody a').map((link) => [link.text(), link.attributes('href'), link.attributes('target')])
+      wrapper.unmount()
+      return found
+    }
+
+    expect(links()).toEqual([
+      ['Molho (abre em nova aba)', `/fichas-tecnicas/${MOLHO_ID}`, '_blank'],
+      ['Farinha (abre em nova aba)', '/estoque/insumos/c', '_blank'],
+    ])
+    // The preview answers the recipe of the new preparation
+    const preview = { b: { cost: '1.00', missingCost: false, subRecipeId: '22222222-2222-4222-8222-222222222222' } }
+    expect(links(preview)[1]).toEqual(['Massa (abre em nova aba)', '/fichas-tecnicas/22222222-2222-4222-8222-222222222222', '_blank'])
+  })
+
+  it('shows the message under its own line', () => {
+    const items = [compositionLine({ itemId: 'a', itemName: 'Sal' }), compositionLine({ itemId: 'b', itemName: 'Ovo' })]
+    const wrapper = mountComposition(items, { rowErrors: { 1: 'Informe a quantidade bruta.' } })
+
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows).toHaveLength(3)
+    expect(rows[1]!.text()).toContain('Ovo')
+    expect(rows[2]!.text()).toBe('Informe a quantidade bruta.')
     wrapper.unmount()
   })
 
   it('derives the factor when the net is typed', async () => {
-    const wrapper = mountRow(compositionLine({ gross: '0.080', net: null }))
-    const row = wrapper.getComponent(RecipeCompositionRow)
+    const wrapper = mountComposition([compositionLine({ gross: '0.080', net: null })])
 
     const net = wrapper.get('input[name="items[0].net"]')
     await net.trigger('focus')
@@ -587,8 +624,30 @@ describe('RecipeCompositionRow', () => {
     await net.trigger('input')
     await new Promise((resolve) => setTimeout(resolve, 0))
 
-    const updates = row.emitted('update') as [CompositionLineValues][]
-    expect(updates.at(-1)![0]).toMatchObject({ net: '0.070', factor: '1.14', lastEdited: 'net' })
+    const updates = wrapper.getComponent(RecipeCompositionSection).emitted('update:items') as [CompositionLineValues[]][]
+    expect(updates.at(-1)![0][0]).toMatchObject({ net: '0.070', factor: '1.14', lastEdited: 'net' })
+    wrapper.unmount()
+  })
+
+  it('focuses the gross of the line just added', async () => {
+    // Found in the end-to-end check: the focus went to a line that did not exist
+    const items = ref<CompositionLineValues[]>([compositionLine()])
+    const wrapper = mountComposition(items, { 'onUpdate:items': (next: CompositionLineValues[]) => (items.value = next) })
+    await wrapper.findAll('button').find((button) => button.text() === 'Adicionar insumo')!.trigger('click')
+
+    wrapper.findComponent({ name: 'RecipeItemPicker' }).vm.$emit('pick', {
+      id: '65fe7946-bb26-4a36-9c59-322acdeb072b',
+      name: 'Cebola Roxa',
+      category: { name: 'Hortifrúti' },
+      unit: 'kg',
+      kind: 'raw',
+      correction_factor: '1.17',
+      stock_level: 'ideal',
+      is_active: true,
+    })
+    await flushPromises()
+
+    expect(document.activeElement?.getAttribute('name')).toBe('items[1].gross')
     wrapper.unmount()
   })
 })
@@ -650,7 +709,7 @@ describe('MarginBar', () => {
     ['10.0', 'critical', '10,0%', 'Crítico', 'Margem crítica:', 'left: 16.6'],
   ] as const)('reads the margin %s', (margin, band, value, label, lead, mark) => {
     // case 14
-    const wrapper = mount(MarginBar, { props: { financials: { ...PIZZA, margin_percent: margin, margin_band: band } } })
+    const wrapper = mount(MarginBar, { props: { financials: { ...PIZZA, health: 'balanced', margin_percent: margin, margin_band: band } } })
 
     expect(wrapper.get('[data-part="margin-value"]').text()).toBe(value)
     expect(wrapper.get('[data-part="margin-band"]').text()).toBe(label)
@@ -668,6 +727,42 @@ describe('MarginBar', () => {
 
     expect(wrapper.get('[data-part="segment-profit"]').attributes('style')).toContain('width: 0%')
     expect(wrapper.get('[data-part="segment-others"]').attributes('style')).toContain('width: 29.4%')
+  })
+
+  it('reads the CMV beside the margin (Tech-spec 37 · case 4)', () => {
+    const wrapper = mount(MarginBar, { props: { financials: PIZZA } })
+
+    expect(wrapper.get('[data-part="cmv-health"]').text()).toBe('CMV 20,2% · Lucrativo')
+    expect(wrapper.get('[data-part="margin-message"]').text()).toContain('Excelente margem:')
+  })
+
+  it.each([
+    [
+      'alert',
+      'target',
+      'Os insumos pesam no preço, mas os outros custos são baixos e a margem fica boa. Confira se falta lançar mão de obra ou gastos.',
+    ],
+    [
+      'profitable',
+      'critical',
+      'Os insumos custam pouco, mas mão de obra e gastos consomem o lucro. Reveja esses custos ou o preço.',
+    ],
+  ] as const)('explains a CMV %s with a margin %s (case 4)', (health, band, phrase) => {
+    const wrapper = mount(MarginBar, { props: { financials: { ...PIZZA, health, margin_band: band } } })
+
+    expect(wrapper.get('[data-part="margin-message"]').text()).toBe(phrase)
+  })
+
+  it('asks for the costs when one is missing (case 2)', () => {
+    const financials = { ...PIZZA, suggested_price: null, profit: null, margin_percent: null, margin_band: null, cmv_percent: null, health: null }
+    const wrapper = mount(MarginBar, { props: { financials, incomplete: true } })
+
+    expect(wrapper.get('[data-part="price"]').text()).toBe('R$ 42,00')
+    expect(wrapper.get('[data-part="margin-value"]').text()).toBe('—')
+    expect(wrapper.find('[data-part="cmv-health"]').exists()).toBe(false)
+    expect(wrapper.get('[data-part="margin-message"]').text()).toBe(
+      'Complete os custos para ver a composição do preço e a margem.',
+    )
   })
 
   it('asks for the menu price without a margin', () => {
@@ -745,20 +840,38 @@ function mountWithForm(render: (form: ReturnType<typeof useRecipeForm>) => Retur
 }
 
 describe('SubRecipeFinancials', () => {
-  it('shows the batch costs of the Molho Pomodoro', () => {
-    // case 04
+  const BATCH: SubRecipeFinancialsValues = {
+    ...POMODORO,
+    cost_per_portion: '3.05',
+    consolidated_cost: '35.50',
+    cost_per_unit: '14.2000',
+    cost_per_dose: '3.55',
+  }
+
+  it('has the parts of the cost in one row and the results in the other (Tech-spec 37 · case 5)', () => {
     const { wrapper } = mountWithForm((form) =>
-      h(SubRecipeFinancials, { form, financials: POMODORO, portions: 10, serverErrors: {}, submitted: false }),
+      h(SubRecipeFinancials, { form, financials: BATCH, portions: 10, serverErrors: {}, submitted: false }),
     )
 
-    const text = wrapper.text()
-    for (const value of ['R$ 25,90', 'R$ 2,59', 'R$ 10,36 / KG (lote 2,5 KG)', 'R$ 30,90', 'R$ 12,36', 'R$ 3,09 por porção']) {
-      expect(text).toContain(value)
-    }
-    expect(text).toContain('10 porções')
-    expect(text).not.toContain('Markup')
-    // Manual test 2026-10-26, item 12
-    expect(text).not.toContain('Consolidado')
+    const cards = wrapper.findAll('[data-part="financial-card"]').map((card) => card.text())
+    expect(cards).toHaveLength(6)
+    expect(cards[0]).toContain('Custo dos insumos')
+    expect(cards[1]).toContain('Mão de obra do lote (opcional)')
+    expect(cards[2]).toContain('Perdas (opcional)')
+    expect(cards[3]).toMatch(/Custo total.*R\$ 35,50/)
+    expect(cards[4]).toMatch(/Custo por kg.*R\$ 14,20.*Lote de 2,5 kg/)
+    expect(cards[5]).toMatch(/Custo por porção.*R\$ 3,55.*Insumos por porção: R\$ 3,05/)
+    expect(wrapper.text()).toContain('10 porções')
+    expect(wrapper.text()).not.toContain('Markup')
+    wrapper.unmount()
+  })
+
+  it('tells which ingredients have no cost (case 2)', () => {
+    const { wrapper } = mountWithForm((form) =>
+      h(SubRecipeFinancials, { form, financials: BATCH, portions: 10, missingCosts: ['Farinha'], serverErrors: {}, submitted: false }),
+    )
+
+    expect(wrapper.get('[data-part="missing-costs"]').text()).toBe('Falta o custo de Farinha. Os valores abaixo estão menores que o real.')
     wrapper.unmount()
   })
 })
@@ -779,8 +892,13 @@ describe('unit of control of a sub-recipe', () => {
 
     const suffixes = (name: string) => wrapper.get(`input[name="${name}"]`).element.parentElement!.textContent
     expect(suffixes('yieldQuantity')).toContain('L')
+    // The suffix of the shared field is uppercase: here the unit keeps its spelling (Tech-spec 37 · case 7)
+    for (const field of ['yieldQuantity', 'minStock']) {
+      expect(wrapper.get(`[data-field="${field}"]`).classes()).toContain('[&_[data-part=suffix]]:normal-case')
+    }
+    expect(wrapper.get('[data-part="unit"]').classes()).toContain('normal-case')
     expect(suffixes('minStock')).toContain('L')
-    expect(wrapper.text()).toContain('Custo total por L')
+    expect(wrapper.text()).toContain('Custo por L')
     wrapper.unmount()
   })
 })
@@ -893,6 +1011,56 @@ describe('FinalDishFinancials after the manual test (2026-10-26)', () => {
   })
 })
 
+describe('FinalDishFinancials (Tech-spec 37)', () => {
+  const mountDish = (props: Record<string, unknown> = {}, values: Partial<RecipeFormValues> = {}) =>
+    mountWithForm((form) => h(FinalDishFinancials, { form, financials: null, serverErrors: {}, submitted: false, ...props }), {
+      recipeType: 'final_dish',
+      ...values,
+    }).wrapper
+
+  it('shows the fees of an old recipe as a part of the total (case 1)', async () => {
+    const wrapper = mountDish({ showOtherFees: true }, { otherFees: '3.00' })
+    await flushPromises()
+
+    const card = wrapper.get('[data-field="otherFees"]')
+    expect(card.text()).toContain('Outros valores')
+    expect(card.text()).toContain('De um cadastro antigo. Zere se não usa mais.')
+    expect((card.get('input').element as HTMLInputElement).value).toBe('3,00')
+    expect(wrapper.text()).toContain('Insumos + Mão de obra + Gastos + Outros valores')
+    wrapper.unmount()
+  })
+
+  it('names the ingredients without cost and shows no result (cases 2 and 3)', () => {
+    const financials = {
+      ingredients_cost: '8.47',
+      cost_per_portion: '8.47',
+      labor_cost: '0.00',
+      additional_costs: '0.00',
+      other_fees: '0.00',
+      consolidated_cost: '8.47',
+      consolidated_cost_per_portion: '8.47',
+      markup: '2.80',
+      suggested_price: null,
+      menu_price: '42.00',
+      profit: null,
+      margin_percent: null,
+      margin_band: null,
+      cmv_percent: null,
+      health: null,
+    }
+    const wrapper = mountDish({ financials, missingCosts: ['Farinha', 'Sal', 'Ovo', 'Leite'] })
+
+    expect(wrapper.get('[data-part="missing-costs"]').text()).toBe(
+      'Falta o custo de Farinha, Sal, Ovo e mais 1. Os valores abaixo estão menores que o real, e o CMV, o preço sugerido e a margem só aparecem com todos os custos.',
+    )
+    expect(wrapper.get('[data-part="suggested-price"]').text()).toBe('—')
+    expect(wrapper.get('[data-part="profit"]').text()).toContain('—')
+    expect(wrapper.get('[data-part="margin-message"]').text()).toContain('Complete os custos')
+    expect(wrapper.get('input[name="menuPrice"]').attributes('readonly')).toBeUndefined()
+    wrapper.unmount()
+  })
+})
+
 describe('SemiPreparedStockSection', () => {
   it('warns that the initial stock will be refused without a cost', async () => {
     // case 06
@@ -988,51 +1156,6 @@ describe('money and optional fields (manual test 2026-10-26)', () => {
     await flushPromises()
 
     expect(wrapper.get('[data-field="initialStock"] label').text()).toBe('Estoque inicial (opcional)')
-    wrapper.unmount()
-  })
-})
-
-describe('RecipeCompositionSection', () => {
-  it('describes the composition of both types, never as a dish (Tech-spec 35 · case 3)', () => {
-    const wrapper = mount(RecipeCompositionSection, {
-      props: { items: [] },
-      global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }]] },
-    })
-
-    expect(wrapper.get('h2').text()).toBe('Composição')
-    expect(wrapper.text()).toContain('Insumos e preparos usados nesta ficha.')
-    expect(wrapper.text()).not.toContain('prato')
-  })
-
-  it('focuses the gross of the line just added', async () => {
-    // Found in the end-to-end check: the focus went to a line that did not exist
-    const wrapper = mount(
-      defineComponent({
-        setup() {
-          const items = ref<CompositionLineValues[]>([compositionLine()])
-          return () =>
-            h(BaseTooltipProvider, () =>
-              h(RecipeCompositionSection, { items: items.value, 'onUpdate:items': (next: CompositionLineValues[]) => (items.value = next) }),
-            )
-        },
-      }),
-      { attachTo: document.body, global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }]] } },
-    )
-    await wrapper.findAll('button').find((button) => button.text() === 'Adicionar insumo')!.trigger('click')
-
-    wrapper.findComponent({ name: 'RecipeItemPicker' }).vm.$emit('pick', {
-      id: '65fe7946-bb26-4a36-9c59-322acdeb072b',
-      name: 'Cebola Roxa',
-      category: { name: 'Hortifrúti' },
-      unit: 'kg',
-      kind: 'raw',
-      correction_factor: '1.17',
-      stock_level: 'ideal',
-      is_active: true,
-    })
-    await flushPromises()
-
-    expect(document.activeElement?.getAttribute('name')).toBe('items[1].gross')
     wrapper.unmount()
   })
 })

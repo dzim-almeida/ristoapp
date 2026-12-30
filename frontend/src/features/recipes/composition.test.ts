@@ -9,7 +9,7 @@ function line(overrides: Partial<CompositionLineValues> = {}): CompositionLineVa
     itemName: 'Cogumelos',
     itemUnit: 'kg',
     kind: 'raw',
-    stockLevel: 'ideal',
+    subRecipeId: null,
     isActive: true,
     unit: 'kg',
     gross: null,

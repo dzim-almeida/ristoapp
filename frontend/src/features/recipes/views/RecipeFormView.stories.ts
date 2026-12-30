@@ -8,7 +8,7 @@ import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { recipeKeys } from '../constants'
-import type { ConservationModeOption, Recipe } from '../types'
+import type { ConservationModeOption, FinalDishFinancials, Recipe } from '../types'
 import RecipeFormView from './RecipeFormView.vue'
 
 const PRATOS = { id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d71', name: 'Pratos Principais', is_active: true }
@@ -34,6 +34,24 @@ const line = (index: number, name: string, fields: { gross: string; net: string;
   missing_cost: false,
 })
 
+const DISH_FINANCIALS: FinalDishFinancials = {
+  ingredients_cost: '7.73',
+  cost_per_portion: '7.73',
+  labor_cost: '3.50',
+  additional_costs: '1.80',
+  other_fees: '1.20',
+  consolidated_cost: '14.23',
+  consolidated_cost_per_portion: '14.23',
+  markup: '2.80',
+  suggested_price: '39.84',
+  menu_price: '42.00',
+  profit: '27.77',
+  margin_percent: '66.1',
+  margin_band: 'target',
+  cmv_percent: '18.4',
+  health: 'profitable',
+}
+
 // The risotto of the Figma (398:493), fictitious data
 const RECIPE: Recipe = {
   id: RECIPE_ID,
@@ -58,23 +76,7 @@ const RECIPE: Recipe = {
   steps: [{ position: 1, text: 'Em uma panela de fundo grosso, aqueça o azeite e refogue a cebola até ficar translúcida.' }],
   shelf_lives: [],
   missing_cost: false,
-  financials: {
-    ingredients_cost: '7.73',
-    cost_per_portion: '7.73',
-    labor_cost: '3.50',
-    additional_costs: '1.80',
-    other_fees: '1.20',
-    consolidated_cost: '14.23',
-    consolidated_cost_per_portion: '14.23',
-    markup: '2.80',
-    suggested_price: '39.84',
-    menu_price: '42.00',
-    profit: '27.77',
-    margin_percent: '66.1',
-    margin_band: 'target',
-    cmv_percent: '18.4',
-    health: 'profitable',
-  },
+  financials: DISH_FINANCIALS,
   created_at: '2026-10-22T15:00:00Z',
   updated_at: '2026-10-22T15:00:00Z',
 }
@@ -155,7 +157,8 @@ const SUB_RECIPE: Recipe = {
 function filledClient(recipe: Recipe): QueryClient {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
   client.setQueryData(recipeKeys.recipe(RECIPE_ID), recipe)
-  client.setQueryData(recipeKeys.categoryOptions, [{ id: PRATOS.id, name: PRATOS.name }])
+  const group = recipe.recipe_type === 'final_dish' ? 'dish' : 'production'
+  client.setQueryData([...recipeKeys.categoryOptions, group], [{ id: recipe.category.id, name: recipe.category.name }])
   client.setQueryData(recipeKeys.servingContainers, ['Bowl Porcelana 500ml', 'Prato raso 28 cm'])
   client.setQueryData(recipeKeys.conservationModeOptions, MODES)
   return client
@@ -220,7 +223,46 @@ function screen(role: Role, recipeId: string | undefined, recipe: Recipe = RECIP
 }
 
 export const NewFinalDish = screen('admin', undefined)
+/** An old recipe: "Outros valores" is a part of the total (Tech-spec 37 §6.1). */
 export const Edition = screen('admin', RECIPE_ID)
+/** An ingredient without cost: the alert names it and no result is shown (review R1). */
+export const IncompleteCost = screen('admin', RECIPE_ID, {
+  ...RECIPE,
+  missing_cost: true,
+  items: RECIPE.items.map((item, index) => (index === 1 ? { ...item, cost: '0.00', missing_cost: true } : item)),
+  financials: {
+    ...DISH_FINANCIALS,
+    ingredients_cost: '3.53',
+    cost_per_portion: '3.53',
+    other_fees: '0.00',
+    consolidated_cost: '8.83',
+    consolidated_cost_per_portion: '8.83',
+    suggested_price: null,
+    profit: null,
+    margin_percent: null,
+    margin_band: null,
+    cmv_percent: null,
+    health: null,
+  },
+})
+/** CMV and margin disagree: a sentence says why (review R7). */
+export const OppositeBands = screen('admin', RECIPE_ID, {
+  ...RECIPE,
+  financials: {
+    ...DISH_FINANCIALS,
+    labor_cost: '0.00',
+    additional_costs: '0.00',
+    other_fees: '0.00',
+    consolidated_cost: '7.73',
+    consolidated_cost_per_portion: '7.73',
+    suggested_price: '21.64',
+    menu_price: '20.34',
+    profit: '12.61',
+    margin_percent: '62.0',
+    cmv_percent: '38.0',
+    health: 'alert',
+  },
+})
 export const Inactive = screen('stockist', RECIPE_ID, { ...RECIPE, is_active: false })
 /** The cook's answer has no cost nor stock level (count decision 137, Tech-spec 19). */
 const forCook = (recipe: Recipe): Recipe => ({
