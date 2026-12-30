@@ -19,7 +19,7 @@ Uma rodada, depois da última mudança de código.
 | `npx vue-tsc --noEmit -p tsconfig.app.json` | sem erros |
 | `npm run build`, com os dois links legais de exemplo que o CI usa | passou |
 
-**Depois das correções** (2026-12-30, código do commit `89ccc6cc`): backend 4.154 e frontend 3.857 passaram; lint, `vue-tsc` e build sem erros. axe sem violações nas 42 stories de `ImportRecipesView`, `RecipeFormView`, `BaseAlert`, `BaseActionBar` e `BaseStatCard`, em 390 e 1280 px. No navegador, V2 a V8, V10 e V12 repetidos, e a parte do V11 na ficha, com cada achado conferido nas 4 larguras em que se aplica.
+**Depois das correções** (2026-12-30, código do commit `89ccc6cc`): backend 4.154 e frontend 3.857 passaram; lint, `vue-tsc` e build sem erros. axe sem violações nas 42 stories de `ImportRecipesView`, `RecipeFormView`, `BaseAlert`, `BaseActionBar` e `BaseStatCard`, em 390 e 1280 px. No navegador, V2 a V7, V10 e V12 repetidos, o V8 só com o CSV e o V11 só na ficha (sem a venda), com cada achado conferido nas 4 larguras em que se aplica.
 
 ## 2. Fluxos
 
