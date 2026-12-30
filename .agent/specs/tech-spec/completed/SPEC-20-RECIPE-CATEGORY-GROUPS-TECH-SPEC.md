@@ -199,6 +199,8 @@ Só dados, idempotente: repete os passos 4, 5, 7 e 8 da Inventory 46 §6.2.2 par
 
 ### 6.7. Importação de fichas — `recipes/services/imports.py`
 
+> **Revisão 3 (2026-12-30) — substituída pela [Tech-spec 26](./SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) §6.10:** a categoria aceita singular e plural, a sugestão nunca é aplicada sozinha e o grupo pode ser Pratos ou Produção.
+
 A importação só cria prato final. A categoria da planilha precisa ser ativa e vinculada a `dish` (decisão 21). Textos (`status = "invalid"`; para estoquista, prefixo "Peça a um administrador. "):
 
 | Caso | Texto |

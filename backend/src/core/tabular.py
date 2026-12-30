@@ -6,14 +6,15 @@ import io
 import zipfile
 from datetime import date, datetime, time
 from decimal import Decimal
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from typing import Literal, Protocol
 
-from openpyxl import load_workbook
+from openpyxl import Workbook, load_workbook
 
 IMPORT_ENCODINGS = ("utf-8-sig", "cp1252")
 IMPORT_MAX_ROWS = 5000
 IMPORT_MAX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
+IMPORT_MAX_COLUMNS = 128
 
 
 class FileErrors(Protocol):
@@ -24,6 +25,7 @@ class FileErrors(Protocol):
 
 Cell = str | float | int | Decimal | None
 Table = list[list[Cell]]
+SheetRows = list[tuple[int, list[Cell]]]  # (spreadsheet line, cells)
 
 _ZIP_SIGNATURE = b"PK\x03\x04"
 _NOT_CSV = (b"PK", b"%PDF", b"\xd0\xcf\x11\xe0")  # zip (.xlsx), PDF and the old .xls
@@ -76,7 +78,7 @@ def _cell(value: object) -> Cell:
     return str(value)
 
 
-def _read_xlsx(data: bytes, errors: FileErrors, workbook_loader: Callable = load_workbook, *, all_sheets: bool = False) -> Table:
+def _open_xlsx(data: bytes, errors: FileErrors, workbook_loader: Callable = load_workbook) -> Workbook:
     if not data.startswith(_ZIP_SIGNATURE):
         raise errors.import_file_unsupported()
     try:
@@ -87,9 +89,13 @@ def _read_xlsx(data: bytes, errors: FileErrors, workbook_loader: Callable = load
     except zipfile.BadZipFile:
         raise errors.import_file_unsupported() from None
     try:
-        workbook = workbook_loader(io.BytesIO(data), read_only=True, data_only=True)
+        return workbook_loader(io.BytesIO(data), read_only=True, data_only=True)
     except Exception:  # noqa: BLE001 - any failure to open the workbook is a file we cannot read
         raise errors.import_file_unsupported() from None
+
+
+def _read_xlsx(data: bytes, errors: FileErrors, workbook_loader: Callable = load_workbook, *, all_sheets: bool = False) -> Table:
+    workbook = _open_xlsx(data, errors, workbook_loader)
     table: Table = []
     populated_rows = 0
     try:
@@ -98,7 +104,7 @@ def _read_xlsx(data: bytes, errors: FileErrors, workbook_loader: Callable = load
             start = len(table)
             if all_sheets and table and table[-1]:
                 table.append([])
-            for row in sheet.iter_rows(values_only=True, **({"max_col": min(sheet.max_column or 128, 128)} if all_sheets else {})):
+            for row in sheet.iter_rows(values_only=True, **({"max_col": min(sheet.max_column or IMPORT_MAX_COLUMNS, IMPORT_MAX_COLUMNS)} if all_sheets else {})):
                 cells = [_cell(value) for value in row]
                 if _is_empty(cells):
                     continue
@@ -128,3 +134,36 @@ def read_rows(
     if extension == ".xlsx":
         return "xlsx", _read_xlsx(data, errors, workbook_loader, all_sheets=all_sheets)
     raise errors.import_file_unsupported()
+
+
+def read_workbook(data: bytes, errors: FileErrors, sheets: Collection[str]) -> dict[str, SheetRows]:
+    """The named sheets of an .xlsx, without empty rows but with their real line numbers. A missing
+    sheet is absent; the limit of rows is of the asked sheets together (Tech-spec 26 §6.1)."""
+    workbook = _open_xlsx(data, errors)
+    content: dict[str, SheetRows] = {}
+    filled = 0
+    try:
+        for title in sheets:
+            if title not in workbook.sheetnames:
+                continue
+            sheet = workbook[title]
+            rows = content[title] = []
+            sheet.reset_dimensions()  # the size some programs write is wrong and would cut columns
+            for line, values in enumerate(sheet.iter_rows(values_only=True), 1):
+                # Cheap test first: a sheet formatted to the last line has a million blank rows
+                if values.count(None) == len(values):
+                    continue
+                cells = [_cell(value) for value in values[:IMPORT_MAX_COLUMNS]]
+                if _is_empty(cells):
+                    continue
+                filled += 1
+                if filled > IMPORT_MAX_ROWS:
+                    break
+                rows.append((line, cells))
+    except Exception:  # noqa: BLE001 - a malformed sheet (bad XML, entity expansion refused)
+        raise errors.import_file_unsupported() from None
+    finally:
+        workbook.close()
+    if filled > IMPORT_MAX_ROWS:
+        raise errors.import_too_many_rows()
+    return content

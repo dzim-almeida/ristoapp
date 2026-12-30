@@ -2,6 +2,18 @@
 
 > Entradas anteriores a 2026-12-11: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Tech-spec 26: leitura e prévia da importação de pratos e produções (backend)
+**Módulos afetados:** tech-spec (backend, `recipes`), core (`tabular`). Sem migração.
+### Alterado
+- `POST /recipes/import/preview` lê o modelo novo e devolve cada produção e cada prato como seriam gravados, com todos os erros e avisos (aba, linhas, campo e mensagem), as dependências entre fichas do arquivo (`uses`, `blocked_by`), os insumos que faltam e as linhas sem ficha. Resposta tipada; erros do arquivo em `422` com códigos `IMPORT_*`.
+- "Rende quantos pratos" divide quantidades, mão de obra e gastos; kg passa para g e L para ml quando 3 casas não bastam.
+### Adicionado
+- `core/tabular.read_workbook`: abas pelo nome, com o número real de cada linha.
+### Removido
+- Importação em blocos: CSV, associação de colunas, troca automática de categoria e o modelo antigo. `POST /recipes/import/confirm` volta na Tech-spec 27.
+### Verificado
+- 200 fichas de 10 ingredientes com 1.000 insumos: 0,5 s e 12 consultas.
+
 ## 2026-12-30 — Tech-spec 25: modelo de planilha com as listas da empresa (backend)
 **Módulos afetados:** tech-spec (backend, `recipes`). Sem migração.
 ### Alterado

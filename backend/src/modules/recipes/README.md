@@ -12,8 +12,8 @@ Módulo das fichas técnicas (`tech-spec`). O custo não é gravado: é calculad
 |---------|------------------|
 | `public.py` | Contrato público, lido por `production`, `sales`, `operational` e `stock_count` |
 | `routers/` | Rotas de `categories` e `recipes` |
-| `schemas/` | Corpos de entrada e saída de categorias e fichas |
-| `services/` | Casos de uso: `recipes`, `categories`, `composition`, `tree` (ciclo e profundidade), `costing`, `imports`, `import_layout` (abas, colunas e limites da planilha: a mesma definição gera e lê), `import_template` (o Excel com as listas da empresa), `listing`, `shelf_lives`, `production_recipes`, `item_use` (uso direto ou só em sub-receita) e `item_replacement` (as fichas na troca de unidade do insumo, Tech-spec 23) |
+| `schemas/` | Corpos de entrada e saída de categorias, fichas e importação |
+| `services/` | Casos de uso: `recipes`, `categories`, `composition`, `tree` (ciclo e profundidade), `costing`, `imports`, `import_layout` (abas, colunas e limites da planilha: a mesma definição gera e lê), `import_template` (o Excel com as listas da empresa), `import_reader` (abas em linhas por chave), `import_values` (números, unidades, nomes e divisão: funções puras), `import_plan` (validação, dependências e corpos prontos), `listing`, `shelf_lives`, `production_recipes`, `item_use` (uso direto ou só em sub-receita) e `item_replacement` (as fichas na troca de unidade do insumo, Tech-spec 23) |
 | `database/` | Models (categorias, vínculos de categoria com os grupos fixos Pratos e Produção, fichas, itens, passos, contador de código e validades) e o repository |
 | `costing.py` | Aritmética de custeio e margem: funções puras, sem banco e sem `float` |
 | `dependencies.py` | `RecipeWriterContext`: quem cadastra e edita (admin e estoquista; o cozinheiro só lê) |

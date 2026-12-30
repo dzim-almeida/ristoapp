@@ -1,12 +1,15 @@
 # Error codes of the recipes module. Codes are stable (the frontend relies on them);
 # messages are shown to the end user, hence PT-BR. Category codes are the same as the
 # inventory's, on the module's own routes (Tech-spec 01 D1).
+from math import ceil
+
 from fastapi import status
 
 from src.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError
 from src.modules.recipes.constants import (
     CATEGORIES_PER_RECIPE_GROUP_MAX,
     CATEGORY_LIMIT_PER_COMPANY,
+    IMPORT_MAX_RECIPES,
     MAX_SUB_RECIPE_LEVELS,
 )
 
@@ -260,3 +263,53 @@ def unit_change_quantity_invalid(index: int) -> AppError:
         "Informe uma quantidade maior que zero: g e ml sem casas decimais, un com até 3.",
         f"recipes.{index}.quantity",
     )
+
+
+# --- import (Tech-spec 26 §4.2) ----------------------------------------------------------------
+# The first three are the FileErrors of core/tabular.py: this module is the implementation.
+
+_COUNT_WORDS = {2: "dois", 3: "três", 4: "quatro", 5: "cinco", 6: "seis", 7: "sete", 8: "oito", 9: "nove", 10: "dez"}
+
+
+def import_file_unsupported() -> AppError:
+    return _unprocessable("IMPORT_FILE_UNSUPPORTED", "Envie um arquivo Excel (.xlsx) no modelo do RistoApp.", "file")
+
+
+def import_file_too_large() -> AppError:
+    return _unprocessable("IMPORT_FILE_TOO_LARGE", "O arquivo excede o limite de 5 MB.", "file")
+
+
+def import_too_many_rows() -> AppError:
+    return _unprocessable(
+        "IMPORT_TOO_MANY_ROWS", "O arquivo tem mais de 5.000 linhas preenchidas. Divida em mais arquivos.", "file"
+    )
+
+
+def import_file_required() -> AppError:
+    return _unprocessable("IMPORT_FILE_REQUIRED", "Selecione um arquivo Excel.", "file")
+
+
+def import_template_invalid() -> AppError:
+    return _unprocessable(
+        "IMPORT_TEMPLATE_INVALID",
+        "Este arquivo não está no modelo atual. Baixe o modelo novo e copie os dados para ele. Nada foi cadastrado.",
+        "file",
+    )
+
+
+def import_too_many_recipes(count: int) -> AppError:
+    files = ceil(count / IMPORT_MAX_RECIPES)
+    return _unprocessable(
+        "IMPORT_TOO_MANY_RECIPES",
+        f"O arquivo tem {count} fichas e o limite é {IMPORT_MAX_RECIPES}. "
+        f"Divida em {_COUNT_WORDS.get(files, files)} arquivos.",
+        "file",
+    )
+
+
+def import_empty() -> AppError:
+    return _unprocessable("IMPORT_EMPTY", "Nenhuma ficha preenchida nas abas Produções e Pratos.", "file")
+
+
+def import_request_invalid() -> AppError:
+    return _unprocessable("IMPORT_REQUEST_INVALID", "Envio inválido. Selecione o arquivo outra vez.", "file")

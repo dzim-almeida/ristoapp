@@ -5,22 +5,17 @@ second one always arrives while the first transaction is still open.
 """
 
 import asyncio
-import io
-import json
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from openpyxl import load_workbook
-from sqlalchemy import delete, func, select
+from sqlalchemy import func, select
 
 from src.main import app
 from src.modules.recipes.database import repository
 from src.modules.recipes.database.model import (
-    Recipe,
     RecipeCategory,
     RecipeCategoryGroup,
 )
-from src.modules.recipes.services.imports import template
 from tests.modules.recipes.conftest import RECIPES_URL, error, pizza_body
 from tests.modules.recipes.test_recipes_concurrency import _flour_line, _setup
 
@@ -148,48 +143,3 @@ async def test_unlink_waits_for_a_recipe_written_with_the_link(committed_recipes
         assert await repository.is_linked_for_share(
             session, company_id=company["company"].id, category_id=category.id, group="dish"
         )
-
-
-async def test_import_confirm_after_the_category_left_pratos(committed_recipes_company, monkeypatch):
-    """Tech-spec 20 · case 42: the link goes away after the confirmation re-reads the sheet and
-    before the recipe is written; the recipe rules refuse it and nothing is created."""
-    from src.modules.recipes.services import imports
-
-    company = committed_recipes_company
-    category, flour, _ = await _setup(company)
-    book = load_workbook(io.BytesIO(template()))
-    sheet = book.active
-    sheet["B1"] = "Pão"
-    sheet["B3"] = "Massas"  # the category of _setup, in both groups
-    sheet["A12"] = "Matéria-prima"
-    sheet["A13"] = "Farinha"  # the template's example row, with the ingredient of _setup
-    sheet.insert_rows(14)
-    for column, value in enumerate(["Farinha", None, "g", 100, 100], 1):
-        sheet.cell(14, column, value)
-    output = io.BytesIO()
-    book.save(output)
-    files = {"file": ("fichas.xlsx", output.getvalue())}
-    mapping = {"mapping": json.dumps({"ingredient": "Matéria-prima"})}
-    url = "/api/v1/recipes/recipes/import"
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        preview = (await client.post(f"{url}/preview", headers=company["admin"], files=files, data=mapping)).json()["data"]
-        assert [row["status"] for row in preview["rows"]] == ["valid"], [row["errors"] for row in preview["rows"]]
-        original = imports.preview
-
-        async def then_unlink(*args, **kwargs):
-            result = await original(*args, **kwargs)
-            async with company["factory"]() as other:
-                await other.execute(delete(RecipeCategoryGroup).where(RecipeCategoryGroup.category_id == category.id))
-                await other.commit()
-            return result
-
-        monkeypatch.setattr(imports, "preview", then_unlink)
-        confirmed = await client.post(
-            f"{url}/confirm", headers=company["admin"], files=files,
-            data={"mapping": json.dumps(preview["mapping"]), "file_hash": preview["file_hash"], "ids": "[1]"},
-        )  # fmt: skip
-
-    assert (confirmed.status_code, error(confirmed)["code"]) == (422, "CATEGORY_NOT_IN_RECIPE_GROUP")
-    async with company["factory"]() as session:
-        count = await session.scalar(select(func.count()).select_from(Recipe).where(Recipe.company_id == company["company"].id))
-    assert count == 0

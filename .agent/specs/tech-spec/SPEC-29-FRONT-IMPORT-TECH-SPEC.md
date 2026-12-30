@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Tech-spec 25](./completed/SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md), [Tech-spec 26](./SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md), [Tech-spec 27](./SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) |
+| Dependências | [Tech-spec 25](./completed/SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md), [Tech-spec 26](./completed/SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md), [Tech-spec 27](./SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) |
 | Bloqueia     | — |
 | Referência   | [Acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 2, 4 a 6, 14 a 19, 30, 34 e 36 a 38; [Figma](../../docs/tech-spec/figma/LINKS.md) Importação 01 (`2270:4777`), 02 (`2270:4949`), 03 (`2270:5350`), 04 (`2270:5935`), 05 (`2271:5277`), 06 (`2271:5735`) e 07 (`2271:5903`) |
 

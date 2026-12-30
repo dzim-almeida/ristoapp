@@ -32,6 +32,7 @@ from src.modules.recipes.services.import_layout import (
     Column,
     Sheet,
 )
+from src.modules.recipes.services.import_values import unit_label
 
 RED, SLATE, LIGHT, DARK, TAB_GREY = "FFDC2626", "FF475569", "FFE2E8F0", "FF0F172A", "FFCBD5E1"
 WHITE = "FFFFFFFF"
@@ -82,11 +83,6 @@ async def load_lists(session: AsyncSession, ctx: SecurityContext) -> TemplateLis
             if mode.is_active
         ],
     )
-
-
-def unit_label(unit: inventory_public.Unit) -> str:
-    """"L" for liters, as in the list of units of the sheet."""
-    return "L" if unit is inventory_public.Unit.L else unit.value
 
 
 def write_text(cell: Cell, value: str) -> None:

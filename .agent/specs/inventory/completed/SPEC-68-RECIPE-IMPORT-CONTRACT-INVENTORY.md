@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Nenhuma em aberto (Inventory 12, 16 e 43 concluídas) |
-| Bloqueia     | [Tech-spec 25](../../tech-spec/completed/SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md), [Tech-spec 26](../../tech-spec/SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md), [Tech-spec 27](../../tech-spec/SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) |
+| Bloqueia     | [Tech-spec 25](../../tech-spec/completed/SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md), [Tech-spec 26](../../tech-spec/completed/SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md), [Tech-spec 27](../../tech-spec/SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) |
 | Referência   | [Acordo da importação](../../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 3, 4, 11 e 12, §3 |
 
 ---

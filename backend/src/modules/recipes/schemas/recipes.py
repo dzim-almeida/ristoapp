@@ -207,7 +207,7 @@ class CreateSubRecipeRequest(BaseModel):
 
     @model_validator(mode="after")
     def stock_range(self) -> Self:
-        if self.max_stock <= self.min_stock:
+        if self.min_stock is not None and self.max_stock is not None and self.max_stock <= self.min_stock:
             raise field_error(
                 type(self).__name__,
                 ("max_stock",),
@@ -215,6 +215,13 @@ class CreateSubRecipeRequest(BaseModel):
                 str(self.max_stock),
             )
         return self
+
+
+class ImportSubRecipeRequest(CreateSubRecipeRequest):
+    """A spreadsheet can leave the stock limits for later (import decision 11)."""
+
+    min_stock: StockQuantity | None = None
+    max_stock: StockQuantity | None = None
 
 
 CreateRecipeRequest = Annotated[CreateFinalDishRequest | CreateSubRecipeRequest, Field(discriminator="recipe_type")]

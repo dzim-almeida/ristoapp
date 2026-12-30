@@ -111,7 +111,7 @@ Divisão final, de 2026-12-30, aprovada. Ordem de trabalho no [roteiro](../../sp
 |-------|------|--------|----------|------------|
 | 1 | [Inventory 68](../../specs/inventory/completed/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md) | Backend `inventory` | Insumo produzido com limites opcionais; catálogos de insumos e modos | — |
 | 2 | [Tech-spec 25](../../specs/tech-spec/completed/SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md) | Backend | Modelo Excel com as listas da empresa | 1 |
-| 3 | [Tech-spec 26](../../specs/tech-spec/SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) | Backend | Leitura, validação, dependências e prévia | 1, 2 |
+| 3 | [Tech-spec 26](../../specs/tech-spec/completed/SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) | Backend | Leitura, validação, dependências e prévia | 1, 2 |
 | 4 | [Tech-spec 27](../../specs/tech-spec/SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) | Backend | Confirmação tudo ou nada e log | 1, 3 |
 | 5 | [Tech-spec 28](../../specs/tech-spec/SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md) | Backend | Pratos antigos com mais de 1 porção | 3 (divisão) |
 | 6 | [Tech-spec 29](../../specs/tech-spec/SPEC-29-FRONT-IMPORT-TECH-SPEC.md) | Frontend | Tela de importação, prévia, confirmação e resultado | 3, 4 |
@@ -150,7 +150,7 @@ TS = Tech-spec.
 
 ## 6. Pontos pendentes
 
-- Medir o tempo real da prévia e da confirmação com 200 fichas antes de fixar o limite (decisão 33): critério de aceite das Tech-spec 26 e 27. Medição de partida, em 2026-12-30: gravar 200 fichas com o código atual, uma a uma, faz 6.606 consultas e leva 10,6 s com o banco local.
+- Medir o tempo real da prévia e da confirmação com 200 fichas antes de fixar o limite (decisão 33): critério de aceite das Tech-spec 26 e 27. Medição de partida, em 2026-12-30: gravar 200 fichas com o código atual, uma a uma, faz 6.606 consultas e leva 10,6 s com o banco local. **Prévia medida em 2026-12-30** (Tech-spec 26): 80 produções e 120 pratos de 10 ingredientes, com 1.000 insumos cadastrados, em 0,5 s (0,8 s na primeira) e 12 consultas, o mesmo número com 10 fichas.
 - Abrir no Excel o arquivo gerado pelo sistema (o exemplo foi conferido só no LibreOffice): critério de aceite da Tech-spec 25, com o usuário.
 
 ## 7. Fora do escopo (registrado)

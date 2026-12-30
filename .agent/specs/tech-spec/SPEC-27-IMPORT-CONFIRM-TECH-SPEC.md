@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Inventory 68](../inventory/completed/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md), [Tech-spec 26](./SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) |
+| Dependências | [Inventory 68](../inventory/completed/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md), [Tech-spec 26](./completed/SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) |
 | Bloqueia     | Tela da importação |
 | Referência   | [Acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 1, 6, 11, 12, 14 a 16, 19, 33 e 38; [Figma](../../docs/tech-spec/figma/LINKS.md) Importação 05 a 07 |
 

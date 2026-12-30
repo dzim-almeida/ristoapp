@@ -3,9 +3,9 @@ of them commits: the transaction belongs to the use case."""
 
 import uuid
 from collections import defaultdict
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 
-from sqlalchemy import bindparam, case, delete, exists, func, or_, select, text
+from sqlalchemy import Row, and_, bindparam, case, delete, exists, func, or_, select, text
 from sqlalchemy.dialects.postgresql import ARRAY, UUID, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -97,6 +97,28 @@ async def list_active_categories(
     if group is not None:
         stmt = stmt.where(_linked_to(company_id, group))
     return list(await session.scalars(stmt))
+
+
+async def list_categories_with_groups(
+    session: AsyncSession, *, company_id: uuid.UUID
+) -> list[tuple[RecipeCategory, frozenset[RecipeGroup]]]:
+    """Every category of the company, active or not, by name, with its groups. One query (Tech-spec 26)."""
+    stmt = (
+        select(RecipeCategory, RecipeCategoryGroup.recipe_group)
+        .outerjoin(
+            RecipeCategoryGroup,
+            and_(RecipeCategoryGroup.category_id == RecipeCategory.id, RecipeCategoryGroup.company_id == company_id),
+        )
+        .where(RecipeCategory.company_id == company_id)
+        .order_by(RecipeCategory.normalized_name, RecipeCategory.id)
+    )
+    categories: dict[uuid.UUID, RecipeCategory] = {}
+    groups: dict[uuid.UUID, set[RecipeGroup]] = defaultdict(set)
+    for category, group in (await session.execute(stmt)).all():
+        categories[category.id] = category
+        if group is not None:
+            groups[category.id].add(RecipeGroup(group))
+    return [(category, frozenset(groups[category.id])) for category in categories.values()]
 
 
 async def add_category(session: AsyncSession, category: RecipeCategory) -> RecipeCategory:
@@ -429,6 +451,14 @@ async def find_recipe_by_normalized_name(
 ) -> Recipe | None:
     stmt = select(Recipe).where(Recipe.company_id == company_id, Recipe.normalized_name == normalized_name)
     return await session.scalar(stmt)
+
+
+async def list_recipe_names(session: AsyncSession, *, company_id: uuid.UUID) -> Sequence[Row]:
+    """id, normalized_name, recipe_type and is_active of every recipe (Tech-spec 26 §6.5)."""
+    stmt = select(Recipe.id, Recipe.normalized_name, Recipe.recipe_type, Recipe.is_active).where(
+        Recipe.company_id == company_id
+    )
+    return (await session.execute(stmt)).all()
 
 
 async def load_steps(session: AsyncSession, *, company_id: uuid.UUID, recipe_id: uuid.UUID) -> list[RecipeStep]:

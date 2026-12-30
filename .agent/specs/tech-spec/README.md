@@ -68,7 +68,7 @@ Do [acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) e da [pla
 |-------|------|---------|--------|----------|---------------|
 | 1 | Inventory 68 | [`SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md`](../inventory/completed/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md) | Backend | Concluída (2026-12-30) | Insumo produzido com limites opcionais; catálogos de insumos e modos no `public.py` |
 | 2 | Tech-spec 25 | [`SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md`](./completed/SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md) | Backend | Concluída (2026-12-30) | Modelo Excel gerado com as listas da empresa |
-| 3 | Tech-spec 26 | [`SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md`](./SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) | Backend | Backlog, aprovada (2026-12-30) | Leitura, validação, dependências e prévia; sai o formato em blocos |
+| 3 | Tech-spec 26 | [`SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md`](./completed/SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) | Backend | Concluída (2026-12-30) | Leitura, validação, dependências e prévia; sai o formato em blocos |
 | 4 | Tech-spec 27 | [`SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md`](./SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) | Backend | Backlog, aprovada (2026-12-30) | Confirmação tudo ou nada, pendências e log |
 | 5 | Tech-spec 28 | [`SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md`](./SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md) | Backend | Backlog, aprovada (2026-12-30) | Prato antigo com mais de 1 porção: dividir por N ou corrigir para 1 |
 | 6 | Tech-spec 29 | [`SPEC-29-FRONT-IMPORT-TECH-SPEC.md`](./SPEC-29-FRONT-IMPORT-TECH-SPEC.md) | Frontend | Backlog, aprovada (2026-12-30) | Envio, prévia, confirmação e resultado da importação |

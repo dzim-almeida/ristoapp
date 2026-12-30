@@ -2,11 +2,18 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Inventory 68](../inventory/completed/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md), [Tech-spec 25](./completed/SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md) |
-| Bloqueia     | [Tech-spec 27](./SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) e a tela da importação |
-| Referência   | [Acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 1, 2, 4 a 6, 8 a 11, 13 a 15, 17, 18, 20 a 37; [modelo](../../docs/tech-spec/MODELO-PLANILHA-IMPORTACAO.md) §1 e §3; [Figma](../../docs/tech-spec/figma/LINKS.md) Importação 02 a 04 e 07 |
+| Dependências | [Inventory 68](../../inventory/completed/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md), [Tech-spec 25](./SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md) |
+| Bloqueia     | [Tech-spec 27](../SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) e a tela da importação |
+| Referência   | [Acordo da importação](../../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 1, 2, 4 a 6, 8 a 11, 13 a 15, 17, 18, 20 a 37; [modelo](../../../docs/tech-spec/MODELO-PLANILHA-IMPORTACAO.md) §1 e §3; [Figma](../../../docs/tech-spec/figma/LINKS.md) Importação 02 a 04 e 07 |
+
+> **Revisão 1 (2026-12-30) — implementação:**
+> - `list_recipe_names` não traz `inventory_item_id`: o insumo da produção cadastrada já vem do catálogo, pelo nome.
+> - Três mensagens que o §6.10 não previa: fator que zera a líquida sem divisão ("Com este fator, a quantidade líquida fica zerada.", a mesma do cadastro), unidade do prazo desconhecida ("Use horas ou dias.") e mais de 10 modos ("A ficha aceita até 10 modos de conservação.").
+> - Prato com o nome de um insumo e que usa esse insumo (ex.: uma bebida de revenda) é aceito: a linha aponta para o insumo. "A ficha não pode usar ela mesma" vale quando não há insumo com esse nome.
+> - Nas fichas de um ciclo, o bloqueio pela outra produção aparece junto do erro próprio, como a regra do §6.9 diz.
+> - Fora da lista: dois testes da confirmação antiga (`test_recipe_category_groups_concurrency.py` e `test_item_replacement_recipes.py`) saem aqui e voltam no formato novo na Tech-spec 27; `services/import_template.py` passa a usar `unit_label` de `import_values.py`.
 
 ---
 
@@ -407,7 +414,7 @@ Quantidades com `format_quantity`; prazos com `describe_shelf_life`.
 
 `file_hash` = SHA-256 do arquivo mais o JSON ordenado dos corpos de **todas** as fichas que podem entrar. Muda quando o arquivo, um cadastro usado, um fator ou um prazo padrão muda. Custo não entra.
 
-Os corpos dos pratos passam por `CreateFinalDishRequest`; os das produções, por `ImportSubRecipeRequest`, que nasce nesta spec (o formato está na [Tech-spec 27](./SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) §5). Ingrediente do arquivo ainda não tem insumo: a validação usa um UUID provisório no lugar. Uma recusa do Pydantic aqui é falha do planejador: a ficha fica em erro com "Confira os dados desta ficha." e o log `recipes_import_plan_rejected` registra só os campos e os tipos de erro.
+Os corpos dos pratos passam por `CreateFinalDishRequest`; os das produções, por `ImportSubRecipeRequest`, que nasce nesta spec (o formato está na [Tech-spec 27](../SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) §5). Ingrediente do arquivo ainda não tem insumo: a validação usa um UUID provisório no lugar. Uma recusa do Pydantic aqui é falha do planejador: a ficha fica em erro com "Confira os dados desta ficha." e o log `recipes_import_plan_rejected` registra só os campos e os tipos de erro.
 
 ## 7. Decisões desta spec
 
@@ -425,19 +432,19 @@ Os corpos dos pratos passam por `CreateFinalDishRequest`; os das produções, po
 
 Notas de revisão, sem mudar o texto antigo:
 
-- [Tech-spec 17 (importação)](./completed/SPEC-17-IMPORT-TECH-SPEC.md): formato em blocos, CSV e associação de colunas substituídos por esta série.
-- [Tech-spec 20](./completed/SPEC-20-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md): §6.7 (importação) substituída.
+- [Tech-spec 17 (importação)](./SPEC-17-IMPORT-TECH-SPEC.md): formato em blocos, CSV e associação de colunas substituídos por esta série.
+- [Tech-spec 20](./SPEC-20-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md): §6.7 (importação) substituída.
 
 ## 9. Critérios de aceite
 
-- [ ] A prévia devolve todos os erros de cada ficha de uma vez, com aba, linha e campo.
-- [ ] Os valores devolvidos são os que a Tech-spec 27 grava.
-- [ ] A prévia não grava nada e faz o mesmo número de consultas com 10 e com 200 fichas, no máximo 30.
-- [ ] Com 200 fichas de 10 ingredientes e 1.000 insumos cadastrados, a prévia responde em até 5 s nesta máquina. O tempo medido vai para o acordo §6.
-- [ ] Modelo em blocos, CSV e planilha qualquer são recusados com o código certo.
-- [ ] Nenhuma mensagem em inglês ou com nome técnico de campo.
-- [ ] Nenhum dado de outra empresa muda a prévia.
-- [ ] Suíte completa do backend verde.
+- [x] A prévia devolve todos os erros de cada ficha de uma vez, com aba, linha e campo.
+- [x] Os valores devolvidos são os que a Tech-spec 27 grava.
+- [x] A prévia não grava nada e faz o mesmo número de consultas com 10 e com 200 fichas, no máximo 30.
+- [x] Com 200 fichas de 10 ingredientes e 1.000 insumos cadastrados, a prévia responde em até 5 s nesta máquina. O tempo medido vai para o acordo §6.
+- [x] Modelo em blocos, CSV e planilha qualquer são recusados com o código certo.
+- [x] Nenhuma mensagem em inglês ou com nome técnico de campo.
+- [x] Nenhum dado de outra empresa muda a prévia.
+- [x] Suíte completa do backend verde.
 
 ## 10. Casos de teste
 

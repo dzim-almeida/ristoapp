@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Tech-spec 26](./SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) (`split_line`) |
+| Dependências | [Tech-spec 26](./completed/SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) (`split_line`) |
 | Bloqueia     | Aviso na ficha do prato |
 | Referência   | [Acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 7, 20 e 35; [Figma](../../docs/tech-spec/figma/LINKS.md) Ficha do prato 08 e 09 |
 

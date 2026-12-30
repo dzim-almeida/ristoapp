@@ -192,7 +192,7 @@ async def test_the_cost_of_the_dishes_stays(db_session, ctx, cheese, make_recipe
         assert after[each].financials.consolidated_cost == before[each].financials.consolidated_cost == Decimal("25.90")
 
 
-@pytest.mark.parametrize("write", ["create", "edit", "status", "import"])
+@pytest.mark.parametrize("write", ["create", "edit", "status"])
 async def test_every_write_waits_for_the_change(
     client, committed_recipes_company, security_ctx, write
 ):
@@ -206,10 +206,6 @@ async def test_every_write_waits_for_the_change(
         "create": ("POST", RECIPES_URL, {"json": pizza_body(missing, missing, missing)}),
         "edit": ("PATCH", f"{RECIPES_URL}/{missing}", {"json": {"description": "Outra"}}),
         "status": ("PATCH", f"{RECIPES_URL}/{missing}/status", {"json": {"is_active": False}}),
-        "import": ("POST", f"{RECIPES_URL}/import/confirm", {
-            "files": {"file": ("fichas.csv", "Prato;Ingrediente;Quantidade bruta\n".encode())},
-            "data": {"mapping": "{}", "file_hash": "0" * 64, "ids": "[1]"},
-        }),
     }[write]
     async with data["factory"]() as session:
         await claim_item_references(session, ctx)
