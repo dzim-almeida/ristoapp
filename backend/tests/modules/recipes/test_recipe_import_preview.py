@@ -128,9 +128,17 @@ def _repeated_key() -> bytes:
     return save(book)
 
 
-def _version_two() -> bytes:
+def _version(number: int) -> bytes:
     book = fill(blank_book(), dishes=[dish()])
-    book["_ristoapp"]["B2"].value = 2
+    book["_ristoapp"]["B2"].value = number
+    return save(book)
+
+
+def _version_one() -> bytes:
+    """A file of the first version, as people downloaded it: the names of the sheets were others."""
+    book = fill(blank_book(), dishes=[dish()], lines=[line("Lasanha", "Queijo")])
+    book["_ristoapp"]["B2"].value = 1
+    book["Preparos"].title, book["Insumos"].title = "Produções", "Ingredientes"
     return save(book)
 
 
@@ -151,7 +159,7 @@ def _blocks() -> bytes:
 @pytest.mark.parametrize(
     "make_file",
     [
-        _without_key, _repeated_key, _version_two, _blocks,
+        _without_key, _repeated_key, _version_one, lambda: _version(1), lambda: _version(3), _blocks,
         lambda: _without_sheet("Conservação"), lambda: _without_sheet("_ristoapp"),
     ],
 )
@@ -219,11 +227,11 @@ async def test_every_error_comes_at_once(kitchen, preview):
     assert (lasagna["menu_price"], lasagna["markup"], lasagna["category"]) == (None, None, "Outra")
     assert problems(lasagna) == [
         ("Pratos", [5], "Categoria", "“Outra” não existe no grupo Pratos. Cadastre a categoria em Categorias de Ficha."),
-        ("Pratos", [5], "Preço no cardápio (R$)", "“caro” não é um número. Digite só o número."),
+        ("Pratos", [5], "Preço de venda (R$)", "“caro” não é um número. Digite só o número."),
         ("Pratos", [5], "Markup", "Digite um valor maior que zero."),
-        ("Ingredientes", [5], "Insumo ou produção", "“Funghi” não está no Estoque nem nas produções deste arquivo."),
+        ("Insumos", [5], "Insumo ou preparo", "“Funghi” não está no Estoque nem nos preparos deste arquivo."),
         (
-            "Ingredientes", [6], "Quantidade bruta",
+            "Insumos", [6], "Quantidade bruta",
             "“1.500” foi digitado como texto e pode ser 1500 ou 1,5. Digite o número outra vez.",
         ),
         ("Modo de preparo", [5], "Passo", "Escreva o passo ou apague a linha."),
@@ -243,12 +251,12 @@ async def test_required_fields_of_each_sheet(kitchen, preview):
     assert nameless["name"] == "(sem nome)"
     required = "Preencha este campo."
     assert problems(nameless) == [
-        *[("Produções", [5], title, required) for title in ("Nome da produção", "Categoria", "Unidade", "Quantidade produzida")],
-        ("Produções", [5], None, "Lance ao menos 1 ingrediente na aba Ingredientes."),
-        ("Produções", [5], None, "Lance ao menos 1 modo na aba Conservação."),
+        *[("Preparos", [5], title, required) for title in ("Nome do preparo", "Categoria", "Unidade", "Quantidade produzida")],
+        ("Preparos", [5], None, "Lance ao menos 1 insumo na aba Insumos."),
+        ("Preparos", [5], None, "Lance ao menos 1 modo na aba Conservação."),
     ]
     assert problems(broth) == [
-        *[("Ingredientes", [5], title, required) for title in ("Insumo ou produção", "Unidade", "Quantidade bruta")],
+        *[("Insumos", [5], title, required) for title in ("Insumo ou preparo", "Unidade", "Quantidade bruta")],
         ("Conservação", [5], "Modo de conservação", required),
     ]
     assert messages(data["dishes"][0])[:3] == [required] * 3
@@ -326,11 +334,11 @@ async def test_net_and_factor_in_disagreement(kitchen, preview):
 
     assert problems(data["dishes"][0]) == [
         (
-            "Ingredientes", [5], "Fator de correção",
+            "Insumos", [5], "Fator de correção",
             "Bruta de 500 g com líquida de 435 g dá fator 1,15, mas a planilha tem 1,30. Deixe só um dos dois.",
         ),
-        ("Ingredientes", [6], "Fator de correção", "Digite um valor de 1 a 99,99."),
-        ("Ingredientes", [7], "Quantidade líquida", "A quantidade líquida não pode ser maior que a bruta."),
+        ("Insumos", [6], "Fator de correção", "Digite um valor de 1 a 99,99."),
+        ("Insumos", [7], "Quantidade líquida", "A quantidade líquida não pode ser maior que a bruta."),
     ]
 
 
@@ -352,8 +360,8 @@ async def test_a_repeated_ingredient_is_added_up(kitchen, preview):
     )
     assert (onion["sheet_quantity"], onion["sheet_unit"], onion["gross_quantity"]) == ("2.000", "kg", "1.000")
     assert problems(lasagna, "warnings") == [
-        ("Ingredientes", [5, 7], "Insumo ou produção", "Queijo aparece duas vezes. As quantidades foram somadas: 130 g."),
-        ("Ingredientes", [6, 8, 9], "Insumo ou produção", "Cebola aparece 3 vezes. As quantidades foram somadas: 2 kg."),
+        ("Insumos", [5, 7], "Insumo ou preparo", "Queijo aparece duas vezes. As quantidades foram somadas: 130 g."),
+        ("Insumos", [6, 8, 9], "Insumo ou preparo", "Cebola aparece 3 vezes. As quantidades foram somadas: 2 kg."),
     ]
 
 
@@ -405,7 +413,7 @@ async def test_a_category_is_suggested_never_applied(kitchen, preview, make_reci
     [sauce] = data["productions"]
     assert sauce["category"] == "Molhos"
     assert messages(sauce)[0] == (
-        "“Molhos” não existe no grupo Produção. Use “Bases, Molhos & Caldos” ou cadastre a categoria."
+        "“Molhos” não existe no grupo Preparos. Use “Bases, Molhos & Caldos” ou cadastre a categoria."
     )
 
 
@@ -472,7 +480,7 @@ async def test_conservation(kitchen, preview, make_conservation_mode):
         ("Conservação", [12], "Modo de conservação", "Este modo já está na linha 9."),
         ("Conservação", [12], "Horas ou dias", "Use horas ou dias."),
     ]
-    assert problems(data["dishes"][0]) == [("Conservação", [13], None, "Só produção tem modo de conservação.")]
+    assert problems(data["dishes"][0]) == [("Conservação", [13], None, "Só preparo tem modo de conservação.")]
 
 
 async def test_a_period_above_the_ceiling(kitchen, preview):
@@ -502,7 +510,7 @@ async def test_stock_limits(kitchen, preview):
         ("ready", "2.000", "9.000"),
     ]
     assert problems(data["productions"][3]) == [
-        ("Produções", [8], "Estoque máximo", "O estoque máximo deve ser maior que o mínimo."),
+        ("Preparos", [8], "Estoque máximo", "O estoque máximo deve ser maior que o mínimo."),
     ]
 
 
@@ -543,7 +551,7 @@ async def test_an_inactive_registered_production(kitchen, preview, make_recipe, 
 
     data = await preview(dishes=[dish()], lines=[line("Lasanha", "Molho", 0.2)])
 
-    assert messages(data["dishes"][0]) == ["“Molho” está inativa. Reative a ficha dela ou use outro insumo."]
+    assert messages(data["dishes"][0]) == ["“Molho” está inativo. Reative a ficha dele ou use outro insumo."]
 
 
 async def test_names_already_taken(kitchen, preview, make_recipe):
@@ -554,9 +562,9 @@ async def test_names_already_taken(kitchen, preview, make_recipe):
     data = await preview(productions=[production("tomate"), production("Pizza")], dishes=[dish("Pesto")])
 
     assert [problems(row)[0] for row in (*data["productions"], *data["dishes"])] == [
-        ("Produções", [5], "Nome da produção", "Já existe um insumo com este nome no Estoque."),
-        ("Produções", [6], "Nome da produção", "Já existe um prato com este nome."),
-        ("Pratos", [5], "Nome do prato", "Já existe uma produção com este nome."),
+        ("Preparos", [5], "Nome do preparo", "Já existe um insumo com este nome no Estoque."),
+        ("Preparos", [6], "Nome do preparo", "Já existe um prato com este nome."),
+        ("Pratos", [5], "Nome do prato", "Já existe um preparo com este nome."),
     ]
 
 
@@ -566,10 +574,10 @@ async def test_a_name_repeated_in_the_file(kitchen, preview):
 
     own = "Cada ficha precisa de um nome só dela."
     assert messages(data["productions"][0])[0] == f"“Pão” se repete na linha 5 de Pratos. {own}"
-    assert messages(data["dishes"][0])[0] == f"“pao” se repete na linha 6 de Produções. {own}"
+    assert messages(data["dishes"][0])[0] == f"“pao” se repete na linha 6 de Preparos. {own}"
     # The line goes to the first one
     assert data["productions"][0]["items_count"] == 1
-    assert "Lance ao menos 1 ingrediente na aba Ingredientes." in messages(data["dishes"][0])
+    assert "Lance ao menos 1 insumo na aba Insumos." in messages(data["dishes"][0])
 
 
 async def test_a_production_in_error_blocks_who_uses_it(kitchen, preview):
@@ -605,13 +613,13 @@ async def test_cycles(kitchen, preview):
     )
 
     found = [problems(row) for row in data["productions"]]
-    item = "Insumo ou produção"
-    assert found[0] == [("Ingredientes", [6, 7], item, "Aa usa Bb, que usa Aa. Tire um dos dois para fechar a conta.")]
-    assert found[1] == [("Ingredientes", [6, 7], item, "Bb usa Aa, que usa Bb. Tire um dos dois para fechar a conta.")]
+    item = "Insumo ou preparo"
+    assert found[0] == [("Insumos", [6, 7], item, "Aa usa Bb, que usa Aa. Tire um dos dois para fechar a conta.")]
+    assert found[1] == [("Insumos", [6, 7], item, "Bb usa Aa, que usa Bb. Tire um dos dois para fechar a conta.")]
     assert found[2] == [
-        ("Ingredientes", [8, 9, 10], item, "Cc usa Dd, que usa Ee, que usa Cc. Tire um deles para fechar a conta.")
+        ("Insumos", [8, 9, 10], item, "Cc usa Dd, que usa Ee, que usa Cc. Tire um deles para fechar a conta.")
     ]
-    assert found[5] == [("Ingredientes", [11], item, "A ficha não pode usar ela mesma.")]
+    assert found[5] == [("Insumos", [11], item, "A ficha não pode usar ela mesma.")]
     assert {row["status"] for row in data["productions"]} == {"error"}
 
 
@@ -666,10 +674,10 @@ async def test_depth(kitchen, preview, make_recipe):
     five = await preview(**chain(5))
     assert {row["status"] for row in (*five["productions"], *five["dishes"])} == {"ready"}
     six = await preview(**chain(6))
-    limit = "A composição passa do limite de 5 níveis de produções."
+    limit = "A composição passa do limite de 5 níveis de preparos."
     assert [row["status"] for row in six["productions"]] == ["ready"] * 5 + ["error"]
-    assert problems(six["productions"][5]) == [("Ingredientes", [10], None, limit)]
-    assert problems(six["dishes"][0]) == [("Ingredientes", [11], None, limit)]
+    assert problems(six["productions"][5]) == [("Insumos", [10], None, limit)]
+    assert problems(six["dishes"][0]) == [("Insumos", [11], None, limit)]
 
     base = await make_recipe("Base", recipe_type=RecipeType.SUB_RECIPE, with_shelf_life=False, lines=[(kitchen["Tomate"], 10)])
     await make_recipe("Fundo", recipe_type=RecipeType.SUB_RECIPE, with_shelf_life=False, lines=[(item_ref(base), 10)])
@@ -694,10 +702,10 @@ async def test_missing_costs_only_warn(kitchen, preview, make_item, make_recipe)
 
     [sauce], [lasagna] = data["productions"], data["dishes"]
     assert (sauce["status"], lasagna["status"]) == ("warning", "warning")
-    assert messages(sauce, "warnings") == ["Pão italiano não tem custo no Estoque. O custo da produção fica incompleto."]
+    assert messages(sauce, "warnings") == ["Pão italiano não tem custo no Estoque. O custo do preparo fica incompleto."]
     # The one of the file has its own warning: it isn't repeated here (D5)
     assert problems(lasagna, "warnings") == [
-        ("Ingredientes", [6], "Insumo ou produção", "Torrada está com o custo incompleto. O custo do prato também fica."),
+        ("Insumos", [6], "Insumo ou preparo", "Torrada está com o custo incompleto. O custo do prato também fica."),
     ]
 
 
@@ -713,10 +721,10 @@ async def test_lines_of_no_recipe(kitchen, preview):
     assert data["dishes"][0]["status"] == "ready"
     end = "Esta linha não entra em nenhuma ficha."
     assert [(row["sheet"], row["lines"], row["field"], row["message"]) for row in data["unassigned"]] == [
-        ("Ingredientes", [6], "Ficha", f"“Lazanha” não está nas abas Produções nem Pratos. {end}"),
-        ("Ingredientes", [7], "Ficha", "Escolha a ficha desta linha."),
-        ("Conservação", [5], "Produção", f"“Molhu” não está na aba Produções. {end}"),
-        ("Modo de preparo", [5], "Ficha", f"“Lazanha” não está nas abas Produções nem Pratos. {end}"),
+        ("Insumos", [6], "Ficha", f"“Lazanha” não está nas abas Preparos nem Pratos. {end}"),
+        ("Insumos", [7], "Ficha", "Escolha a ficha desta linha."),
+        ("Conservação", [5], "Preparo", f"“Molhu” não está na aba Preparos. {end}"),
+        ("Modo de preparo", [5], "Ficha", f"“Lazanha” não está nas abas Preparos nem Pratos. {end}"),
     ]
 
 
@@ -792,7 +800,7 @@ async def test_long_texts_and_too_many_rows(kitchen, preview):
     )
 
     assert problems(data["productions"][0]) == [
-        ("Produções", [5], "Descrição", "Use até 1.000 letras."),
+        ("Preparos", [5], "Descrição", "Use até 1.000 letras."),
         ("Modo de preparo", [55, 56], None, "A ficha aceita até 50 passos."),
     ]
     assert messages(data["dishes"][0])[0] == "Use até 120 letras."
@@ -805,5 +813,5 @@ async def test_a_quantity_that_vanishes_when_divided(kitchen, preview):
     data = await preview(dishes=[dish(batch_dishes=9)], lines=[line("Lasanha", "Ovo", 0.001, "un")])
 
     assert problems(data["dishes"][0]) == [
-        ("Ingredientes", [5], "Quantidade bruta", "Dividida por 9, a quantidade fica zerada."),
+        ("Insumos", [5], "Quantidade bruta", "Dividida por 9, a quantidade fica zerada."),
     ]

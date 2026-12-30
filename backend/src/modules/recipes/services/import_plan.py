@@ -71,7 +71,7 @@ logger = logging.getLogger(__name__)
 _ZERO = Decimal("0.00")
 _NO_NAME = "(sem nome)"
 _REQUIRED = "Preencha este campo."
-_GROUP_LABEL = {RecipeGroup.DISH: "Pratos", RecipeGroup.PRODUCTION: "Produção"}
+_GROUP_LABEL = {RecipeGroup.DISH: "Pratos", RecipeGroup.PRODUCTION: "Preparos"}
 _CONTROL_UNITS = (Unit.KG, Unit.L, Unit.UN)
 _UNITS_OF = {BaseUnit.G: "kg ou g", BaseUnit.ML: "L ou ml", BaseUnit.UN: "un"}
 
@@ -152,7 +152,7 @@ class _Draft:
     ingredients: list[_Ingredient] = field(default_factory=list)
     ingredient_keys: set[str] = field(default_factory=set)  # also the ones that couldn't be read
     split: list[ImportLineOut] = field(default_factory=list)  # one per ingredient, in order
-    uses: dict[int, list[int]] = field(default_factory=dict)  # production of the file -> lines of Ingredientes
+    uses: dict[int, list[int]] = field(default_factory=dict)  # production of the file -> lines of Insumos
     shelf_lives: list[_ShelfLife] = field(default_factory=list)
     steps: list[str] = field(default_factory=list)
     has_lines: bool = False
@@ -303,7 +303,7 @@ class _Builder:
             )
         saved = self.known.recipes.get(draft.key)
         if saved is not None:  # of the other type: one of the same type is `existing`
-            kind = "uma produção" if saved[1] == RecipeType.SUB_RECIPE else "um prato"
+            kind = "um preparo" if saved[1] == RecipeType.SUB_RECIPE else "um prato"
             draft.error(f"Já existe {kind} com este nome.", title)
         elif draft.is_production and draft.key in self.known.items:
             draft.error("Já existe um insumo com este nome no Estoque.", title)
@@ -400,9 +400,9 @@ class _Builder:
         if not name:
             message = "Escolha a ficha desta linha."
         elif sheet is SHELF_LIVES:
-            message = f"“{name}” não está na aba Produções. Esta linha não entra em nenhuma ficha."
+            message = f"“{name}” não está na aba Preparos. Esta linha não entra em nenhuma ficha."
         else:
-            message = f"“{name}” não está nas abas Produções nem Pratos. Esta linha não entra em nenhuma ficha."
+            message = f"“{name}” não está nas abas Preparos nem Pratos. Esta linha não entra em nenhuma ficha."
         self.unassigned.append(_issue(message, sheet.column("recipe").title, [row.line], sheet))
         return None
 
@@ -414,7 +414,7 @@ class _Builder:
                 self._read_ingredient(draft, row)
         for draft in self.drafts:
             if not draft.has_lines:
-                draft.error("Lance ao menos 1 ingrediente na aba Ingredientes.", None)
+                draft.error("Lance ao menos 1 insumo na aba Insumos.", None)
             if len(draft.ingredients) > ITEMS_PER_RECIPE_MAX:
                 extra = [line for entry in draft.ingredients[ITEMS_PER_RECIPE_MAX:] for line in entry.lines]
                 draft.error(f"A ficha aceita até {ITEMS_PER_RECIPE_MAX} insumos.", None, extra, LINES)
@@ -507,7 +507,7 @@ class _Builder:
             if item.is_active:
                 return _Target(item.name, item, None, item.unit, item.base_unit, item.correction_factor)
             if item.kind == ItemKind.SEMI_PREPARED:
-                fail("item", f"“{name}” está inativa. Reative a ficha dela ou use outro insumo.")
+                fail("item", f"“{name}” está inativo. Reative a ficha dele ou use outro insumo.")
             else:
                 fail("item", f"“{name}” está inativo. Reative no Estoque ou use outro insumo.")
             return None
@@ -516,7 +516,7 @@ class _Builder:
         elif key in self.file_dishes or key in self.known.recipes:  # a production would be an item
             fail("item", f"“{name}” é um prato e não pode entrar em outra ficha.")
         else:
-            fail("item", f"“{name}” não está no Estoque nem nas produções deste arquivo.")
+            fail("item", f"“{name}” não está no Estoque nem nos preparos deste arquivo.")
             if draft.existing is None:
                 entry = self.missing.setdefault(key, ImportMissingItemOut(name=name, recipes=[], lines=[]))
                 if draft.name not in entry.recipes:
@@ -578,7 +578,7 @@ class _Builder:
             if draft is None:
                 continue
             if not draft.is_production:
-                draft.error("Só produção tem modo de conservação.", None, [row.line], SHELF_LIVES)
+                draft.error("Só preparo tem modo de conservação.", None, [row.line], SHELF_LIVES)
                 continue
             draft.has_shelf_life_lines = True
             self._read_shelf_life(draft, row)
@@ -690,7 +690,7 @@ class _Builder:
         for draft in self.drafts:
             if draft.existing is not None:
                 continue
-            whose = "da produção" if draft.is_production else "do prato"
+            whose = "do preparo" if draft.is_production else "do prato"
             for entry in draft.ingredients:
                 if entry.item is None or entry.item.id not in without_cost:
                     continue
@@ -762,7 +762,7 @@ class _Builder:
             too_deep = [line for level, lines in below(draft) if level > limit for line in lines]
             if too_deep:
                 draft.error(
-                    f"A composição passa do limite de {MAX_SUB_RECIPE_LEVELS} níveis de produções.", None, too_deep, LINES
+                    f"A composição passa do limite de {MAX_SUB_RECIPE_LEVELS} níveis de preparos.", None, too_deep, LINES
                 )
 
     def block(self) -> None:
@@ -926,7 +926,7 @@ class _Builder:
 
 @dataclass(frozen=True, slots=True)
 class _Target:
-    """What a line of Ingredientes points to."""
+    """What a line of Insumos points to."""
 
     name: str
     item: ItemCatalogEntry | None

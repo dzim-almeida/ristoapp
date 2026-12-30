@@ -44,9 +44,9 @@ _NO_CEILING = "Sem limite"
 _RECIPE_ROWS = 400
 _PRODUCTION_ROWS = 200
 
-_PRODUCTION_NAMES = "'Produções'!$A$5:$A$204"
+_PRODUCTION_NAMES = "'Preparos'!$A$5:$A$204"
 _DISH_NAMES = "'Pratos'!$A$5:$A$204"
-_LINE_RECIPES = "'Ingredientes'!$A$5:$A$2004"
+_LINE_RECIPES = "'Insumos'!$A$5:$A$2004"
 _SHELF_LIFE_RECIPES = "'Conservação'!$A$5:$A$604"
 
 
@@ -141,19 +141,19 @@ def _formulas(ranges: _Ranges) -> dict[str, str]:
             f'=IF(TRIM(A{{r}})="","",IF({in_both}>1,"Nome repetido",'
             f'IF(COUNTIF({ranges.items},A{{r}})>0,"Já existe no Estoque",'
             'IF(B{r}="","Falta a categoria",IF(C{r}="","Falta a unidade",IF(D{r}="","Falta a quantidade produzida",'
-            f'IF(COUNTIF({_LINE_RECIPES},A{{r}})=0,"Falta lançar os ingredientes",'
+            f'IF(COUNTIF({_LINE_RECIPES},A{{r}})=0,"Falta lançar os insumos",'
             f'IF(COUNTIF({_SHELF_LIFE_RECIPES},A{{r}})=0,"Falta a conservação",'
-            'IF(AND(I{r}<>"",J{r}<>"",J{r}<=I{r}),"Máximo deve passar do mínimo","Pronta")))))))))'
+            'IF(AND(I{r}<>"",J{r}<>"",J{r}<=I{r}),"Máximo deve passar do mínimo","Pronto")))))))))'
         ),
         "dishes.auto_11": (
             f'=IF(TRIM(A{{r}})="","",IF({in_both}>1,"Nome repetido",'
-            'IF(B{r}="","Falta a categoria",IF(C{r}="","Falta o preço no cardápio",'
-            f'IF(COUNTIF({_LINE_RECIPES},A{{r}})=0,"Falta lançar os ingredientes",'
+            'IF(B{r}="","Falta a categoria",IF(C{r}="","Falta o preço de venda",'
+            f'IF(COUNTIF({_LINE_RECIPES},A{{r}})=0,"Falta lançar os insumos",'
             'IF(N(D{r})>1,"Pronto: será dividido por "&D{r},"Pronto"))))))'
         ),
         "lines.auto_7": (
             f'=IF(B{{r}}="","",IFERROR(INDEX({ranges.item_units},MATCH(B{{r}},{ranges.items},0)),'
-            f"IFERROR(INDEX('Produções'!$C$5:$C$204,MATCH(B{{r}},{_PRODUCTION_NAMES},0)),\"\")))"
+            f"IFERROR(INDEX('Preparos'!$C$5:$C$204,MATCH(B{{r}},{_PRODUCTION_NAMES},0)),\"\")))"
         ),
         "lines.auto_8": (
             '=IF(AND(A{r}="",B{r}=""),"",IF(A{r}="","Falta a ficha",'
@@ -246,14 +246,14 @@ _LIST_COLUMNS = (
     ("A", "Insumos do Estoque", 32),
     ("B", "Unidade no estoque", 12),
     ("C", "Categorias de Pratos", 25),
-    ("D", "Categorias de Produção", 25),
+    ("D", "Categorias de Preparos", 25),
     ("E", "Unidades", 11),
     ("F", "Modos de conservação", 24),
     ("G", "Temperatura", 16),
     ("H", "Prazo padrão", 16),
     ("I", "Prazo máximo", 16),
     ("K", "Fichas (auxiliar)", 32),
-    ("L", "Insumos e produções (auxiliar)", 32),
+    ("L", "Insumos e preparos (auxiliar)", 32),
 )
 
 
@@ -297,10 +297,10 @@ def _fill_lists(page: Worksheet, lists: TemplateLists) -> None:
 
 
 _STEP_BY_STEP = (
-    ("1", "Produções", "Cadastre o que a cozinha prepara e guarda: molhos, massas, bases. Se não tiver, deixe a aba vazia."),
-    ("2", "Pratos", 'Cadastre o que vai para o cardápio. Se a receita rende 8 pratos, escreva 8 em "Rende quantos pratos".'),
-    ("3", "Ingredientes", "Diga o que vai em cada ficha, uma linha por ingrediente. A ficha e o insumo saem das listas."),
-    ("4", "Conservação", "Diga como cada produção é guardada: refrigerada, congelada ou quente."),
+    ("1", "Preparos", "Cadastre o que a cozinha prepara e guarda: molhos, massas, bases. Se não tiver, deixe a aba vazia."),
+    ("2", "Pratos", 'Cadastre o que é vendido ao cliente. Se a ficha rende 8 pratos, escreva 8 em "Rende quantos pratos".'),
+    ("3", "Insumos", "Diga o que vai em cada ficha, uma linha por insumo. A ficha e o insumo saem das listas."),
+    ("4", "Conservação", "Diga como cada preparo é guardado: refrigerado, congelado ou quente."),
     ("5", "Modo de preparo", "Se quiser, escreva os passos de cada ficha, um por linha."),
 )
 _COLORS = (
@@ -310,7 +310,7 @@ _COLORS = (
 )
 _BEFORE_SENDING = (
     ("!", "Insumo fora da lista", "Cadastre no Estoque e baixe o modelo de novo. A importação não cria insumos."),
-    ("!", "Prato que rende mais de 1", "Lance as quantidades da receita inteira. O preço no cardápio continua sendo o de 1 prato."),
+    ("!", "Prato que rende mais de 1", "Lance as quantidades da ficha inteira. O preço de venda continua sendo o de 1 prato."),
     ("!", "Ficha que já existe", "É ignorada: a importação só cadastra fichas novas."),
     ("!", "Limites", "Até 200 fichas e 5 MB por arquivo, em Excel (.xlsx). Não renomeie as abas."),
 )
@@ -319,7 +319,7 @@ _BEFORE_SENDING = (
 def _fill_start(page: Worksheet) -> None:
     _head(
         page,
-        "Importar pratos e produções",
+        "Importar pratos e preparos",
         "Preencha as abas em vermelho, salve e envie o arquivo em Fichas Técnicas > Importar fichas.",
     )
     for letter, width in (("A", 8), ("B", 28), ("C", 100)):

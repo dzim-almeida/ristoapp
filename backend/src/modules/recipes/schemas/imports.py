@@ -17,7 +17,7 @@ class ImportStatus(StrEnum):
 
 
 class ImportIssueOut(BaseModel):
-    sheet: str  # "Ingredientes"
+    sheet: str  # "Insumos"
     lines: list[int]  # spreadsheet lines, ascending
     field: str | None  # column title; None = the whole line
     message: str
@@ -28,7 +28,7 @@ class ImportBlockOut(BaseModel):
 
     id: int
     name: str
-    line: int  # line of Ingredientes
+    line: int  # line of Insumos
     error_count: int  # its own errors; 0 = it is blocked by another production
 
 

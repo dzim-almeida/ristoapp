@@ -1,4 +1,4 @@
-"""The sheets and columns of the import workbook, version 1 (Tech-spec 25 §6.1).
+"""The sheets and columns of the import workbook, version 2 (Tech-spec 25 §6.1; the names follow the ADR-005).
 
 One definition for writing the template and for reading it back (D1): the titles, the keys and the
 limits can't drift apart. Pure data: no openpyxl and no database. The texts are shown to the end
@@ -17,7 +17,7 @@ from src.modules.recipes.constants import (
 )
 
 TEMPLATE_ID = "ristoapp-recipes"
-TEMPLATE_VERSION = 1
+TEMPLATE_VERSION = 2  # 1: the sheets had other names; it is refused, as the template in blocks
 KEY_ROW = 3
 HEADER_ROW = 4
 FIRST_ROW = 5
@@ -67,24 +67,24 @@ _ZERO = Decimal(0)
 _ONE = Decimal(1)
 
 PRODUCTIONS = Sheet(
-    title="Produções",
+    title="Preparos",
     intro=(
         "Molhos, massas, bases e tudo que a cozinha prepara e guarda no estoque. "
-        "Uma linha por produção, com as quantidades do lote inteiro."
+        "Uma linha por preparo, com as quantidades do lote inteiro."
     ),
     last_row=204,
     columns=(
         Column(
-            "productions.name", "Nome da produção", "required", 32, max_length=RECIPE_NAME_MAX_LENGTH,
+            "productions.name", "Nome do preparo", "required", 32, max_length=RECIPE_NAME_MAX_LENGTH,
             hint="Como vai aparecer no RistoApp. Não pode repetir o nome de outra ficha ou insumo.",
         ),
         Column(
             "productions.category", "Categoria", "required", 25, options="categorias_producao",
-            hint="Escolha uma categoria do grupo Produção.",
+            hint="Escolha uma categoria do grupo Preparos.",
         ),
         Column(
             "productions.control_unit", "Unidade", "required", 11, options="kg,L,un",
-            hint="kg, L ou un: a unidade em que a produção é guardada no estoque.",
+            hint="kg, L ou un: a unidade em que o preparo é guardado no estoque.",
         ),
         Column(
             "productions.yield_quantity", "Quantidade produzida", "required", 16,
@@ -113,7 +113,7 @@ PRODUCTIONS = Sheet(
         Column(
             "productions.min_stock", "Estoque mínimo", "optional", 13,
             minimum=_ZERO, maximum=_QUANTITY_MAX, places=3,
-            hint="Na unidade da produção. Pode ficar vazio e ser definido depois no Estoque.",
+            hint="Na unidade do preparo. Pode ficar vazio e ser definido depois no Estoque.",
         ),
         Column(
             "productions.max_stock", "Estoque máximo", "optional", 13,
@@ -131,7 +131,7 @@ PRODUCTIONS = Sheet(
 DISHES = Sheet(
     title="Pratos",
     intro=(
-        "O que vai para o cardápio. Uma linha por prato. Se a receita rende mais de 1 prato, "
+        "O que é vendido ao cliente. Uma linha por prato. Se a ficha rende mais de 1 prato, "
         "diga quantos: o RistoApp divide para você."
     ),
     last_row=204,
@@ -145,21 +145,21 @@ DISHES = Sheet(
             hint="Escolha uma categoria do grupo Pratos.",
         ),
         Column(
-            "dishes.menu_price", "Preço no cardápio (R$)", "required", 17,
+            "dishes.menu_price", "Preço de venda (R$)", "required", 17,
             minimum=Decimal("0.01"), maximum=_MONEY_MAX, places=2,
             hint="Preço de 1 prato. Não é dividido pelo rendimento.",
         ),
         Column(
             "dishes.batch_dishes", "Rende quantos pratos", "optional", 16,
             minimum=_ONE, maximum=Decimal(9999), places=0,
-            hint="Quantos pratos saem com os ingredientes que você lançou. Vazio vale 1.",
+            hint="Quantos pratos saem com os insumos que você lançou. Vazio vale 1.",
         ),
         Column(
             "dishes.markup", "Markup", "optional", 10, minimum=Decimal("0.01"), maximum=Decimal("999.99"), places=2,
             hint="Vazio vale 2,80.",
         ),
         Column(
-            "dishes.serving_container", "Embalagem", "optional", 24, max_length=SERVING_CONTAINER_MAX_LENGTH,
+            "dishes.serving_container", "Recipiente de serviço", "optional", 24, max_length=SERVING_CONTAINER_MAX_LENGTH,
             hint="Onde o prato é servido ou enviado. Ex.: Marmita 500 ml.",
         ),
         Column(
@@ -169,12 +169,12 @@ DISHES = Sheet(
         ),
         Column(
             "dishes.labor_cost", "Mão de obra (R$)", "optional", 15, minimum=_ZERO, maximum=_MONEY_MAX, places=2,
-            hint="Valor da receita inteira. O RistoApp divide pelo rendimento.",
+            hint="Valor da ficha inteira. O RistoApp divide pelo rendimento.",
         ),
         Column(
             "dishes.additional_costs", "Gastos adicionais (R$)", "optional", 16,
             minimum=_ZERO, maximum=_MONEY_MAX, places=2,
-            hint="Embalagem, gás e outros, da receita inteira. O RistoApp divide pelo rendimento.",
+            hint="Embalagem, gás e outros, da ficha inteira. O RistoApp divide pelo rendimento.",
         ),
         Column(
             "dishes.description", "Descrição", "optional", 48, max_length=DESCRIPTION_MAX_LENGTH,
@@ -185,20 +185,20 @@ DISHES = Sheet(
 )
 
 LINES = Sheet(
-    title="Ingredientes",
+    title="Insumos",
     intro=(
-        "O que vai em cada ficha. Uma linha por ingrediente. "
-        "Um prato pode usar uma produção desta planilha: escolha pelo nome."
+        "O que vai em cada ficha. Uma linha por insumo. "
+        "Um prato pode usar um preparo desta planilha: escolha pelo nome."
     ),
     last_row=2004,
     columns=(
         Column(
             "lines.recipe", "Ficha", "required", 32, options="fichas", options_warn_only=True,
-            hint="Escolha a produção ou o prato que você cadastrou nas outras abas.",
+            hint="Escolha o preparo ou o prato que você cadastrou nas outras abas.",
         ),
         Column(
-            "lines.item", "Insumo ou produção", "required", 32, options="insumos", options_warn_only=True,
-            hint="Escolha um insumo do Estoque ou uma produção desta planilha.",
+            "lines.item", "Insumo ou preparo", "required", 32, options="insumos", options_warn_only=True,
+            hint="Escolha um insumo do Estoque ou um preparo desta planilha.",
         ),
         Column("lines.unit", "Unidade", "required", 11, options="unidades", hint="kg, g, L, ml ou un."),
         Column(
@@ -224,14 +224,14 @@ LINES = Sheet(
 SHELF_LIVES = Sheet(
     title="Conservação",
     intro=(
-        "Como cada produção é guardada e por quanto tempo. "
-        "Toda produção precisa de ao menos uma linha; a primeira é o modo padrão."
+        "Como cada preparo é guardado e por quanto tempo. "
+        "Todo preparo precisa de ao menos uma linha; a primeira é o modo padrão."
     ),
     last_row=604,
     columns=(
         Column(
-            "shelf_lives.recipe", "Produção", "required", 32, options="producoes", options_warn_only=True,
-            hint="Escolha uma produção da aba Produções.",
+            "shelf_lives.recipe", "Preparo", "required", 32, options="producoes", options_warn_only=True,
+            hint="Escolha um preparo da aba Preparos.",
         ),
         Column(
             "shelf_lives.mode", "Modo de conservação", "required", 24, options="modos",
@@ -257,7 +257,7 @@ STEPS = Sheet(
     columns=(
         Column(
             "steps.recipe", "Ficha", "required", 32, options="fichas", options_warn_only=True,
-            hint="Escolha a produção ou o prato.",
+            hint="Escolha o preparo ou o prato.",
         ),
         Column(
             "steps.text", "Passo", "required", 90, max_length=STEP_TEXT_MAX_LENGTH,

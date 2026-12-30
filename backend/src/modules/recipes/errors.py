@@ -334,7 +334,7 @@ def import_too_many_recipes(count: int) -> AppError:
 
 
 def import_empty() -> AppError:
-    return _unprocessable("IMPORT_EMPTY", "Nenhuma ficha preenchida nas abas Produções e Pratos.", "file")
+    return _unprocessable("IMPORT_EMPTY", "Nenhuma ficha preenchida nas abas Preparos e Pratos.", "file")
 
 
 def import_changed() -> AppError:
@@ -349,7 +349,7 @@ def import_changed() -> AppError:
 def import_selection_invalid() -> AppError:
     return _unprocessable(
         "IMPORT_SELECTION_INVALID",
-        "Marque ao menos uma ficha pronta, junto com as produções que ela usa.",
+        "Marque ao menos uma ficha pronta, junto com os preparos que ela usa.",
         "ids",
     )
 

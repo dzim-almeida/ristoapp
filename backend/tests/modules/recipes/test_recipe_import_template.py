@@ -48,12 +48,12 @@ async def test_sheets_and_metadata():
     book = _book(build_template(EMPTY))
 
     assert book.sheetnames == [
-        "Comece aqui", "Produções", "Pratos", "Ingredientes", "Conservação", "Modo de preparo", "Listas", "_ristoapp",
+        "Comece aqui", "Preparos", "Pratos", "Insumos", "Conservação", "Modo de preparo", "Listas", "_ristoapp",
     ]
     meta = book["_ristoapp"]
     assert meta.sheet_state == "veryHidden"
     assert [tuple(cell.value for cell in row) for row in meta["A1:B4"]] == [
-        ("template", "ristoapp-recipes"), ("version", 1), ("header_row", 4), ("first_row", 5),
+        ("template", "ristoapp-recipes"), ("version", 2), ("header_row", 4), ("first_row", 5),
     ]
     assert book.calculation.fullCalcOnLoad is True
 
@@ -79,7 +79,7 @@ async def test_keys_titles_and_look_of_each_sheet():
         assert page.protection.sheet is False
     tabs = {title: book[title].sheet_properties.tabColor.rgb[-6:] for title in book.sheetnames[:-1]}
     assert tabs == {
-        "Comece aqui": "0F172A", "Produções": "DC2626", "Pratos": "DC2626", "Ingredientes": "DC2626",
+        "Comece aqui": "0F172A", "Preparos": "DC2626", "Pratos": "DC2626", "Insumos": "DC2626",
         "Conservação": "DC2626", "Modo de preparo": "CBD5E1", "Listas": "CBD5E1",
     }
     assert book["Comece aqui"].protection.sheet and book["Listas"].protection.sheet
@@ -163,7 +163,7 @@ async def test_a_company_without_registrations():
     assert names["modos"] == "Listas!$F$5:$F$5"
     assert names["unidades"] == "Listas!$E$5:$E$9"
     assert "Listas!$L$5:$L$204" in names["insumos"]
-    assert "Listas!$A$5:$A$5" in book["Produções"]["L5"].value
+    assert "Listas!$A$5:$A$5" in book["Preparos"]["L5"].value
 
 
 async def test_ranges_follow_the_size_of_the_lists():
@@ -171,16 +171,16 @@ async def test_ranges_follow_the_size_of_the_lists():
     items = [(f"Insumo {index:02}", "kg") for index in range(30)]
     book = _book(build_template(TemplateLists(items, ["Pratos"], ["Molhos"], [("Frio", "4 °C", "3 dias", "5 dias")])))
 
-    assert "Listas!$A$5:$A$34" in book["Produções"]["L204"].value
-    assert "Listas!$A$5:$A$34" in book["Ingredientes"]["H2004"].value
-    assert "Listas!$B$5:$B$34" in book["Ingredientes"]["G5"].value
+    assert "Listas!$A$5:$A$34" in book["Preparos"]["L204"].value
+    assert "Listas!$A$5:$A$34" in book["Insumos"]["H2004"].value
+    assert "Listas!$B$5:$B$34" in book["Insumos"]["G5"].value
     assert "Listas!$H$5:$H$5" in book["Conservação"]["E604"].value
     assert "Listas!$L$5:$L$234" in book.defined_names["insumos"].attr_text
     assert book["Listas"]["L34"].value == "=A34"
     assert "ROW()-4-30" in book["Listas"]["L35"].value and book["Listas"]["L234"].value and not book["Listas"]["L235"].value
     assert book["Listas"]["K404"].value and not book["Listas"]["K405"].value
     # Relative references follow the line
-    assert re.search(r"TRIM\(A204\)", book["Produções"]["L204"].value)
+    assert re.search(r"TRIM\(A204\)", book["Preparos"]["L204"].value)
 
 
 async def test_validations():
@@ -200,11 +200,11 @@ async def test_validations():
                 column.title, column.hint, "Confira este campo", column.hint,
             )
             assert rule.showInputMessage and rule.showErrorMessage
-    lines = {str(rule.sqref): rule for rule in book["Ingredientes"].data_validations.dataValidation}
+    lines = {str(rule.sqref): rule for rule in book["Insumos"].data_validations.dataValidation}
     gross = lines["D5:D2004"]
     assert (gross.type, gross.operator, gross.formula1, gross.formula2) == ("decimal", "between", "0.001", "999999.999")
     assert (lines["B5:B2004"].type, lines["B5:B2004"].formula1) == ("list", "insumos")
-    products = {str(rule.sqref): rule for rule in book["Produções"].data_validations.dataValidation}
+    products = {str(rule.sqref): rule for rule in book["Preparos"].data_validations.dataValidation}
     assert (products["C5:C204"].type, products["C5:C204"].formula1) == ("list", '"kg,L,un"')
     assert (products["E5:E204"].type, products["A5:A204"].type) == ("whole", "textLength")
 
@@ -223,11 +223,23 @@ async def test_quantities_have_the_general_format():
 
 async def test_the_check_of_a_recipe_that_uses_itself_is_only_for_productions():
     """Finding 4 of the verification: a dish sold as it comes has the name of its item."""
-    formula = _book(build_template(EMPTY))["Ingredientes"]["H7"].value
+    formula = _book(build_template(EMPTY))["Insumos"]["H7"].value
 
-    assert "IF(AND(A7=B7,COUNTIF('Produções'!$A$5:$A$204,B7)>0),\"A ficha não pode usar ela mesma\"" in formula
+    assert "IF(AND(A7=B7,COUNTIF('Preparos'!$A$5:$A$204,B7)>0),\"A ficha não pode usar ela mesma\"" in formula
     assert "IF(A7=B7," not in formula
     assert formula.count("(") == formula.count(")")
+
+
+async def test_no_old_name_is_left():
+    """ADR-005: the workbook speaks of preparos, insumos and preço de venda, also in the formulas and hints."""
+    book = _book(build_template(EMPTY))
+    texts = {cell.value for page in book for row in page.iter_rows() for cell in row if isinstance(cell.value, str)}
+    texts |= set(book.sheetnames) | {name.attr_text for name in book.defined_names.values()}
+    for page in book:
+        for rule in page.data_validations.dataValidation:
+            texts |= {rule.promptTitle, rule.prompt, rule.errorTitle, rule.error}
+
+    assert [text for text in texts if text and re.search("produç|ingrediente|cardápio|receita", text, re.IGNORECASE)] == []
 
 
 async def test_the_template_comes_empty():

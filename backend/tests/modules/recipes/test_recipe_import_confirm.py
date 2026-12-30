@@ -202,7 +202,7 @@ async def test_selections_that_cannot_enter(kitchen, client, as_admin, preview, 
     assert response.status_code == 422
     assert response.json()["error"] == {
         "code": "IMPORT_SELECTION_INVALID",
-        "message": "Marque ao menos uma ficha pronta, junto com as produções que ela usa.",
+        "message": "Marque ao menos uma ficha pronta, junto com os preparos que ela usa.",
         "field": "ids",
         "details": [],
     }
