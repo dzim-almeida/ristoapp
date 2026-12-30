@@ -94,23 +94,55 @@ Complementa o [acordo do módulo](./ACORDO.md). Substitui a importação de prat
 
 As rotas atuais (`import/template`, `import/preview` e `import/confirm`, em `/api/v1/recipes/recipes/`) continuam, com contrato novo. Campos, limites e códigos de erro ficam para as specs.
 
-## 5. Mapeamento preliminar das specs
+## 5. Mapeamento das specs
 
-A numeração e a divisão final saem da etapa das specs.
+Divisão final, de 2026-12-30. Mudou em relação à preliminar: a ordem 1 ganhou as leituras do estoque que o modelo e a prévia usam, e a parte dos pratos antigos virou duas specs, uma por camada.
 
-| Ordem | Camada | Conteúdo | Depende de |
-|-------|--------|----------|------------|
-| 1 | Backend `inventory` | Insumo produzido com limites opcionais | — |
-| 2 | Backend `recipes` | Modelo novo com as listas da empresa | — |
-| 3 | Backend `recipes` | Leitura, validação, dependências e prévia | 2 |
-| 4 | Backend `recipes` | Confirmação tudo ou nada e log | 1, 3 |
-| 5 | Frontend | Tela de importação e prévia | 3, 4 |
-| 6 | Backend e frontend | Pratos antigos com mais de 1 porção | — |
+| Ordem | Spec | Camada | Conteúdo | Depende de |
+|-------|------|--------|----------|------------|
+| 1 | [Inventory 68](../../specs/inventory/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md) | Backend `inventory` | Insumo produzido com limites opcionais; catálogos de insumos e modos | — |
+| 2 | [Tech-spec 25](../../specs/tech-spec/SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md) | Backend | Modelo Excel com as listas da empresa | 1 |
+| 3 | [Tech-spec 26](../../specs/tech-spec/SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) | Backend | Leitura, validação, dependências e prévia | 1, 2 |
+| 4 | [Tech-spec 27](../../specs/tech-spec/SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) | Backend | Confirmação tudo ou nada e log | 1, 3 |
+| 5 | [Tech-spec 28](../../specs/tech-spec/SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md) | Backend | Pratos antigos com mais de 1 porção | 3 (divisão) |
+| 6 | Tech-spec 29 (a escrever) | Frontend | Tela de importação, prévia, confirmação e resultado | 3, 4 |
+| 7 | Tech-spec 30 (a escrever) | Frontend | Aviso e confirmação na ficha do prato | 5 |
+
+### 5.1. Onde fica cada decisão
+
+TS = Tech-spec. As TS 29 e 30 são previsão até o lote de frontend.
+
+| Decisões | Spec |
+|----------|------|
+| 1 | TS 25 (abas), TS 26 (leitura), TS 27 (ordem de gravação) |
+| 2, 34 | TS 25 e 26; TS 29 |
+| 3 | Inventory 68, TS 25 |
+| 4 | Inventory 68, TS 26; TS 29 (link) |
+| 5 | TS 26; TS 29 (link) |
+| 6 | TS 26 (divisão), TS 27 (gravação); TS 29 |
+| 7, 35 | TS 28; TS 30 |
+| 8, 9, 10 | TS 26 |
+| 11 | Inventory 68, TS 26 e 27 |
+| 12 | Inventory 68, TS 27 |
+| 13 | TS 26 |
+| 14 | TS 26 (dependência), TS 27 (seleção); TS 29 (marcar junto) |
+| 15 | TS 25, 26 e 27 |
+| 16 | TS 27; TS 29 |
+| 17 | TS 26; TS 29 |
+| 18 | TS 26, TS 27 (pendências); TS 29 |
+| 19 | TS 27 (log); TS 29 (resumo) |
+| 20 a 26, 28, 29, 31 | TS 26 (20 também na TS 28; 22 também na TS 25) |
+| 27 | TS 25 e 26 |
+| 30, 36, 37 | TS 26 (dados); TS 29 (comportamento) |
+| 32 | TS 25 (títulos), TS 26 (mensagens) |
+| 33 | TS 26 (limites), TS 27 (medição) |
+| 38 | TS 27 (dados); TS 29 |
+| 39 | TS 25 |
 
 ## 6. Pontos pendentes
 
-- Medir o tempo real da prévia e da confirmação com 200 fichas antes de fixar o limite (decisão 33).
-- Abrir no Excel o arquivo gerado pelo sistema (o exemplo foi conferido só no LibreOffice).
+- Medir o tempo real da prévia e da confirmação com 200 fichas antes de fixar o limite (decisão 33): critério de aceite das Tech-spec 26 e 27. Medição de partida, em 2026-12-30: gravar 200 fichas com o código atual, uma a uma, faz 6.606 consultas e leva 10,6 s com o banco local.
+- Abrir no Excel o arquivo gerado pelo sistema (o exemplo foi conferido só no LibreOffice): critério de aceite da Tech-spec 25, com o usuário.
 
 ## 7. Fora do escopo (registrado)
 

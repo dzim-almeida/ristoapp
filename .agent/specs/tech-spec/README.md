@@ -60,6 +60,20 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 |------|---------|--------|----------|---------------|
 | Tech-spec 23 | [`SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md`](./completed/SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md) | Backend | Concluída (2026-12-23) | Fichas passam para o insumo novo, com conferência da quantidade e do custo |
 
+### Série da importação de pratos e produções (em especificação)
+
+Do [acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) e da [planilha aprovada](../../docs/tech-spec/MODELO-PLANILHA-IMPORTACAO.md). A cobertura das 39 decisões está no acordo §5. As specs de frontend e o roteiro são escritos depois da aprovação do lote de backend.
+
+| Ordem | Spec | Arquivo | Camada | Situação | O que entrega |
+|-------|------|---------|--------|----------|---------------|
+| 1 | Inventory 68 | [`SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md`](../inventory/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md) | Backend | Backlog, em aprovação | Insumo produzido com limites opcionais; catálogos de insumos e modos no `public.py` |
+| 2 | Tech-spec 25 | [`SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md`](./SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md) | Backend | Backlog, em aprovação | Modelo Excel gerado com as listas da empresa |
+| 3 | Tech-spec 26 | [`SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md`](./SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) | Backend | Backlog, em aprovação | Leitura, validação, dependências e prévia; sai o formato em blocos |
+| 4 | Tech-spec 27 | [`SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md`](./SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) | Backend | Backlog, em aprovação | Confirmação tudo ou nada, pendências e log |
+| 5 | Tech-spec 28 | [`SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md`](./SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md) | Backend | Backlog, em aprovação | Prato antigo com mais de 1 porção: dividir por N ou corrigir para 1 |
+
+A Tech-spec 24 pertence à série do painel (branch `feat/dashboard`).
+
 ## 2. Dependências
 
 ```mermaid
@@ -74,6 +88,10 @@ flowchart LR
   T04 & T05 --> T06["Tech-spec 06<br/>painel (tela)"]
   T06 --> T07["Tech-spec 07<br/>Prato Final (tela)"]
   T07 --> T08["Tech-spec 08<br/>Sub-receita (tela)"]
+  I68["Inventory 68<br/>limites e catálogos"] --> T25["Tech-spec 25<br/>modelo Excel"]
+  T25 --> T26["Tech-spec 26<br/>prévia da importação"]
+  T26 --> T27["Tech-spec 27<br/>confirmação"]
+  T26 --> T28["Tech-spec 28<br/>prato com mais de 1 porção"]
 ```
 
 ## 3. Endpoints
@@ -94,6 +112,10 @@ Prefixo `/api/v1/recipes`, todos com `Cache-Control: no-store`. Papéis pela dec
 | `GET /recipes` | todos | Tech-spec 04 |
 | `GET /recipes/summary` | todos | Tech-spec 04 |
 | `GET /recipes/by-item/{item_id}` | todos | Tech-spec 04 |
+| `GET /recipes/import/template` | admin, estoquista | Tech-spec 25 (planejada) |
+| `POST /recipes/import/preview` | admin, estoquista | Tech-spec 26 (planejada) |
+| `POST /recipes/import/confirm` | admin, estoquista | Tech-spec 27 (planejada) |
+| `POST /recipes/{recipe_id}/single-dish`, `POST /recipes/{recipe_id}/single-dish/preview` | admin, estoquista | Tech-spec 28 (planejada) |
 
 Mudanças no estoque (`/api/v1/inventory`): acordo §4.1.
 
