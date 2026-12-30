@@ -1,6 +1,6 @@
 # Acordo — Importação de pratos e produções (`tech-spec` + `inventory`)
 
-_Última atualização: 2026-12-30 · Status: fechado (lotes 1 a 4 e decisões menores aceitas pelo usuário). Planilha e telas em aprovação; pendências em §6._
+_Última atualização: 2026-12-30 · Status: fechado (lotes 1 a 4 e decisões menores aceitas pelo usuário). [Planilha](./MODELO-PLANILHA-IMPORTACAO.md) e [telas](./figma/LINKS.md) aprovadas em 2026-12-30; pendências em §6._
 
 Complementa o [acordo do módulo](./ACORDO.md). Substitui a importação de pratos em blocos, já implementada.
 
@@ -76,6 +76,13 @@ Complementa o [acordo do módulo](./ACORDO.md). Substitui a importação de prat
 34. O modelo antigo, em blocos, deixa de ser aceito. A mensagem oferece o novo.
 35. Pratos antigos com "Outros valores": o aviso da decisão 7 oferece somá-los aos gastos adicionais, sem mudar o custo total.
 
+### Decisões do design (aprovadas em 2026-12-30)
+
+36. **"Conferir de novo"** refaz a prévia com o mesmo arquivo, sem reenvio, depois que a pessoa cadastra um insumo que faltava.
+37. **Desmarcar uma produção** desmarca os pratos do arquivo que a usam, com aviso e opção de marcar de novo.
+38. **Tela de resultado** após a confirmação, com o que falta completar (limites do estoque, insumos sem custo, fichas que ficaram de fora).
+39. **O modelo baixado vem vazio**, sem as linhas de exemplo.
+
 ## 3. Consequências
 
 - **Tela de importação** refeita: sai o cartão "Colunas dos ingredientes"; a conferência passa a separar Produções e Pratos.
@@ -103,7 +110,7 @@ A numeração e a divisão final saem da etapa das specs.
 ## 6. Pontos pendentes
 
 - Medir o tempo real da prévia e da confirmação com 200 fichas antes de fixar o limite (decisão 33).
-- Aprovar o modelo de planilha e as telas do Figma.
+- Abrir no Excel o arquivo gerado pelo sistema (o exemplo foi conferido só no LibreOffice).
 
 ## 7. Fora do escopo (registrado)
 

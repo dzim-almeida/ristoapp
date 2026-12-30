@@ -21,7 +21,7 @@ Página "Grupos de insumos • Design (12-12-2026)", arquivo `uQ1EIUdvEy6pG1Uu57
 | Fichas Técnicas • Aba Pratos vazia | `2042:2747` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2042-2747 |
 | Fichas Técnicas • Aba Produção vazia | `2042:3008` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2042-3008 |
 
-## Importação de pratos e produções (em aprovação, 2026-12-30)
+## Importação de pratos e produções (aprovado em 2026-12-30)
 
 Seção "Fichas Técnicas — Importação de pratos e produções" (`2269:4777`). Decisões: [ACORDO-IMPORTACAO](../ACORDO-IMPORTACAO.md).
 
