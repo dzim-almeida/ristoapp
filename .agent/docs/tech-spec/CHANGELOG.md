@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-12-11: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Tech-spec 35: nomes de cozinha em todas as telas (frontend, em parte)
+**Módulos afetados:** tech-spec, inventory, production, stock-count, purchasing, team e operational (frontend). Só texto: nenhum comportamento muda.
+### Alterado
+- Fichas: "Produção" → "Preparo", "Receita" → "Ficha técnica", "Ingrediente" → "Insumo", "Preço no cardápio" → "Preço de venda", "dose" → "porção", "Tipo de embalagem" → "Recipiente de serviço" (ADR-005 §2.1).
+- "Status" → "Situação" em títulos de coluna e filtros. As URLs não mudam.
+### Pendente
+- Telas de importação (§6.3), que chegam com a `feat/recipes-import-remodel`.
+
 ## 2026-12-30 — Tech-spec 33: excluir ficha nunca usada (backend)
 **Módulos afetados:** tech-spec (backend, `recipes`). Sem migração.
 ### Adicionado

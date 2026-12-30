@@ -18,7 +18,7 @@ const emit = defineEmits<{ request: [action: DeviceAction, device: Device]; retr
 
 const COLUMNS: TableColumn[] = [
   { key: 'name', label: 'Dispositivo' },
-  { key: 'status', label: 'Status' },
+  { key: 'status', label: 'Situação' },
   { key: 'pairedAt', label: 'Pareado em' },
   { key: 'lastSeenAt', label: 'Último uso' },
   { key: 'actions', label: 'Ações', hideLabel: true, align: 'end' },

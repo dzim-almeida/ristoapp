@@ -39,11 +39,11 @@ const categoryOptions = computed<SelectOption[]>(() => [
 const TYPE_OPTIONS: SelectOption[] = [
   { value: null, label: 'Todos os tipos' },
   { value: 'final_dish', label: 'Prato' },
-  { value: 'sub_recipe', label: 'Produção' },
+  { value: 'sub_recipe', label: 'Preparo' },
 ]
 
 const STATUS_OPTIONS: SelectOption[] = [
-  { value: null, label: 'Todos os status' },
+  { value: null, label: 'Todas as situações' },
   { value: 'active', label: 'Ativas' },
   { value: 'inactive', label: 'Inativas' },
 ]
@@ -61,8 +61,8 @@ const STATUS_OPTIONS: SelectOption[] = [
         type="search"
         :leading-icon="Search"
         :maxlength="RECIPE_SEARCH_MAX"
-        placeholder="Pesquisar receita, categoria ou ingrediente..."
-        aria-label="Pesquisar receita, categoria ou ingrediente"
+        placeholder="Pesquisar ficha, categoria ou insumo..."
+        aria-label="Pesquisar ficha, categoria ou insumo"
         clearable
         clear-label="Limpar busca"
         @keydown.enter.prevent="emit('applySearch')"
@@ -89,7 +89,7 @@ const STATUS_OPTIONS: SelectOption[] = [
     <BaseSelect
       :model-value="status"
       :options="STATUS_OPTIONS"
-      label="Filtrar por status"
+      label="Filtrar por situação"
       :highlighted="status !== null"
       class="md:w-44"
       @update:model-value="emit('update:status', $event as RecipesFilters['status'])"

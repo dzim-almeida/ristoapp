@@ -59,7 +59,7 @@ function move(index: number, offset: -1 | 1): void {
       id="recipe-steps-title"
       class="flex-wrap [&>div:nth-child(2)]:basis-full sm:[&>div:nth-child(2)]:basis-0"
       title="Modo de Preparo (opcional)"
-      description="Instruções detalhadas para a execução padronizada da receita."
+      description="Passo a passo para a equipe repetir igual."
       :icon="ListOrdered"
     >
       <template #aside>

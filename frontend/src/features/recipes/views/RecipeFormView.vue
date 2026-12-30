@@ -64,7 +64,7 @@ const containers = useServingContainers(canEdit)
 const { create, update, reactivate, isPending } = useSaveRecipe()
 const queryClient = useQueryClient()
 
-// "nova?tipo=sub-receita" opens on "Produção" (§5); the URL slug is code and keeps its name
+// "nova?tipo=sub-receita" opens on "Preparo" (§5); the URL slug is code and keeps its name
 const initialType: RecipeType = route.query.tipo === 'sub-receita' ? 'sub_recipe' : 'final_dish'
 
 // --- notice ----------------------------------------------------------------------------------
@@ -337,22 +337,22 @@ async function onReactivate(): Promise<void> {
 }
 
 // --- texts -----------------------------------------------------------------------------------
-const TYPE_LABELS: Record<RecipeType, string> = { final_dish: 'Prato', sub_recipe: 'Produção' }
+const TYPE_LABELS: Record<RecipeType, string> = { final_dish: 'Prato', sub_recipe: 'Preparo' }
 const title = computed(() => (isNew.value ? 'Cadastro de Ficha Técnica' : (recipe.value?.name ?? '')))
 const subtitle = computed(() =>
   isNew.value || !recipe.value
-    ? 'Preencha as informações técnicas da receita.'
+    ? 'Preencha os dados da ficha técnica.'
     : `${recipe.value.code} · ${TYPE_LABELS[recipe.value.recipe_type]}`,
 )
 // Active modes for the "Validade" block; the cook reads the saved ones only
 const modeOptions = useConservationModeOptions(computed(() => canEdit.value && recipeType.value === 'sub_recipe'))
 
-const saveLabel = computed(() => (recipeType.value === 'final_dish' ? 'Salvar Prato' : 'Salvar Produção'))
+const saveLabel = computed(() => (recipeType.value === 'final_dish' ? 'Salvar prato' : 'Salvar preparo'))
 const isSubRecipe = computed(() => recipeType.value === 'sub_recipe')
 const savedMessage = computed(() =>
   saved.value?.subRecipe
-    ? `${saved.value.name} foi salva com o código ${saved.value.code}, e o insumo produzido já está no estoque.`
-    : `${saved.value?.name} foi salva com o código ${saved.value?.code}.`,
+    ? `A ficha ${saved.value.name} foi salva com o código ${saved.value.code}, e o insumo produzido já está no estoque.`
+    : `A ficha ${saved.value?.name} foi salva com o código ${saved.value?.code}.`,
 )
 </script>
 
@@ -367,7 +367,7 @@ const savedMessage = computed(() =>
     >
       <template #actions>
         <RouterLink v-slot="{ navigate }" :to="{ name: overviewRouteName }" custom>
-          <BaseButton variant="secondary" @click="navigate">Voltar ao painel</BaseButton>
+          <BaseButton variant="secondary" @click="navigate">Voltar para Fichas Técnicas</BaseButton>
         </RouterLink>
       </template>
     </BaseEmptyState>

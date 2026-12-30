@@ -66,7 +66,7 @@ describe('CycleItemsTable', () => {
     expect(first.get('[data-part="item-opening"]').text()).toBe('R$ 400,00')
     expect(first.get('[data-part="item-entries"]').text()).toBe('R$ 80,00')
     expect(first.get('[data-part="item-closing"]').text()).toBe('R$ 115,00')
-    expect(cards[1]!.text()).toContain('Semi')
+    expect(cards[1]!.text()).toContain('Produzido')
     expect(cards[3]!.get('[data-part="item-surplus"]').text()).toBe('Sobra')
     expect(cards[3]!.get('[data-part="item-cmv"]').text()).toBe('R$ -5,00')
   })

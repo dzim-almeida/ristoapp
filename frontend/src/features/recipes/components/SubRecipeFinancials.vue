@@ -40,7 +40,7 @@ const perUnitHint = computed(() => {
   if (!perUnit || !yieldQuantity.value) return '—'
   return `${money(perUnit)} / ${unit.value} (lote ${formatDecimal(yieldQuantity.value)} ${unit.value})`
 })
-const doseHint = computed(() => `${money(financials?.cost_per_dose)} custo por dose final`)
+const doseHint = computed(() => `${money(financials?.cost_per_dose)} por porção`)
 
 const INPUT_CARDS = [
   { name: 'laborCost', label: 'Mão de obra do lote (opcional)', hint: 'Preparo, cocção e resfriamento' },
@@ -52,8 +52,8 @@ const INPUT_CARDS = [
   <section class="flex flex-col gap-5" aria-labelledby="sub-recipe-financials-title">
     <BaseSectionHeader
       id="sub-recipe-financials-title"
-      title="Dados Financeiros do Insumo Produzido"
-      description="Controle de custos do lote de produção, custo por unidade/dose e formação de custo base para pratos."
+      title="Dados Financeiros do Preparo"
+      description="Custo do lote, por unidade e por porção."
       :icon="CircleDollarSign"
     />
 
@@ -90,7 +90,7 @@ const INPUT_CARDS = [
           </FinancialCard>
         </template>
       </form.Field>
-      <FinancialCard label="Custo total consolidado" hint="Insumos + Mão de obra + Perdas" look="total">
+      <FinancialCard label="Custo total" hint="Insumos + Mão de obra + Perdas" look="total">
         <p data-part="consolidated-cost" class="font-mono text-base font-semibold text-danger">{{ money(financials?.consolidated_cost) }}</p>
       </FinancialCard>
       <FinancialCard :label="`Custo total por ${unit}`" :hint="doseHint">

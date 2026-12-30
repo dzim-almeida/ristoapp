@@ -10,7 +10,7 @@ export function formatDate(iso: string): string {
   return DATE.format(new Date(iso))
 }
 
-/** The fixed pair type ↔ group (Tech-spec 20 decision 9): final dishes in Pratos, sub-recipes in Produção. */
+/** The fixed pair type ↔ group (Tech-spec 20 decision 9): final dishes in Pratos, sub-recipes in Preparos. */
 export function groupOf(type: RecipeType): RecipeGroup {
   return type === 'final_dish' ? 'dish' : 'production'
 }

@@ -51,18 +51,18 @@ const emit = defineEmits<{
 const columns = computed<TableColumn[]>(() => [
   // Phone: the code and the category leave the row; the name stays while the table scrolls (audit ENH-005)
   { key: 'code', label: 'Código', class: 'hidden sm:table-cell' },
-  { key: 'name', label: 'Receita', sticky: true },
+  { key: 'name', label: 'Ficha técnica', sticky: true },
   { key: 'category', label: 'Categoria', class: 'hidden sm:table-cell' },
   ...(showValues && type === 'sub_recipe'
-    ? ([{ key: 'cost', label: 'Custo por dose', align: 'end' }] satisfies TableColumn[])
+    ? ([{ key: 'cost', label: 'Custo por porção', align: 'end' }] satisfies TableColumn[])
     : showValues
       ? ([
-          { key: 'cost', label: 'Custo porção (CMV)', align: 'end' },
+          { key: 'cost', label: 'Custo do prato (CMV)', align: 'end' },
           { key: 'price', label: 'Preço de venda', align: 'end' },
           { key: 'cmv', label: 'CMV %', align: 'center' },
         ] satisfies TableColumn[])
       : []),
-  { key: 'status', label: 'Status', align: 'center' },
+  { key: 'status', label: 'Situação', align: 'center' },
   { key: 'actions', label: 'Ações', hideLabel: true, align: 'end' },
 ])
 
@@ -78,7 +78,7 @@ const emptyDescription = computed(() =>
   type === 'final_dish'
     ? `Os ${RECIPE_TYPE_LABELS.final_dish.noun} cadastrados aparecem aqui com custo, preço de venda e CMV.`
     : type === 'sub_recipe'
-      ? 'Os preparos de produção aparecem aqui com custo por dose e validade.'
+      ? 'Os preparos cadastrados aparecem aqui com custo, rendimento e validade.'
       : 'As fichas cadastradas aparecem aqui com custo, preço de venda e CMV.',
 )
 const strongText = (recipe: RecipeListItem) => (recipe.is_active ? 'text-text' : 'text-text-body')
@@ -108,10 +108,10 @@ const strongText = (recipe: RecipeListItem) => (recipe.is_active ? 'text-text' :
             {{ row.name }}
           </RouterLink>
           <!-- Some ingredient without cost: the costs of the row are lower than real -->
-          <BaseTooltip v-if="row.missing_cost" text="Algum ingrediente está sem custo.">
+          <BaseTooltip v-if="row.missing_cost" text="Algum insumo está sem custo.">
             <span data-part="missing-cost" tabindex="0" class="inline-flex shrink-0 rounded-sm text-amber focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none">
               <TriangleAlert class="size-4" aria-hidden="true" />
-              <span class="sr-only">Algum ingrediente está sem custo.</span>
+              <span class="sr-only">Algum insumo está sem custo.</span>
             </span>
           </BaseTooltip>
           <!-- A sub-recipe without shelf life cannot be produced (production decision 56) -->

@@ -73,7 +73,7 @@ const FIELDS = [
             </BaseField>
             <template v-if="input.name === 'initialStock'">
               <p v-if="zeroCost" data-part="zero-cost-hint" class="text-xs font-medium text-amber">
-                Os ingredientes ainda não têm custo: o estoque inicial será recusado.
+                Os insumos ainda não têm custo: o estoque inicial será recusado.
               </p>
               <p v-else class="text-xs text-text-muted">Lançado no estoque pelo custo teórico calculado nesta ficha.</p>
             </template>

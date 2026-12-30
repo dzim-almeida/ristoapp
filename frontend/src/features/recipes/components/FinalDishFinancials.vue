@@ -48,7 +48,7 @@ const INPUT_CARDS: { name: MoneyField; label: string; hint: string }[] = [
     <BaseSectionHeader
       id="recipe-financials-title"
       title="Dados Financeiros da Ficha"
-      description="Controle de custos, formação de preços, markup e margem de contribuição da receita."
+      description="Custos, markup, preço de venda e margem de lucro do prato."
       :icon="CircleDollarSign"
     />
 
@@ -83,7 +83,7 @@ const INPUT_CARDS: { name: MoneyField; label: string; hint: string }[] = [
           </FinancialCard>
         </template>
       </form.Field>
-      <FinancialCard label="Custo total consolidado" hint="Insumos + Mão de obra + Gastos" look="total">
+      <FinancialCard label="Custo total" hint="Insumos + Mão de obra + Gastos" look="total">
         <p data-part="consolidated-cost" class="font-mono text-base font-semibold text-danger">{{ money(financials?.consolidated_cost) }}</p>
       </FinancialCard>
       <form.Field name="markup">
@@ -120,7 +120,7 @@ const INPUT_CARDS: { name: MoneyField; label: string; hint: string }[] = [
       <form.Field name="menuPrice">
         <template #default="{ field }">
           <div data-field="menuPrice" class="md:col-span-5">
-            <BaseField label="Preço no cardápio" :error="message(field.state.meta, 'menuPrice')" required>
+            <BaseField label="Preço de venda" :error="message(field.state.meta, 'menuPrice')" required>
               <BaseDecimalInput
                 :model-value="field.state.value"
                 name="menuPrice"
@@ -162,7 +162,7 @@ const INPUT_CARDS: { name: MoneyField; label: string; hint: string }[] = [
             shape="pill"
             class="font-bold"
           >
-            {{ formatPercent(financials.margin_percent) }} de Margem Real
+            {{ formatPercent(financials.margin_percent) }} de margem de lucro
           </BaseBadge>
           <p class="font-mono text-2xs text-text-muted">Custo Total: {{ money(financials?.consolidated_cost_per_portion) }}</p>
         </div>

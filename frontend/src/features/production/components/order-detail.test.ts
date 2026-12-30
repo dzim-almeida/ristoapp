@@ -58,7 +58,7 @@ describe('OrderItemsTable', () => {
     const read = caldo({ read_quantity: null, use_first: [lotRef('OP-2026-077', '2026-11-05T12:00:00Z', '77')] })
     await mountTable(orderDetail({ items: [read, orderItem('alho')] }), true)
 
-    expect(headers()).toEqual(['Insumo', 'Quantidade da receita', 'Usar primeiro'])
+    expect(headers()).toEqual(['Insumo', 'Quantidade da ficha', 'Usar primeiro'])
     expect(wrapper!.text()).not.toContain('Ler etiquetas')
     expect(wrapper!.text()).not.toContain('Nenhuma ainda')
     expect(wrapper!.get('[data-part="use-first"]').text()).toBe('OP-2026-077 vence 05/11')
@@ -90,7 +90,7 @@ describe('OrderItemsTable', () => {
     // Production 06 · case 05
     await mountTable(UNUSED_DETAIL, true)
 
-    expect(headers()).toEqual(['Insumo', 'Quantidade da receita'])
+    expect(headers()).toEqual(['Insumo', 'Quantidade da ficha'])
     expect(wrapper!.get('[data-part="items-footer"]').text()).toBe('Nenhum insumo saiu do estoque.')
   })
 })

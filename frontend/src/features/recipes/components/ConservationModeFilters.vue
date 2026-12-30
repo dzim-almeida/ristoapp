@@ -20,7 +20,7 @@ const emit = defineEmits<{
 }>()
 
 const STATUS_OPTIONS: SelectOption[] = [
-  { value: null, label: 'Todos os status' },
+  { value: null, label: 'Todas as situações' },
   { value: 'active', label: 'Ativos' },
   { value: 'inactive', label: 'Inativos' },
 ]
@@ -45,7 +45,7 @@ const STATUS_OPTIONS: SelectOption[] = [
     <BaseSelect
       :model-value="status"
       :options="STATUS_OPTIONS"
-      label="Filtrar por status"
+      label="Filtrar por situação"
       :highlighted="status !== null"
       class="md:w-44"
       @update:model-value="emit('update:status', $event as ConservationModeFilters['status'])"

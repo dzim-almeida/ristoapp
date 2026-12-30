@@ -11,7 +11,7 @@ const { message } = defineProps<{
 const model = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ another: []; back: [] }>()
 
-// The dialog closes itself on "Voltar ao painel" (and Esc): that is going back
+// The dialog closes itself on "Voltar para Fichas Técnicas" (and Esc): that is going back
 const open = computed({
   get: () => model.value,
   set: (value) => {
@@ -32,7 +32,7 @@ function another(): void {
     v-model:open="open"
     title="Ficha técnica cadastrada"
     confirm-label="Cadastrar outra"
-    cancel-label="Voltar ao painel"
+    cancel-label="Voltar para Fichas Técnicas"
     tone="neutral"
     @confirm="another"
   >

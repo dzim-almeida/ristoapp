@@ -85,21 +85,21 @@ const oldDishYield = computed(() => {
 const texts = computed(() =>
   isFinalDish.value
     ? {
-        description: 'Identificação básica e classificação da receita no cardápio.',
-        name: 'Nome da receita',
+        description: 'Identificação e categoria do prato.',
+        name: 'Nome do prato',
         namePlaceholder: 'Ex: Risoto de Cogumelos Trufado',
         portions: 'Nº de porções',
-        notes: 'Descrição do item (opcional)',
+        notes: 'Descrição (opcional)',
         notesPlaceholder: 'Breve descrição sensorial ou comercial do item para o cardápio e ficha técnica...',
       }
     : {
-        description: 'Identificação básica, lote padrão de preparo e classificação técnica.',
-        name: 'Nome do insumo produzido',
+        description: 'Identificação, categoria e rendimento do lote.',
+        name: 'Nome do preparo',
         namePlaceholder: 'Ex: Molho Pomodoro Rústico Base',
-        portions: 'Nº estimado de porções / doses',
-        notes: 'Descrição do insumo produzido / observações (opcional)',
+        portions: 'Nº de porções do lote',
+        notes: 'Descrição (opcional)',
         notesPlaceholder:
-          'Descrição das características do insumo produzido, notas sobre padrão de lote ou orientações de armazenamento...',
+          'Descrição das características do preparo, notas sobre padrão de lote ou orientações de armazenamento...',
       },
 )
 
@@ -157,7 +157,7 @@ function chooseContainer(option: ComboboxOption | null): void {
       v-if="showType"
       :model-value="recipeType"
       :columns="2"
-      legend="Tipo de receita"
+      legend="Tipo de ficha"
       data-field="recipeType"
       @update:model-value="(value) => value && emit('update:type', value as RecipeType)"
     >
@@ -173,8 +173,8 @@ function chooseContainer(option: ComboboxOption | null): void {
         value="sub_recipe"
         tone="brand"
         emphasis="strong"
-        title="Produção"
-        description="Preparo intermediário: vira um insumo produzido no estoque."
+        title="Preparo"
+        description="Molho, massa ou base: vira um insumo produzido no estoque."
         :icon="CookingPot"
       />
     </BaseOptionCardGroup>
@@ -203,7 +203,7 @@ function chooseContainer(option: ComboboxOption | null): void {
             </BaseField>
             <!-- Decision 16: the item follows the name of its sub-recipe -->
             <p v-if="editing && !isFinalDish" data-part="rename-hint" class="mt-1.5 text-xs text-text-muted">
-              Renomear a produção também renomeia o insumo produzido.
+              Renomear o preparo também renomeia o insumo no Estoque.
             </p>
           </div>
         </template>
@@ -241,7 +241,7 @@ function chooseContainer(option: ComboboxOption | null): void {
         @edited="(field) => emit('edited', field)"
       />
       <div v-else data-field="servingContainer">
-        <BaseField label="Tipo de embalagem (opcional)" :error="serverErrors.servingContainer">
+        <BaseField label="Recipiente de serviço (opcional)" :error="serverErrors.servingContainer">
           <BaseInput v-if="readonly" :model-value="servingContainer" name="servingContainer" readonly />
           <BaseCombobox
             v-else
@@ -249,8 +249,8 @@ function chooseContainer(option: ComboboxOption | null): void {
             :options="containerOptions"
             :search="containerSearch"
             placeholder="Ex: Bowl Porcelana 500ml"
-            hint="Digite o tipo de embalagem."
-            empty-text="Digite o tipo de embalagem."
+            hint="Digite o recipiente."
+            empty-text="Digite o recipiente."
             @update:search="typeContainer"
             @update:model-value="chooseContainer"
           />

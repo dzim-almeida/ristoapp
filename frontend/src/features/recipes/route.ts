@@ -74,7 +74,7 @@ export const recipesRoutes: RouteRecordRaw[] = [
         path: 'nova',
         name: RECIPE_NEW_ROUTE_NAME,
         component: () => import('./views/RecipeFormView.vue'),
-        meta: { title: 'Nova Ficha', roles: ['admin', 'stockist'] },
+        meta: { title: 'Nova ficha técnica', roles: ['admin', 'stockist'] },
       },
       {
         // Every role opens it; the cook reads only. Static title: the navigation reads meta.title

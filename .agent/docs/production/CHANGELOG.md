@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-02: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — "Preparo" no lugar de "processo" e "receita" (Tech-spec 35)
+**Módulos afetados:** production (frontend)
+### Alterado
+- Nova Produção: "1 preparo selecionado", "Limite de N preparos por vez." e busca por insumo. Ordem e lote: "Insumos da ficha" e "Quantidade da ficha". "Status" vira "Situação".
+
 ## 2026-12-30 — Mensagem de ficha que não é preparo (Inventory 70)
 **Módulos afetados:** production (backend)
 ### Alterado

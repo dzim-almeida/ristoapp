@@ -108,7 +108,7 @@ function add(): void {
     >
       <div class="flex min-w-0 flex-col gap-0.5">
         <h3 class="font-semibold text-text">{{ info.name }}</h3>
-        <p class="text-xs text-text-muted">{{ [info.sku, info.category, unit, semi && 'semi-preparado'].filter(Boolean).join(' · ') }}</p>
+        <p class="text-xs text-text-muted">{{ [info.sku, info.category, unit, semi && 'produzido'].filter(Boolean).join(' · ') }}</p>
         <p v-if="expected !== null && !excluded" data-part="expected" class="text-xs font-semibold text-info">Estoque atual: {{ withUnit(expected) }}</p>
       </div>
       <div class="flex items-center gap-3">

@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-18: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Textos de preparo e "Situação" (Tech-spec 35)
+**Módulos afetados:** inventory (frontend)
+### Alterado
+- Grupo "Preparos": "Insumos produzidos pelos preparos" e "…vêm das fichas de preparo." "Status" vira "Situação" nos filtros de insumos e categorias.
+
 ## 2026-12-30 — Inventory 70: o grupo de sistema passa a se chamar "Preparos" (backend)
 **Módulos afetados:** inventory, tech-spec e production (backend). Migração de dados `d953578246e2`.
 ### Alterado

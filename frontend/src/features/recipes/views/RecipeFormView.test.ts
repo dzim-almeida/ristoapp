@@ -239,7 +239,7 @@ describe('RecipeFormView registration', () => {
       menu_price: '42.00',
     })
     expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(
-      'Risoto de Cogumelos Trufado foi salva com o código REC-004.',
+      'A ficha Risoto de Cogumelos Trufado foi salva com o código REC-004.',
     )
   }, 15_000)
 
@@ -341,7 +341,7 @@ describe('RecipeFormView edition', () => {
     vi.mocked(recipesService.getRecipe).mockResolvedValue({ ...RECIPE, is_active: false })
     await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
 
-    expect(text()).toContain('Esta ficha está inativa. Ela não entra nos indicadores do painel.')
+    expect(text()).toContain('Esta ficha está inativa. Ela não entra nos indicadores de Fichas Técnicas.')
     expect(button('Reativar')).toBeDefined()
   })
 
@@ -353,7 +353,7 @@ describe('RecipeFormView edition', () => {
 
     expect(wrapper!.get('input[name="name"]').attributes()).toHaveProperty('readonly')
     expect(text()).not.toContain('Dados Financeiros da Ficha')
-    expect(button('Salvar Prato')).toBeUndefined()
+    expect(button('Salvar prato')).toBeUndefined()
     expect(wrapper!.find('input[name="items[0].gross"]').exists()).toBe(false)
     expect(preview).not.toHaveBeenCalled()
   })
@@ -364,7 +364,7 @@ describe('RecipeFormView edition', () => {
     await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
 
     expect(wrapper!.get('h1').text()).toBe('Ficha técnica não encontrada.')
-    expect(button('Voltar ao painel')).toBeDefined()
+    expect(button('Voltar para Fichas Técnicas')).toBeDefined()
   })
 })
 
@@ -436,7 +436,7 @@ describe('RecipeFormView of a sub-recipe (Tech-spec 08)', () => {
     )
     expect(create.mock.calls[0]![0]).not.toHaveProperty('menu_price')
     expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(
-      'Molho Pomodoro Rústico Base foi salva com o código REC-007, e o insumo produzido já está no estoque.',
+      'A ficha Molho Pomodoro Rústico Base foi salva com o código REC-007, e o insumo produzido já está no estoque.',
     )
   }, 15_000)
 
@@ -496,8 +496,8 @@ describe('RecipeFormView of a sub-recipe (Tech-spec 08)', () => {
     expect(notice.get('a').attributes('href')).toBe('/estoque/insumos/44444444-4444-4444-8444-444444444444')
     expect(notice.get('[data-part="control-unit"]').text()).toBe('Unidade de controle: Quilograma (KG)')
     expect(wrapper!.find('input[name="minStock"]').exists()).toBe(false)
-    expect(wrapper!.get('[data-part="rename-hint"]').text()).toBe('Renomear a produção também renomeia o insumo produzido.')
-    expect(button('Salvar Produção')).toBeDefined()
+    expect(wrapper!.get('[data-part="rename-hint"]').text()).toBe('Renomear o preparo também renomeia o insumo no Estoque.')
+    expect(button('Salvar preparo')).toBeDefined()
   })
 
   it('switches the fields and keeps name, composition and steps', async () => {
@@ -507,10 +507,10 @@ describe('RecipeFormView of a sub-recipe (Tech-spec 08)', () => {
     await addItem('arr')
     expect(text()).toContain('Dados Financeiros da Ficha')
 
-    ;[...document.querySelectorAll<HTMLElement>('[role="radio"]')].find((card) => card.textContent?.includes('Produção'))!.click()
+    ;[...document.querySelectorAll<HTMLElement>('[role="radio"]')].find((card) => card.textContent?.includes('Preparo'))!.click()
     await flushPromises()
 
-    expect(text()).toContain('Dados Financeiros do Insumo Produzido')
+    expect(text()).toContain('Dados Financeiros do Preparo')
     expect(text()).toContain('Estoque do insumo produzido')
     expect(wrapper!.find('input[name="menuPrice"]').exists()).toBe(false)
     expect((wrapper!.get('input[name="name"]').element as HTMLInputElement).value).toBe('Molho da casa')
@@ -533,7 +533,7 @@ describe('RecipeFormView category groups (Tech-spec 21 §8)', () => {
     await mountView('/fichas-tecnicas/nova')
     expect(options).toHaveBeenLastCalledWith('dish')
 
-    await chooseType('Produção')
+    await chooseType('Preparo')
 
     expect(options).toHaveBeenLastCalledWith('production')
   })
@@ -551,10 +551,10 @@ describe('RecipeFormView category groups (Tech-spec 21 §8)', () => {
     categorySelect().vm.$emit('update:modelValue', PRATOS.id)
     await flushPromises()
 
-    await chooseType('Produção')
+    await chooseType('Preparo')
 
     expect(categorySelect().props('modelValue')).toBeNull()
-    expect(text()).toContain('A categoria foi removida: não pertence ao grupo de Produção.')
+    expect(text()).toContain('A categoria foi removida: não pertence ao grupo de Preparos.')
 
     categorySelect().vm.$emit('update:modelValue', CALDOS.id)
     await flushPromises()
@@ -567,7 +567,7 @@ describe('RecipeFormView category groups (Tech-spec 21 §8)', () => {
     categorySelect().vm.$emit('update:modelValue', PRATOS.id)
     await flushPromises()
 
-    await chooseType('Produção')
+    await chooseType('Preparo')
 
     expect(categorySelect().props('modelValue')).toBe(PRATOS.id)
     expect(text()).not.toContain('A categoria foi removida')

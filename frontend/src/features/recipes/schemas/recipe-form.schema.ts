@@ -130,7 +130,7 @@ function checkLine(line: CompositionLineValues, index: number, issue: Issue): vo
 /** Fields of every recipe: data, composition and steps. */
 export function checkCommon(values: RecipeFormValues, issue: Issue): void {
   const name = values.name.trim()
-  const nameMessage = values.recipeType === 'sub_recipe' ? 'Informe o nome do insumo produzido.' : 'Informe o nome da receita.'
+  const nameMessage = values.recipeType === 'sub_recipe' ? 'Informe o nome do preparo.' : 'Informe o nome do prato.'
   if (name.length < 2) issue(nameMessage, ['name'])
   else if (name.length > RECIPE_LIMITS.nameMax) issue('O nome pode ter no máximo 120 caracteres.', ['name'])
   if (!values.categoryId) issue('Escolha a categoria.', ['categoryId'])
@@ -150,10 +150,10 @@ export function checkCommon(values: RecipeFormValues, issue: Issue): void {
 export function checkFinalDish(values: RecipeFormValues, issue: Issue): void {
   if (values.recipeType !== 'final_dish') return
   if (values.servingContainer.trim().length > RECIPE_LIMITS.servingContainerMax) {
-    issue('O tipo de embalagem pode ter no máximo 80 caracteres.', ['servingContainer'])
+    issue('O recipiente de serviço pode ter no máximo 80 caracteres.', ['servingContainer'])
   }
   if (!isPositive(values.markup)) issue('Informe o markup.', ['markup'])
-  if (!isPositive(values.menuPrice)) issue('Informe o preço no cardápio.', ['menuPrice'])
+  if (!isPositive(values.menuPrice)) issue('Informe o preço de venda.', ['menuPrice'])
 }
 
 /** The sub-recipe: unit of control and the stock of its semi-prepared item (Tech-spec 08 §6).

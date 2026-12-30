@@ -43,7 +43,7 @@ const COLUMNS: TableColumn[] = [
   { key: 'default', label: 'Prazo padrão', align: 'end' },
   { key: 'max', label: 'Teto do prazo', align: 'end' },
   { key: 'recipes', label: 'Fichas', align: 'end' },
-  { key: 'status', label: 'Status', align: 'center' },
+  { key: 'status', label: 'Situação', align: 'center' },
   { key: 'actions', label: 'Ações', hideLabel: true, align: 'end' },
 ]
 </script>

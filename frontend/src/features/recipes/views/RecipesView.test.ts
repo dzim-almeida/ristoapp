@@ -137,7 +137,7 @@ describe('RecipesView', () => {
     expect(button('Ficha técnica')).toBeUndefined()
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ health: null }))
     // F15 (2026-12-04): the cook does not see costs, so the subtitle does not promise them
-    expect(wrapper!.get('header p.text-text-muted').text()).toBe('Padronização de receitas e rendimento da cozinha.')
+    expect(wrapper!.get('header p.text-text-muted').text()).toBe('Rendimento e modo de preparo de pratos e preparos.')
   })
 
   it('offers the first recipe to who writes when the company has none', async () => {
@@ -156,7 +156,7 @@ describe('RecipesView', () => {
     await mountView('admin')
 
     expect(wrapper!.get('[role="radio"][aria-checked="true"]').text()).toBe('Pratos')
-    expect(wrapper!.findAll('[role="radio"]').map((tab) => tab.text())).toEqual(['Pratos', 'Produção'])
+    expect(wrapper!.findAll('[role="radio"]').map((tab) => tab.text())).toEqual(['Pratos', 'Preparos'])
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'final_dish' }))
     expect(wrapper!.findAll('[data-part="summary"] dt').map((label) => label.text())).toEqual([
       'Total de pratos',
@@ -172,14 +172,14 @@ describe('RecipesView', () => {
     await mountView('admin', '/fichas-tecnicas?busca=mol&categoria=7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e&saude=alerta&status=ativas')
 
     list.mockResolvedValue(page([sub], 12))
-    await wrapper!.findAll('[role="radio"]').find((tab) => tab.text().startsWith('Produção'))!.trigger('click')
+    await wrapper!.findAll('[role="radio"]').find((tab) => tab.text().startsWith('Preparos'))!.trigger('click')
     await flushPromises()
 
     expect(router.currentRoute.value.query).toEqual({ busca: 'mol', status: 'ativas', tipo: 'sub-receita' })
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'sub_recipe', categoryId: null, health: null, search: 'mol', page: 1 }))
     expect(wrapper!.findAll('[data-part="summary"] dt').map((label) => label.text())).toEqual(['Total de preparos', 'Sem validade'])
     const headers = wrapper!.findAll('th').map((cell) => cell.text())
-    expect(headers).toContain('Custo por dose')
+    expect(headers).toContain('Custo por porção')
     expect(headers).not.toContain('Preço de venda')
     expect(headers).not.toContain('CMV %')
     expect(wrapper!.text()).not.toContain('Toda saúde financeira')
@@ -191,11 +191,11 @@ describe('RecipesView', () => {
     const list = vi.spyOn(recipesService, 'listRecipes').mockResolvedValue(page([]))
     await mountView('admin', '/fichas-tecnicas?tipo=sub-receita&saude=alerta')
 
-    expect(wrapper!.get('[role="radio"][aria-checked="true"]').text()).toContain('Produção')
+    expect(wrapper!.get('[role="radio"][aria-checked="true"]').text()).toContain('Preparos')
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'sub_recipe', health: null }))
     expect(router.currentRoute.value.query).toEqual({ tipo: 'sub-receita' })
     expect(wrapper!.text()).toContain('Nenhum preparo cadastrado')
-    expect(wrapper!.text()).toContain('Os preparos de produção aparecem aqui com custo por dose e validade.')
+    expect(wrapper!.text()).toContain('Os preparos cadastrados aparecem aqui com custo, rendimento e validade.')
   })
 
   it('reads only the categories of the group of the tab', async () => {
@@ -205,7 +205,7 @@ describe('RecipesView', () => {
     await mountView('admin')
     expect(options).toHaveBeenLastCalledWith('dish')
 
-    await wrapper!.findAll('[role="radio"]').find((tab) => tab.text().startsWith('Produção'))!.trigger('click')
+    await wrapper!.findAll('[role="radio"]').find((tab) => tab.text().startsWith('Preparos'))!.trigger('click')
     await flushPromises()
     expect(options).toHaveBeenLastCalledWith('production')
   })
@@ -227,7 +227,7 @@ describe('RecipesView', () => {
     vi.spyOn(recipesService, 'getSummary').mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'Sem conexão.'))
     await mountView('admin')
 
-    expect(wrapper!.findAll('[role="radio"]').map((tab) => tab.text())).toEqual(['Pratos', 'Produção'])
+    expect(wrapper!.findAll('[role="radio"]').map((tab) => tab.text())).toEqual(['Pratos', 'Preparos'])
   })
 
   it('explains a filter without results and clears it', async () => {

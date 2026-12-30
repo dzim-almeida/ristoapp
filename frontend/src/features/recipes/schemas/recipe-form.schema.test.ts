@@ -70,7 +70,7 @@ describe('recipe form rules', () => {
 
   it('shows each message of §6.2 on its field', () => {
     // case 05
-    expect(errors(risoto({ name: 'R' })).name).toBe('Informe o nome da receita.')
+    expect(errors(risoto({ name: 'R' })).name).toBe('Informe o nome do prato.')
     expect(errors(risoto({ categoryId: null })).categoryId).toBe('Escolha a categoria.')
     // Tech-spec 14: a dish is one dish, it has no yield to inform
     expect(errors(risoto({ yieldQuantity: null })).yieldQuantity).toBeUndefined()
@@ -85,7 +85,7 @@ describe('recipe form rules', () => {
       'O fator de correção não pode ser menor que 1,00.',
     )
     expect(errors(risoto({ markup: null })).markup).toBe('Informe o markup.')
-    expect(errors(risoto({ menuPrice: '0' })).menuPrice).toBe('Informe o preço no cardápio.')
+    expect(errors(risoto({ menuPrice: '0' })).menuPrice).toBe('Informe o preço de venda.')
     expect(errors(risoto({ prepTime: { hours: '01', minutes: '75' } })).prepTime).toBe('Os minutos vão de 0 a 59.')
   })
 })
@@ -245,7 +245,7 @@ describe('sub-recipe (Tech-spec 08)', () => {
     expect(errors(molho({ maxStock: '1.000' })).maxStock).toBe('O estoque máximo deve ser maior que o mínimo.')
     expect(errors(molho({ minStock: null })).minStock).toBe('Informe o estoque mínimo.')
     expect(errors(molho({ controlUnit: null })).controlUnit).toBe('Escolha a unidade de controle.')
-    expect(errors(molho({ name: '' })).name).toBe('Informe o nome do insumo produzido.')
+    expect(errors(molho({ name: '' })).name).toBe('Informe o nome do preparo.')
     // No markup nor price for a sub-recipe (decision 22)
     expect(errors(molho({ markup: null, menuPrice: null }))).toEqual({})
     expect(errors(molho({ yieldQuantity: '0' })).yieldQuantity).toBe('Informe o rendimento.')

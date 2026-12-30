@@ -147,7 +147,7 @@ const unlinkExplanationOpen = computed({
         </div>
         <h1 id="recipe-categories-page-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Categorias de Ficha</h1>
         <p class="mt-1 text-sm text-text-muted">
-          Organize as fichas técnicas do cardápio. Categorias com fichas vinculadas podem ser inativadas, mas não excluídas.
+          Organize as fichas técnicas. Categorias com fichas vinculadas podem ser inativadas, mas não excluídas.
         </p>
       </div>
       <div class="flex w-full flex-wrap gap-3 sm:w-auto">

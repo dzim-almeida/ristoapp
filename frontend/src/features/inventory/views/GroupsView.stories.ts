@@ -30,7 +30,7 @@ const GROUPS: Group[] = [
   { ...group(3, 'Hortifrúti', 4, 27), counts_in_cmv: false },
   group(4, 'Laticínios e Frios', 2, 0),
   group(5, 'Secos e grãos para a cozinha quente', 5, 33),
-  group(6, 'Produção', 4, 12, true),
+  group(6, 'Preparos', 4, 12, true),
 ]
 
 const optionsOf = (count: number): GroupOption[] =>

@@ -72,7 +72,7 @@ describe('useInventoryFilters', () => {
   })
 
   it('starts with every status and keeps "active" in the URL when chosen', async () => {
-    // Revision 3: the status filter starts at "Todos os status"
+    // Revision 3: the status filter starts at "Todas as situações"
     const { api, replace } = await setup('/estoque')
     expect(api.filters.value.status).toBe('all')
     expect(api.hasActiveFilters.value).toBe(false)

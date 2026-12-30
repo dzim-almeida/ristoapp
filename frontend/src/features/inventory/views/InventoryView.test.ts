@@ -21,7 +21,7 @@ const SYSTEM_GROUP_ID = '0c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f'
 const GROUP_OPTIONS = [
   { id: GROUP_ID, name: 'Geral', isSystem: false, itemCount: 3 },
   { id: OTHER_GROUP_ID, name: 'Carnes', isSystem: false, itemCount: 2 },
-  { id: SYSTEM_GROUP_ID, name: 'Produção', isSystem: true, itemCount: 1 },
+  { id: SYSTEM_GROUP_ID, name: 'Preparos', isSystem: true, itemCount: 1 },
 ]
 
 function groupDetail(id: string, name: string, categories: { id: string; name: string }[]) {

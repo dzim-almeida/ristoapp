@@ -82,7 +82,7 @@ describe('RecipeCategoriesTable', () => {
     const both = { ...CATEGORY, groups: ['dish', 'production'] as RecipeCategory['groups'] }
     const wrapper = mountTable([both, { ...CATEGORY, id: '22222222-2222-4222-8222-222222222222', name: 'Sopas' }])
     const [first, second] = wrapper.findAll('tbody tr')
-    expect(first!.text()).toContain('Também em Produção')
+    expect(first!.text()).toContain('Também em Preparos')
     expect(second!.text()).not.toContain('Também em')
     wrapper.unmount()
 
@@ -103,7 +103,7 @@ describe('RecipeCategoriesTable', () => {
     // Tech-spec 21 case 15
     const wrapper = mountTable([], { group: 'production' })
 
-    expect(wrapper.text()).toContain('Nenhuma categoria em Produção')
+    expect(wrapper.text()).toContain('Nenhuma categoria em Preparos')
     expect(wrapper.text()).toContain('Crie uma categoria ou vincule uma existente.')
     expect(wrapper.text()).not.toContain('Usar categorias sugeridas')
     expect(wrapper.text()).toContain('Nova Categoria')
@@ -205,7 +205,7 @@ describe('RecipesTable', () => {
     const wrapper = mountRecipes([recipe({ recipe_type: 'sub_recipe', menu_price: null, cmv_percent: null, health: null })])
 
     const cells = wrapper.findAll('tbody td').map((td) => td.text())
-    expect(cells.slice(3, 7)).toEqual(['R$ 26,80', '—', '—', 'Produção'])
+    expect(cells.slice(3, 7)).toEqual(['R$ 26,80', '—', '—', 'Preparo'])
     wrapper.unmount()
   })
 
@@ -220,13 +220,13 @@ describe('RecipesTable', () => {
     wrapper.unmount()
   })
 
-  it('names the columns "Código" and "Receita"', () => {
+  it('names the columns "Código" and "Ficha técnica"', () => {
     // review of the nomenclature
     const wrapper = mountRecipes([recipe({})])
 
     const headers = wrapper.findAll('th').map((th) => th.text())
     expect(headers).toContain('Código')
-    expect(headers).toContain('Receita')
+    expect(headers).toContain('Ficha técnica')
     expect(headers).not.toContain('Código / ID')
     expect(headers).not.toContain('Prato / Receita')
     wrapper.unmount()
@@ -260,7 +260,7 @@ describe('RecipesTable', () => {
   it('warns about an ingredient without cost', () => {
     const wrapper = mountRecipes([recipe({ missing_cost: true })])
 
-    expect(wrapper.get('[data-part="missing-cost"]').text()).toBe('Algum ingrediente está sem custo.')
+    expect(wrapper.get('[data-part="missing-cost"]').text()).toBe('Algum insumo está sem custo.')
     wrapper.unmount()
   })
 })
@@ -388,7 +388,7 @@ describe('RecipeCompositionRow', () => {
     const wrapper = mountRow(compositionLine({ kind: 'semi_prepared', isActive: false }))
 
     const detail = wrapper.get('[data-part="line-detail"]').text()
-    expect(detail).toContain('Produção')
+    expect(detail).toContain('Preparo')
     expect(detail).toContain('Insumo inativo')
     wrapper.unmount()
   })
@@ -481,10 +481,10 @@ describe('MarginBar', () => {
 
     const section = wrapper.get('section')
     const heading = section.get('h3')
-    expect(heading.text()).toBe('Composição do Preço no Cardápio')
+    expect(heading.text()).toBe('Composição do Preço de Venda')
     expect(section.attributes('aria-labelledby')).toBe(heading.attributes('id'))
     expect(wrapper.get('[role="img"]').attributes('aria-label')).toBe('CMV 20,2%, Outros custos 15,4%, Lucro 64,4%')
-    expect(wrapper.get('[data-part="margin-label"]').text()).toBe('Margem de lucro real')
+    expect(wrapper.get('[data-part="margin-label"]').text()).toBe('Margem de lucro')
     // Tech-spec 14 · the scale of the review (image 4): three bands, the reached one in bold
     const bands = wrapper.get('[data-part="margin-bands"]').findAll('li')
     expect(bands.map((band) => band.text())).toEqual(['Crítico < 20%', 'Regular 20–40%', 'Meta > 40%'])
@@ -542,7 +542,7 @@ describe('MarginBar', () => {
     expect(wrapper.get('[data-part="margin-value"]').text()).toBe('—')
     expect(wrapper.find('[data-part="margin-mark"]').exists()).toBe(false)
     expect(wrapper.get('[data-part="margin-message"]').text()).toBe(
-      'Informe o preço no cardápio para ver a composição do preço e a margem.',
+      'Informe o preço de venda para ver a composição do preço e a margem.',
     )
   })
 })
@@ -614,7 +614,7 @@ describe('SubRecipeFinancials', () => {
     )
 
     const text = wrapper.text()
-    for (const value of ['R$ 25,90', 'R$ 2,59', 'R$ 10,36 / KG (lote 2,5 KG)', 'R$ 30,90', 'R$ 12,36', 'R$ 3,09 custo por dose final']) {
+    for (const value of ['R$ 25,90', 'R$ 2,59', 'R$ 10,36 / KG (lote 2,5 KG)', 'R$ 30,90', 'R$ 12,36', 'R$ 3,09 por porção']) {
       expect(text).toContain(value)
     }
     expect(text).toContain('10 porções')
@@ -739,7 +739,7 @@ describe('RecipeDataSection of a final dish (Tech-spec 14)', () => {
 })
 
 describe('FinalDishFinancials after the manual test (2026-10-26)', () => {
-  it('labels the price "Preço no cardápio" only', async () => {
+  it('labels the price "Preço de venda" only', async () => {
     // item 10
     const { wrapper } = mountWithForm(
       (form) => h(FinalDishFinancials, { form, financials: null, serverErrors: {}, submitted: false }),
@@ -748,7 +748,7 @@ describe('FinalDishFinancials after the manual test (2026-10-26)', () => {
     await flushPromises()
 
     const field = wrapper.get('[data-field="menuPrice"]').text()
-    expect(field).toContain('Preço no cardápio')
+    expect(field).toContain('Preço de venda')
     expect(field).not.toContain('salão')
     expect(field).not.toContain('Preço de venda efetivamente praticado')
     wrapper.unmount()
@@ -763,7 +763,7 @@ describe('SemiPreparedStockSection', () => {
     })
     await flushPromises()
 
-    expect(wrapper.get('[data-part="zero-cost-hint"]').text()).toBe('Os ingredientes ainda não têm custo: o estoque inicial será recusado.')
+    expect(wrapper.get('[data-part="zero-cost-hint"]').text()).toBe('Os insumos ainda não têm custo: o estoque inicial será recusado.')
     wrapper.unmount()
   })
 })
@@ -818,8 +818,8 @@ describe('money and optional fields (manual test 2026-10-26)', () => {
   })
 
   it.each([
-    ['final_dish', ['Tipo de embalagem (opcional)', 'Descrição do item (opcional)']],
-    ['sub_recipe', ['Descrição do insumo produzido / observações (opcional)']],
+    ['final_dish', ['Recipiente de serviço (opcional)', 'Descrição (opcional)']],
+    ['sub_recipe', ['Descrição (opcional)']],
   ] as const)('marks the optional data of a %s', async (recipeType, labels) => {
     const { wrapper } = mountWithForm(
       (form) => h(RecipeDataSection, { form, serverErrors: {}, submitted: false, canManageCategories: false }),
@@ -855,6 +855,17 @@ describe('money and optional fields (manual test 2026-10-26)', () => {
 })
 
 describe('RecipeCompositionSection', () => {
+  it('describes the composition of both types, never as a dish (Tech-spec 35 · case 3)', () => {
+    const wrapper = mount(RecipeCompositionSection, {
+      props: { items: [] },
+      global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }]] },
+    })
+
+    expect(wrapper.get('h2').text()).toBe('Composição')
+    expect(wrapper.text()).toContain('Insumos e preparos usados nesta ficha.')
+    expect(wrapper.text()).not.toContain('prato')
+  })
+
   it('focuses the gross of the line just added', async () => {
     // Found in the end-to-end check: the focus went to a line that did not exist
     const wrapper = mount(

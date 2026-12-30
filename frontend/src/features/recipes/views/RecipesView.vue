@@ -101,7 +101,7 @@ const range = computed(() => {
   if (!current || current.meta.total_items === 0) return null
   const from = (filters.value.page - 1) * RECIPES_PAGE_SIZE + 1
   const to = from + current.data.length - 1
-  const noun = filters.value.type ? RECIPE_TYPE_LABELS[filters.value.type].noun : 'receitas'
+  const noun = filters.value.type ? RECIPE_TYPE_LABELS[filters.value.type].noun : 'fichas'
   return `Exibindo ${from}–${to} de ${current.meta.total_items} ${noun}`
 })
 
@@ -123,8 +123,8 @@ const deactivateOpen = computed({
         <p class="mt-1 text-sm text-text-muted">
           {{
             canViewCosts
-              ? 'Padronização de receitas, controle de custos (CMV), rendimento e engenharia de cardápio da cozinha.'
-              : 'Padronização de receitas e rendimento da cozinha.'
+              ? 'Custo (CMV), rendimento e modo de preparo de pratos e preparos.'
+              : 'Rendimento e modo de preparo de pratos e preparos.'
           }}
         </p>
       </div>

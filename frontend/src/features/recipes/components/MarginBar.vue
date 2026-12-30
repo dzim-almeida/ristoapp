@@ -105,9 +105,9 @@ const markPosition = computed(() => {
        in a bar and three cells, then the margin with its band and the scale of the bands -->
   <section data-part="margin-bar" :aria-labelledby="titleId" class="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5">
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h3 :id="titleId" class="text-sm font-bold text-text">Composição do Preço no Cardápio</h3>
+      <h3 :id="titleId" class="text-sm font-bold text-text">Composição do Preço de Venda</h3>
       <p class="flex items-baseline gap-2">
-        <span class="text-2xs font-semibold tracking-wider text-text-muted uppercase">Preço no cardápio</span>
+        <span class="text-2xs font-semibold tracking-wider text-text-muted uppercase">Preço de venda</span>
         <span data-part="price" class="text-lg font-bold text-text tabular-nums">{{ formatMoney(composition?.price ?? null) }}</span>
       </p>
     </div>
@@ -142,7 +142,7 @@ const markPosition = computed(() => {
     <div class="flex flex-col gap-4 border-t border-divider pt-4 lg:flex-row lg:items-center lg:justify-between">
       <div class="flex min-w-0 flex-col gap-1">
         <p class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <span data-part="margin-label" class="text-sm font-semibold text-text">Margem de lucro real</span>
+          <span data-part="margin-label" class="text-sm font-semibold text-text">Margem de lucro</span>
           <span data-part="margin-value" class="text-xl font-bold tabular-nums" :class="presentation?.textClass ?? 'text-text-muted'">
             {{ presentation && marginPercent !== null ? formatPercent(marginPercent) : '—' }}
           </span>

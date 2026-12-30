@@ -169,7 +169,7 @@ function screen(scenario: Scenario): Story {
 export const Admin = screen({ role: 'admin' })
 export const Stockist = screen({ role: 'stockist' })
 export const Cook = screen({ role: 'cook' })
-/** The production tab: "Total de preparos", "Sem validade", "Custo por dose" (Figma 2042:1606). */
+/** The production tab: "Total de preparos", "Sem validade", "Custo por porção" (Figma 2042:1606). */
 export const Production = screen({ role: 'admin', tab: 'sub_recipe' })
 export const ProductionCook = screen({ role: 'cook', tab: 'sub_recipe' })
 export const DishesEmpty = screen({ role: 'admin', empty: true })

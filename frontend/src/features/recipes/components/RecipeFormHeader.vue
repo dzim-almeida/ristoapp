@@ -25,7 +25,7 @@ const emit = defineEmits<{ back: []; reactivate: [] }>()
     <p data-part="subtitle" class="text-sm text-text-muted">{{ subtitle }}</p>
     <BaseAlert v-if="inactive" class="mt-4" live>
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <span>Esta ficha está inativa. Ela não entra nos indicadores do painel.</span>
+        <span>Esta ficha está inativa. Ela não entra nos indicadores de Fichas Técnicas.</span>
         <BaseButton v-if="canReactivate" variant="secondary" size="sm" :loading="reactivating" @click="emit('reactivate')">Reativar</BaseButton>
       </div>
     </BaseAlert>
