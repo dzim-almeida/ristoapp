@@ -21,6 +21,7 @@ import { useConservationModeOptions } from '../composables/useConservationModes'
 import { useLeaveGuard } from '../composables/useLeaveGuard'
 import { useRecipe } from '../composables/useRecipe'
 import { useRecipeCopy } from '../composables/useRecipeCopy'
+import { handNotice, useRecipeNavigation } from '../composables/useRecipeNavigation'
 import { useRecipesApi } from '../composables/useRecipesApi'
 import { useRecipeCosting } from '../composables/useRecipeCosting'
 import { useRecipeForm, type RecipeFieldErrors } from '../composables/useRecipeForm'
@@ -55,17 +56,16 @@ const { recipeId = null } = defineProps<{
 
 const route = useRoute()
 const router = useRouter()
-// The API also answers 403 and null values: the role here is a convenience (decision 31). On the
-// shared device the reader is the cook profile: the page only reads (Tech-spec 16)
-const { canEdit, isAdmin, overviewRouteName } = useRecipesApi()
-const readonly = computed(() => !canEdit.value)
+// The route lets in only who writes; the others read the detail (Tech-spec 38 §6.4)
+const { isAdmin, overviewRouteName } = useRecipesApi()
+const { backToList, backToDetail } = useRecipeNavigation()
 const isNew = computed(() => recipeId === null)
 // The edition does not check the stock of a sub-recipe: it is managed in the inventory (decision 8)
 const schema = recipeId === null ? recipeFormSchema : recipeEditSchema
 
 const id = computed(() => recipeId)
 const { query, recipe, notFound, loadError } = useRecipe(id)
-const containers = useServingContainers(canEdit)
+const containers = useServingContainers()
 const { create, update, reactivate, isPending } = useSaveRecipe()
 const queryClient = useQueryClient()
 
@@ -92,26 +92,26 @@ const touchedRows = ref(new Set<string>())
 const touchedShelfLines = ref(new Set<number>())
 const prepTouched = ref(false)
 const gone = ref(false)
-const saved = ref<{ name: string; code: string; subRecipe: boolean } | null>(null)
+const saved = ref<{ id: string; name: string; code: string; subRecipe: boolean } | null>(null)
 const savedOpen = ref(false)
 
 const form = useRecipeForm({
   schema,
   defaultValues: recipeFormDefaults(initialType),
   onSubmit: async (current) => {
-    if (isPending.value || readonly.value) return
+    if (isPending.value) return
     alert.value = null
     serverErrors.value = {}
     const result: SaveResult = recipe.value ? await update(recipe.value, current) : await create(current)
     if ('recipe' in result) {
+      // Saved: leaving asks nothing
+      baseline.value = current
       if (isNew.value) {
-        // Saved: leaving asks nothing
-        baseline.value = current
-        saved.value = { name: result.recipe.name, code: result.recipe.code, subRecipe: result.recipe.recipe_type === 'sub_recipe' }
+        saved.value = { id: result.recipe.id, name: result.recipe.name, code: result.recipe.code, subRecipe: result.recipe.recipe_type === 'sub_recipe' }
         savedOpen.value = true
       } else {
-        startFrom(result.recipe)
-        say('Alterações salvas.')
+        handNotice({ message: 'Alterações salvas.', tone: 'success' })
+        await backToDetail(result.recipe.id)
       }
       return
     }
@@ -132,7 +132,7 @@ const form = useRecipeForm({
 const values = form.useStore((state) => state.values)
 const recipeType = computed(() => values.value.recipeType)
 // Before the watchers below: a recipe already in the cache starts the form at once, and resets the costs
-const costing = useRecipeCosting(values, canEdit)
+const costing = useRecipeCosting(values)
 
 /** The values the form started from: dirty is any difference from them. */
 const baseline = ref<RecipeFormValues>(recipeFormDefaults(initialType))
@@ -327,18 +327,12 @@ const missingCosts = computed(() =>
 const showOtherFees = computed(() => compareDecimal(baseline.value.otherFees ?? '0', '0') > 0)
 
 // --- navigation ------------------------------------------------------------------------------
-const overviewPath = router.resolve({ name: overviewRouteName }).path
-
-/** Back to the dashboard with its filters when it is the page left behind (§5). */
-function backToDashboard(): void {
-  const back: unknown = history.state?.back
-  if (typeof back === 'string' && router.resolve(back).path === overviewPath) router.back()
-  else void router.push({ name: overviewRouteName })
-}
+/** Out of the form: the recipe on the edition, the list with its filters on the registration. */
+const goBack = () => (recipeId === null ? backToList() : backToDetail(recipeId))
 
 // Without the form on screen there is nothing left to lose
 const { confirmOpen: discardOpen, discard } = useLeaveGuard(
-  computed(() => dirty.value && canEdit.value && !notFound.value && !gone.value),
+  computed(() => dirty.value && !notFound.value && !gone.value),
 )
 
 /** "Cadastrar outra": a clean form, still on the registration (§9.5). */
@@ -381,8 +375,8 @@ const subtitle = computed(() =>
     ? 'Preencha os dados da ficha técnica.'
     : `${recipe.value.code} · ${TYPE_LABELS[recipe.value.recipe_type]}`,
 )
-// Active modes for the "Validade" block; the cook reads the saved ones only
-const modeOptions = useConservationModeOptions(computed(() => canEdit.value && recipeType.value === 'sub_recipe'))
+// Active modes for the "Validade" block
+const modeOptions = useConservationModeOptions(computed(() => recipeType.value === 'sub_recipe'))
 
 const saveLabel = computed(() => (recipeType.value === 'final_dish' ? 'Salvar prato' : 'Salvar preparo'))
 const isSubRecipe = computed(() => recipeType.value === 'sub_recipe')
@@ -459,9 +453,9 @@ const savedMessage = computed(() =>
         :title="title"
         :subtitle="subtitle"
         :inactive="recipe ? !recipe.is_active : false"
-        :can-reactivate="canEdit"
+        :back-label="isNew ? 'Voltar para Fichas Técnicas' : 'Voltar para a ficha'"
         :reactivating="reactivating"
-        @back="backToDashboard"
+        @back="goBack"
         @reactivate="onReactivate"
       />
 
@@ -479,7 +473,6 @@ const savedMessage = computed(() =>
             :submitted="submitted"
             :show-type="isNew"
             :editing="!isNew"
-            :readonly="readonly"
             :can-manage-categories="isAdmin"
             :current-category="recipe?.category ?? null"
             :serving-containers="containers.data.value ?? []"
@@ -505,7 +498,6 @@ const savedMessage = computed(() =>
             :item-id="recipe.inventory_item.id"
             :name="recipe.name"
             :control-unit="(values.controlUnit ?? 'kg') as ControlUnit"
-            :show-link="canEdit"
           />
         </template>
 
@@ -516,8 +508,6 @@ const savedMessage = computed(() =>
             :ingredients-cost="sourceFinancials?.ingredients_cost ?? null"
             :row-errors="rowErrors"
             :list-error="listError"
-            :readonly="readonly"
-            :show-costs="canEdit"
             @update:items="setItems"
             @touched="(itemId) => touchedRows.add(itemId)"
           />
@@ -527,7 +517,6 @@ const savedMessage = computed(() =>
           <RecipeStepsSection
             :steps="values.steps"
             :prep-time="values.prepTime"
-            :readonly="readonly"
             :error="serverErrors.steps"
             :prep-time-error="prepTimeError"
             @update:steps="(steps) => form.setFieldValue('steps', steps)"
@@ -548,15 +537,13 @@ const savedMessage = computed(() =>
             :saved="(recipe ?? copy.source.value)?.shelf_lives ?? []"
             :errors="shelfLineErrors"
             :list-error="shelfListError"
-            :readonly="readonly"
             :can-manage="isAdmin"
             @update:lines="setShelfLives"
             @touched="(index) => touchedShelfLines.add(index)"
           />
         </BaseCard>
 
-        <!-- The cook sees no value in R$ (decision 31) -->
-        <BaseCard v-if="canEdit && isSubRecipe" size="lg" as="div">
+        <BaseCard v-if="isSubRecipe" size="lg" as="div">
           <SubRecipeFinancials
             :form="form"
             :financials="subFinancials"
@@ -569,7 +556,7 @@ const savedMessage = computed(() =>
             @edited="clearServerError"
           />
         </BaseCard>
-        <BaseCard v-else-if="canEdit" size="lg" as="div">
+        <BaseCard v-else size="lg" as="div">
           <FinalDishFinancials
             :form="form"
             :financials="financials"
@@ -583,7 +570,7 @@ const savedMessage = computed(() =>
           />
         </BaseCard>
 
-        <RecipeFormFooter v-if="canEdit" :save-label="saveLabel" :saving="isPending" @cancel="backToDashboard" />
+        <RecipeFormFooter :save-label="saveLabel" :saving="isPending" @cancel="goBack" />
       </form>
 
       <RecipeSavedDialog
@@ -591,7 +578,7 @@ const savedMessage = computed(() =>
         v-model:open="savedOpen"
         :message="savedMessage"
         @another="registerAnother"
-        @back="backToDashboard"
+        @view="backToDetail(saved.id)"
       />
 
       <BaseConfirmDialog

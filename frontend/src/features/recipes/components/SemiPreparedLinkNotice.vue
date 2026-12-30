@@ -7,13 +7,11 @@ import { BaseAlert } from '@/shared/components'
 import { CONTROL_UNIT_LABELS, INVENTORY_ITEM_ROUTE_NAME } from '../constants'
 import type { ControlUnit } from '../types'
 
-const { itemId, name, controlUnit, showLink } = defineProps<{
+const { itemId, name, controlUnit } = defineProps<{
   /** The semi-prepared item of the sub-recipe. */
   itemId: string
   name: string
   controlUnit: ControlUnit
-  /** Only who edits opens the stock: the cook has no Estoque (Inventory 34, count decision 137). */
-  showLink: boolean
 }>()
 </script>
 
@@ -27,7 +25,6 @@ const { itemId, name, controlUnit, showLink } = defineProps<{
       </p>
       <p data-part="control-unit">Unidade de controle: {{ CONTROL_UNIT_LABELS[controlUnit] }}</p>
       <RouterLink
-        v-if="showLink"
         :to="{ name: INVENTORY_ITEM_ROUTE_NAME, params: { itemId } }"
         class="self-start font-semibold text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
       >

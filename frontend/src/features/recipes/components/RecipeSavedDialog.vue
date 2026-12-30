@@ -9,14 +9,14 @@ const { message } = defineProps<{
 }>()
 
 const model = defineModel<boolean>('open', { required: true })
-const emit = defineEmits<{ another: []; back: [] }>()
+const emit = defineEmits<{ another: []; view: [] }>()
 
-// The dialog closes itself on "Voltar para Fichas Técnicas" (and Esc): that is going back
+// The dialog closes itself on "Ver ficha" (and Esc): the form is done, on to the recipe
 const open = computed({
   get: () => model.value,
   set: (value) => {
     model.value = value
-    if (!value) emit('back')
+    if (!value) emit('view')
   },
 })
 
@@ -27,12 +27,12 @@ function another(): void {
 </script>
 
 <template>
-  <!-- After the registration (decision 6): register another or go back to the dashboard -->
+  <!-- After the registration (decision 6): register another or see it (Tech-spec 38 §5) -->
   <BaseConfirmDialog
     v-model:open="open"
     title="Ficha técnica cadastrada"
     confirm-label="Cadastrar outra"
-    cancel-label="Voltar para Fichas Técnicas"
+    cancel-label="Ver ficha"
     tone="neutral"
     @confirm="another"
   >

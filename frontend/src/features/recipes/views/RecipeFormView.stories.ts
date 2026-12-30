@@ -183,6 +183,7 @@ function useRecipesRoutes(): void {
     ['/fichas-tecnicas/nova', 'ficha-tecnica-nova'],
     ['/fichas-tecnicas/modos-conservacao', 'fichas-tecnicas-modos-conservacao'],
     ['/fichas-tecnicas/:recipeId', 'ficha-tecnica'],
+    ['/fichas-tecnicas/:recipeId/editar', 'ficha-tecnica-editar'],
   ] as const) {
     if (!router.hasRoute(name)) router.addRoute({ path, name, component: { render: () => null } })
   }
@@ -264,16 +265,6 @@ export const OppositeBands = screen('admin', RECIPE_ID, {
   },
 })
 export const Inactive = screen('stockist', RECIPE_ID, { ...RECIPE, is_active: false })
-/** The cook's answer has no cost nor stock level (count decision 137, Tech-spec 19). */
-const forCook = (recipe: Recipe): Recipe => ({
-  ...recipe,
-  financials: null,
-  items: recipe.items.map(({ inventory_item: { stock_level: _level, ...item }, ...line }) => ({ ...line, inventory_item: item, cost: null })),
-})
-
-export const Cook = screen('cook', RECIPE_ID, forCook(RECIPE))
 export const SubRecipeEdition = screen('admin', RECIPE_ID, SUB_RECIPE)
 /** An old sub-recipe without shelf life: the block asks for a mode (decision 56). */
 export const SubRecipeWithoutShelfLife = screen('admin', RECIPE_ID, { ...SUB_RECIPE, shelf_lives: [] })
-/** Without the badge nor "Ver insumo no estoque" (Tech-spec 19). */
-export const SubRecipeCook = screen('cook', RECIPE_ID, forCook(SUB_RECIPE))

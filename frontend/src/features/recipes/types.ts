@@ -14,6 +14,7 @@ import type {
   suggestedConservationModesSchema,
 } from './schemas/conservation-mode.schema'
 import type { healthSchema, recipeTypeSchema, unitSchema } from './schemas/common.schema'
+import type { recipeHistoryEntrySchema } from './schemas/recipe-history.schema'
 import type { recipeListItemSchema, recipeListShelfLifeSchema, recipesSummarySchema, recipeUsagesSchema } from './schemas/recipe-list.schema'
 import type {
   finalDishFinancialsSchema,
@@ -134,8 +135,12 @@ export interface RecipesFilters {
 /** What a cell of the table, or a line of the phone card, shows of a recipe (Tech-spec 36 §6.1). */
 export type RecipeListValueKey = 'cost' | 'price' | 'cmv' | 'total' | 'yield' | 'unitCost' | 'shelfLife' | 'type'
 
-/** Actions of a row of the recipe table (Tech-spec 06 §9.5); "Ver" is a link. */
-export type RecipeAction = { kind: 'deactivate' } | { kind: 'reactivate' }
+/** What the page does with a recipe; "Ver detalhes", "Editar" and "Duplicar" are links. */
+export type RecipeAction = { kind: 'deactivate' } | { kind: 'reactivate' } | { kind: 'delete' }
+/** What the actions need: a row of the list or the recipe of the detail. */
+export type RecipeRef = Pick<RecipeListItem, 'id' | 'name' | 'recipe_type' | 'is_active'>
+
+export type RecipeHistoryEntry = z.infer<typeof recipeHistoryEntrySchema>
 
 // --- recipe form (Tech-spec 07) ----------------------------------------------------------------
 

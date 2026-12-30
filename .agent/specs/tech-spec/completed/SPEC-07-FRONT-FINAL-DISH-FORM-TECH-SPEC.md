@@ -18,6 +18,8 @@
 
 > **Revisão 5 (2026-12-30), [Tech-spec 37](../SPEC-37-FRONT-FORM-TECH-SPEC.md):** "Outros valores" de uma ficha antiga volta a aparecer, para a soma fechar; com um insumo sem custo, um alerta diz qual e os resultados mostram "—"; o CMV aparece ao lado da margem, com uma frase quando os dois discordam; sair com alterações pergunta em qualquer caminho; `?copiar={id}` abre a cópia de uma ficha.
 
+> **Revisão 6 (2026-12-30), [Tech-spec 38](../SPEC-38-FRONT-DETAIL-TECH-SPEC.md):** `/fichas-tecnicas/:recipeId` abre a página de detalhe; o formulário de edição fica em `/fichas-tecnicas/:recipeId/editar`, só para admin e estoquista. O modo de leitura do cozinheiro saiu do formulário. Salvar a edição volta à ficha, e o diálogo da ficha nova oferece "Ver ficha".
+
 ---
 
 ## 1. Objetivo

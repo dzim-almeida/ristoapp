@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeftRight, Plus, ShoppingBasket, Trash2 } from '@lucide/vue'
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 
 import {
   BaseAlert,
@@ -14,10 +15,11 @@ import {
   type SelectOption,
   type TableColumn,
 } from '@/shared/components'
-import { compareDecimal, formatDecimal, formatMoney } from '@/shared/utils/decimal'
+import { compareDecimal, formatMoney } from '@/shared/utils/decimal'
 
 import { allowedUnits, divideDecimal, onFactor, onGross, onNet } from '../composition'
-import { UNIT_LABELS } from '../constants'
+import { INVENTORY_ITEM_ROUTE_NAME, UNIT_LABELS } from '../constants'
+import { RECIPE_ROUTE_NAME } from '../route'
 import { RECIPE_LIMITS, lineFromItem } from '../schemas/recipe-form.schema'
 import type { CompositionLineValues, ItemOption, LineCost, Unit } from '../types'
 import MissingCostIcon from './MissingCostIcon.vue'
@@ -30,8 +32,6 @@ const {
   ingredientsCost = null,
   rowErrors = {},
   listError,
-  readonly = false,
-  showCosts = true,
 } = defineProps<{
   items: CompositionLineValues[]
   /** What the preview (or the saved recipe) says of each line, by item id. */
@@ -42,8 +42,6 @@ const {
   rowErrors?: Record<number, string>
   /** Message of the whole composition ("Inclua ao menos um insumo", MAX_DEPTH_EXCEEDED). */
   listError?: string
-  readonly?: boolean
-  showCosts?: boolean
 }>()
 
 const emit = defineEmits<{ 'update:items': [items: CompositionLineValues[]]; touched: [itemId: string] }>()
@@ -63,17 +61,24 @@ interface Row {
 const rows = computed<Row[]>(() => items.map((line, index) => ({ line, index, cost: costs[line.itemId], error: rowErrors[index] })))
 const missingCost = computed(() => rows.value.some((row) => row.cost?.missingCost))
 
+/** The recipe of a preparation (from the preview for a line just added), the stock item of a bought ingredient. */
+function ingredientTo({ line, cost }: Row): RouteLocationRaw | null {
+  if (line.kind === 'raw') return { name: INVENTORY_ITEM_ROUTE_NAME, params: { itemId: line.itemId } }
+  const recipeId = line.subRecipeId ?? cost?.subRecipeId
+  return recipeId ? { name: RECIPE_ROUTE_NAME, params: { recipeId } } : null
+}
+
 // px-2: with the gutters of a list, the eight columns would not fit the form at 1280 px
-const columns = computed<TableColumn[]>(() => [
+const COLUMNS: TableColumn[] = [
   { key: 'name', label: 'Insumo / Preparo' },
   { key: 'gross', label: 'Qtd. bruta', align: 'center', class: 'px-2!' },
   { key: 'net', label: 'Qtd. líquida', align: 'center', class: 'px-2!' },
   { key: 'link', label: 'Vínculo entre a quantidade líquida e o fator', hideLabel: true, align: 'center', class: 'px-0!' },
   { key: 'factor', label: 'Fator corr. (FC)', align: 'center', class: 'px-2!' },
   { key: 'unit', label: 'Unidade', align: 'center', class: 'px-2!' },
-  ...(showCosts ? [{ key: 'cost', label: 'Custo est. (R$)', align: 'end' as const, class: 'px-2!' }] : []),
-  ...(readonly ? [] : [{ key: 'actions', label: 'Ações', hideLabel: true, align: 'end' as const, width: 'w-16', class: 'px-2!' }]),
-])
+  { key: 'cost', label: 'Custo est. (R$)', align: 'end', class: 'px-2!' },
+  { key: 'actions', label: 'Ações', hideLabel: true, align: 'end', width: 'w-16', class: 'px-2!' },
+]
 
 type Quantity = 'gross' | 'net' | 'factor'
 const QUANTITIES: Record<
@@ -85,9 +90,6 @@ const QUANTITIES: Record<
   factor: { label: 'Fator de correção', places: 2, width: 'w-20', apply: onFactor },
 }
 const QUANTITY_KEYS = Object.keys(QUANTITIES) as Quantity[]
-
-const quantityText = (value: string | null, places: number) =>
-  value === null ? '—' : formatDecimal(value, { minPlaces: places, maxPlaces: places })
 
 /** Net quantity and factor fill each other (production review R8). */
 const LINK_TEXT = 'Quantidade líquida e fator de correção se calculam um pelo outro: preencha um e o outro se ajusta.'
@@ -138,7 +140,7 @@ async function add(item: ItemOption): Promise<void> {
     <!-- One box for the table and its total: the border and the radius of the table go away -->
     <div class="overflow-hidden rounded-2xl border border-border [&>div:first-child]:rounded-none [&>div:first-child]:border-0">
       <BaseTable
-        :columns="columns"
+        :columns="COLUMNS"
         :rows="rows"
         :row-key="(row: Row) => row.line.itemId"
         caption="Composição da ficha"
@@ -146,16 +148,16 @@ async function add(item: ItemOption): Promise<void> {
       >
         <template #cell-name="{ row }">
           <RecipeCompositionName
-            :line="row.line"
-            :sub-recipe-id="row.line.subRecipeId ?? row.cost?.subRecipeId"
+            :name="row.line.itemName"
+            :kind="row.line.kind"
+            :active="row.line.isActive"
             :missing-cost="row.cost?.missingCost"
-            :linked="!readonly"
+            :to="ingredientTo(row)"
+            new-tab
           />
         </template>
         <template v-for="key in QUANTITY_KEYS" :key="key" #[`cell-${key}`]="{ row }">
-          <span v-if="readonly" class="font-mono text-text tabular-nums">{{ quantityText(row.line[key], QUANTITIES[key].places) }}</span>
           <BaseDecimalInput
-            v-else
             :model-value="row.line[key]"
             :name="`items[${row.index}].${key}`"
             :aria-label="`${QUANTITIES[key].label} de ${row.line.itemName}`"
@@ -169,7 +171,7 @@ async function add(item: ItemOption): Promise<void> {
           />
         </template>
         <template #cell-link>
-          <BaseTooltip v-if="!readonly" :text="LINK_TEXT" side="top">
+          <BaseTooltip :text="LINK_TEXT" side="top">
             <span
               data-part="net-factor-link"
               tabindex="0"
@@ -182,9 +184,7 @@ async function add(item: ItemOption): Promise<void> {
           </BaseTooltip>
         </template>
         <template #cell-unit="{ row }">
-          <span v-if="readonly" data-part="line-unit" class="text-text-body">{{ UNIT_LABELS[row.line.unit] }}</span>
           <BaseSelect
-            v-else
             :model-value="row.line.unit"
             :options="unitOptions(row.line.itemUnit)"
             :label="`Unidade de ${row.line.itemName}`"
@@ -209,10 +209,9 @@ async function add(item: ItemOption): Promise<void> {
 
       <!-- The value stays under the cost column: the actions are 4 rem wide, and each cell has 0.5 rem at the end -->
       <p
-        v-if="showCosts && items.length > 0"
+        v-if="items.length > 0"
         data-part="composition-total"
-        class="flex items-center justify-end gap-3 border-t border-divider bg-surface-muted py-3 pl-4 text-sm"
-        :class="readonly ? 'pr-2' : 'pr-4 lg:pr-18'"
+        class="flex items-center justify-end gap-3 border-t border-divider bg-surface-muted px-4 py-3 text-sm lg:pr-18"
       >
         <span class="font-semibold text-text-body">Custo dos insumos</span>
         <span class="inline-flex items-center gap-1.5 font-mono font-semibold text-text tabular-nums">
@@ -222,14 +221,12 @@ async function add(item: ItemOption): Promise<void> {
       </p>
     </div>
 
-    <template v-if="!readonly">
-      <RecipeItemPicker v-if="picking" :used-item-ids="usedItemIds" @pick="add" @cancel="picking = false" />
-      <!-- "+ ADICIONAR INSUMO" of the Figma (398:654), centered under the table -->
-      <div v-else class="flex justify-center">
-        <BaseButton variant="ghost" :leading-icon="Plus" :disabled="full" class="font-bold tracking-wide text-primary uppercase" @click="picking = true">
-          Adicionar insumo
-        </BaseButton>
-      </div>
-    </template>
+    <RecipeItemPicker v-if="picking" :used-item-ids="usedItemIds" @pick="add" @cancel="picking = false" />
+    <!-- "+ ADICIONAR INSUMO" of the Figma (398:654), centered under the table -->
+    <div v-else class="flex justify-center">
+      <BaseButton variant="ghost" :leading-icon="Plus" :disabled="full" class="font-bold tracking-wide text-primary uppercase" @click="picking = true">
+        Adicionar insumo
+      </BaseButton>
+    </div>
   </section>
 </template>

@@ -1,26 +1,27 @@
 # `frontend/src/features/recipes/` — Fichas técnicas
 
-> Lista, cadastro e edição de fichas, categorias de ficha (em dois grupos, Pratos e Preparos) e modos de conservação.
+> Lista, detalhe, cadastro e edição de fichas, categorias de ficha (em dois grupos, Pratos e Preparos) e modos de conservação.
 
 ## Propósito
 
-O formulário monta a composição (bruto, líquido e fator de correção: dois dos três), mostra custo e margem vindos da API (prévia em `POST /recipes/costing`) e, na sub-receita, a validade por modo de conservação.
+O formulário monta a composição (bruto, líquido e fator de correção: dois dos três), mostra custo e margem vindos da API (prévia em `POST /recipes/costing`) e, no preparo, a validade por modo de conservação.
 
 ## Arquivos
 
 | Entrada | Responsabilidade |
 |---------|------------------|
 | `route.ts` | `recipesRoutes` e as rotas do aparelho compartilhado (`DEVICE_RECIPE*`) |
-| `views/` | `RecipesView` (abas Pratos e Preparos), `RecipeFormView`, `RecipeCategoriesView` (abas por grupo, vincular e tirar do grupo), `ConservationModesView` e `ImportRecipesView` |
-| `components/` | `RecipeGroupSwitch` (as abas, nas duas telas), `RecipeLinkCategoryDialog`, tabelas e filtros, formulário da ficha (dados, composição, passos, validade), cartões financeiros e barra de margem, diálogos e menus, selos de saúde e situação, `RecipeListValue` (um valor da lista, na tabela e no cartão do celular), e `health-presentation.ts` e `margin-presentation.ts` com os textos e tons |
-| `composables/` | Leitura (`useRecipes`, `useRecipe`, `useRecipeCosting`, `useRecipeGroupCounts`, `useLinkableRecipeCategories`...) e ações (`useSaveRecipe`, `useRecipeStatusActions`, `useSaveRecipeCategory`, `useRecipeCategoryGroupActions`...); `useLeaveGuard` (pergunta antes de sair com alterações) e `useRecipeCopy` (`?copiar={id}`) |
+| `views/` | `RecipesView` (abas Pratos e Preparos), `RecipeDetailView` (leitura, para todos os papéis e para o aparelho), `RecipeFormView` (cadastro e edição), `RecipeCategoriesView` (abas por grupo, vincular e tirar do grupo), `ConservationModesView` e `ImportRecipesView` |
+| `components/` | `RecipeGroupSwitch` (as abas, nas duas telas), `RecipeLinkCategoryDialog`, tabelas e filtros, formulário da ficha (dados, composição, passos, validade), cartões financeiros e barra de margem, seções do detalhe (`RecipeDetail*`, `RecipeHistoryList`), diálogos e menus, selos de saúde e situação, `RecipeListValue` (um valor da lista, na tabela e no cartão do celular), e `health-presentation.ts` e `margin-presentation.ts` com os textos e tons |
+| `composables/` | Leitura (`useRecipes`, `useRecipe`, `useRecipeCosting`, `useRecipeHistory`, `useRecipeGroupCounts`, `useLinkableRecipeCategories`...) e ações (`useSaveRecipe`, `useRecipeActions` (ativar, inativar e excluir), `useSaveRecipeCategory`, `useRecipeCategoryGroupActions`...); `useLeaveGuard` (pergunta antes de sair com alterações), `useRecipeCopy` (`?copiar={id}`) e `useRecipeNavigation` (voltar e o aviso entre telas) |
 | `import-service.ts` | Modelo Excel, prévia e confirmação da importação |
 | `service.ts` | `recipesService`: chamadas de `/recipes` |
 | `device/` | `service.ts`: o serviço das mesmas leituras pelo cliente do aparelho compartilhado |
-| `schemas/` | Schemas zod de ficha, lista, categoria, modo de conservação e filtros |
+| `schemas/` | Schemas zod de ficha, lista, histórico, categoria, modo de conservação e filtros |
 | `types.ts` | `Unit`, `RecipeType`, `Health`, `RecipeCategory`, `Paginated`... |
 | `constants.ts` | Tamanhos de página, limites e chaves de cache |
 | `composition.ts` | Bruto, líquido e fator de uma linha da composição: funções puras sobre decimais em texto |
+| `history.ts` | Textos do histórico de alterações: cada entrada da API vira título e detalhes |
 | `utils.ts` | Funções puras: data, percentual, valor por unidade, validade e substantivos no plural |
 
 ## Dependências

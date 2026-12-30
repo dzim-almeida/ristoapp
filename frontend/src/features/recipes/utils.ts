@@ -5,11 +5,31 @@ import { RECIPE_TYPE_LABELS, UNIT_LABELS } from './constants'
 import { formatShelfLife } from './schemas/conservation-mode.schema'
 import type { RecipeGroup, RecipeListShelfLife, RecipeType, SuggestedRecipeCategories, Unit } from './types'
 
+const DATE_TIME = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
 const DATE = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
 /** "2026-10-21T13:00:00Z" → "21/10/2026", in the browser's time zone. */
 export function formatDate(iso: string): string {
   return DATE.format(new Date(iso))
+}
+
+/** "2026-10-21T13:05:00Z" → "21/10/2026 10:05", in the browser's time zone. */
+export function formatDateTime(iso: string): string {
+  return DATE_TIME.format(new Date(iso)).replace(',', '')
+}
+
+/** 35 → "35 min"; 70 → "1 h 10 min"; 120 → "2 h". */
+export function prepTimeText(minutes: number): string {
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return [hours > 0 && `${hours} h`, (rest > 0 || hours === 0) && `${rest} min`].filter(Boolean).join(' ')
 }
 
 /** The fixed pair type ↔ group (Tech-spec 20 decision 9): final dishes in Pratos, sub-recipes in Preparos. */

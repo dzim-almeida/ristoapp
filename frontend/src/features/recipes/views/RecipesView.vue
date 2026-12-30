@@ -8,6 +8,7 @@ import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseTableFooter } from '@/shared/components'
 
 import RecipeDeactivateDialog from '../components/RecipeDeactivateDialog.vue'
+import RecipeDeleteDialog from '../components/RecipeDeleteDialog.vue'
 import RecipeGroupSwitch from '../components/RecipeGroupSwitch.vue'
 import RecipesFilters from '../components/RecipesFilters.vue'
 import RecipesSummaryCards from '../components/RecipesSummaryCards.vue'
@@ -17,7 +18,8 @@ import { useRecipes } from '../composables/useRecipes'
 import { useRecipesApi } from '../composables/useRecipesApi'
 import { useRecipesFilters } from '../composables/useRecipesFilters'
 import { useRecipesSummary } from '../composables/useRecipesSummary'
-import { useRecipeStatusActions } from '../composables/useRecipeStatusActions'
+import { useRecipeActions } from '../composables/useRecipeActions'
+import { takeNotice } from '../composables/useRecipeNavigation'
 import { RECIPES_PAGE_SIZE } from '../constants'
 import { CONSERVATION_MODES_ROUTE_NAME, RECIPE_CATEGORIES_ROUTE_NAME, RECIPE_IMPORT_ROUTE_NAME, RECIPE_NEW_ROUTE_NAME } from '../route'
 import { recipeTypeToUrl } from '../schemas/filters.schema'
@@ -63,7 +65,10 @@ const newRecipeTo = computed(() => ({
   name: RECIPE_NEW_ROUTE_NAME,
   query: filters.value.type ? { tipo: recipeTypeToUrl(filters.value.type) } : {},
 }))
-const actions = useRecipeStatusActions()
+const actions = useRecipeActions()
+// "Ficha excluída.", from the page of the recipe (Tech-spec 38 §6.2)
+const left = takeNotice()
+if (left) actions.say(left.message, left.tone)
 
 const page = computed(() => recipes.data.value)
 const loadError = computed(() => (recipes.error.value ? toApiError(recipes.error.value).message : null))
@@ -182,6 +187,7 @@ const deactivateOpen = computed({
         :recipes="rows"
         :show-values="canViewCosts"
         :can-edit="canEdit"
+        :can-delete="isAdmin"
         :detail-route-name="detailRouteName"
         :type="filters.type"
         :loading="recipes.isPending.value"
@@ -218,6 +224,14 @@ const deactivateOpen = computed({
       :loading="actions.busy.value"
       :error="actions.dialogError.value"
       @confirm="actions.confirm"
+    />
+    <RecipeDeleteDialog
+      :deleting="actions.deleting.value"
+      :loading="actions.busy.value"
+      :error="actions.dialogError.value"
+      @confirm="actions.confirmDelete"
+      @deactivate="actions.deactivateInstead"
+      @cancel="actions.cancel"
     />
   </section>
 </template>

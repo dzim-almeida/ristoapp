@@ -1,6 +1,6 @@
 # Fichas Técnicas (`tech-spec`) — Resumo da implementação
 
-_Última atualização: 2026-12-23 (Tech-spec 23: fichas na troca de unidade do insumo); 2026-12-12 (Tech-spec 20 e 21, fim da série dos grupos); 2026-11-06 (Tech-spec 10 e 11, série da parte 3 do `production`); 2026-10-26 (Tech-spec 08, fim da série; verificação final feita)_
+_Última atualização: 2026-12-30 (revisão das fichas: Tech-spec 31 a 33 e 35 a 38); 2026-12-23 (Tech-spec 23: fichas na troca de unidade do insumo); 2026-12-12 (Tech-spec 20 e 21, fim da série dos grupos); 2026-11-06 (Tech-spec 10 e 11, série da parte 3 do `production`); 2026-10-26 (Tech-spec 08, fim da série; verificação final feita)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -21,6 +21,13 @@ _Última atualização: 2026-12-23 (Tech-spec 23: fichas na troca de unidade do 
 | Frontend | Abas Pratos e Produção na Visão Geral (cards, colunas e filtros por aba), formulário com a categoria do grupo do tipo, Categorias de Ficha por grupo (limite, vincular, tirar do grupo) e importação sem criar categoria | Tech-spec 21 |
 | Frontend | Página "Modos de conservação" (`/fichas-tecnicas/modos-conservacao`, sugeridos, teto, inativar) e bloco "Validade" na sub-receita, com o erro do teto no campo | Tech-spec 11 |
 | Backend | Fichas na troca de unidade do insumo: toda ficha passa para o insumo novo com a quantidade convertida, conferida pela pessoa antes | Tech-spec 23 |
+| Backend | Custo incompleto: ficha com insumo sem custo fica sem saúde, CMV e preço sugerido, e fora da média; custo total, rendimento, custo por unidade e validade na lista | Tech-spec 31 |
+| Backend | Histórico de alterações (`GET /recipes/{id}/history`), com valores antes e depois; tabela somente-inserção | Tech-spec 32 (em parte) |
+| Backend | `DELETE /recipes/{id}` (só admin) para ficha nunca usada; no preparo, sai também o insumo produzido | Tech-spec 33 |
+| Frontend | Nomes de cozinha em todas as telas: Prato, Preparo, Insumo, Preço de venda, porção, Situação ([ADR-005](../inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md)) | Tech-spec 35 (em parte) |
+| Frontend | Lista com colunas por tipo, "Custo incompleto" e cartões no celular | Tech-spec 36 |
+| Frontend | Formulário com custos que somam o total, aviso do insumo sem custo, pergunta antes de sair e cópia (`?copiar={id}`) | Tech-spec 37 (em parte) |
+| Frontend | Página de detalhe para todos os papéis e para o aparelho, com exclusão, duplicação e histórico; edição em rota própria | Tech-spec 38 (em parte) |
 
 ## Arquivos principais
 - `backend/src/modules/recipes/` — `routers/`, `services/` (`recipes.py`, `listing.py`, `composition.py`, `costing.py`, `tree.py`), `costing.py` (contas puras), `database/`, `schemas/`
@@ -28,19 +35,20 @@ _Última atualização: 2026-12-23 (Tech-spec 23: fichas na troca de unidade do 
 - `frontend/src/features/recipes/service.ts` — todas as rotas de `/recipes` e a busca de insumos (`GET /inventory/items`)
 - `frontend/src/features/recipes/schemas/recipe-form.schema.ts` — regras do formulário, corpos de `POST` e `PATCH`, prévia e mapeamento de erros
 - `frontend/src/features/recipes/composition.ts` — bruta, líquida e FC em texto decimal (divisão exata com `BigInt`)
-- `frontend/src/features/recipes/views/` — `RecipesView`, `RecipeCategoriesView`, `RecipeFormView`
+- `frontend/src/features/recipes/views/` — `RecipesView`, `RecipeDetailView` (leitura), `RecipeFormView` (cadastro e edição), `RecipeCategoriesView`
 
 ## Como usar / integrar
-- Rotas de tela: `fichas-tecnicas` (mãe, menu), `fichas-tecnicas-visao-geral`, `fichas-tecnicas-categorias`, `ficha-tecnica-nova` e `ficha-tecnica` (`params.recipeId`). O estoque aponta para `ficha-tecnica` pelo nome, escrito como texto.
+- Rotas de tela: `fichas-tecnicas` (mãe, menu), `fichas-tecnicas-visao-geral`, `fichas-tecnicas-categorias`, `ficha-tecnica-nova` (`?copiar={id}` duplica), `ficha-tecnica` (detalhe) e `ficha-tecnica-editar` (`params.recipeId`). O estoque aponta para `ficha-tecnica` pelo nome, escrito como texto.
 - Chaves de consulta começam com `'recipes'`: invalidar `['recipes']` recarrega painel, ficha e categorias. Mudanças que mexem no insumo semi-preparado invalidam também `['inventory']`.
 - Papéis: admin e estoquista escrevem; o cozinheiro lê sem valores em R$ (a API devolve `null`).
 - Outros módulos leem as fichas só pelo `recipes/public.py` (Tech-spec 09): `get_production_recipes` (ficha, rendimento e composição na base, qualquer tipo e status) e `get_theoretical_costs` (custo dos insumos por lote e por unidade base, sem a mão de obra e as perdas da própria ficha). `get_recipe_ids_in_category` dá as fichas que estão numa categoria agora (filtro da lista de OPs). O `recipes` nunca importa o `production`.
 
 ## Pendências conhecidas
-- **Série da revisão das fichas** (Tech-spec 31 a 38, Inventory 69 e 70): specs aprovadas em 2026-12-30, implementação não iniciada. Decisões no [acordo da revisão](./ACORDO-REVISAO-FICHAS.md); ordem no [roteiro](../../specs/tech-spec/ROTEIRO-REVISAO-FICHAS.md).
+- **Integração com a importação:** a `feat/recipes-review` não entra na `develop` sem a `feat/recipes-import-remodel` com os nomes novos (Tech-spec 34, 35 §6.3, 37 §6.7 e partes da 32 e da 38). Lista no [relatório](./RELATORIO-AJUSTES-IMPORTACAO.md).
+- **Na publicação:** antes da migração em produção, rodar a consulta da [Inventory 70](../../specs/inventory/completed/SPEC-70-PREPARO-NAMING-INVENTORY.md) §6.1 e avisar as empresas listadas; ajustar `HISTORY_STARTED_ON` (`frontend/src/features/recipes/constants.ts`) para o dia.
 - Telas de categoria duplicadas entre `inventory` e `recipes` (Tech-spec 05 D2): unificar em `shared/` quando surgir a terceira.
 - `BaseCombobox` sem opção desabilitada: o insumo repetido na composição é recusado ao escolher, com a mensagem, em vez de aparecer desabilitado (Tech-spec 07, revisão 1).
-- A linha da composição não traz o código da sub-receita: o detalhe mostra só "Sub-receita".
+- A linha da composição não traz o código do preparo: a tela mostra só "Preparo".
 - A story `Inventory/CategoriesView` não renderiza no Storybook (faltam as rotas do estoque no decorator); é anterior à série.
 
 

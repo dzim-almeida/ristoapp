@@ -10,6 +10,7 @@ import type { Role } from '@/features/auth/types'
 import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
+import { handNotice, takeNotice } from '../composables/useRecipeNavigation'
 import { recipesService } from '../service'
 import type { Paginated, RecipeListItem } from '../types'
 import RecipesView from './RecipesView.vue'
@@ -59,6 +60,7 @@ async function mountView(role: Role = 'admin', path = '/fichas-tecnicas') {
       { path: '/fichas-tecnicas/nova', name: 'ficha-tecnica-nova', component: { render: () => null } },
       { path: '/fichas-tecnicas/importar', name: 'fichas-tecnicas-importar', component: { render: () => null } },
       { path: '/fichas-tecnicas/:recipeId', name: 'ficha-tecnica', component: { render: () => null } },
+      { path: '/fichas-tecnicas/:recipeId/editar', name: 'ficha-tecnica-editar', component: { render: () => null } },
     ],
   })
   await router.push(path)
@@ -297,5 +299,14 @@ describe('RecipesView', () => {
     await wrapper!.get('[data-part="card"] a').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.name).toBe('ficha-tecnica')
+  })
+
+  it('shows the notice of the recipe deleted on its page, once (Tech-spec 38 · case 8)', async () => {
+    vi.spyOn(recipesService, 'listRecipes').mockResolvedValue(page([]))
+    handNotice({ message: 'Ficha excluída.', tone: 'success' })
+    await mountView()
+
+    expect(document.body.textContent).toContain('Ficha excluída.')
+    expect(takeNotice()).toBeNull()
   })
 })

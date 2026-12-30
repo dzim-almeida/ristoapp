@@ -1,6 +1,6 @@
 # Roteiro de implementação — Revisão das fichas técnicas
 
-_Criado em 2026-12-30. As dez specs foram aprovadas pelo usuário em 2026-12-30. **A implementação só começa com a ordem do usuário.**_
+_Criado em 2026-12-30. As dez specs foram aprovadas pelo usuário em 2026-12-30. Implementada em 2026-12-30, fora o que depende da importação ([relatório](../../docs/tech-spec/RELATORIO-AJUSTES-IMPORTACAO.md))._
 
 Série do [acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md), com a [ADR-005](../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md).
 

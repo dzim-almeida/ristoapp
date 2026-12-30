@@ -5,7 +5,7 @@ import { RouterLink } from 'vue-router'
 import { BaseButton, BaseEmptyState, BaseTable, type TableColumn } from '@/shared/components'
 
 import { RECIPE_ROUTE_NAME } from '../route'
-import type { RecipeAction, RecipeListItem, RecipeListValueKey, RecipeType } from '../types'
+import type { RecipeAction, RecipeListItem, RecipeListValueKey, RecipeRef, RecipeType } from '../types'
 import RecipeActionsMenu from './RecipeActionsMenu.vue'
 import RecipeHealthBadge from './RecipeHealthBadge.vue'
 import RecipeListValue from './RecipeListValue.vue'
@@ -15,6 +15,7 @@ const {
   recipes,
   showValues,
   canEdit,
+  canDelete = false,
   loading = false,
   busy = false,
   error = null,
@@ -29,6 +30,8 @@ const {
   showValues: boolean
   /** Edit and status actions in the row menu; the cook sees "Ver ficha" only. */
   canEdit: boolean
+  /** Admin only (review R11). */
+  canDelete?: boolean
   /** First load: skeleton rows. */
   loading?: boolean
   /** A new page or filter is loading: the current rows stay, busy. */
@@ -47,7 +50,7 @@ const {
 }>()
 
 const emit = defineEmits<{
-  request: [action: RecipeAction, recipe: RecipeListItem]
+  request: [action: RecipeAction, recipe: RecipeRef]
   clearFilters: []
   retry: []
 }>()
@@ -154,6 +157,7 @@ const emptyDescription = computed(() =>
           <RecipeActionsMenu
             :recipe="row"
             :can-edit="canEdit"
+            :can-delete="canDelete"
             :disabled="actionsDisabled"
             :detail-route-name="detailRouteName"
             @request="(action, recipe) => emit('request', action, recipe)"
@@ -180,6 +184,7 @@ const emptyDescription = computed(() =>
             <RecipeActionsMenu
               :recipe="row"
               :can-edit="canEdit"
+              :can-delete="canDelete"
               :disabled="actionsDisabled"
               :detail-route-name="detailRouteName"
               @request="(action, recipe) => emit('request', action, recipe)"

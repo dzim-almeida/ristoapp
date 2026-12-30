@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
-import { CONSERVATION_MODES_PAGE_SIZE, RECIPE_CATEGORIES_PAGE_SIZE, RECIPES_PAGE_SIZE } from './constants'
+import { CONSERVATION_MODES_PAGE_SIZE, HISTORY_PAGE_SIZE, RECIPE_CATEGORIES_PAGE_SIZE, RECIPES_PAGE_SIZE } from './constants'
 import {
   recipeCategoryOptionSchema,
   recipeCategorySchema,
@@ -15,6 +15,7 @@ import {
   suggestedConservationModesSchema,
   type ConservationModeBody,
 } from './schemas/conservation-mode.schema'
+import { recipeHistoryEntrySchema } from './schemas/recipe-history.schema'
 import { recipeListItemSchema, recipesSummarySchema, recipeUsagesSchema } from './schemas/recipe-list.schema'
 import { itemOptionSchema, recipeCostingSchema, recipeSchema } from './schemas/recipe.schema'
 import type {
@@ -31,6 +32,7 @@ import type {
   RecipeCategoryFilters,
   RecipeCategoryOption,
   RecipeGroup,
+  RecipeHistoryEntry,
   RecipeListItem,
   RecipePatch,
   RecipesFilters,
@@ -43,6 +45,7 @@ import type {
 
 const categoryEnvelope = successEnvelope(recipeCategorySchema)
 const categoryListEnvelope = paginatedEnvelope(recipeCategorySchema)
+const historyEnvelope = paginatedEnvelope(recipeHistoryEntrySchema)
 const categoryOptionsEnvelope = successEnvelope(recipeCategoryOptionSchema.array())
 const suggestedEnvelope = successEnvelope(suggestedRecipeCategoriesSchema)
 const recipeListEnvelope = paginatedEnvelope(recipeListItemSchema)
@@ -226,6 +229,17 @@ export const recipesService = {
   },
 
   // --- recipe form (Tech-spec 07) ------------------------------------------------------------
+
+  /** Only a recipe nobody ever used; the others answer 409 with the reason (Tech-spec 33). */
+  async deleteRecipe(recipeId: string): Promise<void> {
+    await http.delete(recipeUrl(recipeId))
+  },
+
+  async getHistory(recipeId: string, page: number): Promise<Paginated<RecipeHistoryEntry>> {
+    const { data } = await http.get<unknown>(`${recipeUrl(recipeId)}/history`, { params: { page, page_size: HISTORY_PAGE_SIZE } })
+    const parsed = historyEnvelope.parse(data)
+    return { data: parsed.data, meta: parsed.meta }
+  },
 
   async getRecipe(recipeId: string): Promise<Recipe> {
     const { data } = await http.get<unknown>(recipeUrl(recipeId))

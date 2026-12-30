@@ -6,7 +6,7 @@ O código fica no módulo `recipes` (backend `src/modules/recipes/`, frontend `f
 
 ## 1. O que o módulo entrega
 
-- Cadastro de **Prato Final** (vendável, com preço, lucro e margem) e de **Sub-receita** (preparo intermediário que também vira um insumo semi-preparado no estoque).
+- Cadastro de **Prato** (vendável, com preço, lucro e margem) e de **Preparo** (molho, massa ou base, que também vira um insumo produzido no estoque).
 - **Composição** (árvore BOM): cada linha liga a ficha a um insumo, com quantidade bruta, líquida e Fator de Correção (FC).
 - **Custeio em cascata**, calculado na leitura a partir do custo médio dos insumos, com os custos extras de cada ficha.
 - **Painel** com Total de receitas, CMV médio do cardápio, Lucro médio operacional e a lista com busca.
@@ -16,15 +16,17 @@ Fora desta fase: baixa por venda, ordem de produção, rascunho, duplicação, f
 
 ## 2. Conceitos
 
+Nomes das telas pela [ADR-005](../inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md). Entre parênteses, o nome antigo, que continua no código e nas specs concluídas.
+
 | Termo | O que é |
 |-------|---------|
 | Ficha técnica | Receita padronizada: composição, rendimento, porções, modo de preparo e dados financeiros. Status Ativa ou Inativa. O admin exclui só a que nunca foi usada (Tech-spec 33) |
-| Prato Final | Ficha vendável no cardápio |
-| Sub-receita | Ficha de um preparo intermediário. Salvar cria um insumo semi-preparado (relação 1:1) com o mesmo nome |
-| Insumo semi-preparado | O "pote pronto" da sub-receita no estoque: saldo, mínimo, máximo e livro-razão como qualquer insumo, sem compra nem fardos |
-| Custo teórico | Quanto custaria fazer a sub-receita hoje: (insumos pelo custo médio + mão de obra do lote + perdas) ÷ rendimento. É o custo que ela repassa às fichas que a usam |
-| Custo médio | Quanto foi pago pelo que está no estoque (livro-razão). O insumo semi-preparado também tem o seu; ele e o teórico divergem quando os ingredientes mudam de preço |
-| CMV% | Custo dos insumos por porção ÷ preço no cardápio |
+| Prato (Prato Final, `final_dish`) | Ficha vendável no cardápio |
+| Preparo (Sub-receita, `sub_recipe`) | Ficha de um molho, massa ou base. Salvar cria um insumo produzido (relação 1:1) com o mesmo nome |
+| Insumo produzido (semi-preparado, `semi_prepared`) | O "pote pronto" do preparo no estoque: saldo, mínimo, máximo e livro-razão como qualquer insumo, sem compra nem fardos |
+| Custo teórico | Quanto custaria fazer o preparo hoje: (insumos pelo custo médio + mão de obra do lote + perdas) ÷ rendimento. É o custo que ele repassa às fichas que a usam |
+| Custo médio | Quanto foi pago pelo que está no estoque (livro-razão). O insumo produzido também tem o seu; ele e o teórico divergem quando os insumos mudam de preço |
+| CMV% | Custo dos insumos por porção ÷ preço de venda. Com um insumo sem custo, a ficha fica "Custo incompleto", sem CMV nem saúde |
 
 ## 3. Modelo de dados (resumo)
 

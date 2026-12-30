@@ -30,7 +30,6 @@ const {
   submitted,
   showType = false,
   editing = false,
-  readonly = false,
   canManageCategories,
   currentCategory = null,
   servingContainers = [],
@@ -43,8 +42,6 @@ const {
   showType?: boolean
   /** A saved recipe: the unit of control of a sub-recipe no longer changes (decision 9). */
   editing?: boolean
-  /** The cook reads only (decision 31). */
-  readonly?: boolean
   canManageCategories: boolean
   /** Category of the saved recipe: kept while chosen, even inactive. */
   currentCategory?: { id: string; name: string; is_active: boolean } | null
@@ -191,7 +188,6 @@ function chooseContainer(option: ComboboxOption | null): void {
                 autocomplete="off"
                 :maxlength="RECIPE_LIMITS.nameMax"
                 :placeholder="texts.namePlaceholder"
-                :readonly="readonly"
                 @update:model-value="
                   (value) => {
                     field.handleChange(value ?? '')
@@ -217,8 +213,7 @@ function chooseContainer(option: ComboboxOption | null): void {
             :model-value="field.state.value"
             :error="message(field.state.meta, 'categoryId')"
             :group="groupOf(recipeType)"
-            :can-manage="canManageCategories && !readonly"
-            :disabled="readonly"
+            :can-manage="canManageCategories"
             :current="currentCategory"
             @update:model-value="
               (value) => {
@@ -237,14 +232,11 @@ function chooseContainer(option: ComboboxOption | null): void {
         :server-errors="serverErrors"
         :submitted="submitted"
         :editing="editing"
-        :readonly="readonly"
         @edited="(field) => emit('edited', field)"
       />
       <div v-else data-field="servingContainer">
         <BaseField label="Recipiente de serviço (opcional)" :error="serverErrors.servingContainer">
-          <BaseInput v-if="readonly" :model-value="servingContainer" name="servingContainer" readonly />
           <BaseCombobox
-            v-else
             :model-value="containerChoice"
             :options="containerOptions"
             :search="containerSearch"
@@ -283,7 +275,6 @@ function chooseContainer(option: ComboboxOption | null): void {
                 fixed
                 placeholder="0,000"
                 :suffix="controlUnit ? UNIT_LABELS[controlUnit] : undefined"
-                :readonly="readonly"
                 :invalid="Boolean(message(field.state.meta, 'yieldQuantity'))"
                 @update:model-value="
                   (value) => {
@@ -307,7 +298,6 @@ function chooseContainer(option: ComboboxOption | null): void {
                 name="portions"
                 inputmode="numeric"
                 maxlength="4"
-                :readonly="readonly"
                 @update:model-value="
                   (value) => {
                     field.handleChange((value ?? '').replace(/\D/g, ''))
@@ -332,7 +322,6 @@ function chooseContainer(option: ComboboxOption | null): void {
               name="description"
               :maxlength="RECIPE_LIMITS.descriptionMax"
               :placeholder="texts.notesPlaceholder"
-              :readonly="readonly"
               @update:model-value="
                 (value) => {
                   field.handleChange(value ?? '')

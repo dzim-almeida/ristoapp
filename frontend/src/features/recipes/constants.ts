@@ -28,6 +28,7 @@ export const recipeKeys = {
   linkable: (group: RecipeGroup, search: string) => ['recipes', 'linkable-categories', group, search] as const,
   usages: (recipeId: string) => ['recipes', 'usages', recipeId] as const,
   recipe: (recipeId: string) => ['recipes', 'recipe', recipeId] as const,
+  history: (recipeId: string, page: number) => ['recipes', 'history', recipeId, page] as const,
   servingContainers: ['recipes', 'serving-containers'] as const,
   itemSearch: (search: string) => ['recipes', 'item-search', search] as const,
   // Tech-spec 11 §8: under 'recipes', reloaded with the rest after a write
@@ -56,6 +57,12 @@ export const ITEM_SEARCH_MIN = 2
 export const RECIPE_CATEGORY_GONE_NOTICE = 'Esta categoria não existe mais. A lista foi atualizada.'
 
 export const RECIPE_GONE_NOTICE = 'Esta ficha técnica não existe mais. A lista foi atualizada.'
+
+export const RECIPE_DELETED_NOTICE = 'Ficha excluída.'
+
+export const HISTORY_PAGE_SIZE = 10
+/** Day the history went live: what changed before it was not recorded (Tech-spec 38 §6.3). */
+export const HISTORY_STARTED_ON = '30/12/2026'
 
 /** Units as shown on screen: liters with a capital L (as the inventory, decision 9). */
 export const UNIT_LABELS: Record<Unit, string> = { kg: 'kg', g: 'g', l: 'L', ml: 'ml', un: 'un' }

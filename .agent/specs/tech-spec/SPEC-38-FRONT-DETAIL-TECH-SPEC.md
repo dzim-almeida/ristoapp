@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-30) |
+| Status       | Implementada em parte (2026-12-30); o `SingleDishNotice` (§6.1 item 2, caso 13) depende da integração |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Tech-spec [31](./completed/SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md), [32](./SPEC-32-RECIPE-HISTORY-TECH-SPEC.md), [33](./completed/SPEC-33-DELETE-RECIPE-TECH-SPEC.md), [36](./completed/SPEC-36-FRONT-LIST-TECH-SPEC.md) e [37](./SPEC-37-FRONT-FORM-TECH-SPEC.md) |
 | Bloqueia     | — |
 | Referência   | [Acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) R9 a R15 |
+
+> **Revisão 1 (2026-12-30), implementação:** (1) **Arquivos fora da lista:** `RecipeDetailCards.vue`, `RecipeDetailSteps.vue` e `RecipeDetailShelfLife.vue`; `composables/useRecipeNavigation.ts` (voltar para a lista ou para a ficha, e o aviso que passa de uma tela para a outra); `utils.ts`; `RecipeCompositionName.vue`, genérico, usado também no detalhe; `RecipeSavedDialog.vue`, `RecipeFormHeader.vue`, `RecipesTable.vue` e `RecipesView.vue`; `useRecipeCosting` e `useServingContainers` sem o parâmetro `enabled`, porque só quem escreve abre o formulário. (2) **"Custo por unidade", com "/ kg" ao lado do valor,** no lugar de "Custo por kg": o rótulo do cartão é maiúsculo, e a unidade tem uma grafia só (Tech-spec 37 §6.4). (3) **Cozinheiro e aparelho** veem o cartão "Rendimento" do preparo, que já viam no formulário; "Sem custo registrado" não aparece para eles. (4) **Voltar da edição** (cabeçalho e Cancelar) leva à ficha; na inclusão, à lista. (5) A recusa de exclusão abre um segundo diálogo, sem cor de perigo. (6) `HISTORY_STARTED_ON` está em 30/12/2026: **ajustar para a data da publicação.** (7) **Fora desta entrega:** `SingleDishNotice` no detalhe (caso 13) e a nota na Tech-spec 30, ver o [relatório de ajustes da importação](../../docs/tech-spec/RELATORIO-AJUSTES-IMPORTACAO.md).
 
 ---
 
@@ -115,12 +117,12 @@ Notas de revisão nas [Tech-spec 07](./completed/SPEC-07-FRONT-FINAL-DISH-FORM-T
 
 ## 9. Critérios de aceite
 
-- [ ] Links do Estoque, de Produções e do aparelho abrem o detalhe sem mudança neles.
-- [ ] O cozinheiro e o aparelho veem tudo o que viam, sem R$ e sem campo de formulário.
-- [ ] Estoquista não vê "Excluir".
-- [ ] Depois de excluir um preparo, ele some também da lista do Estoque sem recarregar a página.
-- [ ] `/fichas-tecnicas/:id/editar` como cozinheiro mostra "acesso negado".
-- [ ] Vitest, `vue-tsc` e lint limpos; navegador pela skill `verify` em 390 e 1280 px e no aparelho.
+- [x] Links do Estoque, de Produções e do aparelho abrem o detalhe sem mudança neles.
+- [x] O cozinheiro e o aparelho veem tudo o que viam, sem R$ e sem campo de formulário.
+- [x] Estoquista não vê "Excluir".
+- [x] Depois de excluir um preparo, ele some também da lista do Estoque sem recarregar a página.
+- [x] `/fichas-tecnicas/:id/editar` como cozinheiro mostra "acesso negado".
+- [x] Vitest, `vue-tsc` e lint limpos; navegador pela skill `verify` em 390 e 1280 px e no aparelho.
 
 ## 10. Casos de teste
 
@@ -136,6 +138,6 @@ Notas de revisão nas [Tech-spec 07](./completed/SPEC-07-FRONT-FINAL-DISH-FORM-T
 10. Excluir ficha que já não existe: volta à lista com o aviso.
 11. Estoquista: menu sem Excluir.
 12. Histórico: um caso por tipo de detalhe da §6.3, paginação, vazio, erro com nova tentativa e chave desconhecida.
-13. Prato de 4 porções: aviso no detalhe; depois de dividir, a página atualiza.
+13. (Na integração) Prato de 4 porções: aviso no detalhe; depois de dividir, a página atualiza.
 14. Rotas: nome `ficha-tecnica` no detalhe, papéis da edição, `nova` e `importar` antes de `:recipeId`.
 15. Não encontrada, carregando e falha com "Tentar novamente".

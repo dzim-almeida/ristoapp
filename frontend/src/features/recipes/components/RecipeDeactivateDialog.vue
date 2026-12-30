@@ -3,7 +3,7 @@ import { computed } from 'vue'
 
 import { BaseAlert, BaseConfirmDialog } from '@/shared/components'
 
-import type { PendingDeactivation } from '../composables/useRecipeStatusActions'
+import type { PendingDeactivation } from '../composables/useRecipeActions'
 
 const { pending, loading = false, error = null } = defineProps<{
   pending: PendingDeactivation | null

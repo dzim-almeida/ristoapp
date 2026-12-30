@@ -15,7 +15,6 @@ import {
 } from '@/shared/components'
 
 import { CONSERVATION_MODES_ROUTE_NAME } from '../route'
-import { formatShelfLife } from '../schemas/conservation-mode.schema'
 import { describeHours, emptyShelfLine, RECIPE_LIMITS } from '../schemas/recipe-form.schema'
 import type { ConservationModeOption, Recipe, ShelfLifeLineValues } from '../types'
 
@@ -24,7 +23,6 @@ const {
   saved = [],
   errors = {},
   listError,
-  readonly = false,
   canManage = false,
 } = defineProps<{
   /** Active modes of the company. */
@@ -35,8 +33,6 @@ const {
   errors?: Record<number, string>
   /** Message of the whole block (no line, SHELF_LIFE_REQUIRED). */
   listError?: string
-  /** The cook reads only. */
-  readonly?: boolean
   /** "Gerenciar modos" for the admin (decision 83). */
   canManage?: boolean
 }>()
@@ -132,9 +128,6 @@ const ceiling = (line: ShelfLifeLineValues): string => {
   if (!line.modeId) return '—'
   return line.maxHours === null ? 'Sem teto' : describeHours(line.maxHours)
 }
-
-const period = (line: ShelfLifeLineValues): string =>
-  line.value ? formatShelfLife({ value: Number(line.value), unit: line.unit }) : '—'
 </script>
 
 <template>
@@ -145,7 +138,7 @@ const period = (line: ShelfLifeLineValues): string =>
       description="Prazo por modo de conservação, contado da conclusão da produção. O primeiro modo vem marcado na conclusão."
       :icon="Timer"
     >
-      <template v-if="canManage && !readonly" #aside>
+      <template v-if="canManage" #aside>
         <BaseLink :to="{ name: CONSERVATION_MODES_ROUTE_NAME }" external size="sm">Gerenciar modos</BaseLink>
       </template>
     </BaseSectionHeader>
@@ -175,9 +168,7 @@ const period = (line: ShelfLifeLineValues): string =>
           ]"
         >
           <div class="flex min-w-0 flex-col gap-1.5">
-            <p v-if="readonly" class="pt-2 text-sm font-medium text-text">{{ modeLabel(line.modeId) || '—' }}</p>
             <BaseSelect
-              v-else
               :model-value="line.modeId"
               :options="optionsFor(index)"
               placeholder="Escolha o modo"
@@ -189,8 +180,7 @@ const period = (line: ShelfLifeLineValues): string =>
           </div>
 
           <div class="flex flex-col gap-1.5">
-            <p v-if="readonly" class="pt-2 text-sm text-text">{{ period(line) }}</p>
-            <div v-else class="flex gap-2">
+            <div class="flex gap-2">
               <BaseInput
                 :model-value="line.value"
                 :name="`shelfLives[${index}].value`"
@@ -219,7 +209,7 @@ const period = (line: ShelfLifeLineValues): string =>
             <span data-part="ceiling">{{ ceiling(line) }}</span>
           </p>
 
-          <div v-if="!readonly" class="flex items-center justify-end gap-1 md:pt-1">
+          <div class="flex items-center justify-end gap-1 md:pt-1">
             <BaseIconButton :icon="ArrowUp" :label="`Mover modo ${index + 1} para cima`" :disabled="index === 0" @click="move(index, -1)" />
             <BaseIconButton
               :icon="ArrowDown"
@@ -234,7 +224,7 @@ const period = (line: ShelfLifeLineValues): string =>
       </ol>
     </div>
 
-    <div v-if="!readonly">
+    <div>
       <BaseButton variant="secondary" size="sm" :leading-icon="Plus" :disabled="!canAdd" @click="add">Adicionar modo</BaseButton>
     </div>
 

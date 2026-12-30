@@ -133,6 +133,8 @@ const router = createRouter({
   routes: [
     { path: '/', component: { render: () => null } },
     { path: '/fichas-tecnicas/:recipeId', name: 'ficha-tecnica', component: { render: () => null } },
+    { path: '/fichas-tecnicas/:recipeId/editar', name: 'ficha-tecnica-editar', component: { render: () => null } },
+    { path: '/fichas-tecnicas/nova', name: 'ficha-tecnica-nova', component: { render: () => null } },
   ],
 })
 
@@ -382,14 +384,18 @@ describe('RecipesTable', () => {
     wrapper.unmount()
   })
 
-  it('offers "Ver detalhes" in the row menu, as the stock table', async () => {
-    // Manual test 2026-10-26, item 4
-    const wrapper = mountRecipes([recipe({ name: 'Pizza' })])
+  // Manual test 2026-10-26, item 4; Tech-spec 38 · cases 7 and 11
+  it.each([
+    ['admin', { canEdit: true, canDelete: true }, ['Ver detalhes', 'Editar', 'Duplicar', 'Inativar', 'Excluir']],
+    ['stockist', { canEdit: true, canDelete: false }, ['Ver detalhes', 'Editar', 'Duplicar', 'Inativar']],
+    ['cook', { canEdit: false, canDelete: false }, ['Ver detalhes']],
+  ])('offers in the row menu what the %s may do', async (_role, props, expected) => {
+    const wrapper = mountRecipes([recipe({ name: 'Pizza' })], props)
 
     await wrapper.get('button[aria-label="Ações para Pizza"]').trigger('keydown', { key: 'Enter' })
     await new Promise((resolve) => setTimeout(resolve, 0))
 
-    expect([...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())).toEqual(['Ver detalhes', 'Inativar'])
+    expect([...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())).toEqual(expected)
     wrapper.unmount()
   })
 })
@@ -549,13 +555,7 @@ describe('RecipeCompositionSection', () => {
     wrapper.unmount()
   })
 
-  it('writes the units in one way, reading and editing (case 7)', async () => {
-    const reading = mountComposition([compositionLine()], { readonly: true })
-    const unit = reading.get('[data-part="line-unit"]')
-    expect(unit.text()).toBe('kg')
-    expect(unit.classes()).not.toContain('uppercase')
-    reading.unmount()
-
+  it('writes the units in one way (case 7)', async () => {
     const editing = mountComposition([compositionLine()])
     await flushPromises()
     expect(editing.get('button[aria-label="Unidade de Molho Pomodoro"]').text()).toBe('kg')
@@ -572,15 +572,6 @@ describe('RecipeCompositionSection', () => {
     expect(total.text()).toContain('Custo dos insumos')
     expect(total.text()).toContain('R$ 7,73')
     expect(total.find('[data-part="missing-cost"]').exists()).toBe(true)
-    wrapper.unmount()
-  })
-
-  it('has no cost nor total for who sees no values (case 6)', () => {
-    const wrapper = mountComposition([compositionLine()], { showCosts: false, ingredientsCost: '7.73' })
-
-    expect(wrapper.find('[data-part="line-cost"]').exists()).toBe(false)
-    expect(wrapper.find('[data-part="composition-total"]').exists()).toBe(false)
-    expect(wrapper.text()).not.toContain('R$')
     wrapper.unmount()
   })
 

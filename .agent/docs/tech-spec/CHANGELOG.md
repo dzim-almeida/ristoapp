@@ -2,6 +2,18 @@
 
 > Entradas anteriores a 2026-12-11: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Tech-spec 38 (em parte): página de detalhe, exclusão, duplicação e histórico (frontend)
+**Módulos afetados:** tech-spec (frontend, `recipes`)
+### Adicionado
+- `/fichas-tecnicas/{id}` abre uma página de leitura: cartões de valores, composição, modo de preparo, validade, custos e preço, descrição e histórico de alterações. É a mesma para o cozinheiro (sem valores) e para o aparelho.
+- Menu da ficha, na lista e no detalhe: Editar, Duplicar, Inativar ou Reativar e Excluir (só admin). Ficha já usada não é excluída: a tela diz o motivo e oferece "Inativar".
+### Alterado
+- A edição fica em `/fichas-tecnicas/{id}/editar` (admin e estoquista). Salvar volta à ficha com "Alterações salvas."; o diálogo da ficha nova oferece "Ver ficha".
+- O formulário perde o modo de leitura.
+### Pendente
+- Aviso de prato com mais de 1 porção no detalhe: depende da importação ([relatório](./RELATORIO-AJUSTES-IMPORTACAO.md)).
+- Ajustar `HISTORY_STARTED_ON` (`constants.ts`) para a data da publicação.
+
 ## 2026-12-30 — Tech-spec 37 (em parte): formulário com custos que fecham, saída protegida e cópia (frontend)
 **Módulos afetados:** tech-spec (frontend, `recipes`)
 ### Adicionado
