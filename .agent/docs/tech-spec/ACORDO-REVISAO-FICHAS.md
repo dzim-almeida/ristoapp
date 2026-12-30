@@ -107,22 +107,22 @@ Códigos novos: `RECIPE_USED_IN_COMPOSITION`, `RECIPE_ITEM_IN_USE`, `RECIPE_IN_U
 | Ordem | Spec | Camada | Decisões |
 |-------|------|--------|----------|
 | 1 | [Tech-spec 31](../../specs/tech-spec/completed/SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md) | Backend | R1, R2, R4, R5 |
-| 2 | [Tech-spec 32](../../specs/tech-spec/SPEC-32-RECIPE-HISTORY-TECH-SPEC.md) | Backend, com migração | R13 |
+| 2 | [Tech-spec 32](../../specs/tech-spec/completed/SPEC-32-RECIPE-HISTORY-TECH-SPEC.md) | Backend, com migração | R13 |
 | 3 | [Inventory 69](../../specs/inventory/completed/SPEC-69-DELETE-SEMI-PREPARED-INVENTORY.md) | Backend | R9, R10 |
 | 4 | [Tech-spec 33](../../specs/tech-spec/completed/SPEC-33-DELETE-RECIPE-TECH-SPEC.md) | Backend | R9 a R12 |
 | 5 | [Inventory 70](../../specs/inventory/completed/SPEC-70-PREPARO-NAMING-INVENTORY.md) | Backend, com migração de dados | R19 |
-| 6 | [Tech-spec 34](../../specs/tech-spec/SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md) | Backend | R19 |
-| 7 | [Tech-spec 35](../../specs/tech-spec/SPEC-35-FRONT-NAMING-TECH-SPEC.md) | Frontend, todos os módulos | R19 |
+| 6 | [Tech-spec 34](../../specs/tech-spec/completed/SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md) | Backend | R19 |
+| 7 | [Tech-spec 35](../../specs/tech-spec/completed/SPEC-35-FRONT-NAMING-TECH-SPEC.md) | Frontend, todos os módulos | R19 |
 | 8 | [Tech-spec 36](../../specs/tech-spec/completed/SPEC-36-FRONT-LIST-TECH-SPEC.md) | Frontend | R1, R2, R4, R5, R16, R17 |
 | 9 | [Tech-spec 37](../../specs/tech-spec/SPEC-37-FRONT-FORM-TECH-SPEC.md) | Frontend | R1, R3, R6, R7, R8, R14, R18 |
-| 10 | [Tech-spec 38](../../specs/tech-spec/SPEC-38-FRONT-DETAIL-TECH-SPEC.md) | Frontend | R9 a R15 |
+| 10 | [Tech-spec 38](../../specs/tech-spec/completed/SPEC-38-FRONT-DETAIL-TECH-SPEC.md) | Frontend | R9 a R15 |
 
 ## 6. Perguntas respondidas pelo usuário (2026-12-30)
 
 | # | Pergunta | Resposta | Onde |
 |---|----------|----------|------|
 | P1 | "Status" ou "Situação" em todo o sistema? | **Situação** | Tech-spec 35 §6.4, 36 e 38 |
-| P2 | A planilha e as telas de importação, aprovadas com "Produções", "Ingredientes" e "Preço no cardápio", mudam para os nomes novos? | **Sim, depois.** A importação está sendo implementada agora com os nomes atuais; esta série corrige tudo quando ela estiver na `develop`. A planilha já baixada continua aceita | Tech-spec 34 e 35 §6.3 |
+| P2 | A planilha e as telas de importação, aprovadas com "Produções", "Ingredientes" e "Preço no cardápio", mudam para os nomes novos? | **Sim, depois.** A importação está sendo implementada agora com os nomes atuais; esta série corrige tudo quando ela estiver na `develop`. ~~A planilha já baixada continua aceita~~. **Revisto pelo usuário em 2026-12-30:** a planilha antiga é recusada, com o modelo novo oferecido ([acordo da importação](./ACORDO-IMPORTACAO.md) decisão 41) | Tech-spec 34 e 35 §6.3 |
 | P3 | O detalhe da ficha passa antes pelo Figma? | **Não.** Segue o detalhe do insumo e o da ordem | Tech-spec 38 |
 
 ## 7. Fora do escopo

@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Implementada em parte (2026-12-30); a §6.7 e o caso 15 dependem da integração com a importação |
+| Status       | Implementada em parte (2026-12-30); a §6.7 e o caso 15 esperam a Sales 24 |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Tech-spec 31](./completed/SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md), [Tech-spec 35](./SPEC-35-FRONT-NAMING-TECH-SPEC.md); `feat/recipes-import-remodel` e `feat/dashboard` na `develop` |
+| Dependências | [Tech-spec 31](./completed/SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md), [Tech-spec 35](./completed/SPEC-35-FRONT-NAMING-TECH-SPEC.md); `feat/recipes-import-remodel` e `feat/dashboard` na `develop` |
 | Bloqueia     | Tech-spec 38 |
 | Referência   | [Acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) R1, R3, R6, R7, R8, R14 e R18 |
 
 > **Revisão 1 (2026-12-30), implementação:** (1) **Arquivos fora da lista:** `RecipeCompositionRow.vue` virou `RecipeCompositionName.vue`, porque o `BaseTable` desenha a linha e só o nome (link e avisos) ficou à parte; `MissingCostIcon.vue` (o mesmo ícone da lista de fichas), `MissingCostsAlert.vue`, `FinancialCard.vue` (unidade ao lado do título), `SemiPreparedStockSection.vue`, `RecipeListValue.vue`, `types.ts`, `utils.ts` e `useRecipeCategoryOptions.ts` (parâmetro `enabled`). (2) **Preparo com custo incompleto:** o alerta diz só que os valores estão menores que o real, porque preparo não tem CMV, preço nem margem. (3) **"Outros valores":** com sete cartões, a primeira linha tem quatro (as parcelas) a partir de 1024 px. (4) **Unidades:** o sufixo do `BaseDecimalInput` é maiúsculo para todo o app; aqui ele é sobreposto só nos campos da ficha ("kg"), sem mudar o componente compartilhado. (5) **Prato com mais de 1 porção:** o aviso ocupa o lugar do formulário, para ninguém preencher uma cópia que não existe. (6) **Correções achadas no caminho:** o erro de uma linha mudava de insumo depois de remover outra (as linhas tocadas eram guardadas pela posição); abrir uma ficha já lida dava erro no console e não zerava a prévia de custos. (7) **Fora desta entrega:** §6.7 e caso 15, ver o relatório de ajustes da importação. As notas nas Tech-specs 28 e 30 (§8) também: elas estão só na branch da importação.
+
+> **Revisão 2 (2026-12-30), [integração](../../docs/tech-spec/RELATORIO-INTEGRACAO.md) com a importação:** a §6.7 e o caso 15 **esperam a `feat/dashboard`**. As frases novas só são verdade com a Sales 24; sem ela, a venda ainda conta a ficha inteira, e o rendimento antigo ainda divide o consumo esperado. Mudou só "a receita inteira" para "a ficha inteira" (ADR-005). A tabela de composição voltou a rolar pelo teclado, que a importação tinha corrigido na versão anterior dela.
 
 ---
 

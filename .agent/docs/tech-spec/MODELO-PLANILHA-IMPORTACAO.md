@@ -213,4 +213,4 @@ insumos = OFFSET(Listas!$L$5,0,0,MAX(1,COUNTIF(Listas!$L$5:$L$218,"?*")),1)
 | Versão | O que mudou | O sistema lê? |
 |--------|-------------|---------------|
 | 1 | Modelo aprovado em 2026-12-30, com as abas "Produções" e "Ingredientes" | Não: `IMPORT_TEMPLATE_INVALID`, a mesma mensagem do modelo em blocos |
-| 2 | Nomes da ADR-005 do `inventory` (na branch `chore/recipes-review-specs`): "Preparos", "Insumos", "Preço de venda", "Recipiente de serviço". Chaves, limites e aparência iguais | Sim |
+| 2 | Nomes da [ADR-005](../inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md) do `inventory`: "Preparos", "Insumos", "Preço de venda", "Recipiente de serviço". Chaves, limites e aparência iguais | Sim |

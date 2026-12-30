@@ -48,7 +48,7 @@ Uma rodada, depois da última mudança de código.
 
 | O quê | Motivo |
 |-------|--------|
-| Modelo aberto no **Excel** | Não há Excel neste ambiente. Conferido só no LibreOffice. Os arquivos foram enviados ao usuário em 2026-12-30, sem resposta até aqui |
+| Modelo aberto no **Excel** | Não há Excel neste ambiente. Conferido só no LibreOffice. Os arquivos foram enviados ao usuário, que aprovou o modelo novo (§6) no mesmo dia |
 | Tempos com o banco de produção | Medidos só com o Postgres local. Com o banco remoto, cada consulta custa mais, e a gravação de 200 fichas faz cerca de 2.300 |
 | Celular e tablet reais, Safari e Firefox | Só o Chromium, com a janela no tamanho de cada aparelho |
 
@@ -250,4 +250,4 @@ Produção virou **preparo**, ingrediente virou **insumo** e "Preço no cardápi
 | Busca por "produç", "ingrediente", "cardápio" e "receita" no texto da tela, nas células, nas fórmulas e nas dicas | Nada sobrou |
 | Modelo vazio e preenchido recalculados no LibreOffice | Sem erro de fórmula |
 | Suítes, depois da última mudança | Backend 4.157 e frontend 3.860 passaram; lint, `vue-tsc` e build sem erros |
-| Abertura no Excel | **Não verificada**: o modelo novo foi enviado ao usuário |
+| Abertura no Excel | Aprovada pelo usuário em 2026-12-30 |

@@ -60,6 +60,8 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 |------|---------|--------|----------|---------------|
 | Tech-spec 23 | [`SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md`](./completed/SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md) | Backend | Concluída (2026-12-23) | Fichas passam para o insumo novo, com conferência da quantidade e do custo |
 
+As duas séries abaixo foram feitas em paralelo e entram juntas ([relatório da integração](../../docs/tech-spec/RELATORIO-INTEGRACAO.md)).
+
 ### Série da importação de pratos e produções (concluída)
 
 Do [acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) e da [planilha aprovada](../../docs/tech-spec/MODELO-PLANILHA-IMPORTACAO.md). A cobertura das 39 decisões está no acordo §5. Ordem e verificação final no [roteiro da importação](./ROTEIRO-IMPLEMENTACAO-IMPORTACAO.md).
@@ -83,13 +85,13 @@ Do [acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) e da [ADR
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
 | Tech-spec 31 | [`SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md`](./completed/SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md) | Backend | Concluída (2026-12-30) | Custo incompleto sem avaliação e fora da média; custo total, rendimento, custo por unidade e validade na lista |
-| Tech-spec 32 | [`SPEC-32-RECIPE-HISTORY-TECH-SPEC.md`](./SPEC-32-RECIPE-HISTORY-TECH-SPEC.md) | Backend | Em parte (2026-12-30) | Histórico de alterações da ficha (com migração) |
+| Tech-spec 32 | [`SPEC-32-RECIPE-HISTORY-TECH-SPEC.md`](./completed/SPEC-32-RECIPE-HISTORY-TECH-SPEC.md) | Backend | Concluída (2026-12-30) | Histórico de alterações da ficha (com migração) |
 | Tech-spec 33 | [`SPEC-33-DELETE-RECIPE-TECH-SPEC.md`](./completed/SPEC-33-DELETE-RECIPE-TECH-SPEC.md) | Backend | Concluída (2026-12-30) | Excluir ficha que nunca foi usada, só admin |
-| Tech-spec 34 | [`SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md`](./SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md) | Backend | Backlog (aprovada) | Nomes novos na planilha de importação, aceitando a antiga |
-| Tech-spec 35 | [`SPEC-35-FRONT-NAMING-TECH-SPEC.md`](./SPEC-35-FRONT-NAMING-TECH-SPEC.md) | Frontend | Em parte (2026-12-30) | Nomes de cozinha em todas as telas, inclusive Estoque |
+| Tech-spec 34 | [`SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md`](./completed/SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md) | Backend | Concluída (2026-12-30) | Nomes novos na planilha de importação; a antiga é recusada |
+| Tech-spec 35 | [`SPEC-35-FRONT-NAMING-TECH-SPEC.md`](./completed/SPEC-35-FRONT-NAMING-TECH-SPEC.md) | Frontend | Concluída (2026-12-30) | Nomes de cozinha em todas as telas, inclusive Estoque |
 | Tech-spec 36 | [`SPEC-36-FRONT-LIST-TECH-SPEC.md`](./completed/SPEC-36-FRONT-LIST-TECH-SPEC.md) | Frontend | Concluída (2026-12-30) | Lista: colunas, custo incompleto, cards, cartões no celular |
-| Tech-spec 37 | [`SPEC-37-FRONT-FORM-TECH-SPEC.md`](./SPEC-37-FRONT-FORM-TECH-SPEC.md) | Frontend | Em parte (2026-12-30) | Formulário: soma que fecha, composição, saída protegida, duplicar |
-| Tech-spec 38 | [`SPEC-38-FRONT-DETAIL-TECH-SPEC.md`](./SPEC-38-FRONT-DETAIL-TECH-SPEC.md) | Frontend | Em parte (2026-12-30) | Página de detalhe, exclusão e histórico |
+| Tech-spec 37 | [`SPEC-37-FRONT-FORM-TECH-SPEC.md`](./SPEC-37-FRONT-FORM-TECH-SPEC.md) | Frontend | Em parte (2026-12-30; a §6.7 espera a Sales 24) | Formulário: soma que fecha, composição, saída protegida, duplicar |
+| Tech-spec 38 | [`SPEC-38-FRONT-DETAIL-TECH-SPEC.md`](./completed/SPEC-38-FRONT-DETAIL-TECH-SPEC.md) | Frontend | Concluída (2026-12-30) | Página de detalhe, exclusão e histórico |
 
 ## 2. Dependências
 

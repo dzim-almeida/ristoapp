@@ -54,7 +54,9 @@ Ver: todos (o cozinheiro sem R$, CMV, lucro, margem e selo). Escrever fichas: ad
 | Assunto | Arquivo |
 |---------|---------|
 | Decisões numeradas | [`ACORDO.md`](./ACORDO.md) |
-| Decisões da importação de pratos e produções | [`ACORDO-IMPORTACAO.md`](./ACORDO-IMPORTACAO.md) |
+| Decisões da revisão das fichas | [`ACORDO-REVISAO-FICHAS.md`](./ACORDO-REVISAO-FICHAS.md) |
+| Integração da revisão com a importação: conflitos, verificação e pendências | [`RELATORIO-INTEGRACAO.md`](./RELATORIO-INTEGRACAO.md) |
+| Decisões da importação de pratos e preparos | [`ACORDO-IMPORTACAO.md`](./ACORDO-IMPORTACAO.md) |
 | Modelo de planilha da importação | [MODELO-PLANILHA-IMPORTACAO](./MODELO-PLANILHA-IMPORTACAO.md) |
 | Verificação da importação no navegador e achados | [`VERIFICACAO-IMPORTACAO.md`](./VERIFICACAO-IMPORTACAO.md) |
 | Specs e ordem | [`specs/tech-spec/README.md`](../../specs/tech-spec/README.md), [roteiro](../../specs/tech-spec/ROTEIRO-IMPLEMENTACAO.md) |

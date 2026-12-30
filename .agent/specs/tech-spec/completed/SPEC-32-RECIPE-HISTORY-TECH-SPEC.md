@@ -2,15 +2,17 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Implementada em parte (2026-12-30); o resto depende da integração |
+| Status       | Concluída (2026-12-30); caso 16 (`downgrade`) não executado |
 | Camada       | Backend (FastAPI), **com migração** |
 | Dependências | Tech-spec 03, 10 e 23; `feat/recipes-import-remodel` na `develop` (`write_recipe` e `single_dish.py`) |
 | Bloqueia     | Tech-spec 33 e 38 |
-| Referência   | [Acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) R13, que revisa a decisão 33 do [acordo](../../docs/tech-spec/ACORDO.md) |
+| Referência   | [Acordo da revisão](../../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) R13, que revisa a decisão 33 do [acordo](../../../docs/tech-spec/ACORDO.md) |
 
-> **Revisão 1 (2026-12-30), ordem do usuário:** implementada sem `feat/recipes-import-remodel` ([roteiro](./ROTEIRO-REVISAO-FICHAS.md) §1, revisão 1). O registro do cadastro e da importação atual está em `stage_recipe`. **Pendente para a integração:** levar esse `history.record` para `write_recipe`; registrar `single_dish` em `apply_single_dish` (caso 10); refazer o caso 9 com a planilha nova; medir a importação de 200 fichas. Caso 16 (`downgrade`): não executado sem a confirmação do usuário.
+> **Revisão 1 (2026-12-30), ordem do usuário:** implementada sem `feat/recipes-import-remodel` ([roteiro](../ROTEIRO-REVISAO-FICHAS.md) §1, revisão 1). O registro do cadastro e da importação atual está em `stage_recipe`. **Pendente para a integração:** levar esse `history.record` para `write_recipe`; registrar `single_dish` em `apply_single_dish` (caso 10); refazer o caso 9 com a planilha nova; medir a importação de 200 fichas. Caso 16 (`downgrade`): não executado sem a confirmação do usuário.
 
 > **Revisão 2 (2026-12-30), implementação:** (1) `RecipeAuditLog` usa `eager_defaults=False`: sem ler de volta o `created_at`, os registros de um flush vão num `INSERT` só (sem isso, a troca de unidade com 1000 fichas fazia 1000 comandos). (2) O caso 15 executa `UPDATE` e `DELETE`; o gatilho contra `TRUNCATE` é conferido pelo catálogo do banco, sem executar o comando, que a permissão da sessão proíbe. (3) Fora da lista: `tests/modules/recipes/conftest.py` (`purge_recipes` remove o histórico das empresas com `commit` real).
+
+> **Revisão 3 (2026-12-30), [integração](../../../docs/tech-spec/RELATORIO-INTEGRACAO.md) com a importação:** o registro do cadastro está em `write_recipe`, usado pelo formulário e pela importação; o caso 9 usa a planilha nova; `apply_single_dish` registra `single_dish` nos dois modos (caso 10), com o que mudou. Importar 200 fichas: 2,7 s e 2.509 consultas (80 preparos e 120 pratos) e 6,1 s e 4.429 consultas (só preparos), no banco local. É uma consulta a mais por ficha: o registro vai no `flush` de cada uma, não num `INSERT` único como a §6.2 previa.
 
 ---
 
@@ -127,14 +129,14 @@ Linha: `{"item_id", "name", "unit", "gross", "net"}`. O nome é o do insumo no m
 
 ## 8. Ajustes em outras specs
 
-Nota de revisão nas [Tech-spec 03](./completed/SPEC-03-RECIPE-CRUD-SUB-RECIPE-TECH-SPEC.md) e [23](./completed/SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md), e na decisão 33 do acordo (já anotada).
+Nota de revisão nas [Tech-spec 03](./SPEC-03-RECIPE-CRUD-SUB-RECIPE-TECH-SPEC.md) e [23](./SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md), e na decisão 33 do acordo (já anotada).
 
 ## 9. Critérios de aceite
 
-- [ ] Toda escrita de ficha que muda algo deixa exatamente uma entrada; a que falha não deixa nenhuma.
+- [x] Toda escrita de ficha que muda algo deixa exatamente uma entrada; a que falha não deixa nenhuma.
 - [x] `UPDATE`, `DELETE` e `TRUNCATE` na tabela são recusados pelo banco.
 - [x] `alembic upgrade head` do zero e `alembic check` limpos.
-- [ ] Importar 200 fichas continua dentro do limite medido na Tech-spec 27 (15 s). **Pendente:** depende de `write_recipe`, que só existe na `feat/recipes-import-remodel`.
+- [x] Importar 200 fichas continua dentro do limite medido na Tech-spec 27 (15 s): revisão 3.
 - [x] Suíte completa do backend verde.
 
 ## 10. Casos de teste

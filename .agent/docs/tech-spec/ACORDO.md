@@ -112,7 +112,7 @@ Registra o planejamento do módulo de fichas técnicas: cadastro de Prato Final 
 
 | # | Decisão |
 |---|---------|
-| 33 | **Sem auditoria própria no `recipes` nesta fase.** O PDF não pede histórico das fichas; as tabelas guardam `created_by` (`AuditMixin`) e `created_at`/`updated_at`. As escritas no insumo semi-preparado feitas pelo `public.py` do estoque continuam auditadas pelo `inventory`. **(revisado)** em 2026-12-30 pelo [acordo da revisão](./ACORDO-REVISAO-FICHAS.md) R13: a ficha ganha histórico próprio, na [Tech-spec 32](../../specs/tech-spec/SPEC-32-RECIPE-HISTORY-TECH-SPEC.md). |
+| 33 | **Sem auditoria própria no `recipes` nesta fase.** O PDF não pede histórico das fichas; as tabelas guardam `created_by` (`AuditMixin`) e `created_at`/`updated_at`. As escritas no insumo semi-preparado feitas pelo `public.py` do estoque continuam auditadas pelo `inventory`. **(revisado)** em 2026-12-30 pelo [acordo da revisão](./ACORDO-REVISAO-FICHAS.md) R13: a ficha ganha histórico próprio, na [Tech-spec 32](../../specs/tech-spec/completed/SPEC-32-RECIPE-HISTORY-TECH-SPEC.md). |
 | 34 | **Specs em três lotes de revisão** (decisão do usuário): (1) estoque e base do backend; (2) ficha, árvore, custeio e painel no backend; (3) telas. Uma branch para a série (`feat/tech-spec`), um commit por spec concluída e um PR para a `develop` no fim (`AGENT.md` §7). |
 
 ### F. Impactos no estoque

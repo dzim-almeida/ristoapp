@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Implementada em parte (2026-12-30); o `SingleDishNotice` (§6.1 item 2, caso 13) depende da integração |
+| Status       | Concluída (2026-12-30) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | Tech-spec [31](./completed/SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md), [32](./SPEC-32-RECIPE-HISTORY-TECH-SPEC.md), [33](./completed/SPEC-33-DELETE-RECIPE-TECH-SPEC.md), [36](./completed/SPEC-36-FRONT-LIST-TECH-SPEC.md) e [37](./SPEC-37-FRONT-FORM-TECH-SPEC.md) |
+| Dependências | Tech-spec [31](./SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md), [32](./SPEC-32-RECIPE-HISTORY-TECH-SPEC.md), [33](./SPEC-33-DELETE-RECIPE-TECH-SPEC.md), [36](./SPEC-36-FRONT-LIST-TECH-SPEC.md) e [37](../SPEC-37-FRONT-FORM-TECH-SPEC.md) |
 | Bloqueia     | — |
-| Referência   | [Acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) R9 a R15 |
+| Referência   | [Acordo da revisão](../../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) R9 a R15 |
 
-> **Revisão 1 (2026-12-30), implementação:** (1) **Arquivos fora da lista:** `RecipeDetailCards.vue`, `RecipeDetailSteps.vue` e `RecipeDetailShelfLife.vue`; `composables/useRecipeNavigation.ts` (voltar para a lista ou para a ficha, e o aviso que passa de uma tela para a outra); `utils.ts`; `RecipeCompositionName.vue`, genérico, usado também no detalhe; `RecipeSavedDialog.vue`, `RecipeFormHeader.vue`, `RecipesTable.vue` e `RecipesView.vue`; `useRecipeCosting` e `useServingContainers` sem o parâmetro `enabled`, porque só quem escreve abre o formulário. (2) **"Custo por unidade", com "/ kg" ao lado do valor,** no lugar de "Custo por kg": o rótulo do cartão é maiúsculo, e a unidade tem uma grafia só (Tech-spec 37 §6.4). (3) **Cozinheiro e aparelho** veem o cartão "Rendimento" do preparo, que já viam no formulário; "Sem custo registrado" não aparece para eles. (4) **Voltar da edição** (cabeçalho e Cancelar) leva à ficha; na inclusão, à lista. (5) A recusa de exclusão abre um segundo diálogo, sem cor de perigo. (6) `HISTORY_STARTED_ON` está em 30/12/2026: **ajustar para a data da publicação.** (7) **Fora desta entrega:** `SingleDishNotice` no detalhe (caso 13) e a nota na Tech-spec 30, ver o [relatório de ajustes da importação](../../docs/tech-spec/RELATORIO-AJUSTES-IMPORTACAO.md).
+> **Revisão 1 (2026-12-30), implementação:** (1) **Arquivos fora da lista:** `RecipeDetailCards.vue`, `RecipeDetailSteps.vue` e `RecipeDetailShelfLife.vue`; `composables/useRecipeNavigation.ts` (voltar para a lista ou para a ficha, e o aviso que passa de uma tela para a outra); `utils.ts`; `RecipeCompositionName.vue`, genérico, usado também no detalhe; `RecipeSavedDialog.vue`, `RecipeFormHeader.vue`, `RecipesTable.vue` e `RecipesView.vue`; `useRecipeCosting` e `useServingContainers` sem o parâmetro `enabled`, porque só quem escreve abre o formulário. (2) **"Custo por unidade", com "/ kg" ao lado do valor,** no lugar de "Custo por kg": o rótulo do cartão é maiúsculo, e a unidade tem uma grafia só (Tech-spec 37 §6.4). (3) **Cozinheiro e aparelho** veem o cartão "Rendimento" do preparo, que já viam no formulário; "Sem custo registrado" não aparece para eles. (4) **Voltar da edição** (cabeçalho e Cancelar) leva à ficha; na inclusão, à lista. (5) A recusa de exclusão abre um segundo diálogo, sem cor de perigo. (6) `HISTORY_STARTED_ON` está em 30/12/2026: **ajustar para a data da publicação.** (7) **Fora desta entrega:** `SingleDishNotice` no detalhe (caso 13) e a nota na Tech-spec 30, ver o [relatório de ajustes da importação](../../../docs/tech-spec/RELATORIO-AJUSTES-IMPORTACAO.md).
+
+> **Revisão 2 (2026-12-30), [integração](../../../docs/tech-spec/RELATORIO-INTEGRACAO.md) com a importação:** (1) O aviso de prato com mais de 1 porção está no detalhe, para admin e estoquista, com o mesmo diálogo (caso 13). `SingleDishPortions.vue` junta os dois para o detalhe e o formulário. Depois da resposta, a página mostra a ficha convertida e a entrada nova do histórico, e o foco vai para o título. (2) O diálogo marca o custo de 1 prato com o ícone de "sem custo" quando falta o custo de algum insumo (R1). (3) A composição do detalhe, quando mais larga que a área, rola pelo teclado (`useScrollFocus`). (4) **Decisão do usuário:** no histórico, quem respondeu "Já são de 1 prato" vê "Corrigida para 1 prato"; "Dividida para 1 prato" aparece só quando as quantidades foram divididas.
 
 ---
 
@@ -113,7 +115,7 @@ Formato do `ItemHistoryList`, 10 por página: data, pessoa, título e detalhes.
 
 ## 8. Ajustes em outras specs
 
-Notas de revisão nas [Tech-spec 07](./completed/SPEC-07-FRONT-FINAL-DISH-FORM-TECH-SPEC.md) (§5 e leitura do cozinheiro), [16](./completed/SPEC-16-FRONT-DEVICE-READ-TECH-SPEC.md) e [19](./completed/SPEC-19-FRONT-COOK-NO-STOCK-LEVEL-TECH-SPEC.md), e na Tech-spec 30 (o aviso também no detalhe).
+Notas de revisão nas [Tech-spec 07](./SPEC-07-FRONT-FINAL-DISH-FORM-TECH-SPEC.md) (§5 e leitura do cozinheiro), [16](./SPEC-16-FRONT-DEVICE-READ-TECH-SPEC.md) e [19](./SPEC-19-FRONT-COOK-NO-STOCK-LEVEL-TECH-SPEC.md), e na Tech-spec 30 (o aviso também no detalhe).
 
 ## 9. Critérios de aceite
 

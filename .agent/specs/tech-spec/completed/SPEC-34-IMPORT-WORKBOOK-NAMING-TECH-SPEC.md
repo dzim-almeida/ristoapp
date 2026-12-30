@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-30) |
+| Status       | Concluída (2026-12-30), feita na série da importação, sem ler a versão 1 |
 | Camada       | Backend (FastAPI), sem migração |
 | Dependências | `feat/recipes-import-remodel` na `develop` (Tech-spec 25 a 27): a importação termina com os nomes atuais e esta spec os corrige depois |
 | Bloqueia     | Tech-spec 35 (§6.3) |
-| Referência   | [ADR-005](../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md); [acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) P2 |
+| Referência   | [ADR-005](../../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md); [acordo da revisão](../../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) P2 |
 
 > Os caminhos abaixo existem na branch `feat/recipes-import-remodel`, lida em 2026-12-30 (`3ef0f7a6`). Reconferir depois da integração.
+
+> **Revisão 1 (2026-12-30), decisão do usuário:** a planilha da versão 1 **não é aceita** ([acordo da importação](../../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisão 41). Ela recebe `IMPORT_TEMPLATE_INVALID`, e a tela oferece o modelo novo. Ficam sem efeito a §6.2, a D1, o segundo critério da §9 e os casos 2, 3 e 6. O resto está nas revisões de nomes das Tech-spec 25 a 27 e 29.
 
 ---
 
@@ -80,10 +82,10 @@ Nota de revisão nas Tech-spec 25 e 26 e em `docs/tech-spec/MODELO-PLANILHA-IMPO
 
 ## 9. Critérios de aceite
 
-- [ ] Nenhum "produção", "ingrediente" ou "cardápio" no arquivo gerado, fora de dado da empresa.
-- [ ] A mesma planilha nas versões 1 e 2 dá a mesma prévia, fora o nome da aba nos erros.
-- [ ] O LibreOffice recalcula o arquivo novo sem erro (fórmulas com o nome novo das abas).
-- [ ] O usuário abre o arquivo no Excel sem aviso de reparo.
+- [x] Nenhum "produção", "ingrediente" ou "cardápio" no arquivo gerado, fora de dado da empresa.
+- ~~A mesma planilha nas versões 1 e 2 dá a mesma prévia, fora o nome da aba nos erros.~~ Revisão 1.
+- [x] O LibreOffice recalcula o arquivo novo sem erro (fórmulas com o nome novo das abas).
+- [x] O usuário abre o arquivo no Excel sem aviso de reparo (confirmado em 2026-12-30).
 
 ## 10. Casos de teste
 

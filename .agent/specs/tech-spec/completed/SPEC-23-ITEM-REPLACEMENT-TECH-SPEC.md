@@ -10,7 +10,7 @@
 
 > **Revisão 1 (2026-12-23) — implementação:** (1) o desvio sai das **quantidades** (convertida exata × arredondada), não dos custos em R$ com 2 casas: numa linha de poucos centavos, o arredondamento do dinheiro mostraria um salto que não existe. O número é o mesmo da decisão D2. (2) O `updated_at` das fichas é um valor único por troca, para o banco gravar tudo num lote só: com 1.000 fichas, 65 consultas em vez de 1.064. (3) Os testes de custo e de importação que contam consultas passaram a incluir um insumo nunca comprado, porque só ele lê a cadeia de trocas.
 
-> **Revisão de 2026-12-30, [Tech-spec 32](../SPEC-32-RECIPE-HISTORY-TECH-SPEC.md):** a troca de unidade grava, para cada ficha que usa o insumo, uma entrada `unit_change` no histórico, do insumo antigo para o novo.
+> **Revisão de 2026-12-30, [Tech-spec 32](./SPEC-32-RECIPE-HISTORY-TECH-SPEC.md):** a troca de unidade grava, para cada ficha que usa o insumo, uma entrada `unit_change` no histórico, do insumo antigo para o novo.
 
 ---
 

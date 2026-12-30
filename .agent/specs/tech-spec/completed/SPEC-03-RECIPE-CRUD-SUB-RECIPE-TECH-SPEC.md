@@ -16,7 +16,7 @@
 
 > **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** o detalhe da ficha não envia `stock_level` ao cozinheiro (Tech-spec 18).
 
-> **Revisão de 2026-12-30, [Tech-spec 32](../SPEC-32-RECIPE-HISTORY-TECH-SPEC.md):** cadastrar, editar e mudar a situação de uma ficha gravam uma entrada no histórico (`recipe_audit_logs`) na mesma transação; edição sem diferença não grava.
+> **Revisão de 2026-12-30, [Tech-spec 32](./SPEC-32-RECIPE-HISTORY-TECH-SPEC.md):** cadastrar, editar e mudar a situação de uma ficha gravam uma entrada no histórico (`recipe_audit_logs`) na mesma transação; edição sem diferença não grava.
 
 > **Revisão de 2026-12-30, [Tech-spec 33](./SPEC-33-DELETE-RECIPE-TECH-SPEC.md):** a decisão 6 ("a ficha nunca é apagada") muda: o admin exclui a ficha nunca usada (`DELETE /recipes/{recipe_id}`), com o insumo produzido do preparo.
 

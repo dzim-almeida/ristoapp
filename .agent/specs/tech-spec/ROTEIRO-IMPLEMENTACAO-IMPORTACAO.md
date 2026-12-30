@@ -94,7 +94,7 @@ O prato de 4 porções do V11 é criado pela API: o formulário não mostra por�
 ## 5. Fechamento
 
 - [x] As duas suítes completas verdes uma vez, depois da última mudança.
-- [x] Arquivo gerado aberto no Excel pelo usuário, ou registrado como "não verificado": enviado em 2026-12-30, **não verificado** até a resposta do usuário.
+- [x] Arquivo gerado aberto no Excel pelo usuário, ou registrado como "não verificado": enviado em 2026-12-30, aprovado pelo usuário no mesmo dia.
 - [x] Tempos com 200 fichas no acordo §6.
 - [x] Specs em `completed/`, índices e links corrigidos; notas de revisão aplicadas nas Tech-spec 03, 13, 14, 17, 20 e 21.
 - [x] `SUMMARY.md` do `tech-spec`: a seção "Importação de pratos finais" está desatualizada e é reescrita. `CHANGELOG.md` do `tech-spec` e do `inventory`.

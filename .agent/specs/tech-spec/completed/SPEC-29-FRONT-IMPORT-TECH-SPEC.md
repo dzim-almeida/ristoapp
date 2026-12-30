@@ -29,7 +29,7 @@
 > - **Resultado** (§6.7): a partir de 3 produções sem limites, uma linha só, "80 produções estão sem estoque mínimo e máximo" ("ou máximo", se a alguma falta só um), com "Definir limites" para o Estoque filtrado (achado 8).
 > - **Insumos que faltam** (§6.3): "Cadastrar insumo" abre o cadastro com o nome preenchido, o que o §2 tinha deixado fora (achado 9).
 
-> **Revisão 4 (2026-12-30) — nomes da ADR-005 do `inventory` (na branch `chore/recipes-review-specs`), decididos pelo usuário ([acordo](../../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 40 a 42):** (1) toda a tela diz preparo, insumo e preço de venda, com a concordância no masculino: "Pronto" e "Já cadastrado" nas duas abas, "Nenhum preparo com erro.", "Este preparo tem 3 erros. Corrija o preparo e o prato fica pronto junto." No guia, Pratos é "O que é vendido ao cliente, com o preço". (2) Com todas as fichas já cadastradas, a barra diz "Todas as fichas deste arquivo já estão cadastradas." (achado 20). O Figma não muda.
+> **Revisão 4 (2026-12-30) — nomes da [ADR-005](../../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md) do `inventory`, decididos pelo usuário ([acordo](../../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 40 a 42):** (1) toda a tela diz preparo, insumo e preço de venda, com a concordância no masculino: "Pronto" e "Já cadastrado" nas duas abas, "Nenhum preparo com erro.", "Este preparo tem 3 erros. Corrija o preparo e o prato fica pronto junto." No guia, Pratos é "O que é vendido ao cliente, com o preço". (2) Com todas as fichas já cadastradas, a barra diz "Todas as fichas deste arquivo já estão cadastradas." (achado 20). O Figma não muda.
 
 ---
 

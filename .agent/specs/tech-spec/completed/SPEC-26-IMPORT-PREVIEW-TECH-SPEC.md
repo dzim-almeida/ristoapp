@@ -19,7 +19,7 @@
 
 > **Revisão 3 (2026-12-30) — [verificação da importação](../../../docs/tech-spec/VERIFICACAO-IMPORTACAO.md), aprovada pelo usuário:** (1) produções do mesmo ciclo não aparecem em `blocked_by` uma da outra: o erro do ciclo já diz tudo (achado 14; revisa o §6.9 e a Revisão 1). (2) Markup vazio deixa de ser aviso: `is_default_markup` conta que vale o padrão, e a ficha fica `ready` (achado 17; revisa o §6.5 e a tabela de avisos).
 
-> **Revisão 4 (2026-12-30) — nomes da ADR-005 do `inventory` (na branch `chore/recipes-review-specs`), decididos pelo usuário ([acordo](../../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 40 a 42):** as mensagens e os títulos de aba e coluna usam os nomes novos ("Já existe um preparo com este nome.", "… não está no Estoque nem nos preparos deste arquivo.", "grupo Preparos"). O arquivo da versão 1 responde `IMPORT_TEMPLATE_INVALID`. O grupo da categoria continua lido pelo grupo do sistema, não pelo nome.
+> **Revisão 4 (2026-12-30) — nomes da [ADR-005](../../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md) do `inventory`, decididos pelo usuário ([acordo](../../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 40 a 42):** as mensagens e os títulos de aba e coluna usam os nomes novos ("Já existe um preparo com este nome.", "… não está no Estoque nem nos preparos deste arquivo.", "grupo Preparos"). O arquivo da versão 1 responde `IMPORT_TEMPLATE_INVALID`. O grupo da categoria continua lido pelo grupo do sistema, não pelo nome.
 
 ---
 

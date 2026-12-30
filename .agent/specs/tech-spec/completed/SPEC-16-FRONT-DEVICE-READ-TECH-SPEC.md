@@ -8,7 +8,7 @@
 | Bloqueia     | — |
 | Referência   | [acordo do `operational`](../../../docs/operational/ACORDO.md) decisões 9 e 35; série do `operational` ([roteiro](../../operational/ROTEIRO-IMPLEMENTACAO.md)) |
 
-> **Revisão 1 (2026-12-30), [Tech-spec 38](../SPEC-38-FRONT-DETAIL-TECH-SPEC.md):** `dispositivo-ficha` abre a página de detalhe, a mesma do app, no lugar do formulário travado. O preparo da composição abre na área do aparelho.
+> **Revisão 1 (2026-12-30), [Tech-spec 38](./SPEC-38-FRONT-DETAIL-TECH-SPEC.md):** `dispositivo-ficha` abre a página de detalhe, a mesma do app, no lugar do formulário travado. O preparo da composição abre na área do aparelho.
 
 ## 1. Objetivo
 

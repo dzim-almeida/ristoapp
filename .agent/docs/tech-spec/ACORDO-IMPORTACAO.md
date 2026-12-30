@@ -85,7 +85,7 @@ Complementa o [acordo do módulo](./ACORDO.md). Substitui a importação de prat
 
 ### Nomes e textos (decididos em 2026-12-30, depois da verificação)
 
-40. **Os nomes novos entram já na importação:** a ficha do que a cozinha prepara chama-se **preparo**, o ingrediente chama-se **insumo**, e o preço é o **preço de venda** (ADR-005 do `inventory` (na branch `chore/recipes-review-specs`)). Vale para a tela, a planilha e as mensagens. As decisões acima mantêm as palavras da época.
+40. **Os nomes novos entram já na importação:** a ficha do que a cozinha prepara chama-se **preparo**, o ingrediente chama-se **insumo**, e o preço é o **preço de venda** ([ADR-005](../inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md) do `inventory`). Vale para a tela, a planilha e as mensagens. As decisões acima mantêm as palavras da época.
 41. **A planilha da versão 1 não é aceita.** Ela recebe a mensagem do modelo antigo, que oferece o novo. Difere da Tech-spec 34, que previa ler as duas versões.
 42. Com todas as fichas do arquivo já cadastradas, a barra diz "Todas as fichas deste arquivo já estão cadastradas.".
 
@@ -158,11 +158,12 @@ TS = Tech-spec.
 
 - Medir o tempo real da prévia e da confirmação com 200 fichas antes de fixar o limite (decisão 33): critério de aceite das Tech-spec 26 e 27. Medição de partida, em 2026-12-30: gravar 200 fichas com o código atual, uma a uma, faz 6.606 consultas e leva 10,6 s com o banco local. **Prévia medida em 2026-12-30** (Tech-spec 26): 80 produções e 120 pratos de 10 ingredientes, com 1.000 insumos cadastrados, em 0,5 s (0,8 s na primeira) e 12 consultas, o mesmo número com 10 fichas. **Confirmação medida em 2026-12-30** (Tech-spec 27), com o mesmo arquivo: 3,4 s e 2.309 consultas.
 - **Decidido pelo usuário em 2026-12-30:** o limite de 200 fichas vale também para o arquivo que só tem produções. Nesse extremo a gravação faz 4.229 consultas em 6,0 s (banco local): acima das 3.000 consultas previstas, aceito porque o caso é raro e o tempo fica abaixo dos 15 s.
-- Abrir no Excel o arquivo gerado pelo sistema (o exemplo foi conferido só no LibreOffice): critério de aceite da Tech-spec 25, com o usuário.
+- ~~Abrir no Excel o arquivo gerado pelo sistema.~~ **Feito pelo usuário em 2026-12-30:** a planilha nova abre corretamente.
+- **Medido de novo em 2026-12-30, com o histórico** (Tech-spec 32): 80 preparos e 120 pratos em 2,7 s e 2.509 consultas; 200 preparos em 6,1 s e 4.429 consultas.
 
 ### Na integração
 
-- **A importação só entra na `develop` junto com a `feat/recipes-review`** (Inventory 70 e Tech-spec 35), para as telas não ficarem com nomes diferentes. Nesta branch, a importação diz "Preparos", e o Estoque e as outras telas de Fichas ainda dizem "Produção".
+- ~~A importação só entra na `develop` junto com a `feat/recipes-review`.~~ **Feito em 2026-12-30** ([relatório](./RELATORIO-INTEGRACAO.md)).
 - **Textos do aviso de 4 porções** (`SingleDishNotice.vue` e `RecipeDataSection.vue`): rever com a Sales 24 (`d407e7f1`, em `feat/dashboard`). Com ela, a venda passa a dividir pelas porções, e o aviso não pode mais dizer que o consumo sai N vezes maior.
 
 ## 7. Fora do escopo (registrado)

@@ -2,15 +2,17 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Implementada em parte (2026-12-30); a §6.3 depende da integração |
+| Status       | Concluída (2026-12-30) |
 | Camada       | Frontend (Vue 3 + TypeScript), features `recipes`, `inventory`, `production`, `stock-count`, `purchasing`, `team` e `operational` |
-| Dependências | [Inventory 70](../inventory/completed/SPEC-70-PREPARO-NAMING-INVENTORY.md) e [Tech-spec 34](./SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md), no mesmo PR |
+| Dependências | [Inventory 70](../../inventory/completed/SPEC-70-PREPARO-NAMING-INVENTORY.md) e [Tech-spec 34](./SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md), no mesmo PR |
 | Bloqueia     | Tech-spec 36, 37 e 38 |
-| Referência   | [ADR-005](../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md) §2.1 e §2.2; [acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) P1 e P2 |
+| Referência   | [ADR-005](../../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md) §2.1 e §2.2; [acordo da revisão](../../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) P1 e P2 |
 
-> **Revisão 1 (2026-12-30), ordem do usuário:** a §6.3 (importação) fica para a integração com `feat/recipes-import-remodel` ([roteiro](./ROTEIRO-REVISAO-FICHAS.md) §1, revisão 1). Até lá, `ImportRecipesView.vue` ainda diz "ingredientes" e "Bruto".
+> **Revisão 1 (2026-12-30), ordem do usuário:** a §6.3 (importação) fica para a integração com `feat/recipes-import-remodel` ([roteiro](../ROTEIRO-REVISAO-FICHAS.md) §1, revisão 1). Até lá, `ImportRecipesView.vue` ainda diz "ingredientes" e "Bruto".
 
 > **Revisão 2 (2026-12-30), implementação:** (1) As buscas da §9 acharam textos fora das tabelas da §6, trocados pela ADR-005 §2.1: a etiqueta "Semi" de `ReportConsumptionTable.vue` e `CycleItemsTable.vue` (Contagem) diz "Produzido"; `RecipeFormFooter.vue` acompanha os botões "Salvar prato" e "Salvar preparo". (2) **Mantidos:** "Vendido no cardápio: tem preço, lucro e margem." (cartão "Prato") e "…para o cardápio e ficha técnica" (exemplo da descrição) falam do cardápio, não do preço; "Insumos consolidados da produção" é o ato; "processo de credenciamento" (`auth`) não é ficha; "Bruto ÷ líquido" (Estoque) é a conta do fator de correção. (3) Fora da lista: testes, stories e fixtures ao lado, e `stock-count/utils/report.test.ts` (caso 5).
+
+> **Revisão 3 (2026-12-30), [integração](../../../docs/tech-spec/RELATORIO-INTEGRACAO.md) com a importação:** a §6.3 veio pronta da série da importação. As buscas da §9 repetidas no código junto acharam só "Cada venda conta a receita inteira", trocado por "a ficha inteira". O filtro de tipo de Vendas ainda diz "Bruto" (`sales/constants.ts`): fora das buscas desta spec, registrado como sugestão.
 
 ---
 
@@ -108,7 +110,7 @@ Os parâmetros de URL (`?status=`) não mudam. As telas de Compras, Vendas, Lote
 - [x] A mesma tela nunca mostra "Produção" e "Preparo" para a mesma coisa; o Estoque mostra o grupo "Preparos" e as Fichas a aba "Preparos".
 - [x] Vitest completo, `vue-tsc` e lint limpos.
 - [x] No navegador (skill `verify`): Grupos, detalhe do grupo, Fichas, Nova Produção e relatório da contagem (este pela story).
-- [ ] No navegador: importação. **Pendente:** revisão 1.
+- [x] No navegador: importação.
 
 ## 10. Casos de teste
 

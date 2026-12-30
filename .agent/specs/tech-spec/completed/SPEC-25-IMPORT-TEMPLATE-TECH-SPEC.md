@@ -12,7 +12,7 @@
 
 > **Revisão 2 (2026-12-30) — [verificação da importação](../../../docs/tech-spec/VERIFICACAO-IMPORTACAO.md), aprovada pelo usuário:** (1) a coluna Conferência de Ingredientes só diz "A ficha não pode usar ela mesma" quando o nome é de uma produção: prato com o nome do insumo que usa é aceito, como na prévia (achado 4). (2) As quantidades passam do formato `0.###` para "Geral", porque o Excel mostraria 8 como "8," (achado 15; revisa a tabela do §6).
 
-> **Revisão 3 (2026-12-30) — nomes da ADR-005 do `inventory` (na branch `chore/recipes-review-specs`), decididos pelo usuário ([acordo](../../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 40 a 42):** `TEMPLATE_VERSION = 2`. Abas "Preparos" e "Insumos", "Preço de venda (R$)", "Recipiente de serviço", "Categorias de Preparos", e as dicas e instruções com os mesmos nomes. Chaves, limites e aparência não mudam. O texto do modelo está em [MODELO-PLANILHA-IMPORTACAO](../../../docs/tech-spec/MODELO-PLANILHA-IMPORTACAO.md).
+> **Revisão 3 (2026-12-30) — nomes da [ADR-005](../../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md) do `inventory`, decididos pelo usuário ([acordo](../../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 40 a 42):** `TEMPLATE_VERSION = 2`. Abas "Preparos" e "Insumos", "Preço de venda (R$)", "Recipiente de serviço", "Categorias de Preparos", e as dicas e instruções com os mesmos nomes. Chaves, limites e aparência não mudam. O texto do modelo está em [MODELO-PLANILHA-IMPORTACAO](../../../docs/tech-spec/MODELO-PLANILHA-IMPORTACAO.md).
 
 ---
 
@@ -189,7 +189,7 @@ As fórmulas de cada aba são gravadas em todas as linhas de dados. Fórmulas em
 - [x] As abas de preenchimento saem sem linha de exemplo.
 - [x] Com 2.000 insumos, o arquivo é gerado em até 3 s nesta máquina.
 - [x] Recalculado no LibreOffice, nenhuma fórmula dá erro, com a planilha vazia e com uma ficha de cada tipo.
-- [ ] **Verificação do usuário:** o arquivo gerado abre no Excel sem aviso de reparo, com listas, dicas e coluna Conferência funcionando (acordo §6). Sem Excel na máquina, registrar como "não verificado" e pedir ao usuário antes do merge.
+- [x] **Verificação do usuário (aprovada em 2026-12-30):** o arquivo gerado abre no Excel sem aviso de reparo, com listas, dicas e coluna Conferência funcionando (acordo §6). Sem Excel na máquina, registrar como "não verificado" e pedir ao usuário antes do merge.
 - [x] Suíte completa do backend verde.
 
 ## 10. Casos de teste

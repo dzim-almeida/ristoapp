@@ -1,6 +1,6 @@
 # Roteiro de implementação — Revisão das fichas técnicas
 
-_Criado em 2026-12-30. As dez specs foram aprovadas pelo usuário em 2026-12-30. Implementada em 2026-12-30, fora o que depende da importação ([relatório](../../docs/tech-spec/RELATORIO-AJUSTES-IMPORTACAO.md))._
+_Criado em 2026-12-30. As dez specs foram aprovadas pelo usuário em 2026-12-30. Implementada em 2026-12-30 e [integrada com a importação](../../docs/tech-spec/RELATORIO-INTEGRACAO.md) no mesmo dia. Falta só a Tech-spec 37 §6.7, que espera a Sales 24._
 
 Série do [acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md), com a [ADR-005](../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md).
 
@@ -40,15 +40,15 @@ flowchart LR
 | # | Spec | Módulo | Camada | Skills | Pronto quando |
 |---|------|--------|--------|--------|---------------|
 | 1 | [Tech-spec 31](./completed/SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md) | `tech-spec` | Backend | `tdd` | 15 casos |
-| 2 | [Tech-spec 32](./SPEC-32-RECIPE-HISTORY-TECH-SPEC.md) | `tech-spec` | Backend | `tdd`, `migration` | 16 casos; importação de 200 fichas medida de novo |
+| 2 | [Tech-spec 32](./completed/SPEC-32-RECIPE-HISTORY-TECH-SPEC.md) | `tech-spec` | Backend | `tdd`, `migration` | 16 casos; importação de 200 fichas medida de novo |
 | 3 | [Inventory 69](../inventory/completed/SPEC-69-DELETE-SEMI-PREPARED-INVENTORY.md) | `inventory` | Backend | `tdd` | 9 casos |
 | 4 | [Tech-spec 33](./completed/SPEC-33-DELETE-RECIPE-TECH-SPEC.md) | `tech-spec` | Backend | `tdd`, `environment` | 15 casos, os 2 de concorrência com commits reais |
 | 5 | [Inventory 70](../inventory/completed/SPEC-70-PREPARO-NAMING-INVENTORY.md) | `inventory` | Backend | `tdd`, `migration` | 11 casos |
-| 6 | [Tech-spec 34](./SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md) | `tech-spec` | Backend | `tdd` | 7 casos; suíte completa do backend |
-| 7 | [Tech-spec 35](./SPEC-35-FRONT-NAMING-TECH-SPEC.md) | `tech-spec` | Frontend | `tdd` | 7 casos e as buscas da §9 limpas |
+| 6 | [Tech-spec 34](./completed/SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md) | `tech-spec` | Backend | `tdd` | 7 casos; suíte completa do backend |
+| 7 | [Tech-spec 35](./completed/SPEC-35-FRONT-NAMING-TECH-SPEC.md) | `tech-spec` | Frontend | `tdd` | 7 casos e as buscas da §9 limpas |
 | 8 | [Tech-spec 36](./completed/SPEC-36-FRONT-LIST-TECH-SPEC.md) | `tech-spec` | Frontend | `tdd`, `design` | 13 casos |
 | 9 | [Tech-spec 37](./SPEC-37-FRONT-FORM-TECH-SPEC.md) | `tech-spec` | Frontend | `tdd` | 15 casos |
-| 10 | [Tech-spec 38](./SPEC-38-FRONT-DETAIL-TECH-SPEC.md) | `tech-spec` | Frontend | `tdd`, `design`, `verify` | 15 casos; suíte completa do frontend |
+| 10 | [Tech-spec 38](./completed/SPEC-38-FRONT-DETAIL-TECH-SPEC.md) | `tech-spec` | Frontend | `tdd`, `design`, `verify` | 15 casos; suíte completa do frontend |
 
 Cada uma termina com a skill `code-review`, no formato da §3 dela, antes do commit.
 
@@ -71,7 +71,7 @@ Skill `verify`, pilha local, dados fictícios.
 | V4 | Excluir preparo com ordem cancelada, prato ligado a produto do caixa e preparo em outra ficha | Três motivos certos; "Inativar" funciona |
 | V5 | Banco migrado com um grupo comum "Preparos" | Grupo de sistema "Preparos" e o comum "Preparos (comprados)"; filtros e contagem funcionam |
 | V6 | Estoque, Grupos, Fichas, Nova Produção, Compras, Contagem e importação | Um só nome para cada coisa |
-| V7 | Importar a planilha antiga já preenchida e a nova | As duas entram |
+| V7 | Importar a planilha antiga já preenchida e a nova | A nova entra; a antiga é recusada, com o modelo novo (decisão do usuário, [Tech-spec 34](./completed/SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md) revisão 1) |
 | V8 | Mudar preço e composição | O histórico mostra pessoa, antes e depois |
 | V9 | Digitar e sair pelo menu, por voltar e fechando a aba | Pergunta nas três |
 | V10 | Duplicar prato e preparo | Só grava ao salvar; preparo sem estoque |

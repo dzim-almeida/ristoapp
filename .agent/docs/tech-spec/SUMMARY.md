@@ -18,20 +18,20 @@ _Última atualização: 2026-12-30 (Tech-spec 25 a 38: importação de pratos e 
 | Frontend | Sub-receita no mesmo formulário: unidade de controle, estoque do insumo semi-preparado (inclusão), vínculo com o insumo (edição) e financeiro do lote | Tech-spec 08 |
 | Backend | Validade por modo de conservação na sub-receita (`recipe_shelf_lives`, teto do modo, `SHELF_LIFE_REQUIRED` na criação) e no `public.py` para a OP | Tech-spec 10 |
 | Backend | Categorias de ficha por grupo fixo (`dish` e `production`, até 15 cada); a ficha só aceita categoria ativa do grupo do seu tipo; resumo por tipo (`without_shelf_life`, `counts`); categoria do insumo produzido acompanha a da sub-receita | Tech-spec 20 |
-| Frontend | Abas Pratos e Produção na Visão Geral (cards, colunas e filtros por aba), formulário com a categoria do grupo do tipo, Categorias de Ficha por grupo (limite, vincular, tirar do grupo) e importação sem criar categoria | Tech-spec 21 |
+| Frontend | Abas Pratos e Preparos na Visão Geral (cards, colunas e filtros por aba), formulário com a categoria do grupo do tipo, Categorias de Ficha por grupo (limite, vincular, tirar do grupo) e importação sem criar categoria | Tech-spec 21 |
 | Frontend | Página "Modos de conservação" (`/fichas-tecnicas/modos-conservacao`, sugeridos, teto, inativar) e bloco "Validade" na sub-receita, com o erro do teto no campo | Tech-spec 11 |
 | Backend | Fichas na troca de unidade do insumo: toda ficha passa para o insumo novo com a quantidade convertida, conferida pela pessoa antes | Tech-spec 23 |
-| Backend | Importação de pratos e produções: modelo Excel com as listas da empresa, prévia (validação, unidades, dependências entre fichas) e confirmação tudo ou nada | Tech-spec 25 a 27 |
+| Backend | Importação de pratos e preparos: modelo Excel com as listas da empresa, prévia (validação, unidades, dependências entre fichas) e confirmação tudo ou nada | Tech-spec 25 a 27 |
 | Backend | Prato gravado com mais de 1 porção: prévia e conversão, dividindo por N ou só corrigindo para 1 | Tech-spec 28 |
 | Frontend | Tela `/fichas-tecnicas/importar`: guia, envio, conferência em abas, confirmação e resultado | Tech-spec 29 |
-| Frontend | Aviso e diálogo na ficha do prato com mais de 1 porção | Tech-spec 30 |
+| Frontend | Aviso e diálogo do prato com mais de 1 porção, no detalhe e no formulário | Tech-spec 30 e 38 |
 | Backend | Custo incompleto: ficha com insumo sem custo fica sem saúde, CMV e preço sugerido, e fora da média; custo total, rendimento, custo por unidade e validade na lista | Tech-spec 31 |
-| Backend | Histórico de alterações (`GET /recipes/{id}/history`), com valores antes e depois; tabela somente-inserção | Tech-spec 32 (em parte) |
+| Backend | Histórico de alterações (`GET /recipes/{id}/history`), com valores antes e depois, também na importação e na divisão do prato antigo; tabela somente-inserção | Tech-spec 32 |
 | Backend | `DELETE /recipes/{id}` (só admin) para ficha nunca usada; no preparo, sai também o insumo produzido | Tech-spec 33 |
-| Frontend | Nomes de cozinha em todas as telas: Prato, Preparo, Insumo, Preço de venda, porção, Situação ([ADR-005](../inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md)) | Tech-spec 35 (em parte) |
+| Frontend | Nomes de cozinha em todas as telas: Prato, Preparo, Insumo, Preço de venda, porção, Situação ([ADR-005](../inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md)) | Tech-spec 35 |
 | Frontend | Lista com colunas por tipo, "Custo incompleto" e cartões no celular | Tech-spec 36 |
-| Frontend | Formulário com custos que somam o total, aviso do insumo sem custo, pergunta antes de sair e cópia (`?copiar={id}`) | Tech-spec 37 (em parte) |
-| Frontend | Página de detalhe para todos os papéis e para o aparelho, com exclusão, duplicação e histórico; edição em rota própria | Tech-spec 38 (em parte) |
+| Frontend | Formulário com custos que somam o total, aviso do insumo sem custo, pergunta antes de sair e cópia (`?copiar={id}`) | Tech-spec 37 (a §6.7 espera a Sales 24) |
+| Frontend | Página de detalhe para todos os papéis e para o aparelho, com exclusão, duplicação e histórico; edição em rota própria | Tech-spec 38 |
 
 ## Arquivos principais
 - `backend/src/modules/recipes/` — `routers/`, `services/` (`recipes.py`, `listing.py`, `composition.py`, `costing.py`, `tree.py`, `import_*.py` e `imports.py` da importação, `single_dish.py`), `costing.py` (contas puras), `database/`, `schemas/`
@@ -49,14 +49,13 @@ _Última atualização: 2026-12-30 (Tech-spec 25 a 38: importação de pratos e 
 - Outros módulos leem as fichas só pelo `recipes/public.py` (Tech-spec 09): `get_production_recipes` (ficha, rendimento e composição na base, qualquer tipo e status) e `get_theoretical_costs` (custo dos insumos por lote e por unidade base, sem a mão de obra e as perdas da própria ficha). `get_recipe_ids_in_category` dá as fichas que estão numa categoria agora (filtro da lista de OPs). O `recipes` nunca importa o `production`.
 
 ## Pendências conhecidas
-- **Integração com a importação:** a `feat/recipes-review` não entra na `develop` sem a `feat/recipes-import-remodel` com os nomes novos (Tech-spec 34, 35 §6.3, 37 §6.7 e partes da 32 e da 38). Lista no [relatório](./RELATORIO-AJUSTES-IMPORTACAO.md).
+- **Textos do aviso de 4 porções e do rendimento antigo** (Tech-spec 37 §6.7): mudam quando a Sales 24, da `feat/dashboard`, entrar. Até lá, os textos atuais são verdade ([relatório](./RELATORIO-INTEGRACAO.md)).
 - **Na publicação:** antes da migração em produção, rodar a consulta da [Inventory 70](../../specs/inventory/completed/SPEC-70-PREPARO-NAMING-INVENTORY.md) §6.1 e avisar as empresas listadas; ajustar `HISTORY_STARTED_ON` (`frontend/src/features/recipes/constants.ts`) para o dia.
 - Telas de categoria duplicadas entre `inventory` e `recipes` (Tech-spec 05 D2): unificar em `shared/` quando surgir a terceira.
 - `BaseCombobox` sem opção desabilitada: o insumo repetido na composição é recusado ao escolher, com a mensagem, em vez de aparecer desabilitado (Tech-spec 07, revisão 1).
 - A linha da composição não traz o código do preparo: a tela mostra só "Preparo".
 - A story `Inventory/CategoriesView` não renderiza no Storybook (faltam as rotas do estoque no decorator); é anterior à série.
 - **Prato de 1 porção com rendimento antigo:** sem aviso nem correção na tela ([acordo](./ACORDO-IMPORTACAO.md) §7).
-- **Integração da importação:** entra na `develop` só junto com a `feat/recipes-review`, e os textos do aviso de 4 porções mudam com a Sales 24 ([acordo](./ACORDO-IMPORTACAO.md) §6).
 
 ## Importação de pratos e preparos
 
