@@ -17,7 +17,7 @@ pytestmark = pytest.mark.anyio
 
 BASE = "/api/v1/inventory/groups"
 CATEGORIES = "/api/v1/inventory/categories"
-RESERVED = "O nome Produção é reservado para o grupo dos insumos produzidos."
+RESERVED = "Os nomes Preparos e Produção são reservados pelo sistema. Escolha outro."
 DUPLICATE = "Já existe um grupo com este nome."
 
 
@@ -248,16 +248,21 @@ async def test_create_refuses_a_duplicate_name(client, as_admin, make_item_group
 
 
 @pytest.mark.parametrize("with_system", [False, True])
-@pytest.mark.parametrize("name", ["producao", "Produção"])
+@pytest.mark.parametrize("name", ["producao", "Produção", "preparos", "PRODUCAO"])
 async def test_production_is_a_reserved_name(client, as_admin, make_item_group, with_system, name):
-    """Inventory 46 · case 25."""
+    """Inventory 46 · case 25; Inventory 70 · case 08."""
     if with_system:
-        await make_item_group(name="Produção", is_system=True)
+        await make_item_group(name="Preparos", is_system=True)
 
     response = await client.post(BASE, json={"name": name}, headers=as_admin)
 
     assert response.status_code == 409
     assert (error(response)["code"], error(response)["message"]) == ("GROUP_NAME_ALREADY_EXISTS", RESERVED)
+
+
+async def test_the_singular_is_a_free_name(client, as_admin):
+    """Inventory 70 · case 08."""
+    assert (await client.post(BASE, json={"name": "Preparo"}, headers=as_admin)).status_code == 201
 
 
 async def test_same_name_in_another_company_is_accepted(client, as_admin, make_item_group, company_b):
@@ -338,8 +343,8 @@ async def test_rename_refuses_another_groups_name_and_the_reserved_one(client, a
 
 
 async def test_system_group_cannot_be_renamed_or_deleted(client, as_admin, make_item_group, company_a, audit_rows):
-    """Inventory 46 · case 32."""
-    system = await make_item_group(name="Produção", is_system=True)
+    """Inventory 46 · case 32; Inventory 70 · case 09."""
+    system = await make_item_group(name="Preparos", is_system=True)
 
     renamed = await client.patch(f"{BASE}/{system.id}", json={"name": "Outro"}, headers=as_admin)
     deleted = await client.delete(f"{BASE}/{system.id}", headers=as_admin)
@@ -347,7 +352,8 @@ async def test_system_group_cannot_be_renamed_or_deleted(client, as_admin, make_
     for response in (renamed, deleted):
         assert response.status_code == 409
         assert error(response)["code"] == "GROUP_SYSTEM_LOCKED"
-    assert (await client.get(f"{BASE}/{system.id}", headers=as_admin)).json()["data"]["name"] == "Produção"
+        assert error(response)["message"] == "O grupo Preparos é mantido pelo sistema e não pode ser alterado."
+    assert (await client.get(f"{BASE}/{system.id}", headers=as_admin)).json()["data"]["name"] == "Preparos"
     assert await audit_rows(company_a) == []
 
 

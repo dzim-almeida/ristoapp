@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-11-10), implementação:** os cards são os da Visão Geral de Fichas (`RecipesSummaryCards.vue`), não o `FinalDishFinancials.vue` da §3. O segundo card passou de "CMV médio do cardápio" para **"CMV do cardápio"**; o terceiro, de "Lucro médio operacional" para **"Lucro líquido unitário"** (P2), com o sufixo "/ porção, em média" (o número é a média dos pratos). Nada foi removido: não havia card duplicado. O aviso do teto continua um `BaseAlert` (não há `BaseTip`, UI 10 revisão 1), com o texto "As fichas podem usar um prazo diferente do padrão. O teto é opcional: com ele, o prazo de nenhuma ficha passa desse limite." (o prazo igual ao teto é aceito, por isso não "sempre menor").
 
+> **Revisão 2 (2026-12-30), [Tech-spec 36](./SPEC-36-FRONT-LIST-TECH-SPEC.md):** os cards passam a "CMV médio dos pratos" e "Lucro médio por prato", sem o sufixo "/ porção, em média", com a legenda das fichas de custo incompleto que ficaram fora.
+
 ## 1. Objetivo
 
 Corrigir o texto e a composição da visão geral das fichas e o tip dos modos de conservação (R5, R6): o segundo card se chama "CMV do cardápio", o "Lucro médio" deixa de confundir, e o tip do teto do prazo explica a regra.

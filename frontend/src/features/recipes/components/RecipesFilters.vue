@@ -5,14 +5,14 @@ import { computed } from 'vue'
 import { BaseFilterBar, BaseInput, BaseSelect, type SelectOption } from '@/shared/components'
 
 import { RECIPE_SEARCH_MAX } from '../constants'
-import type { Health, RecipeCategoryOption, RecipesFilters, RecipeType } from '../types'
+import type { HealthFilter, RecipeCategoryOption, RecipesFilters, RecipeType } from '../types'
 import { HEALTH_OPTIONS } from './health-presentation'
 
 const { categoryId, type, status, health, categories, showHealth, showType = false } = defineProps<{
   categoryId: string | null
   type: RecipeType | null
   status: RecipesFilters['status']
-  health: Health | null
+  health: HealthFilter | null
   /** Active categories by name (GET /categories/options). */
   categories: RecipeCategoryOption[]
   /** The API refuses the health filter to the cook (D3). */
@@ -28,7 +28,7 @@ const emit = defineEmits<{
   'update:categoryId': [categoryId: string | null]
   'update:type': [type: RecipeType | null]
   'update:status': [status: RecipesFilters['status']]
-  'update:health': [health: Health | null]
+  'update:health': [health: HealthFilter | null]
 }>()
 
 const categoryOptions = computed<SelectOption[]>(() => [
@@ -39,11 +39,11 @@ const categoryOptions = computed<SelectOption[]>(() => [
 const TYPE_OPTIONS: SelectOption[] = [
   { value: null, label: 'Todos os tipos' },
   { value: 'final_dish', label: 'Prato' },
-  { value: 'sub_recipe', label: 'Produção' },
+  { value: 'sub_recipe', label: 'Preparo' },
 ]
 
 const STATUS_OPTIONS: SelectOption[] = [
-  { value: null, label: 'Todos os status' },
+  { value: null, label: 'Todas as situações' },
   { value: 'active', label: 'Ativas' },
   { value: 'inactive', label: 'Inativas' },
 ]
@@ -61,8 +61,8 @@ const STATUS_OPTIONS: SelectOption[] = [
         type="search"
         :leading-icon="Search"
         :maxlength="RECIPE_SEARCH_MAX"
-        placeholder="Pesquisar receita, categoria ou ingrediente..."
-        aria-label="Pesquisar receita, categoria ou ingrediente"
+        placeholder="Pesquisar ficha, categoria ou insumo..."
+        aria-label="Pesquisar ficha, categoria ou insumo"
         clearable
         clear-label="Limpar busca"
         @keydown.enter.prevent="emit('applySearch')"
@@ -89,9 +89,9 @@ const STATUS_OPTIONS: SelectOption[] = [
     <BaseSelect
       :model-value="status"
       :options="STATUS_OPTIONS"
-      label="Filtrar por status"
+      label="Filtrar por situação"
       :highlighted="status !== null"
-      class="md:w-44"
+      class="md:w-48"
       @update:model-value="emit('update:status', $event as RecipesFilters['status'])"
     />
     <BaseSelect
@@ -101,7 +101,7 @@ const STATUS_OPTIONS: SelectOption[] = [
       label="Filtrar por saúde financeira"
       :highlighted="health !== null"
       class="md:w-52"
-      @update:model-value="emit('update:health', $event as Health | null)"
+      @update:model-value="emit('update:health', $event as HealthFilter | null)"
     />
   </BaseFilterBar>
 </template>

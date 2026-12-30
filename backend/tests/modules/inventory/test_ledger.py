@@ -100,8 +100,9 @@ async def test_list_reads_the_same_balances_and_levels_as_the_sum(
         level = stock_level(balance, Decimal(5000), Decimal(30000))
         expected_levels[row["id"]] = level
         assert (row["stock"], row["stock_level"]) == (str(to_display(balance, Unit.KG)), level.value)
-    severities = [STOCK_LEVEL_SEVERITY[expected_levels[row["id"]]] for row in data]
-    assert severities == sorted(severities)
+    # Inactive items end the list, each group by severity (Inventory 03 revision 6)
+    order = [(not row["is_active"], STOCK_LEVEL_SEVERITY[expected_levels[row["id"]]]) for row in data]
+    assert order == sorted(order)
     below_ids = {row["id"] for row in below.json()["data"]}
     assert below_ids == {item_id for item_id, level in expected_levels.items() if STOCK_LEVEL_SEVERITY[level] <= 2}
 

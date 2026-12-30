@@ -281,7 +281,7 @@ async def test_dish_with_a_production_category_and_sub_recipe_with_a_dish_one(
     assert (pizza.status_code, error(pizza)["code"], error(pizza)["field"]) == (422, "CATEGORY_NOT_IN_RECIPE_GROUP", "category_id")
     assert "grupo Pratos" in error(pizza)["message"]
     assert (sauce.status_code, error(sauce)["code"]) == (422, "CATEGORY_NOT_IN_RECIPE_GROUP")
-    assert "grupo Produção" in error(sauce)["message"]
+    assert "grupo Preparos" in error(sauce)["message"]  # Inventory 70 · case 10
 
 
 async def test_category_of_both_groups(client, as_admin, created_sauce, created_pizza):

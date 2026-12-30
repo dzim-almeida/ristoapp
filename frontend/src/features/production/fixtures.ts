@@ -385,7 +385,7 @@ export const LOT_LABELS: LotLabels = {
   ],
 }
 
-/** The order that made LOT (D05 "Insumos da receita"): Tomate (raw) and Caldo Base read from OP-2026-077. */
+/** The order that made LOT (D05 "Insumos da ficha"): Tomate (raw) and Caldo Base read from OP-2026-077. */
 export const LOT_ORDER: Order = orderDetail({
   status: 'completed',
   id: LOT.reference_id,

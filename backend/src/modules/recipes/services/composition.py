@@ -27,6 +27,19 @@ class ValidLine:
     gross_base: Decimal
 
 
+def valid_line(index: int, item: StockItemInfo, unit: Unit, gross: Decimal, net: Decimal) -> ValidLine:
+    """A checked line with its derived factor and gross base."""
+    return ValidLine(
+        index=index,
+        item=item,
+        unit=unit,
+        gross_quantity=gross,
+        net_quantity=net,
+        correction_factor=correction_factor_of(gross, net),
+        gross_base=inventory_public.to_base(gross, inventory_public.factor_to_base(unit)),
+    )
+
+
 async def validate_lines(
     session: AsyncSession,
     ctx: SecurityContext,
@@ -56,19 +69,7 @@ async def validate_lines(
             net = net_from_factor(line.gross_quantity, line.correction_factor)
             if net == 0:
                 raise errors.net_quantity_zero(index)
-        valid.append(
-            ValidLine(
-                index=index,
-                item=item,
-                unit=line.unit,
-                gross_quantity=line.gross_quantity,
-                net_quantity=net,
-                correction_factor=correction_factor_of(line.gross_quantity, net),
-                gross_base=inventory_public.to_base(
-                    line.gross_quantity, inventory_public.factor_to_base(line.unit)
-                ),
-            )
-        )
+        valid.append(valid_line(index, item, line.unit, line.gross_quantity, net))
     return valid
 
 

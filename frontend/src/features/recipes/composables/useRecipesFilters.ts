@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { RECIPE_SEARCH_MAX, SEARCH_DEBOUNCE_MS } from '../constants'
 import { readRecipesQuery, toRecipesQuery } from '../schemas/filters.schema'
-import type { Health, RecipesFilters, RecipeType } from '../types'
+import type { HealthFilter, RecipesFilters, RecipeType } from '../types'
 import { useRecipesApi } from './useRecipesApi'
 
 /**
@@ -56,7 +56,7 @@ export function useRecipesFilters() {
     /** Another tab: the category belongs to a group and the health only exists in Pratos (D2). */
     setType: (type: RecipeType | null) => write({ ...filters.value, type, categoryId: null, health: null, page: 1 }),
     setStatus: (status: RecipesFilters['status']) => write({ ...filters.value, status, page: 1 }),
-    setHealth: (health: Health | null) => write({ ...filters.value, health, page: 1 }),
+    setHealth: (health: HealthFilter | null) => write({ ...filters.value, health, page: 1 }),
     setPage: (page: number) => write({ ...filters.value, page }),
     clear: async () => {
       searchText.value = ''

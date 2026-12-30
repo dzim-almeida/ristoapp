@@ -50,7 +50,7 @@ const balance = (row: Row, key: BalanceKey): string =>
           <span class="flex min-w-0 flex-col gap-0.5">
             <span v-if="row.item" class="flex flex-wrap items-center gap-2">
               <span data-part="item-name" class="font-semibold break-words text-text">{{ row.item.name }}</span>
-              <BaseBadge v-if="row.item.kind === 'semi_prepared'" shape="pill">Semi</BaseBadge>
+              <BaseBadge v-if="row.item.kind === 'semi_prepared'" shape="pill">Produzido</BaseBadge>
               <BaseBadge v-if="row.item.negative" data-part="item-surplus" tone="amber" shape="pill" :icon="TriangleAlert">Sobra</BaseBadge>
             </span>
             <span v-else class="font-bold text-text">Total do ciclo</span>
@@ -80,7 +80,7 @@ const balance = (row: Row, key: BalanceKey): string =>
       <span v-if="row.item" data-part="cycle-item" class="flex flex-col gap-0.5">
         <span class="flex flex-wrap items-center gap-2">
           <span data-part="item-name" class="font-semibold text-text">{{ row.item.name }}</span>
-          <BaseBadge v-if="row.item.kind === 'semi_prepared'" shape="pill">Semi</BaseBadge>
+          <BaseBadge v-if="row.item.kind === 'semi_prepared'" shape="pill">Produzido</BaseBadge>
           <BaseBadge v-if="row.item.negative" data-part="item-surplus" tone="amber" shape="pill" :icon="TriangleAlert">Sobra</BaseBadge>
         </span>
         <span class="text-xs text-text-muted">{{ row.item.unit }}</span>

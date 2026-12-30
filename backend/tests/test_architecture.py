@@ -125,6 +125,10 @@ def test_auth_public_contract_exposes_no_model_nor_password_function():
 # Inventory 12 §6.1: what the recipes module reads and writes in the inventory; Inventory 14:
 # what the production module reserves
 INVENTORY_PUBLIC_API = {
+    # Catalogs matched by name, for the import of recipes (Inventory 68)
+    "ItemCatalogEntry",
+    "get_conservation_mode_catalog",
+    "get_item_catalog",
     # The change of the unit of an item (Inventory 62 §6)
     "CountItemReplacedError",
     "ItemLineage",
@@ -217,9 +221,12 @@ INVENTORY_PUBLIC_API = {
     "get_stock_items",
     "search_item_ids",
     "InventoryContractError",
+    "SemiPreparedInUseError",  # Inventory 69
     "SemiPreparedNameTakenError",
     "SemiPreparedRequest",
+    "claim_item_references",  # Inventory 69
     "create_semi_prepared",
+    "delete_semi_prepared",  # Inventory 69
     "rename_semi_prepared",
     "set_semi_prepared_category",  # Tech-spec 20
     "set_semi_prepared_status",

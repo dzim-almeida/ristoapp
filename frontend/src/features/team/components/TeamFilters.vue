@@ -49,7 +49,7 @@ const emit = defineEmits<{
     <BaseSelect
       :model-value="status"
       :options="STATUS_OPTIONS"
-      label="Filtrar por status"
+      label="Filtrar por situação"
       :highlighted="status !== null"
       class="md:w-52"
       @update:model-value="emit('update:status', $event as MemberStatus | null)"

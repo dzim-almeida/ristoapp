@@ -8,6 +8,8 @@
 | Bloqueia     | Inventory 57, Tech-spec 22, Production 25, Stock-Count 40 e 41 (telas que passam a usar a barra); UI-20 (o aviso flutua acima da barra) |
 | Referência   | Pedido do usuário (2026-12-19): "o módulo de compra tem um footer móvel interessante; quero esse footer em todas as telas com botões no final da página"; `PurchaseDraftBar`, `PurchaseListFormBar` e `SupplierSaveBar` na `feat/purchasing` |
 
+> **Revisão 1 (2026-12-30) — [verificação da importação](../../../docs/tech-spec/VERIFICACAO-IMPORTACAO.md), achado 12:** abaixo de 640 px, `status` fica em cima e `start` e `end` ficam lado a lado quando cabem (§6.1 e §7 previam um por linha). Com duas ações em `end`, tudo segue um por linha, na ordem antiga. Um `status` vazio deixa de ocupar uma linha. A raiz ganha `data-action-bar`, usado pela UI 20.
+
 ---
 
 ## 1. Objetivo

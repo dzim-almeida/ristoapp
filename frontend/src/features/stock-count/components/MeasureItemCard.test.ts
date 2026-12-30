@@ -95,7 +95,7 @@ describe('MeasureItemCard', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('Nenhuma etiqueta lida')
     expect(wrapper.text()).toContain('Quantidade sem etiqueta')
-    expect(wrapper.text()).toContain('semi-preparado')
+    expect(wrapper.text()).toContain('produzido')
     expect(wrapper.findAll('button').some((node) => node.text() === 'Adicionar medição')).toBe(false)
 
     await wrapper.findAll('button').find((node) => node.text() === 'Não há etiquetas')!.trigger('click')

@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { ShieldCheck } from '@lucide/vue'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, nextTick, ref } from 'vue'
 
 import BaseAlert from './BaseAlert.vue'
@@ -254,6 +254,65 @@ describe('BaseAlert', () => {
 
       expect(scrollIntoView).not.toHaveBeenCalled()
       vi.restoreAllMocks()
+    })
+
+    describe('over the action bar (verification of the import, finding 6)', () => {
+      let bar: HTMLElement
+      let barTop = 0
+      const BAR_HEIGHT = 118
+      const ALERT_HEIGHT = 54
+
+      beforeEach(() => {
+        vi.stubGlobal('innerHeight', 844)
+        bar = document.createElement('div')
+        bar.dataset.actionBar = ''
+        document.body.append(bar)
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+          return (this === bar ? { top: barTop, bottom: barTop + BAR_HEIGHT } : { top: 0, bottom: 0 }) as DOMRect
+        })
+        vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(ALERT_HEIGHT)
+      })
+      afterEach(() => {
+        bar.remove()
+        vi.unstubAllGlobals()
+        vi.restoreAllMocks()
+      })
+      const bottom = (el: Element) => (el as HTMLElement).style.bottom
+      const open = async () => {
+        const wrapper = mount(BaseAlert, { props: { tone: 'success', live: true, floating: true }, slots: { default: 'Salvo.' } })
+        await nextTick()
+        return wrapper
+      }
+
+      it('sits above a bar taller than its usual place', async () => {
+        barTop = 710
+        expect(bottom((await open()).element)).toBe('144px') // 844 - 710 + 10
+      })
+
+      it('keeps its place over a bar that does not reach it, and without a bar', async () => {
+        barTop = 774 // one row of small buttons, as on a computer
+        expect(bottom((await open()).element)).toBe('')
+        barTop = 200 // a short page: the bar is far above
+        expect(bottom((await open()).element)).toBe('')
+        bar.remove()
+        expect(bottom((await open()).element)).toBe('')
+      })
+
+      it('follows the bar when the page scrolls', async () => {
+        barTop = 710
+        const wrapper = await open()
+        barTop = 640 // the end of the page: the footer pushes the bar up
+        window.dispatchEvent(new Event('scroll'))
+        await nextTick()
+        expect(bottom(wrapper.element)).toBe('214px')
+      })
+
+      it('leaves an alert of the page where it is', async () => {
+        barTop = 710
+        const wrapper = mount(BaseAlert, { props: { tone: 'danger', live: true }, slots: { default: 'Erro.' } })
+        await nextTick()
+        expect(bottom(wrapper.element)).toBe('')
+      })
     })
   })
 })

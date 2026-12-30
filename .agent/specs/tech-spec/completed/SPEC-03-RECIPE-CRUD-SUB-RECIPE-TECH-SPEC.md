@@ -16,6 +16,10 @@
 
 > **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** o detalhe da ficha não envia `stock_level` ao cozinheiro (Tech-spec 18).
 
+> **Revisão de 2026-12-30, [Tech-spec 32](./SPEC-32-RECIPE-HISTORY-TECH-SPEC.md):** cadastrar, editar e mudar a situação de uma ficha gravam uma entrada no histórico (`recipe_audit_logs`) na mesma transação; edição sem diferença não grava.
+
+> **Revisão de 2026-12-30, [Tech-spec 33](./SPEC-33-DELETE-RECIPE-TECH-SPEC.md):** a decisão 6 ("a ficha nunca é apagada") muda: o admin exclui a ficha nunca usada (`DELETE /recipes/{recipe_id}`), com o insumo produzido do preparo.
+
 ---
 
 ## 1. Objetivo
@@ -332,3 +336,5 @@ Insumos e custos: os exemplos de referência da Tech-spec 02 §10.
 |---|------|----------|
 | 52 | Cadastro com `prep_time_minutes` 35; com 6000; com -1 | `201` com 35 no `RecipeOut`; `422`; `422` |
 | 53 | `PATCH` com `prep_time_minutes: null` numa ficha com 35 | `200`; `prep_time_minutes` `null` |
+
+> **Revisão (2026-12-30) — [Tech-spec 27](./SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md):** `stage_recipe` faz as conferências e termina em `write_recipe`, que só grava. A importação usa a mesma `write_recipe`, com as conferências feitas em lote. O cadastro não mudou de comportamento; o custo teórico da produção só é calculado quando há estoque inicial, que é quando ele é usado.

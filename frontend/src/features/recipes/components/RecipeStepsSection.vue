@@ -7,9 +7,7 @@ import { BaseAlert, BaseButton, BaseIconButton, BaseSectionHeader, BaseTextarea 
 import { RECIPE_LIMITS } from '../schemas/recipe-form.schema'
 import PrepTimeInput from './PrepTimeInput.vue'
 
-const { readonly = false, error, prepTimeError } = defineProps<{
-  /** The cook reads only. */
-  readonly?: boolean
+const { error, prepTimeError } = defineProps<{
   /** Message of the steps (API). */
   error?: string
   prepTimeError?: string
@@ -59,12 +57,12 @@ function move(index: number, offset: -1 | 1): void {
       id="recipe-steps-title"
       class="flex-wrap [&>div:nth-child(2)]:basis-full sm:[&>div:nth-child(2)]:basis-0"
       title="Modo de Preparo (opcional)"
-      description="Instruções detalhadas para a execução padronizada da receita."
+      description="Passo a passo para a equipe repetir igual."
       :icon="ListOrdered"
     >
       <template #aside>
         <div class="flex flex-col items-end gap-1" data-field="prepTime">
-          <PrepTimeInput v-model="prepTime" :readonly="readonly" :invalid="Boolean(prepTimeError)" @blur="emit('prepTimeBlur')" />
+          <PrepTimeInput v-model="prepTime" :invalid="Boolean(prepTimeError)" @blur="emit('prepTimeBlur')" />
           <p v-if="prepTimeError" data-part="error" class="text-xs text-danger">{{ prepTimeError }}</p>
         </div>
       </template>
@@ -81,7 +79,7 @@ function move(index: number, offset: -1 | 1): void {
       >
         <div class="flex items-center justify-between gap-2">
           <p class="text-xs font-bold tracking-wide text-primary uppercase">Passo {{ index + 1 }}</p>
-          <div v-if="!readonly" class="flex items-center gap-1">
+          <div class="flex items-center gap-1">
             <template v-if="organizing">
               <BaseIconButton :icon="ArrowUp" :label="`Mover passo ${index + 1} para cima`" :disabled="index === 0" @click="move(index, -1)" />
               <BaseIconButton
@@ -100,13 +98,13 @@ function move(index: number, offset: -1 | 1): void {
           :aria-label="`Passo ${index + 1}`"
           :placeholder="placeholder(index)"
           :maxlength="RECIPE_LIMITS.stepMax"
-          :readonly="readonly || organizing"
+          :readonly="organizing"
           @update:model-value="(value) => setStep(index, value ?? '')"
         />
       </li>
     </ol>
 
-    <div v-if="!readonly" class="flex flex-col gap-3 sm:flex-row">
+    <div class="flex flex-col gap-3 sm:flex-row">
       <!-- Buttons, not dragging: keyboard and screen readers, no new dependency (D5) -->
       <BaseButton
         variant="secondary"

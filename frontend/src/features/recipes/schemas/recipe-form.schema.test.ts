@@ -4,6 +4,7 @@ import type { CompositionLineValues, Recipe, RecipeFormValues } from '../types'
 import { recipeLineSchema } from './recipe.schema'
 import {
   prepMinutes,
+  recipeCopyValues,
   recipeFormDefaults,
   recipeFormSchema,
   recipeFormValues,
@@ -23,7 +24,7 @@ function line(overrides: Partial<CompositionLineValues> = {}): CompositionLineVa
     itemName: 'Arroz Arbóreo',
     itemUnit: 'kg',
     kind: 'raw',
-    stockLevel: 'ideal',
+    subRecipeId: null,
     isActive: true,
     unit: 'kg',
     gross: '0.120',
@@ -70,7 +71,7 @@ describe('recipe form rules', () => {
 
   it('shows each message of §6.2 on its field', () => {
     // case 05
-    expect(errors(risoto({ name: 'R' })).name).toBe('Informe o nome da receita.')
+    expect(errors(risoto({ name: 'R' })).name).toBe('Informe o nome do prato.')
     expect(errors(risoto({ categoryId: null })).categoryId).toBe('Escolha a categoria.')
     // Tech-spec 14: a dish is one dish, it has no yield to inform
     expect(errors(risoto({ yieldQuantity: null })).yieldQuantity).toBeUndefined()
@@ -85,7 +86,7 @@ describe('recipe form rules', () => {
       'O fator de correção não pode ser menor que 1,00.',
     )
     expect(errors(risoto({ markup: null })).markup).toBe('Informe o markup.')
-    expect(errors(risoto({ menuPrice: '0' })).menuPrice).toBe('Informe o preço no cardápio.')
+    expect(errors(risoto({ menuPrice: '0' })).menuPrice).toBe('Informe o preço de venda.')
     expect(errors(risoto({ prepTime: { hours: '01', minutes: '75' } })).prepTime).toBe('Os minutos vão de 0 a 59.')
   })
 })
@@ -186,12 +187,12 @@ describe('toRecipePatch', () => {
     expect(recipeLineSchema.parse({ ...withLevel, inventory_item: withoutLevel }).inventory_item.stock_level).toBeUndefined()
   })
 
-  it('maps a line without the stock level to a null level (Tech-spec 19 · case 2)', () => {
-    const { stock_level: _level, ...item } = RECIPE.items[0]!.inventory_item
-    const values = recipeFormValues({ ...RECIPE, items: [{ ...RECIPE.items[0]!, inventory_item: item }] })
+  it('keeps the recipe of a preparation in its line, for the link (Tech-spec 37 · case 9)', () => {
+    const [saved] = RECIPE.items
+    const item = { ...saved!.inventory_item, kind: 'semi_prepared' as const, sub_recipe_id: RECIPE.id }
 
-    expect(values.items[0]!.stockLevel).toBeNull()
-    expect(recipeFormValues(RECIPE).items[0]!.stockLevel).toBe('critical')
+    expect(recipeFormValues({ ...RECIPE, items: [{ ...saved!, inventory_item: item }] }).items[0]!.subRecipeId).toBe(RECIPE.id)
+    expect(recipeFormValues(RECIPE).items[0]!.subRecipeId).toBeNull()
   })
 
   it('sends the whole composition when a line changed', () => {
@@ -245,7 +246,7 @@ describe('sub-recipe (Tech-spec 08)', () => {
     expect(errors(molho({ maxStock: '1.000' })).maxStock).toBe('O estoque máximo deve ser maior que o mínimo.')
     expect(errors(molho({ minStock: null })).minStock).toBe('Informe o estoque mínimo.')
     expect(errors(molho({ controlUnit: null })).controlUnit).toBe('Escolha a unidade de controle.')
-    expect(errors(molho({ name: '' })).name).toBe('Informe o nome do insumo produzido.')
+    expect(errors(molho({ name: '' })).name).toBe('Informe o nome do preparo.')
     // No markup nor price for a sub-recipe (decision 22)
     expect(errors(molho({ markup: null, menuPrice: null }))).toEqual({})
     expect(errors(molho({ yieldQuantity: '0' })).yieldQuantity).toBe('Informe o rendimento.')
@@ -315,5 +316,135 @@ describe('sub-recipe (Tech-spec 08)', () => {
 
     expect(payload).toMatchObject({ recipe_type: 'sub_recipe', control_unit: 'kg', losses_cost: '1.50' })
     expect(payload).not.toHaveProperty('markup')
+  })
+})
+
+describe('recipeCopyValues (Tech-spec 37 §6.6)', () => {
+  const PRATOS = { id: CATEGORY_ID, name: 'Pratos Principais', is_active: true }
+  const DISH: Recipe = {
+    id: '11111111-1111-4111-8111-111111111111',
+    code: 'REC-004',
+    recipe_type: 'final_dish',
+    name: 'Risoto',
+    category: PRATOS,
+    is_active: true,
+    serving_container: 'Bowl',
+    description: 'Cremoso',
+    yield_quantity: '0.350',
+    yield_unit: 'kg',
+    portions: 1,
+    prep_time_minutes: 35,
+    inventory_item: null,
+    items: [
+      {
+        id: '22222222-2222-4222-8222-222222222222',
+        position: 1,
+        inventory_item: { id: ARROZ, name: 'Arroz Arbóreo', kind: 'raw', unit: 'kg', is_active: false, sub_recipe_id: null },
+        unit: 'kg',
+        gross_quantity: '0.120',
+        net_quantity: '0.120',
+        correction_factor: '1.0000',
+        cost: '1.48',
+        missing_cost: false,
+      },
+    ],
+    steps: [{ position: 1, text: 'Refogar o arroz' }],
+    shelf_lives: [],
+    missing_cost: false,
+    financials: {
+      ingredients_cost: '7.73',
+      cost_per_portion: '7.73',
+      labor_cost: '3.50',
+      additional_costs: '1.80',
+      other_fees: '1.20',
+      consolidated_cost: '14.23',
+      consolidated_cost_per_portion: '14.23',
+      markup: '2.80',
+      suggested_price: '39.84',
+      menu_price: '42.00',
+      profit: '27.77',
+      margin_percent: '66.1',
+      margin_band: 'target',
+      cmv_percent: '18.4',
+      health: 'profitable',
+    },
+    created_at: '2026-10-22T15:00:00Z',
+    updated_at: '2026-10-22T15:00:00Z',
+  }
+  const PREPARATION: Recipe = {
+    ...DISH,
+    recipe_type: 'sub_recipe',
+    name: 'Molho',
+    serving_container: null,
+    yield_quantity: '2.500',
+    portions: 10,
+    inventory_item: { id: '44444444-4444-4444-8444-444444444444', unit: 'l', is_active: true },
+    shelf_lives: [
+      {
+        conservation_mode_id: '0b8f2c1e-4d5a-4b6c-8d7e-9f0a1b2c3d41',
+        name: 'Refrigerado',
+        temperature_range: 'até 4 °C',
+        is_active: true,
+        shelf_life: { value: 3, unit: 'days', hours: 72 },
+        max_shelf_life: { value: 5, unit: 'days', hours: 120 },
+      },
+    ],
+    financials: {
+      ingredients_cost: '25.90',
+      cost_per_portion: '2.59',
+      ingredients_cost_per_unit: '10.3600',
+      labor_cost: '5.00',
+      losses_cost: '1.00',
+      consolidated_cost: '31.90',
+      cost_per_unit: '12.7600',
+      cost_per_dose: '3.19',
+    },
+  }
+
+  it('copies a dish, with the old fees inside the additional costs (case 12)', () => {
+    const copy = recipeCopyValues(DISH, [CATEGORY_ID])
+
+    expect(copy).toMatchObject({
+      recipeType: 'final_dish',
+      name: 'Cópia de Risoto',
+      categoryId: CATEGORY_ID,
+      description: 'Cremoso',
+      servingContainer: 'Bowl',
+      prepTime: { hours: '00', minutes: '35' },
+      steps: ['Refogar o arroz'],
+      laborCost: '3.50',
+      additionalCosts: '3.00',
+      otherFees: null,
+      menuPrice: '42.00',
+      yieldQuantity: null,
+    })
+    // An inactive ingredient comes along, for the person to change
+    expect(copy.items).toMatchObject([{ itemId: ARROZ, gross: '0.120', isActive: false }])
+    expect(errors(copy)).toEqual({})
+  })
+
+  it('copies a preparation with its shelf life and without stock (case 13)', () => {
+    const copy = recipeCopyValues(PREPARATION, [CATEGORY_ID])
+
+    expect(copy).toMatchObject({
+      recipeType: 'sub_recipe',
+      controlUnit: 'l',
+      yieldQuantity: '2.500',
+      portions: '10',
+      lossesCost: '1.00',
+      initialStock: null,
+      minStock: null,
+      maxStock: null,
+      shelfLives: [{ value: '3', unit: 'days', maxHours: 120 }],
+    })
+    expect(Object.keys(errors(copy)).sort()).toEqual(['maxStock', 'minStock'])
+  })
+
+  it('leaves an inactive or out of group category to choose, and cuts the name (case 13)', () => {
+    expect(recipeCopyValues({ ...DISH, category: { ...PRATOS, is_active: false } }, null).categoryId).toBeNull()
+    expect(recipeCopyValues(DISH, []).categoryId).toBeNull()
+    // The options did not load: the API checks the category
+    expect(recipeCopyValues(DISH, null).categoryId).toBe(CATEGORY_ID)
+    expect(recipeCopyValues({ ...DISH, name: 'a'.repeat(120) }, null).name).toHaveLength(120)
   })
 })

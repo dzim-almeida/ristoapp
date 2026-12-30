@@ -122,7 +122,7 @@ export const LimitReached = screen(
 /** The system group: info notice, no buttons and no menus. */
 export const Production = screen(
   'admin',
-  detail([category(1, 'Molhos', 3), category(2, 'Massas frescas', 2)], { name: 'Produção', is_system: true }),
+  detail([category(1, 'Molhos', 3), category(2, 'Massas frescas', 2)], { name: 'Preparos', is_system: true }),
 )
 /** Stockist and cook: no counter, no buttons and no "Ações" column. */
 export const ReadOnly = screen('cook', detail(CATEGORIES))

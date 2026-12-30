@@ -25,7 +25,7 @@ export const ORDER_STATUS_DOT: Record<OrderStatus, string> = {
 }
 
 export const STATUS_OPTIONS = [
-  { value: null, label: 'Todos os status' },
+  { value: null, label: 'Todas as situações' },
   { value: 'pending', label: 'Pendentes' },
   { value: 'completed', label: 'Concluídas' },
   { value: 'cancelled', label: 'Canceladas' },

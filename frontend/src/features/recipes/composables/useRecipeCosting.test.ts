@@ -10,13 +10,13 @@ import { useRecipeCosting } from './useRecipeCosting'
 
 const COSTING = { items: [], ingredients_cost: '0.00', financials: {} } as unknown as RecipeCosting
 
-function setup(enabled = true) {
+function setup() {
   const values = ref<RecipeFormValues>(recipeFormDefaults())
   let api!: ReturnType<typeof useRecipeCosting>
   mount(
     defineComponent({
       setup() {
-        api = useRecipeCosting(values, ref(enabled))
+        api = useRecipeCosting(values)
         return () => null
       },
     }),
@@ -53,17 +53,6 @@ describe('useRecipeCosting', () => {
     expect(preview).toHaveBeenCalledTimes(1)
     expect(preview.mock.calls[0]![0]).toMatchObject({ recipe_type: 'final_dish', menu_price: '42.00' })
     expect(api.costing.value).toEqual(COSTING)
-  })
-
-  it('never asks for the cook', async () => {
-    // case 11
-    const preview = vi.spyOn(recipesService, 'previewCosting')
-    const { values } = setup(false)
-
-    values.value = { ...values.value, menuPrice: '42.00' }
-    await vi.advanceTimersByTimeAsync(1000)
-
-    expect(preview).not.toHaveBeenCalled()
   })
 
   it('keeps the last values and tells when the preview fails', async () => {

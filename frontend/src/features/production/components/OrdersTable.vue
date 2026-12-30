@@ -46,7 +46,7 @@ const columns: TableColumn[] = [
   { key: 'recipe', label: 'Ficha técnica', sticky: true },
   { key: 'planned', label: 'Previsto', align: 'end' },
   { key: 'actual', label: 'Rendido', align: 'end' },
-  { key: 'status', label: 'Status' },
+  { key: 'status', label: 'Situação' },
   { key: 'author', label: 'Responsável' },
   { key: 'actions', label: 'Ações', hideLabel: true, align: 'end' },
 ]

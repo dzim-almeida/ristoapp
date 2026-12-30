@@ -67,7 +67,7 @@ const columns = computed<TableColumn[]>(() => [
             </RouterLink>
             <BaseBadge v-if="row.is_system" size="sm" :icon="Lock">Sistema</BaseBadge>
           </p>
-          <p v-if="row.is_system" class="mt-0.5 text-xs text-text-muted">Insumos produzidos pelas fichas de produção</p>
+          <p v-if="row.is_system" class="mt-0.5 text-xs text-text-muted">Insumos produzidos pelos preparos</p>
           <!-- Small screens hide the CMV column: the badge goes under the name -->
           <CmvBadge :counts-in-cmv="row.counts_in_cmv" class="mt-1 md:hidden" />
         </div>

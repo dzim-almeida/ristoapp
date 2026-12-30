@@ -217,3 +217,5 @@ Empresa B com insumos próprios.
 > **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).
 
 > **Revisão 5 (2026-12-04) — verificação ponta a ponta, F12:** o insumo com mínimo 0 nunca está "abaixo do mínimo", nem sem estoque: o card `below_minimum` do resumo e o filtro `stock_level=below_minimum` da lista deixam esse insumo de fora (`valuation.is_below_minimum` e `min_stock > 0` no SQL). O nível dele segue "Sem estoque".
+
+> **Revisão 6 (2026-12-30) — inativos no fim da lista, a pedido do usuário:** nas duas ordens do §4.1 (`name` e `stock_level`), os insumos ativos vêm primeiro e os inativos por último, cada grupo na ordem de sempre. Vale para a lista inteira, não para cada página. Casos 29 a 31 em `test_items_list.py`: inativo que viria primeiro pelo nome, inativo sem estoque na ordem de gravidade e paginação.

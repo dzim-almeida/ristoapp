@@ -207,8 +207,8 @@ async def test_every_write_waits_for_the_change(
         "edit": ("PATCH", f"{RECIPES_URL}/{missing}", {"json": {"description": "Outra"}}),
         "status": ("PATCH", f"{RECIPES_URL}/{missing}/status", {"json": {"is_active": False}}),
         "import": ("POST", f"{RECIPES_URL}/import/confirm", {
-            "files": {"file": ("fichas.csv", "Prato;Ingrediente;Quantidade bruta\n".encode())},
-            "data": {"mapping": "{}", "file_hash": "0" * 64, "ids": "[1]"},
+            "files": {"file": ("fichas.xlsx", b"not a workbook")},
+            "data": {"file_hash": "0" * 64, "ids": "[1]"},
         }),
     }[write]
     async with data["factory"]() as session:

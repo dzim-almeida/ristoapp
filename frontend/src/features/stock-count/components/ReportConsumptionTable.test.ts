@@ -35,7 +35,7 @@ describe('ReportConsumptionTable (the "Consumo por insumo" card, G01i-1)', () =>
     expect(first.get('[data-part="real"]').text()).toBe('9 kg')
     expect(first.get('[data-part="value"]').text()).toBe('R$ 540,00')
     expect(first.get('[data-part="share"]').text()).toBe('69,6%')
-    expect(wrapper!.get('[data-part="semi-tag"]').text()).toBe('Semi')
+    expect(wrapper!.get('[data-part="semi-tag"]').text()).toBe('Produzido')
     // No column of sales (147): not explained, expected, estimated, losses
     expect(wrapper!.text()).not.toMatch(/Esperado|Não explicado|Estimado|Perda decl|vendas/)
     // Stock-Count 34 (Q4-A): the frame has no line under the table that ties the items to the cycle
@@ -103,7 +103,7 @@ describe('ReportConsumptionTable (the "Consumo por insumo" card, G01i-1)', () =>
     expect(cards[0]!.get('[data-part="real"]').text()).toBe('9 kg')
     expect(cards[0]!.get('[data-part="value"]').text()).toBe('R$ 540,00')
     expect(cards[0]!.get('[data-part="share"]').text()).toBe('69,6%')
-    expect(wrapper!.get('[data-part="semi-tag"]').text()).toBe('Semi')
+    expect(wrapper!.get('[data-part="semi-tag"]').text()).toBe('Produzido')
     expect(wrapper!.find('[data-part="bridge"]').exists()).toBe(false)
   })
 

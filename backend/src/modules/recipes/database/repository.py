@@ -3,9 +3,9 @@ of them commits: the transaction belongs to the use case."""
 
 import uuid
 from collections import defaultdict
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 
-from sqlalchemy import bindparam, case, delete, exists, func, or_, select, text
+from sqlalchemy import Row, and_, bindparam, case, delete, exists, func, or_, select, text, tuple_
 from sqlalchemy.dialects.postgresql import ARRAY, UUID, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,6 +15,7 @@ from src.modules.recipes.constants import MAX_SUB_RECIPE_LEVELS
 from src.modules.recipes.database.model import (
     CATEGORY_UNIQUE_NAME_CONSTRAINT,
     Recipe,
+    RecipeAuditLog,
     RecipeCategory,
     RecipeCategoryGroup,
     RecipeGroup,
@@ -97,6 +98,28 @@ async def list_active_categories(
     if group is not None:
         stmt = stmt.where(_linked_to(company_id, group))
     return list(await session.scalars(stmt))
+
+
+async def list_categories_with_groups(
+    session: AsyncSession, *, company_id: uuid.UUID
+) -> list[tuple[RecipeCategory, frozenset[RecipeGroup]]]:
+    """Every category of the company, active or not, by name, with its groups. One query (Tech-spec 26)."""
+    stmt = (
+        select(RecipeCategory, RecipeCategoryGroup.recipe_group)
+        .outerjoin(
+            RecipeCategoryGroup,
+            and_(RecipeCategoryGroup.category_id == RecipeCategory.id, RecipeCategoryGroup.company_id == company_id),
+        )
+        .where(RecipeCategory.company_id == company_id)
+        .order_by(RecipeCategory.normalized_name, RecipeCategory.id)
+    )
+    categories: dict[uuid.UUID, RecipeCategory] = {}
+    groups: dict[uuid.UUID, set[RecipeGroup]] = defaultdict(set)
+    for category, group in (await session.execute(stmt)).all():
+        categories[category.id] = category
+        if group is not None:
+            groups[category.id].add(RecipeGroup(group))
+    return [(category, frozenset(groups[category.id])) for category in categories.values()]
 
 
 async def add_category(session: AsyncSession, category: RecipeCategory) -> RecipeCategory:
@@ -204,6 +227,23 @@ async def is_linked_for_share(
         .with_for_update(read=True)
     )
     return await session.scalar(stmt) is not None
+
+
+async def lock_category_links_for_share(
+    session: AsyncSession, *, company_id: uuid.UUID, links: Collection[tuple[uuid.UUID, RecipeGroup]]
+) -> set[tuple[uuid.UUID, RecipeGroup]]:
+    """As is_linked_for_share, for the recipes of an import: the links that exist, in one query
+    (Tech-spec 27). Ordered, so two imports never lock them in opposite orders."""
+    stmt = (
+        select(RecipeCategoryGroup)
+        .where(
+            RecipeCategoryGroup.company_id == company_id,
+            tuple_(RecipeCategoryGroup.category_id, RecipeCategoryGroup.recipe_group).in_(list(links)),
+        )
+        .order_by(RecipeCategoryGroup.id)
+        .with_for_update(read=True)
+    )
+    return {(link.category_id, RecipeGroup(link.recipe_group)) for link in await session.scalars(stmt)}
 
 
 async def add_group_links(
@@ -403,6 +443,29 @@ async def lines_using_item(
     return [(line, recipe) for line, recipe in (await session.execute(stmt)).all()]
 
 
+async def recipes_using_item(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID
+) -> list[Recipe]:
+    """The recipes with the item on a line of their own, inactive ones too, by name (Tech-spec 33)."""
+    stmt = (
+        select(Recipe)
+        .join(RecipeItem, RecipeItem.recipe_id == Recipe.id)
+        .where(
+            RecipeItem.company_id == company_id,
+            RecipeItem.inventory_item_id == item_id,
+            Recipe.company_id == company_id,
+        )
+        .order_by(Recipe.normalized_name, Recipe.id)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def delete_recipe(session: AsyncSession, recipe: Recipe) -> None:
+    """Lines, steps and shelf lives go by the database cascade. A plain DELETE, as the item's."""
+    await session.execute(delete(Recipe).where(Recipe.id == recipe.id, Recipe.company_id == recipe.company_id))
+    session.expunge(recipe)
+
+
 async def recipes_by_item(
     session: AsyncSession, *, company_id: uuid.UUID, item_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, uuid.UUID]:
@@ -431,6 +494,14 @@ async def find_recipe_by_normalized_name(
     return await session.scalar(stmt)
 
 
+async def list_recipe_names(session: AsyncSession, *, company_id: uuid.UUID) -> Sequence[Row]:
+    """id, normalized_name, recipe_type and is_active of every recipe (Tech-spec 26 §6.5)."""
+    stmt = select(Recipe.id, Recipe.normalized_name, Recipe.recipe_type, Recipe.is_active).where(
+        Recipe.company_id == company_id
+    )
+    return (await session.execute(stmt)).all()
+
+
 async def load_steps(session: AsyncSession, *, company_id: uuid.UUID, recipe_id: uuid.UUID) -> list[RecipeStep]:
     stmt = (
         select(RecipeStep)
@@ -453,11 +524,16 @@ async def replace_steps(session: AsyncSession, recipe: Recipe, texts: list[str])
     await session.execute(
         delete(RecipeStep).where(RecipeStep.company_id == recipe.company_id, RecipeStep.recipe_id == recipe.id)
     )
+    add_steps(session, recipe, texts)
+    await session.flush()
+
+
+def add_steps(session: AsyncSession, recipe: Recipe, texts: list[str]) -> None:
+    """The steps of a recipe that has none; the caller flushes."""
     session.add_all(
         RecipeStep(company_id=recipe.company_id, recipe_id=recipe.id, position=position, text=step)
         for position, step in enumerate(texts)
     )
-    await session.flush()
 
 
 async def serving_containers(session: AsyncSession, *, company_id: uuid.UUID, limit: int = 20) -> list[str]:
@@ -472,6 +548,27 @@ async def serving_containers(session: AsyncSession, *, company_id: uuid.UUID, li
     )
     return list(await session.scalars(stmt))
 
+
+
+# --- history (Tech-spec 32) -------------------------------------------------------------------
+
+
+def add_audit_log(session: AsyncSession, log: RecipeAuditLog) -> None:
+    """No flush of its own: an import adds one per recipe and they go in one batch."""
+    session.add(log)
+
+
+async def list_recipe_history(
+    session: AsyncSession, *, company_id: uuid.UUID, recipe_id: uuid.UUID, params: PaginationParams
+) -> tuple[list[RecipeAuditLog], int]:
+    """Newest first."""
+    stmt = select(RecipeAuditLog).where(
+        RecipeAuditLog.company_id == company_id, RecipeAuditLog.recipe_id == recipe_id
+    )
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    page = stmt.order_by(RecipeAuditLog.created_at.desc(), RecipeAuditLog.id.desc())
+    result = await session.scalars(page.limit(params.page_size).offset(params.offset))
+    return list(result), total
 
 
 # --- list (Tech-spec 04) ----------------------------------------------------------------------
@@ -554,6 +651,16 @@ async def active_final_dish_ids(session: AsyncSession, *, company_id: uuid.UUID)
         Recipe.is_active.is_(True),
         Recipe.recipe_type == RecipeType.FINAL_DISH,
     )
+    return list(await session.scalars(stmt))
+
+
+async def active_recipe_ids(
+    session: AsyncSession, *, company_id: uuid.UUID, recipe_type: RecipeType | None = None
+) -> list[uuid.UUID]:
+    """Of one type, or every one."""
+    stmt = select(Recipe.id).where(Recipe.company_id == company_id, Recipe.is_active.is_(True))
+    if recipe_type is not None:
+        stmt = stmt.where(Recipe.recipe_type == recipe_type)
     return list(await session.scalars(stmt))
 
 

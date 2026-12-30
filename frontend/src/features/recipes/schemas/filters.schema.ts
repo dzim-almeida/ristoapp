@@ -3,14 +3,16 @@
 import { z } from 'zod'
 
 import { RECIPE_SEARCH_MAX } from '../constants'
-import type { Health, RecipesFilters, RecipeType } from '../types'
+import type { HealthFilter, RecipesFilters, RecipeType } from '../types'
 
 const TYPE_FROM_URL = { prato: 'final_dish', 'sub-receita': 'sub_recipe' } as const satisfies Record<string, RecipeType>
 const STATUS_FROM_URL = { ativas: 'active', inativas: 'inactive' } as const
-const HEALTH_FROM_URL = { lucrativo: 'profitable', equilibrado: 'balanced', alerta: 'alert' } as const satisfies Record<
-  string,
-  Health
->
+const HEALTH_FROM_URL = {
+  lucrativo: 'profitable',
+  equilibrado: 'balanced',
+  alerta: 'alert',
+  'custo-incompleto': 'incomplete',
+} as const satisfies Record<string, HealthFilter>
 
 const invert = <T extends Record<string, string>>(map: T) =>
   Object.fromEntries(Object.entries(map).map(([url, value]) => [value, url])) as { [K in keyof T as T[K]]: K }

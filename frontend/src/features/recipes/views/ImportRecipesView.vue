@@ -1,225 +1,362 @@
 <script setup lang="ts">
-import { ArrowLeft, Download } from '@lucide/vue'
-import { computed, ref, watch } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { ArrowLeft, CircleCheck, CircleX, Download, FileText, Info, LoaderCircle, RefreshCw, TriangleAlert } from '@lucide/vue'
+import { useEventListener } from '@vueuse/core'
+import { computed, inject, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { onBeforeRouteLeave, RouterLink, useRouter, type RouteLocationRaw } from 'vue-router'
 
-import {
-  BaseAlert, BaseBadge, BaseButton, BaseCheckbox, BaseField, BaseSelect, BaseTable, BaseTableFooter,
-  type TableColumn,
-} from '@/shared/components'
+import { useAuthStore } from '@/features/auth/store'
+import { BaseActionBar, BaseAlert, BaseButton, BaseConfirmDialog, BaseStatCard } from '@/shared/components'
+import { SIDEBAR_CONTEXT } from '@/shared/layout/MainLayout/useSidebar'
 
+import RecipeImportGuide from '../components/RecipeImportGuide.vue'
+import RecipeImportMissingItems from '../components/RecipeImportMissingItems.vue'
+import RecipeImportResult from '../components/RecipeImportResult.vue'
+import RecipeImportTable from '../components/RecipeImportTable.vue'
+import RecipeImportUnassigned from '../components/RecipeImportUnassigned.vue'
 import RecipeImportUpload from '../components/RecipeImportUpload.vue'
 import { useRecipeImport } from '../composables/useRecipeImport'
 import { useRecipesApi } from '../composables/useRecipesApi'
-import { RECIPE_CATEGORIES_ROUTE_NAME, RECIPES_OVERVIEW_ROUTE_NAME } from '../route'
-
-const fields = [
-  { key: 'ingredient', label: 'Item insumo' },
-  { key: 'unit', label: 'Unidade de medida' },
-  { key: 'gross', label: 'Quantidade bruta' },
-  { key: 'net', label: 'Quantidade líquida', optional: true },
-  { key: 'factor', label: 'Fator de correção', optional: true },
-]
-const columns: TableColumn[] = [
-  { key: 'select', label: 'Importar' },
-  { key: 'name', label: 'Ficha técnica' },
-  { key: 'category', label: 'Categoria' },
-  { key: 'portions', label: 'Rendimento' },
-  { key: 'items', label: 'Insumos' },
-  { key: 'price', label: 'Preço de venda' },
-  { key: 'status', label: 'Situação' },
-]
-const statuses = {
-  valid: { label: 'Válida', tone: 'success' },
-  duplicate: { label: 'Repetida', tone: 'amber' },
-  invalid: { label: 'Corrigir', tone: 'danger' },
-} as const
+import { RECIPES_OVERVIEW_ROUTE_NAME } from '../route'
+import type { ImportStatus } from '../types'
+import { dishesCount, joinNames, recipesByType, recipesCount } from '../utils'
 
 const {
-  file, mapping, preview, selected, mappingChanged, reading, confirming, downloading, uploadError,
-  error, busy, reviewedRows, valid, allSelected, choose, changeMapping, refresh, toggle,
-  toggleAll, downloadTemplate, confirm,
+  file, preview, result, selected, notice, reading, confirming, downloading, stale, uploadFailure, confirmFailure,
+  templateFailure, fileCount, busy, phase, recipes, importable, reset, choose, retry, recheck, toggle, undoDrag, toggleAll,
+  confirm, downloadTemplate,
 } = useRecipeImport()
-
-const router = useRouter()
 const { isAdmin } = useRecipesApi()
+const router = useRouter()
 
-async function saveImport(): Promise<void> {
-  const notice = await confirm()
-  if (notice) {
-    await router.replace({ name: RECIPES_OVERVIEW_ROUTE_NAME, state: { recipeImportNotice: notice } })
-  }
+// --- focus and position ----------------------------------------------------------------------------------
+
+const page = useTemplateRef<HTMLElement>('page')
+const HEADER_PX = 64
+
+/** Focuses an element, bringing it to the space between the header and the bar when it is not there. */
+function goTo(target: HTMLElement | null | undefined, block: ScrollLogicalPosition = 'center'): void {
+  if (!target) return
+  target.focus({ preventScroll: true })
+  // The box of a recipe is seen with its row
+  const place = target.closest<HTMLElement>('[data-key]') ?? target
+  const { top, bottom } = place.getBoundingClientRect()
+  const bar = page.value?.querySelector('[data-part="import-dock"]')?.getBoundingClientRect().top ?? window.innerHeight
+  if (top < HEADER_PX || bottom > bar) place.scrollIntoView?.({ block })
 }
 
-const headerOptions = computed(() => (preview.value?.headers ?? [])
-  .filter(Boolean)
-  .map((header) => ({ label: header, value: encodeHeader(header) })))
-const optionalOptions = computed(() => [{ label: 'Não importar', value: null }, ...headerOptions.value])
-const page = ref(1)
-const pageSize = 20
-const orderedRows = computed(() => {
-  const priority = (row: (typeof reviewedRows.value)[number]) => selected.value.has(row.id) && row.warnings.length > 0
-  return [...reviewedRows.value.filter(priority), ...reviewedRows.value.filter((row) => !priority(row))]
+/** A button that leaves the screen takes the focus with it, and Tab would start over from the top. */
+async function recoverFocus(...selectors: string[]): Promise<void> {
+  await nextTick()
+  if (document.activeElement !== document.body) return
+  const found = selectors.map((selector) => page.value?.querySelector<HTMLElement>(selector)).find(Boolean)
+  goTo(found)
+}
+
+async function onChoose(chosen: File): Promise<void> {
+  await choose(chosen)
+  await recoverFocus('#import-file-title')
+}
+async function onRetry(): Promise<void> {
+  await retry()
+  await recoverFocus('#import-review-title', '#import-file-title')
+}
+async function onRecheck(): Promise<void> {
+  await recheck()
+  await recoverFocus('#import-review-title', '#import-file-title')
+}
+async function onUndoDrag(): Promise<void> {
+  const id = notice.value?.production.id
+  undoDrag()
+  // The row can be in the other tab, in another page or out of the filter
+  await recoverFocus(`[data-key="${id}"] input[type="checkbox"]`, '#import-review-title')
+}
+async function onAgain(): Promise<void> {
+  reset()
+  await recoverFocus('#import-title')
+}
+
+const contents = computed(() => (preview.value ? recipesByType(preview.value.productions.length, preview.value.dishes.length) : ''))
+const count = (status: ImportStatus) => recipes.value.filter((recipe) => recipe.status === status).length
+const cards = computed(() => {
+  const existing = count('existing')
+  return [
+    { label: 'Prontas', value: count('ready'), caption: 'Já marcadas para cadastrar', icon: CircleCheck, tone: 'success' as const },
+    { label: 'Com aviso', value: count('warning'), caption: 'Entram, mas vale conferir', icon: TriangleAlert, tone: 'amber' as const },
+    { label: 'Com erro', value: count('error'), caption: 'Não entram: corrija no Excel', icon: CircleX, tone: 'brand' as const },
+    {
+      label: existing === 1 ? 'Já cadastrada' : 'Já cadastradas',
+      value: existing,
+      caption: existing === 1 ? 'Será ignorada' : 'Serão ignoradas',
+      icon: FileText,
+      tone: 'neutral' as const,
+    },
+  ]
 })
-/**
- * The API words the category errors itself ("Cadastre a categoria «Saladas» no grupo Pratos em
- * Categorias de Ficha ..."): the row of such an error gets the link to the screen (Tech-spec 21 §10).
- */
-const categoryErrorOf = (row: { errors: string[] }): boolean => row.errors.some((message) => /categoria/i.test(message))
-const pageRows = computed(() => orderedRows.value.slice((page.value - 1) * pageSize, page.value * pageSize))
-const rowsNoun = (total: number) => total === 1 ? 'ficha' : 'fichas'
-watch(reviewedRows, () => { page.value = 1 })
 
-function toggleValidSelection(): void {
-  toggleAll()
-  page.value = 1
-}
+// --- selection and bar ---------------------------------------------------------------------------------
 
-// Spreadsheet headers are user input and can match a sentinel used by BaseSelect.
-function encodeHeader(header: string | undefined): string | null {
-  return header ? `column:${header}` : null
-}
+const marked = computed(() => recipes.value.filter((recipe) => selected.value.has(recipe.id)))
+const markedProductions = computed(() => marked.value.filter((recipe) => 'shelf_lives' in recipe).length)
+const markedByType = computed(() => recipesByType(markedProductions.value, marked.value.length - markedProductions.value))
+const barStatus = computed(() => {
+  if (confirming.value) return 'Não feche esta página.'
+  if (importable.value.length === 0) {
+    return withError.value.length === 0
+      ? 'Todas as fichas deste arquivo já estão cadastradas.'
+      : 'Corrija os erros no Excel e envie de novo.'
+  }
+  if (marked.value.length === 0) return 'Nenhuma ficha marcada.'
+  return `${recipesCount(marked.value.length)} ${marked.value.length === 1 ? 'marcada' : 'marcadas'}: ${markedByType.value}`
+})
+const confirmLabel = computed(() => {
+  if (marked.value.length === 0) return 'Cadastrar fichas'
+  return `${confirming.value ? 'Cadastrando' : 'Cadastrar'} ${recipesCount(marked.value.length)}`
+})
 
-function chooseColumn(field: string, value: string | null): void {
-  changeMapping(field, value?.slice('column:'.length) ?? null)
-}
+const draggedTitle = computed(() => {
+  const dragged = notice.value?.dragged ?? []
+  const one = dragged.length === 1
+  if (dragged.some((recipe) => 'shelf_lives' in recipe)) {
+    return `${recipesCount(dragged.length)} ${one ? 'foi desmarcada' : 'foram desmarcadas'} junto`
+  }
+  return `${dishesCount(dragged.length)} ${one ? 'foi desmarcado' : 'foram desmarcados'} junto`
+})
+const draggedText = computed(() => {
+  if (!notice.value) return ''
+  const names = joinNames(notice.value.dragged.map((recipe) => recipe.name))
+  // "Dependem": some use it through another production
+  return `${names} ${notice.value.dragged.length === 1 ? 'depende' : 'dependem'} de ${notice.value.production.name}, que ainda não existe no RistoApp.`
+})
 
-function columnError(field: string): string | undefined {
-  return !mappingChanged.value && preview.value?.missing.includes(field) ? 'Selecione uma coluna.' : undefined
+// --- confirmation --------------------------------------------------------------------------------------
+
+const asking = ref(false)
+const markedWarnings = computed(() => marked.value.filter((recipe) => recipe.status === 'warning').length)
+const orphans = computed(() => preview.value?.unassigned.length ?? 0)
+async function save(): Promise<void> {
+  asking.value = false
+  leaveAttempts.value = 0
+  await confirm()
+  if (!confirmFailure.value) return
+  await nextTick()
+  // After the table, where the bar can cover it
+  goTo(page.value?.querySelector<HTMLElement>('[data-part="confirm-failure"]'), 'start')
 }
+const withError = computed(() => recipes.value.filter((recipe) => recipe.status === 'error'))
+const unmarked = computed(() => importable.value.filter((recipe) => !selected.value.has(recipe.id)))
+
+// The result is another page for who reads it: from the top
+watch(phase, (current) => {
+  if (current === 'result') window.scrollTo?.({ top: 0 })
+})
+
+// Leaving while it saves would hide whether the recipes entered (§6.6)
+const leaveAttempts = ref(0)
+// Leaving the review loses what the person unmarked: it asks before (finding 10)
+const auth = useAuthStore()
+const losesChoice = computed(() => phase.value === 'preview' && unmarked.value.length > 0 && auth.isAuthenticated)
+const leavingTo = ref<RouteLocationRaw | null>(null)
+let leaveConfirmed = false
+let leftFromMenu = false
+const sidebar = inject(SIDEBAR_CONTEXT, null)
+
+onBeforeRouteLeave((to) => {
+  if (!confirming.value && (leaveConfirmed || !losesChoice.value)) return true
+  // Below 1024 px the menu stays open over this page when it does not change
+  leftFromMenu = sidebar?.drawerOpen.value ?? false
+  if (sidebar) sidebar.drawerOpen.value = false
+  if (confirming.value) leaveAttempts.value += 1
+  else leavingTo.value = to.fullPath
+  return false
+})
+const askingLeave = computed({
+  get: () => leavingTo.value !== null,
+  set: (open) => {
+    if (open) return
+    leavingTo.value = null
+    // The link of the closed menu can't take the focus back
+    if (leftFromMenu) void nextTick(() => goTo(page.value?.querySelector<HTMLElement>('#import-review-title')))
+  },
+})
+function leave(): void {
+  const target = leavingTo.value
+  leaveConfirmed = true
+  leavingTo.value = null
+  if (target) void router.push(target)
+}
+useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
+  if (!confirming.value && !losesChoice.value) return
+  event.preventDefault()
+  event.returnValue = ''
+})
 </script>
 
 <template>
-  <section aria-labelledby="import-title" class="flex min-w-0 flex-col gap-6">
+  <section ref="page" aria-labelledby="import-title" class="flex min-w-0 flex-col gap-6">
     <header>
       <RouterLink v-slot="{ navigate }" :to="{ name: RECIPES_OVERVIEW_ROUTE_NAME }" custom>
         <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" :disabled="confirming" @click="navigate">Voltar para Fichas Técnicas</BaseButton>
       </RouterLink>
-      <h1 id="import-title" class="mt-6 text-3xl font-bold tracking-tight text-text">Importar fichas técnicas</h1>
+      <h1 id="import-title" tabindex="-1" class="mt-6 text-3xl font-bold tracking-tight text-text outline-none">Importar fichas técnicas</h1>
       <p class="mt-1 text-sm text-text-muted">
-        Envie o Excel no modelo de ficha técnica, associe as colunas dos ingredientes e confira os pratos antes de cadastrar.
+        {{
+          phase === 'result'
+            ? 'Importação concluída.'
+            : 'Cadastre pratos e preparos de uma vez. Baixe o modelo, preencha no Excel e confira tudo aqui antes de cadastrar.'
+        }}
       </p>
     </header>
 
-    <BaseAlert v-if="error" tone="danger" live>{{ error }}</BaseAlert>
+    <RecipeImportResult v-if="phase === 'result' && result" :result="result" :with-error="withError" :unmarked="unmarked" @again="onAgain" />
 
-    <section aria-labelledby="import-file-title" class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-6">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 id="import-file-title" class="text-sm font-bold text-text">Arquivo de fichas técnicas</h2>
-          <p class="text-xs text-text-muted">Use um bloco por prato. A categoria precisa estar ativa e no grupo Pratos; os insumos, ativos.</p>
-        </div>
-        <BaseButton variant="secondary" size="sm" :leading-icon="Download" :loading="downloading" @click="downloadTemplate">
-          Baixar modelo Excel
-        </BaseButton>
-      </div>
-      <RecipeImportUpload :file="file" :reading="reading" :disabled="busy" :error="uploadError" @choose="choose" />
-    </section>
+    <template v-else>
+      <RecipeImportGuide v-if="phase === 'upload'" :downloading="downloading" :error="templateFailure" @download="downloadTemplate" />
 
-    <section v-if="preview" aria-labelledby="import-columns-title" class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-6">
-      <div>
-        <h2 id="import-columns-title" class="text-sm font-bold text-text">Colunas dos ingredientes</h2>
-        <p class="text-xs text-text-muted">Confira as colunas reconhecidas e associe os campos que faltam.</p>
-      </div>
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <BaseField
-          v-for="field in fields"
-          :key="field.key"
-          :label="field.label"
-          :required="!field.optional"
-          :error="columnError(field.key)"
-        >
-          <BaseSelect
-            :model-value="encodeHeader(mapping[field.key])"
-            :options="field.optional ? optionalOptions : headerOptions"
-            :placeholder="field.optional ? 'Não importar' : 'Selecione uma coluna'"
-            :disabled="busy"
-            :invalid="Boolean(columnError(field.key))"
-            @update:model-value="chooseColumn(field.key, $event)"
-          />
-        </BaseField>
-      </div>
-      <BaseAlert v-if="mappingChanged" tone="warning" live>Atualize a prévia para conferir as linhas antes de cadastrar.</BaseAlert>
-      <BaseButton v-if="mappingChanged || preview.missing.length" variant="secondary" size="sm" class="self-start" :disabled="busy" @click="refresh">
-        Atualizar prévia
-      </BaseButton>
-    </section>
-
-    <section v-if="reviewedRows.length" aria-labelledby="import-review-title" class="flex min-w-0 flex-col gap-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 id="import-review-title" class="text-sm font-bold text-text">Conferência das fichas</h2>
-          <p class="text-xs text-text-muted">{{ valid.length }} válidas de {{ reviewedRows.length }} fichas. Selecione as que deseja cadastrar.</p>
-        </div>
-        <BaseButton variant="secondary" size="sm" :disabled="!valid.length || busy" @click="toggleValidSelection">
-          {{ allSelected ? 'Desmarcar válidas' : 'Selecionar válidas' }}
-        </BaseButton>
-      </div>
-
-      <div class="overflow-hidden rounded-2xl border border-border bg-surface">
-        <BaseTable class="rounded-none! border-0!" :columns="columns" :rows="pageRows" :row-key="(row) => String(row.id)" caption="Prévia da importação de fichas técnicas">
-          <template #cell-select="{ row }">
-            <BaseCheckbox v-if="row.status === 'valid'" :model-value="selected.has(row.id)" :disabled="busy" @update:model-value="toggle(row.id, $event)">
-              <span class="sr-only">Selecionar {{ row.name }}</span>
-            </BaseCheckbox>
-            <span v-else class="text-text-muted">—</span>
-          </template>
-          <template #cell-name="{ row }"><p class="font-semibold text-text">{{ row.name }}</p></template>
-          <template #cell-items="{ row }">
-            <details v-if="row.composition.length" class="min-w-40 text-xs">
-              <summary class="cursor-pointer font-semibold focus-visible:outline-2 focus-visible:outline-primary">
-                {{ row.items }} {{ row.items === 1 ? 'insumo' : 'insumos' }}
-              </summary>
-              <ul class="mt-2 space-y-2">
-                <li v-for="line in row.composition" :key="line.name">
-                  <span class="font-semibold">{{ line.name }}</span>
-                  <p class="text-text-muted">Bruto {{ line.gross }} {{ line.unit }} · Líquido {{ line.net }} {{ line.unit }}</p>
-                </li>
-              </ul>
-            </details>
-            <span v-else>—</span>
-          </template>
-          <template #cell-status="{ row }">
-            <div class="min-w-36 space-y-1">
-              <BaseBadge :tone="statuses[row.status].tone" dot>{{ statuses[row.status].label }}</BaseBadge>
-              <p v-for="message in row.errors" :key="message" class="text-xs text-text-muted">{{ message }}</p>
-              <RouterLink
-                v-if="isAdmin && categoryErrorOf(row)"
-                :to="{ name: RECIPE_CATEGORIES_ROUTE_NAME, query: { grupo: 'pratos' } }"
-                target="_blank"
-                rel="noopener"
-                class="inline-block text-xs font-semibold text-primary underline"
-              >
-                Abrir Categorias de Ficha (nova aba)
-              </RouterLink>
-              <p v-for="warning in row.warnings" :key="warning" class="text-xs text-amber">{{ warning }}</p>
-            </div>
-          </template>
-        </BaseTable>
-        <BaseTableFooter
-          v-model:page="page"
-          :page-size="pageSize"
-          :count="pageRows.length"
-          :total="reviewedRows.length"
-          :noun="rowsNoun"
-          label="Paginação da prévia"
-        />
-      </div>
-
-      <footer class="flex flex-col-reverse gap-3 border-t border-divider pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <RouterLink v-slot="{ navigate }" :to="{ name: RECIPES_OVERVIEW_ROUTE_NAME }" custom>
-          <BaseButton variant="secondary" size="sm" :disabled="confirming" @click="navigate">Cancelar</BaseButton>
-        </RouterLink>
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <p class="text-xs text-text-muted" aria-live="polite">{{ selected.size }} de {{ valid.length }} fichas válidas selecionadas</p>
-          <BaseButton :disabled="!selected.size || busy" :loading="confirming" @click="saveImport">
-            {{ selected.size === 0 ? 'Cadastrar fichas' : selected.size === 1 ? 'Cadastrar 1 ficha' : `Cadastrar ${selected.size} fichas` }}
+      <section aria-labelledby="import-file-title" class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h2 id="import-file-title" tabindex="-1" class="text-sm font-bold text-text outline-none">
+              {{ phase === 'upload' ? '2. Envie o arquivo preenchido' : 'Arquivo de fichas técnicas' }}
+            </h2>
+            <p class="mt-1 text-xs text-text-muted">
+              {{
+                phase === 'upload'
+                  ? 'Nada é cadastrado agora: primeiro você confere ficha por ficha.'
+                  : 'Corrigiu a planilha? Troque o arquivo e a conferência é refeita.'
+              }}
+            </p>
+          </div>
+          <BaseButton v-if="phase === 'preview'" variant="secondary" size="sm" :leading-icon="Download" :loading="downloading" :disabled="confirming" @click="downloadTemplate">
+            Baixar modelo Excel
           </BaseButton>
         </div>
-      </footer>
-    </section>
-    <BaseAlert v-else-if="preview && !mappingChanged && !preview.missing.length" tone="warning" live>
-      O arquivo não contém fichas para importar.
-    </BaseAlert>
+        <BaseAlert v-if="phase === 'preview' && templateFailure" tone="danger" live>{{ templateFailure }}</BaseAlert>
+        <RecipeImportUpload
+          :file="file"
+          :contents="contents"
+          :reading="reading"
+          :disabled="busy"
+          :failure="uploadFailure"
+          :downloading="downloading"
+          @choose="onChoose"
+          @retry="onRetry"
+          @download="downloadTemplate"
+        />
+      </section>
+
+      <BaseAlert v-if="phase === 'upload'" tone="neutral" :icon="Info">
+        A importação só cadastra fichas novas. As que já existem são ignoradas, e insumos que faltam precisam ser cadastrados antes
+        no Estoque.
+      </BaseAlert>
+    </template>
+
+    <template v-if="phase === 'preview' && preview">
+      <RecipeImportMissingItems v-if="preview.missing_items.length" :items="preview.missing_items" :reading="reading" :disabled="busy" @recheck="onRecheck" />
+      <RecipeImportUnassigned v-if="preview.unassigned.length" :lines="preview.unassigned" />
+
+      <ul class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" aria-label="Situação das fichas do arquivo">
+        <li v-for="card in cards" :key="card.icon.name">
+          <BaseStatCard :label="card.label" :value="card.value" :caption="card.caption" :icon="card.icon" :tone="card.tone" compact />
+        </li>
+      </ul>
+
+      <RecipeImportTable
+        :key="fileCount"
+        :preview="preview"
+        :selected="selected"
+        :all-selected="importable.length > 0 && selected.size === importable.length"
+        :disabled="busy"
+        :is-admin="isAdmin"
+        @toggle="toggle"
+        @toggle-all="toggleAll"
+      />
+
+      <!-- This page takes it into view (goTo): BaseAlert does not know the bar -->
+      <BaseAlert
+        v-if="confirmFailure"
+        :tone="confirmFailure.tone"
+        :title="confirmFailure.title"
+        live
+        :scroll="false"
+        tabindex="-1"
+        class="outline-none"
+        data-part="confirm-failure"
+      >
+        {{ confirmFailure.message }}
+        <div v-if="confirmFailure.action === 'recheck'" class="mt-3">
+          <BaseButton variant="secondary" size="sm" :leading-icon="RefreshCw" :loading="reading" @click="onRecheck">Conferir de novo</BaseButton>
+        </div>
+      </BaseAlert>
+
+      <!-- What went along when a production was unmarked stays with the bar: the click can be far from the top (finding 13) -->
+      <div data-part="import-dock" class="sticky bottom-4 z-10 flex flex-col gap-3">
+        <BaseAlert v-if="notice" tone="neutral" :icon="Info" :title="draggedTitle" live data-part="dragged" class="shadow-popover">
+          <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+            {{ draggedText }}
+            <BaseButton variant="secondary" size="sm" class="shrink-0" @click="onUndoDrag">Marcar de novo</BaseButton>
+          </div>
+        </BaseAlert>
+        <BaseActionBar :sticky="false" label="Cadastro das fichas" data-part="import-bar">
+          <template #start>
+            <RouterLink v-slot="{ navigate }" :to="{ name: RECIPES_OVERVIEW_ROUTE_NAME }" custom>
+              <BaseButton variant="secondary" :disabled="confirming" @click="navigate">Cancelar</BaseButton>
+            </RouterLink>
+          </template>
+          <template #status>
+            <!-- A new element at each attempt: read again by a screen reader, and drawn again -->
+            <span
+              v-if="confirming && leaveAttempts > 0"
+              :key="leaveAttempts"
+              data-part="leave-blocked"
+              class="inline-flex animate-overlay-in items-center gap-2 rounded-lg border border-amber-border bg-amber-soft px-3 py-1.5 font-semibold text-amber motion-reduce:animate-none"
+            >
+              <TriangleAlert class="size-4 shrink-0" aria-hidden="true" />{{ barStatus }}
+            </span>
+            <template v-else>{{ barStatus }}</template>
+          </template>
+          <template #end>
+            <!-- The icon gives the spinner a place beside the text, which stays readable while it saves -->
+            <BaseButton
+              :disabled="marked.length === 0 || stale || reading || confirming"
+              :loading="confirming"
+              :leading-icon="confirming ? LoaderCircle : undefined"
+              @click="asking = true"
+            >
+              {{ confirmLabel }}
+            </BaseButton>
+          </template>
+        </BaseActionBar>
+      </div>
+
+      <BaseConfirmDialog
+        v-model:open="asking"
+        tone="neutral"
+        :title="`Cadastrar ${recipesCount(marked.length)}?`"
+        :confirm-label="`Cadastrar ${recipesCount(marked.length)}`"
+        cancel-label="Voltar"
+        @confirm="save"
+      >
+        <div class="flex flex-col gap-3">
+          <p>
+            {{ marked.length === 1 ? 'Vai entrar' : 'Vão entrar' }} {{ markedByType }}.
+            <template v-if="markedWarnings">{{ recipesCount(markedWarnings) }} {{ markedWarnings === 1 ? 'tem' : 'têm' }} aviso.</template>
+          </p>
+          <p v-if="orphans">
+            {{ orphans === 1 ? '1 linha da planilha não entra' : `${orphans} linhas da planilha não entram` }} em nenhuma ficha.
+          </p>
+          <p>Não há como desfazer a importação. Depois, cada ficha pode ser editada ou inativada.</p>
+        </div>
+      </BaseConfirmDialog>
+
+      <BaseConfirmDialog
+        v-model:open="askingLeave"
+        title="Sair da conferência?"
+        confirm-label="Sair"
+        cancel-label="Continuar conferindo"
+        @confirm="leave"
+      >
+        <p>O que você desmarcou não fica guardado. Para voltar a conferir, envie o arquivo de novo.</p>
+      </BaseConfirmDialog>
+    </template>
   </section>
 </template>

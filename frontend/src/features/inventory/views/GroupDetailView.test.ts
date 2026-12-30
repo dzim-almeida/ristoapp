@@ -191,7 +191,7 @@ describe('GroupDetailView', () => {
 
     it('lets the admin change the system group, which stays locked for the rest', async () => {
       // case 09
-      vi.spyOn(inventoryService, 'getGroup').mockResolvedValue(detail([category(1)], { name: 'Produção', is_system: true }))
+      vi.spyOn(inventoryService, 'getGroup').mockResolvedValue(detail([category(1)], { name: 'Preparos', is_system: true }))
 
       await mountView()
 
@@ -248,12 +248,12 @@ describe('GroupDetailView', () => {
   it('shows the system group read only, with the info alert', async () => {
     // case 61
     vi.spyOn(inventoryService, 'getGroup').mockResolvedValue(
-      detail([category(1, { name: 'Molhos', item_count: 3 })], { name: 'Produção', is_system: true }),
+      detail([category(1, { name: 'Molhos', item_count: 3 })], { name: 'Preparos', is_system: true }),
     )
 
     await mountView()
 
-    expect(wrapper!.get('h1').text()).toContain('Produção')
+    expect(wrapper!.get('h1').text()).toContain('Preparos')
     expect(wrapper!.get('h1').text()).toContain('Sistema')
     expect(wrapper!.text()).toContain('Categorias gerenciadas pelas fichas')
     expect(wrapper!.text()).toContain('edite a ficha técnica')
@@ -293,11 +293,11 @@ describe('GroupDetailView', () => {
 
   it('shows the empty state of the system group with no categories', async () => {
     // case 63
-    vi.spyOn(inventoryService, 'getGroup').mockResolvedValue(detail([], { name: 'Produção', is_system: true }))
+    vi.spyOn(inventoryService, 'getGroup').mockResolvedValue(detail([], { name: 'Preparos', is_system: true }))
 
     await mountView()
 
-    expect(wrapper!.text()).toContain('As categorias deste grupo vêm das fichas técnicas de produção.')
+    expect(wrapper!.text()).toContain('As categorias deste grupo vêm das fichas de preparo.')
   })
 
   it('filters on screen by search (no accents) and by status, keeps the URL, and clears', async () => {

@@ -10,11 +10,25 @@ import type { FinalDishFinancials, MarginBand } from '../types'
 import { formatPercent } from '../utils'
 import FinancialCard from './FinancialCard.vue'
 import MarginBar from './MarginBar.vue'
+import MissingCostsAlert from './MissingCostsAlert.vue'
 
-const { form, financials, stale = false, failed = false, serverErrors, submitted } = defineProps<{
+const {
+  form,
+  financials,
+  missingCosts = [],
+  showOtherFees = false,
+  stale = false,
+  failed = false,
+  serverErrors,
+  submitted,
+} = defineProps<{
   form: RecipeForm
   /** The preview, or the saved recipe until the first change; null before any cost. */
   financials: FinalDishFinancials | null
+  /** Names of the ingredients without cost. */
+  missingCosts?: string[]
+  /** An old recipe with other fees: a part of the total to see and to zero (Tech-spec 37 §6.1). */
+  showOtherFees?: boolean
   /** A new preview is on its way: the values shown are the previous ones. */
   stale?: boolean
   /** The last preview failed (network): the values shown are older. */
@@ -36,11 +50,12 @@ const markupBadge = computed(() => (markup.value ? `Markup ${formatDecimal(marku
 const profitNegative = computed(() => financials?.profit != null && compareDecimal(financials.profit, '0') < 0)
 const MARGIN_BADGE_TONES: Record<MarginBand, BadgeTone> = { target: 'success', regular: 'amber', critical: 'danger' }
 
-type MoneyField = 'laborCost' | 'additionalCosts'
-const INPUT_CARDS: { name: MoneyField; label: string; hint: string }[] = [
+type MoneyField = 'laborCost' | 'additionalCosts' | 'otherFees'
+const inputCards = computed<{ name: MoneyField; label: string; hint: string }[]>(() => [
   { name: 'laborCost', label: 'Mão de obra (opcional)', hint: 'Custo estimado de preparo' },
   { name: 'additionalCosts', label: 'Gastos adicionais (opcional)', hint: 'Embalagem, gás e energia' },
-]
+  ...(showOtherFees ? [{ name: 'otherFees' as const, label: 'Outros valores', hint: 'De um cadastro antigo. Zere se não usa mais.' }] : []),
+])
 </script>
 
 <template>
@@ -48,19 +63,20 @@ const INPUT_CARDS: { name: MoneyField; label: string; hint: string }[] = [
     <BaseSectionHeader
       id="recipe-financials-title"
       title="Dados Financeiros da Ficha"
-      description="Controle de custos, formação de preços, markup e margem de contribuição da receita."
+      description="Custos, markup, preço de venda e margem de lucro do prato."
       :icon="CircleDollarSign"
     />
 
     <BaseAlert v-if="failed" tone="danger" live>Não foi possível atualizar os custos.</BaseAlert>
+    <MissingCostsAlert :names="missingCosts" dish />
 
-    <!-- Six cards in two rows of three (the cost per portion and the other fees left, review of
-         the nomenclature); the computed values dim while a new preview is on its way -->
-    <div data-part="financial-cards" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" :class="stale && 'opacity-60'">
+    <!-- The parts of the total, then the total and the price: two rows of three, or a first row of four
+         with the fees of an old recipe; the computed values dim while a new preview is on its way -->
+    <div data-part="financial-cards" class="grid grid-cols-1 gap-4 sm:grid-cols-2" :class="[showOtherFees ? 'lg:grid-cols-4' : 'lg:grid-cols-3', stale && 'opacity-60']">
       <FinancialCard label="Custo dos insumos" badge="Auto" hint="Soma dos insumos listados">
         <p data-part="ingredients-cost" class="font-mono text-base font-semibold text-text">{{ money(financials?.ingredients_cost) }}</p>
       </FinancialCard>
-      <form.Field v-for="card in INPUT_CARDS.slice(0, 2)" :key="card.name" :name="card.name">
+      <form.Field v-for="card in inputCards" :key="card.name" :name="card.name">
         <template #default="{ field }">
           <FinancialCard :label="card.label" :hint="card.hint" look="input" :error="message(field.state.meta, card.name)" :data-field="card.name">
             <BaseDecimalInput
@@ -83,7 +99,7 @@ const INPUT_CARDS: { name: MoneyField; label: string; hint: string }[] = [
           </FinancialCard>
         </template>
       </form.Field>
-      <FinancialCard label="Custo total consolidado" hint="Insumos + Mão de obra + Gastos" look="total">
+      <FinancialCard label="Custo total" :hint="`Insumos + Mão de obra + Gastos${showOtherFees ? ' + Outros valores' : ''}`" look="total">
         <p data-part="consolidated-cost" class="font-mono text-base font-semibold text-danger">{{ money(financials?.consolidated_cost) }}</p>
       </FinancialCard>
       <form.Field name="markup">
@@ -120,7 +136,7 @@ const INPUT_CARDS: { name: MoneyField; label: string; hint: string }[] = [
       <form.Field name="menuPrice">
         <template #default="{ field }">
           <div data-field="menuPrice" class="md:col-span-5">
-            <BaseField label="Preço no cardápio" :error="message(field.state.meta, 'menuPrice')" required>
+            <BaseField label="Preço de venda" :error="message(field.state.meta, 'menuPrice')" required>
               <BaseDecimalInput
                 :model-value="field.state.value"
                 name="menuPrice"
@@ -149,7 +165,7 @@ const INPUT_CARDS: { name: MoneyField; label: string; hint: string }[] = [
         <div class="flex min-w-0 flex-col gap-0.5">
           <p class="text-2xs font-bold tracking-wide text-text-muted uppercase">Lucro líquido unitário</p>
           <p class="flex flex-wrap items-baseline gap-2">
-            <span class="font-mono text-lg font-semibold" :class="profitNegative ? 'text-danger' : 'text-success-text'">
+            <span class="font-mono text-lg font-semibold" :class="financials?.profit == null ? 'text-text-muted' : profitNegative ? 'text-danger' : 'text-success-text'">
               {{ money(financials?.profit) }}
             </span>
             <span class="text-2xs font-medium text-text-muted">/ prato vendido</span>
@@ -162,13 +178,13 @@ const INPUT_CARDS: { name: MoneyField; label: string; hint: string }[] = [
             shape="pill"
             class="font-bold"
           >
-            {{ formatPercent(financials.margin_percent) }} de Margem Real
+            {{ formatPercent(financials.margin_percent) }} de margem de lucro
           </BaseBadge>
           <p class="font-mono text-2xs text-text-muted">Custo Total: {{ money(financials?.consolidated_cost_per_portion) }}</p>
         </div>
       </div>
     </div>
 
-    <MarginBar :financials="financials" />
+    <MarginBar :financials="financials" :incomplete="missingCosts.length > 0" />
   </section>
 </template>
