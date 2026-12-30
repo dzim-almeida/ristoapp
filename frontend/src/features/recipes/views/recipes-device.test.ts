@@ -31,6 +31,11 @@ const ROW: RecipeListItem = {
   health: null,
   missing_cost: false,
   has_shelf_life: true,
+  consolidated_cost: null,
+  yield_quantity: '2.500',
+  yield_unit: 'kg',
+  cost_per_unit: null,
+  shelf_lives: [{ name: 'Refrigerado', shelf_life: { value: 3, unit: 'days', hours: 72 } }],
 }
 
 const RECIPE: Recipe = {
@@ -124,12 +129,18 @@ describe('recipes on the device', () => {
     expect([api.canEdit.value, api.isAdmin.value, api.canViewCosts.value]).toEqual([false, false, false])
   })
 
-  it('lists the recipes without "Ficha técnica", the summary nor the app service', async () => {
+  it('lists the recipes without "Nova ficha técnica", the summary nor the app service', async () => {
     // Tech-spec 16 · case 2
     await mountAt('/dispositivo/fichas')
 
     expect(text()).toContain('Molho Rústico')
-    expect(buttons()).not.toContain('Ficha técnica')
+    expect(buttons()).not.toContain('Nova ficha técnica')
+    // Tech-spec 36 · cases 8 and 13: its own columns, no money, and "fichas" in the footer
+    const headers = [...document.querySelectorAll('th')].map((cell) => cell.textContent?.trim())
+    expect(headers).toEqual(['Ficha técnica', 'Categoria', 'Tipo', 'Rendimento', 'Validade', 'Situação', 'Ações'])
+    expect(text()).toContain('2,5 kg')
+    expect(text()).not.toContain('R$')
+    expect(document.querySelector('[data-part="range"]')!.textContent).toContain('ficha')
     expect(buttons()).not.toContain('Categorias')
     expect(recipesService.getSummary).not.toHaveBeenCalled()
     expect(recipesService.listRecipes).not.toHaveBeenCalled()

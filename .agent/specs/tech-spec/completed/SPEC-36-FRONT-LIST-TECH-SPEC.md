@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-30) |
+| Status       | Concluída (2026-12-30) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Tech-spec 31](./completed/SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md), [Tech-spec 35](./SPEC-35-FRONT-NAMING-TECH-SPEC.md) |
+| Dependências | [Tech-spec 31](./SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md), [Tech-spec 35](../SPEC-35-FRONT-NAMING-TECH-SPEC.md) |
 | Bloqueia     | Tech-spec 38 (menu da linha) |
-| Referência   | [Acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) R1, R2, R4, R5, R16 e R17 |
+| Referência   | [Acordo da revisão](../../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) R1, R2, R4, R5, R16 e R17 |
+
+> **Revisão 1 (2026-12-30), implementação:** (1) **Validade:** a tela diz "Refrigerado · 3 dias", e não "72 h": é o texto dos prazos no formulário, nas Produções e nas etiquetas (`formatShelfLife`). (2) **Larguras:** para a coluna de ações caber em 1280 px, o nome vai de 160 a 288 px e a categoria de 80 a 160 px, truncados com `title`; "Custo do prato (CMV)", "Preço de venda" e "Custo por unidade" quebram em duas linhas, e a validade também quando falta espaço. (3) **Fora da lista:** `RecipeListValue.vue` (um valor da ficha, igual na célula e no cartão do celular), `composables/useRecipesFilters.ts` (só o tipo `HealthFilter`), `constants.ts` (nomes por tipo) e `utils.test.ts`. (4) O vazio do aparelho diz "rendimento e validade", que são as colunas dele. (5) O critério "o custo por kg da lista é o mesmo do detalhe" foi conferido no formulário, que é o detalhe até a Tech-spec 38.
 
 ---
 
@@ -103,22 +105,22 @@ O decorator ganha as rotas `fichas-tecnicas-modos-conservacao` e `fichas-tecnica
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | Código embaixo do nome, em vez de coluna. Revisa a coluna "Código" da ADR-002 §2.2 | Com Saúde e Situação separadas seriam nove colunas, e a de ações sairia da tela em 1280 px ([aprendizado](../../docs/sales/learn/2026-11-21-wide-table-hides-actions-column.md)) |
+| D1 | Código embaixo do nome, em vez de coluna. Revisa a coluna "Código" da ADR-002 §2.2 | Com Saúde e Situação separadas seriam nove colunas, e a de ações sairia da tela em 1280 px ([aprendizado](../../../docs/sales/learn/2026-11-21-wide-table-hides-actions-column.md)) |
 | D2 | "Custo por unidade" no título e a unidade na célula | Cada preparo tem a sua: kg, L ou un |
 | D3 | Só o modo padrão visível | É o que a conclusão da ordem marca; os outros ficam a um toque, no detalhe |
 
 ## 8. Ajustes em outras specs
 
-Notas de revisão nas [Tech-spec 06](./completed/SPEC-06-FRONT-DASHBOARD-TECH-SPEC.md), [12](./completed/SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md) e [21](./completed/SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md).
+Notas de revisão nas [Tech-spec 06](./SPEC-06-FRONT-DASHBOARD-TECH-SPEC.md), [12](./SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md) e [21](./SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md).
 
 ## 9. Critérios de aceite
 
-- [ ] Em 1280 px com o menu aberto, a coluna de ações aparece sem rolar, nas duas abas.
-- [ ] Em 390 px não há rolagem lateral, e tudo o que a tabela mostra está no cartão.
-- [ ] Nenhuma ficha com custo incompleto aparece como Lucrativo.
-- [ ] O custo por kg da lista é o mesmo do detalhe.
-- [ ] `RecipesView` abre no Storybook sem aviso de rota.
-- [ ] Vitest, `vue-tsc` e lint limpos; navegador pela skill `verify`.
+- [x] Em 1280 px com o menu aberto, a coluna de ações aparece sem rolar, nas duas abas.
+- [x] Em 390 px não há rolagem lateral, e tudo o que a tabela mostra está no cartão.
+- [x] Nenhuma ficha com custo incompleto aparece como Lucrativo.
+- [x] O custo por kg da lista é o mesmo do detalhe.
+- [x] `RecipesView` abre no Storybook sem aviso de rota.
+- [x] Vitest, `vue-tsc` e lint limpos; navegador pela skill `verify`.
 
 ## 10. Casos de teste
 

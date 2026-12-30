@@ -135,7 +135,7 @@ function onCategory(value: string | null): void {
       :options="STATUS_OPTIONS"
       label="Filtrar por situação"
       :highlighted="status !== 'all'"
-      class="md:w-44"
+      class="md:w-48"
       @update:model-value="emit('update:status', ($event ?? 'all') as ItemStatusFilter)"
     />
   </BaseFilterBar>

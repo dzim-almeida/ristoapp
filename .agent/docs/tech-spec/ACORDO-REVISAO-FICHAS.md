@@ -113,7 +113,7 @@ Códigos novos: `RECIPE_USED_IN_COMPOSITION`, `RECIPE_ITEM_IN_USE`, `RECIPE_IN_U
 | 5 | [Inventory 70](../../specs/inventory/completed/SPEC-70-PREPARO-NAMING-INVENTORY.md) | Backend, com migração de dados | R19 |
 | 6 | [Tech-spec 34](../../specs/tech-spec/SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md) | Backend | R19 |
 | 7 | [Tech-spec 35](../../specs/tech-spec/SPEC-35-FRONT-NAMING-TECH-SPEC.md) | Frontend, todos os módulos | R19 |
-| 8 | [Tech-spec 36](../../specs/tech-spec/SPEC-36-FRONT-LIST-TECH-SPEC.md) | Frontend | R1, R2, R4, R5, R16, R17 |
+| 8 | [Tech-spec 36](../../specs/tech-spec/completed/SPEC-36-FRONT-LIST-TECH-SPEC.md) | Frontend | R1, R2, R4, R5, R16, R17 |
 | 9 | [Tech-spec 37](../../specs/tech-spec/SPEC-37-FRONT-FORM-TECH-SPEC.md) | Frontend | R1, R3, R6, R7, R8, R14, R18 |
 | 10 | [Tech-spec 38](../../specs/tech-spec/SPEC-38-FRONT-DETAIL-TECH-SPEC.md) | Frontend | R9 a R15 |
 

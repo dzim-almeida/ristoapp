@@ -46,7 +46,7 @@ flowchart LR
 | 5 | [Inventory 70](../inventory/completed/SPEC-70-PREPARO-NAMING-INVENTORY.md) | `inventory` | Backend | `tdd`, `migration` | 11 casos |
 | 6 | [Tech-spec 34](./SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md) | `tech-spec` | Backend | `tdd` | 7 casos; suíte completa do backend |
 | 7 | [Tech-spec 35](./SPEC-35-FRONT-NAMING-TECH-SPEC.md) | `tech-spec` | Frontend | `tdd` | 7 casos e as buscas da §9 limpas |
-| 8 | [Tech-spec 36](./SPEC-36-FRONT-LIST-TECH-SPEC.md) | `tech-spec` | Frontend | `tdd`, `design` | 13 casos |
+| 8 | [Tech-spec 36](./completed/SPEC-36-FRONT-LIST-TECH-SPEC.md) | `tech-spec` | Frontend | `tdd`, `design` | 13 casos |
 | 9 | [Tech-spec 37](./SPEC-37-FRONT-FORM-TECH-SPEC.md) | `tech-spec` | Frontend | `tdd` | 15 casos |
 | 10 | [Tech-spec 38](./SPEC-38-FRONT-DETAIL-TECH-SPEC.md) | `tech-spec` | Frontend | `tdd`, `design`, `verify` | 15 casos; suíte completa do frontend |
 

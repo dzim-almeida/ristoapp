@@ -22,6 +22,11 @@ const SUB: RecipeListItem = {
   health: null,
   missing_cost: false,
   has_shelf_life: true,
+  consolidated_cost: '136.40',
+  yield_quantity: '5.000',
+  yield_unit: 'kg',
+  cost_per_unit: '27.2800',
+  shelf_lives: [],
 }
 
 function setup() {

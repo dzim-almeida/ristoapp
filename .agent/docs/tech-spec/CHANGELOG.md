@@ -2,6 +2,18 @@
 
 > Entradas anteriores a 2026-12-11: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Tech-spec 36: lista de fichas com custo, rendimento e validade (frontend)
+**Módulos afetados:** tech-spec (frontend, `recipes`)
+### Adicionado
+- Preparos: custo total, rendimento, custo por kg, L ou un e validade (o modo padrão e quantos outros). Pratos: Saúde e Situação em colunas separadas.
+- "Custo incompleto" na lista, no filtro (`?saude=custo-incompleto`) e na legenda dos cards; ícone de alerta nos custos parciais.
+- Cartões no celular (abaixo de 640 px) e colunas próprias no aparelho, com o tipo da ficha.
+### Alterado
+- Cards "CMV médio dos pratos" e "Lucro médio por prato"; Equilibrado em cinza; código embaixo do nome; botão "Nova ficha técnica".
+- Rodapé e erro no padrão das outras tabelas ("Exibindo 1 a 20 de 38 pratos"; erro dentro da tabela, com "Tentar novamente").
+### Corrigido
+- O filtro "Todas as situações" aparecia cortado em Fichas, Categorias, Modos de conservação, Insumos e Produções (efeito da Tech-spec 35).
+
 ## 2026-12-30 — Tech-spec 35: nomes de cozinha em todas as telas (frontend, em parte)
 **Módulos afetados:** tech-spec, inventory, production, stock-count, purchasing, team e operational (frontend). Só texto: nenhum comportamento muda.
 ### Alterado

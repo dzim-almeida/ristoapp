@@ -38,10 +38,10 @@ export const recipeKeys = {
 /** The tab names of the two fixed groups of recipe categories (Tech-spec 21 §6.3). */
 export const RECIPE_GROUP_LABELS: Record<RecipeGroup, string> = { dish: 'Pratos', production: 'Preparos' }
 
-/** Texts that change with the tab: the total card and the noun of the table footer. */
-export const RECIPE_TYPE_LABELS: Record<RecipeType, { total: string; noun: string }> = {
-  final_dish: { total: 'Total de pratos', noun: 'pratos' },
-  sub_recipe: { total: 'Total de preparos', noun: 'preparos' },
+/** Texts that change with the type: its name, the total card and what the table footer counts. */
+export const RECIPE_TYPE_LABELS: Record<RecipeType, { name: string; total: string; nouns: [one: string, many: string] }> = {
+  final_dish: { name: 'Prato', total: 'Total de pratos', nouns: ['prato', 'pratos'] },
+  sub_recipe: { name: 'Preparo', total: 'Total de preparos', nouns: ['preparo', 'preparos'] },
 }
 
 export const CONSERVATION_MODES_PAGE_SIZE = 20

@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { FileText, Plus, Snowflake, Upload } from '@lucide/vue'
+import { useMediaQuery } from '@vueuse/core'
 import { computed, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { BaseAlert, BaseButton, BasePagination } from '@/shared/components'
+import { toApiError } from '@/shared/api/errors'
+import { BaseAlert, BaseButton, BaseTableFooter } from '@/shared/components'
 
 import RecipeDeactivateDialog from '../components/RecipeDeactivateDialog.vue'
 import RecipeGroupSwitch from '../components/RecipeGroupSwitch.vue'
@@ -16,11 +18,11 @@ import { useRecipesApi } from '../composables/useRecipesApi'
 import { useRecipesFilters } from '../composables/useRecipesFilters'
 import { useRecipesSummary } from '../composables/useRecipesSummary'
 import { useRecipeStatusActions } from '../composables/useRecipeStatusActions'
-import { RECIPE_TYPE_LABELS, RECIPES_PAGE_SIZE } from '../constants'
+import { RECIPES_PAGE_SIZE } from '../constants'
 import { CONSERVATION_MODES_ROUTE_NAME, RECIPE_CATEGORIES_ROUTE_NAME, RECIPE_IMPORT_ROUTE_NAME, RECIPE_NEW_ROUTE_NAME } from '../route'
 import { recipeTypeToUrl } from '../schemas/filters.schema'
 import type { RecipeGroup } from '../types'
-import { groupOf, typeOf } from '../utils'
+import { groupOf, recipesNoun, typeOf } from '../utils'
 
 // The API also answers null values and 403: the role here is a convenience (decision 31). On the
 // shared device the reader is the cook profile, read only (Tech-spec 16)
@@ -28,6 +30,7 @@ const recipeImportNotice = typeof history.state?.recipeImportNotice === 'string'
 if (recipeImportNotice) history.replaceState({ ...history.state, recipeImportNotice: undefined }, '')
 
 const { device, canEdit, isAdmin, canViewCosts, detailRouteName } = useRecipesApi()
+const phone = useMediaQuery('(max-width: 639px)')
 
 const {
   filters,
@@ -55,7 +58,7 @@ const tabGroup = computed<RecipeGroup>({
   get: () => groupOf(tab.value),
   set: (group) => void setType(typeOf(group)),
 })
-/** "Ficha técnica" opens the form already in the type of the tab (D9). */
+/** "Nova ficha técnica" opens the form already in the type of the tab (D9). */
 const newRecipeTo = computed(() => ({
   name: RECIPE_NEW_ROUTE_NAME,
   query: filters.value.type ? { tipo: recipeTypeToUrl(filters.value.type) } : {},
@@ -63,7 +66,8 @@ const newRecipeTo = computed(() => ({
 const actions = useRecipeStatusActions()
 
 const page = computed(() => recipes.data.value)
-const rows = computed(() => (recipes.isError.value ? [] : (page.value?.data ?? [])))
+const loadError = computed(() => (recipes.error.value ? toApiError(recipes.error.value).message : null))
+const rows = computed(() => (loadError.value ? [] : (page.value?.data ?? [])))
 
 function retry(): void {
   void recipes.refetch()
@@ -95,16 +99,6 @@ watch(
   },
 )
 
-/** "EXIBINDO 1–6 DE 38 PRATOS": the list has active and inactive ones (decision 26). */
-const range = computed(() => {
-  const current = page.value
-  if (!current || current.meta.total_items === 0) return null
-  const from = (filters.value.page - 1) * RECIPES_PAGE_SIZE + 1
-  const to = from + current.data.length - 1
-  const noun = filters.value.type ? RECIPE_TYPE_LABELS[filters.value.type].noun : 'fichas'
-  return `Exibindo ${from}–${to} de ${current.meta.total_items} ${noun}`
-})
-
 const deactivateOpen = computed({
   get: () => actions.pending.value !== null,
   set: (open) => {
@@ -128,7 +122,7 @@ const deactivateOpen = computed({
           }}
         </p>
       </div>
-      <!-- "Categorias" (admin, Tech-spec 05) and "Ficha técnica" (admin and stockist, Tech-spec 07), Figma 420:2 -->
+      <!-- "Categorias" (admin, Tech-spec 05) and "Nova ficha técnica" (admin and stockist, Tech-spec 07), Figma 420:2 -->
       <!-- Phone: stacked, full width, so no button runs past the screen edge (audit ISSUE-001 family) -->
       <div data-part="header-actions" class="flex w-full min-w-0 flex-col gap-3 sm:w-auto sm:shrink-0 sm:flex-row sm:flex-wrap">
         <!-- BaseButton is always a <button>: RouterLink custom gives it the navigation -->
@@ -142,10 +136,10 @@ const deactivateOpen = computed({
           </BaseButton>
         </RouterLink>
         <RouterLink v-if="canEdit && !device" v-slot="{ navigate }" :to="{ name: RECIPE_IMPORT_ROUTE_NAME }" custom>
-          <BaseButton variant="secondary" :leading-icon="Upload" @click="navigate">Importar fichas</BaseButton>
+          <BaseButton variant="secondary" :leading-icon="Upload" class="w-full sm:w-auto" @click="navigate">Importar fichas</BaseButton>
         </RouterLink>
         <RouterLink v-if="canEdit" v-slot="{ navigate }" :to="newRecipeTo" custom>
-          <BaseButton :leading-icon="Plus" class="w-full sm:w-auto" @click="navigate">Ficha técnica</BaseButton>
+          <BaseButton :leading-icon="Plus" class="w-full sm:w-auto" @click="navigate">Nova ficha técnica</BaseButton>
         </RouterLink>
       </div>
     </header>
@@ -163,13 +157,6 @@ const deactivateOpen = computed({
       :error="summary.isError.value"
       :show-values="canViewCosts"
     />
-
-    <BaseAlert v-if="recipes.isError.value" tone="danger" live>
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <span>Não foi possível carregar as fichas técnicas.</span>
-        <BaseButton variant="secondary" size="sm" @click="retry">Tentar de novo</BaseButton>
-      </div>
-    </BaseAlert>
 
     <!-- The search and the selects inside the card, as the stock overview (manual test 2026-10-26) -->
     <div data-part="recipes-card" class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
@@ -199,31 +186,30 @@ const deactivateOpen = computed({
         :type="filters.type"
         :loading="recipes.isPending.value"
         :busy="recipes.isPlaceholderData.value"
+        :error="loadError"
+        :phone="phone"
         :actions-disabled="actions.busy.value"
         :has-filters="hasActiveFilters || filters.page > 1"
         @request="actions.request"
         @clear-filters="clear"
+        @retry="retry"
       >
         <template v-if="canEdit" #empty-actions>
           <RouterLink v-slot="{ navigate }" :to="newRecipeTo" custom>
-            <BaseButton :leading-icon="Plus" @click="navigate">Ficha técnica</BaseButton>
+            <BaseButton :leading-icon="Plus" @click="navigate">Nova ficha técnica</BaseButton>
           </RouterLink>
         </template>
       </RecipesTable>
-      <footer
-        v-if="range"
-        class="flex flex-col gap-3 border-t border-divider px-6 py-3 md:flex-row md:items-center md:justify-between"
-      >
-        <p data-part="range" class="text-xs text-text-muted uppercase">{{ range }}</p>
-        <BasePagination
-          :page="filters.page"
-          :page-size="RECIPES_PAGE_SIZE"
-          :total="page!.meta.total_items"
-          label="Paginação das fichas técnicas"
-          class="md:flex-1 md:justify-end"
-          @update:page="setPage"
-        />
-      </footer>
+      <BaseTableFooter
+        v-if="page && !loadError"
+        :page="filters.page"
+        :page-size="RECIPES_PAGE_SIZE"
+        :count="page.data.length"
+        :total="page.meta.total_items"
+        :noun="(total: number) => recipesNoun(filters.type, total)"
+        label="Paginação das fichas técnicas"
+        @update:page="setPage"
+      />
     </div>
 
     <RecipeDeactivateDialog

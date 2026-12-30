@@ -61,7 +61,7 @@ const periodOptions: SelectOption[] = PERIOD_OPTIONS
       :options="statusOptions"
       label="Filtrar por situação"
       :highlighted="status !== null"
-      class="md:w-44"
+      class="md:w-48"
       @update:model-value="emit('update:status', $event as OrderStatus | null)"
     />
     <BaseSelect

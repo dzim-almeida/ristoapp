@@ -103,6 +103,7 @@ describe('recipesService category groups (Tech-spec 21 §6.1)', () => {
         average_cmv_percent: null,
         average_profit: null,
         without_shelf_life: 3,
+        incomplete_cost: 2,
         counts: { final_dish: 38, sub_recipe: 12 },
       },
     })
@@ -110,6 +111,6 @@ describe('recipesService category groups (Tech-spec 21 §6.1)', () => {
     const summary = await recipesService.getSummary('sub_recipe')
 
     expect(mock.history.get[0]!.params).toEqual({ recipe_type: 'sub_recipe' })
-    expect(summary).toMatchObject({ without_shelf_life: 3, counts: { final_dish: 38, sub_recipe: 12 } })
+    expect(summary).toMatchObject({ without_shelf_life: 3, incomplete_cost: 2, counts: { final_dish: 38, sub_recipe: 12 } })
   })
 })

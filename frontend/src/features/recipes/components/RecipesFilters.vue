@@ -5,14 +5,14 @@ import { computed } from 'vue'
 import { BaseFilterBar, BaseInput, BaseSelect, type SelectOption } from '@/shared/components'
 
 import { RECIPE_SEARCH_MAX } from '../constants'
-import type { Health, RecipeCategoryOption, RecipesFilters, RecipeType } from '../types'
+import type { HealthFilter, RecipeCategoryOption, RecipesFilters, RecipeType } from '../types'
 import { HEALTH_OPTIONS } from './health-presentation'
 
 const { categoryId, type, status, health, categories, showHealth, showType = false } = defineProps<{
   categoryId: string | null
   type: RecipeType | null
   status: RecipesFilters['status']
-  health: Health | null
+  health: HealthFilter | null
   /** Active categories by name (GET /categories/options). */
   categories: RecipeCategoryOption[]
   /** The API refuses the health filter to the cook (D3). */
@@ -28,7 +28,7 @@ const emit = defineEmits<{
   'update:categoryId': [categoryId: string | null]
   'update:type': [type: RecipeType | null]
   'update:status': [status: RecipesFilters['status']]
-  'update:health': [health: Health | null]
+  'update:health': [health: HealthFilter | null]
 }>()
 
 const categoryOptions = computed<SelectOption[]>(() => [
@@ -91,7 +91,7 @@ const STATUS_OPTIONS: SelectOption[] = [
       :options="STATUS_OPTIONS"
       label="Filtrar por situação"
       :highlighted="status !== null"
-      class="md:w-44"
+      class="md:w-48"
       @update:model-value="emit('update:status', $event as RecipesFilters['status'])"
     />
     <BaseSelect
@@ -101,7 +101,7 @@ const STATUS_OPTIONS: SelectOption[] = [
       label="Filtrar por saúde financeira"
       :highlighted="health !== null"
       class="md:w-52"
-      @update:model-value="emit('update:health', $event as Health | null)"
+      @update:model-value="emit('update:health', $event as HealthFilter | null)"
     />
   </BaseFilterBar>
 </template>

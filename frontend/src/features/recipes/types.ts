@@ -14,7 +14,7 @@ import type {
   suggestedConservationModesSchema,
 } from './schemas/conservation-mode.schema'
 import type { healthSchema, recipeTypeSchema, unitSchema } from './schemas/common.schema'
-import type { recipeListItemSchema, recipesSummarySchema, recipeUsagesSchema } from './schemas/recipe-list.schema'
+import type { recipeListItemSchema, recipeListShelfLifeSchema, recipesSummarySchema, recipeUsagesSchema } from './schemas/recipe-list.schema'
 import type {
   finalDishFinancialsSchema,
   itemKindSchema,
@@ -30,6 +30,8 @@ import type {
 export type Unit = z.infer<typeof unitSchema>
 export type RecipeType = z.infer<typeof recipeTypeSchema>
 export type Health = z.infer<typeof healthSchema>
+/** The bands of the list filter plus the dishes with none, because a cost is missing (Tech-spec 31). */
+export type HealthFilter = Health | 'incomplete'
 
 // Same shape as the other lists: features do not import each other (frontend rule §3)
 export interface PaginationMeta {
@@ -112,6 +114,7 @@ export interface ShelfLifeLinePayload {
 // --- dashboard (Tech-spec 06) ------------------------------------------------------------------
 
 export type RecipeListItem = z.infer<typeof recipeListItemSchema>
+export type RecipeListShelfLife = z.infer<typeof recipeListShelfLifeSchema>
 export type RecipesSummary = z.infer<typeof recipesSummarySchema>
 export type RecipeUsages = z.infer<typeof recipeUsagesSchema>
 
@@ -124,9 +127,12 @@ export interface RecipesFilters {
   /** null = active and inactive (decision 26) */
   status: 'active' | 'inactive' | null
   /** Never for cooks: the API refuses it (Tech-spec 04 §4.4) */
-  health: Health | null
+  health: HealthFilter | null
   page: number
 }
+
+/** What a cell of the table, or a line of the phone card, shows of a recipe (Tech-spec 36 §6.1). */
+export type RecipeListValueKey = 'cost' | 'price' | 'cmv' | 'total' | 'yield' | 'unitCost' | 'shelfLife' | 'type'
 
 /** Actions of a row of the recipe table (Tech-spec 06 §9.5); "Ver" is a link. */
 export type RecipeAction = { kind: 'deactivate' } | { kind: 'reactivate' }

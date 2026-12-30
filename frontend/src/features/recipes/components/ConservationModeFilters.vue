@@ -47,7 +47,7 @@ const STATUS_OPTIONS: SelectOption[] = [
       :options="STATUS_OPTIONS"
       label="Filtrar por situação"
       :highlighted="status !== null"
-      class="md:w-44"
+      class="md:w-48"
       @update:model-value="emit('update:status', $event as ConservationModeFilters['status'])"
     />
     <template #end>

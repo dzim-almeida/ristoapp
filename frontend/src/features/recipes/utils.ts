@@ -1,7 +1,9 @@
 // Pure functions of the recipes feature.
-import { formatDecimal } from '@/shared/utils/decimal'
+import { formatDecimal, formatMoney } from '@/shared/utils/decimal'
 
-import type { RecipeGroup, RecipeType, SuggestedRecipeCategories } from './types'
+import { RECIPE_TYPE_LABELS, UNIT_LABELS } from './constants'
+import { formatShelfLife } from './schemas/conservation-mode.schema'
+import type { RecipeGroup, RecipeListShelfLife, RecipeType, SuggestedRecipeCategories, Unit } from './types'
 
 const DATE = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
@@ -23,6 +25,23 @@ export function typeOf(group: RecipeGroup): RecipeType {
 /** "categoria" or "categorias" in the range of the table footer. */
 export function categoriesNoun(count: number): string {
   return count === 1 ? 'categoria' : 'categorias'
+}
+
+/** What the footer of the recipe list counts: the type of the tab, or "fichas" on the device. */
+export function recipesNoun(type: RecipeType | null, total: number): string {
+  const [one, many] = type ? RECIPE_TYPE_LABELS[type].nouns : ['ficha', 'fichas']
+  return total === 1 ? one : many
+}
+
+/** "R$ 14,20 / kg"; null → "—". */
+export function perUnitText(value: string | null, unit: Unit): string {
+  return value === null ? '—' : `${formatMoney(value)} / ${UNIT_LABELS[unit]}`
+}
+
+/** "Refrigerado · 3 dias" */
+export function shelfLifeText({ name, shelf_life }: RecipeListShelfLife): string {
+  // No-break space: when the text wraps, the dot stays with the name
+  return `${name}\u00a0· ${formatShelfLife(shelf_life)}`
 }
 
 /** Notice of "Usar categorias sugeridas": created and skipped ones (as Inventory 06). */

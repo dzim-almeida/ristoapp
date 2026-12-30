@@ -1,17 +1,14 @@
 <script setup lang="ts">
-import { Tag, TriangleAlert } from '@lucide/vue'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { BaseBadge, BaseButton, BaseEmptyState, BaseTable, BaseTooltip, type TableColumn } from '@/shared/components'
-import { formatMoney } from '@/shared/utils/decimal'
+import { BaseButton, BaseEmptyState, BaseTable, type TableColumn } from '@/shared/components'
 
 import { RECIPE_ROUTE_NAME } from '../route'
-import { RECIPE_TYPE_LABELS } from '../constants'
-import type { RecipeAction, RecipeListItem, RecipeType } from '../types'
-import { formatPercent } from '../utils'
-import { HEALTH_CMV_CLASSES } from './health-presentation'
+import type { RecipeAction, RecipeListItem, RecipeListValueKey, RecipeType } from '../types'
 import RecipeActionsMenu from './RecipeActionsMenu.vue'
+import RecipeHealthBadge from './RecipeHealthBadge.vue'
+import RecipeListValue from './RecipeListValue.vue'
 import RecipeStatusBadge from './RecipeStatusBadge.vue'
 
 const {
@@ -20,13 +17,15 @@ const {
   canEdit,
   loading = false,
   busy = false,
+  error = null,
   actionsDisabled = false,
   hasFilters = false,
+  phone = false,
   detailRouteName = RECIPE_ROUTE_NAME,
   type = null,
 } = defineProps<{
   recipes: RecipeListItem[]
-  /** Cost, price and CMV columns: hidden from cooks (decision 31). */
+  /** Costs, price, CMV and health: hidden from cooks (decision 31). */
   showValues: boolean
   /** Edit and status actions in the row menu; the cook sees "Ver ficha" only. */
   canEdit: boolean
@@ -34,54 +33,70 @@ const {
   loading?: boolean
   /** A new page or filter is loading: the current rows stay, busy. */
   busy?: boolean
+  /** Message of the failed load. */
+  error?: string | null
   /** Another action is running. */
   actionsDisabled?: boolean
   hasFilters?: boolean
+  /** Phone: rows as cards, without sideways scrolling. */
+  phone?: boolean
   /** The detail of the app, or of the device (Tech-spec 16). */
   detailRouteName?: string
-  /** The tab; null on the shared device, which lists every type with the columns of the dishes. */
+  /** The tab; null on the shared device, which lists every type with its own columns. */
   type?: RecipeType | null
 }>()
 
 const emit = defineEmits<{
   request: [action: RecipeAction, recipe: RecipeListItem]
   clearFilters: []
+  retry: []
 }>()
 
+type ValueColumn = TableColumn & { key: RecipeListValueKey }
+
+const DISH_VALUES: ValueColumn[] = [
+  { key: 'cost', label: 'Custo do prato (CMV)', align: 'end' },
+  { key: 'price', label: 'Preço de venda', align: 'end' },
+  { key: 'cmv', label: 'CMV %', align: 'end' },
+]
+const YIELD: ValueColumn = { key: 'yield', label: 'Rendimento', align: 'end' }
+const SHELF_LIFE: ValueColumn = { key: 'shelfLife', label: 'Validade' }
+
+/** The values of the tab, in the order of the columns and of the phone card (Tech-spec 36 §6.1). */
+const valueColumns = computed<ValueColumn[]>(() => {
+  if (type === null) return [{ key: 'type', label: 'Tipo' }, YIELD, SHELF_LIFE]
+  if (type === 'final_dish') return showValues ? DISH_VALUES : []
+  return showValues
+    ? [{ key: 'total', label: 'Custo total', align: 'end' }, YIELD, { key: 'unitCost', label: 'Custo por unidade', align: 'end' }, SHELF_LIFE]
+    : [YIELD, SHELF_LIFE]
+})
+/** Titles longer than their values: two lines, so the actions stay on a 1280 px screen (Tech-spec 36 D1). */
+const WRAPPED_TITLES: RecipeListValueKey[] = ['cost', 'price', 'unitCost']
+const showHealth = computed(() => showValues && type === 'final_dish')
+
 const columns = computed<TableColumn[]>(() => [
-  // Phone: the code and the category leave the row; the name stays while the table scrolls (audit ENH-005)
-  { key: 'code', label: 'Código', class: 'hidden sm:table-cell' },
+  // The name stays while the table scrolls sideways (audit ENH-005); the code is under it (D1)
   { key: 'name', label: 'Ficha técnica', sticky: true },
-  { key: 'category', label: 'Categoria', class: 'hidden sm:table-cell' },
-  ...(showValues && type === 'sub_recipe'
-    ? ([{ key: 'cost', label: 'Custo por porção', align: 'end' }] satisfies TableColumn[])
-    : showValues
-      ? ([
-          { key: 'cost', label: 'Custo do prato (CMV)', align: 'end' },
-          { key: 'price', label: 'Preço de venda', align: 'end' },
-          { key: 'cmv', label: 'CMV %', align: 'center' },
-        ] satisfies TableColumn[])
-      : []),
-  { key: 'status', label: 'Situação', align: 'center' },
+  { key: 'category', label: 'Categoria' },
+  ...valueColumns.value,
+  ...(showHealth.value ? [{ key: 'health', label: 'Saúde' }] : []),
+  { key: 'status', label: 'Situação' },
   { key: 'actions', label: 'Ações', hideLabel: true, align: 'end' },
 ])
 
-// An inactive recipe keeps no color, as an inactive item (Inventory 05 revision 3)
-const isAlert = (recipe: RecipeListItem) => recipe.is_active && recipe.health === 'alert'
-const cmvClass = (recipe: RecipeListItem) =>
-  recipe.is_active && recipe.health ? HEALTH_CMV_CLASSES[recipe.health] : 'text-text-body'
+const categoryTitle = ({ category }: RecipeListItem) =>
+  category.is_active ? category.name : `${category.name} (categoria inativa)`
 // Each tab has its own empty state (Tech-spec 21 §7.4); the device keeps the text of every type
 const emptyTitle = computed(() =>
   type ? `Nenhum ${type === 'final_dish' ? 'prato' : 'preparo'} cadastrado` : 'Nenhuma ficha técnica cadastrada.',
 )
 const emptyDescription = computed(() =>
   type === 'final_dish'
-    ? `Os ${RECIPE_TYPE_LABELS.final_dish.noun} cadastrados aparecem aqui com custo, preço de venda e CMV.`
+    ? 'Os pratos cadastrados aparecem aqui com custo, preço de venda e CMV.'
     : type === 'sub_recipe'
       ? 'Os preparos cadastrados aparecem aqui com custo, rendimento e validade.'
-      : 'As fichas cadastradas aparecem aqui com custo, preço de venda e CMV.',
+      : 'As fichas cadastradas aparecem aqui com rendimento e validade.',
 )
-const strongText = (recipe: RecipeListItem) => (recipe.is_active ? 'text-text' : 'text-text-body')
 </script>
 
 <template>
@@ -94,60 +109,45 @@ const strongText = (recipe: RecipeListItem) => (recipe.is_active ? 'text-text' :
       caption="Fichas técnicas"
       :loading="loading || busy"
       :row-muted="(recipe: RecipeListItem) => !recipe.is_active"
+      :stacked="phone"
     >
-      <template #cell-code="{ row }">
-        <span class="font-mono text-xs whitespace-nowrap text-text-muted">{{ row.code }}</span>
+      <template v-for="key in WRAPPED_TITLES" :key="key" #[`header-${key}`]="{ column }">
+        <span class="block min-w-20 whitespace-normal">{{ column.label }}</span>
       </template>
       <template #cell-name="{ row }">
-        <p class="flex max-w-56 min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        <!-- minmax: the column gives way to the values before the table scrolls, down to 160 px -->
+        <div class="grid grid-cols-[minmax(--spacing(40),--spacing(72))]">
           <RouterLink
             :to="{ name: detailRouteName, params: { recipeId: row.id } }"
-            class="font-bold hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
-            :class="strongText(row)"
+            class="block truncate rounded font-semibold hover:text-primary focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+            :class="row.is_active ? 'text-text' : 'text-text-muted'"
+            :title="row.name"
           >
             {{ row.name }}
           </RouterLink>
-          <!-- Some ingredient without cost: the costs of the row are lower than real -->
-          <BaseTooltip v-if="row.missing_cost" text="Algum insumo está sem custo.">
-            <span data-part="missing-cost" tabindex="0" class="inline-flex shrink-0 rounded-sm text-amber focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none">
-              <TriangleAlert class="size-4" aria-hidden="true" />
-              <span class="sr-only">Algum insumo está sem custo.</span>
-            </span>
-          </BaseTooltip>
-          <!-- A sub-recipe without shelf life cannot be produced (production decision 56) -->
-          <BaseBadge v-if="row.has_shelf_life === false" data-part="no-shelf-life" tone="amber" size="sm" shape="pill" class="whitespace-nowrap">
-            Sem validade
-          </BaseBadge>
-        </p>
+          <p data-part="code" class="mt-0.5 font-mono text-xs text-text-muted">{{ row.code }}</p>
+        </div>
       </template>
       <template #cell-category="{ row }">
-        <!-- One icon for every category: they are the user's own (D2) -->
-        <span
-          class="flex max-w-36 items-center gap-1.5 text-xs font-medium"
-          :class="row.category.is_active ? 'text-text-body' : 'text-text-muted'"
-          :title="row.category.is_active ? undefined : 'Categoria inativa'"
-        >
-          <Tag class="size-3.5 shrink-0" aria-hidden="true" />
-          <span>{{ row.category.name }}</span>
-        </span>
+        <div class="grid grid-cols-[minmax(--spacing(20),--spacing(40))]">
+          <p
+            data-part="category"
+            class="truncate"
+            :class="row.is_active && row.category.is_active ? 'text-text' : 'text-text-muted'"
+            :title="categoryTitle(row)"
+          >
+            {{ row.category.name }}
+          </p>
+        </div>
       </template>
-      <template #cell-cost="{ row }">
-        <span data-part="cost" class="font-bold whitespace-nowrap tabular-nums" :class="isAlert(row) ? 'text-danger' : strongText(row)">
-          {{ formatMoney(row.cost_per_portion) }}
-        </span>
+      <template v-for="column in valueColumns" :key="column.key" #[`cell-${column.key}`]="{ row }">
+        <RecipeListValue :recipe="row" :value="column.key" />
       </template>
-      <template #cell-price="{ row }">
-        <span class="text-xs font-semibold whitespace-nowrap tabular-nums" :class="strongText(row)">
-          {{ formatMoney(row.menu_price) }}
-        </span>
-      </template>
-      <template #cell-cmv="{ row }">
-        <span data-part="cmv" class="text-xs font-bold whitespace-nowrap tabular-nums" :class="cmvClass(row)">
-          {{ formatPercent(row.cmv_percent) }}
-        </span>
+      <template #cell-health="{ row }">
+        <span data-part="health"><RecipeHealthBadge :recipe="row" /></span>
       </template>
       <template #cell-status="{ row }">
-        <RecipeStatusBadge :recipe="row" />
+        <span data-part="status"><RecipeStatusBadge :active="row.is_active" /></span>
       </template>
       <template #cell-actions="{ row }">
         <div class="flex justify-end">
@@ -160,9 +160,52 @@ const strongText = (recipe: RecipeListItem) => (recipe.is_active ? 'text-text' :
           />
         </div>
       </template>
+
+      <!-- Phone: one card per recipe, the menu in the corner (Tech-spec 36 §6.3) -->
+      <template #card="{ row }">
+        <div class="flex flex-col gap-3" :class="row.is_active ? '' : 'opacity-60'">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <RouterLink
+                :to="{ name: detailRouteName, params: { recipeId: row.id } }"
+                class="block truncate rounded text-sm font-semibold text-text hover:text-primary focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+                :title="row.name"
+              >
+                {{ row.name }}
+              </RouterLink>
+              <p class="mt-0.5 truncate text-xs text-text-muted" :title="categoryTitle(row)">
+                <span class="font-mono">{{ row.code }}</span> · {{ row.category.name }}
+              </p>
+            </div>
+            <RecipeActionsMenu
+              :recipe="row"
+              :can-edit="canEdit"
+              :disabled="actionsDisabled"
+              :detail-route-name="detailRouteName"
+              @request="(action, recipe) => emit('request', action, recipe)"
+            />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <RecipeHealthBadge v-if="showHealth" :recipe="row" />
+            <RecipeStatusBadge :active="row.is_active" />
+          </div>
+          <dl v-if="valueColumns.length > 0" class="grid grid-cols-2 gap-x-4 gap-y-2">
+            <div v-for="column in valueColumns" :key="column.key" class="min-w-0">
+              <dt class="text-xs text-text-muted">{{ column.label }}</dt>
+              <dd class="text-sm"><RecipeListValue :recipe="row" :value="column.key" /></dd>
+            </div>
+          </dl>
+        </div>
+      </template>
+
       <template #empty>
+        <BaseEmptyState v-if="error" title="Não foi possível carregar as fichas técnicas" :description="error" as="h3">
+          <template #actions>
+            <BaseButton variant="secondary" @click="emit('retry')">Tentar novamente</BaseButton>
+          </template>
+        </BaseEmptyState>
         <BaseEmptyState
-          v-if="hasFilters"
+          v-else-if="hasFilters"
           title="Nenhuma ficha encontrada com os filtros atuais."
           description="Ajuste a busca ou os filtros."
           as="h3"
