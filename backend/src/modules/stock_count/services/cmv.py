@@ -30,7 +30,7 @@ from src.modules.inventory.public import (
     get_lines_since,
     get_stock_items,
 )
-from src.modules.sales.public import SalesWindow, get_sales_period
+from src.modules.sales.public import SalesWindow, get_sales_summaries
 from src.modules.stock_count import errors
 from src.modules.stock_count.constants import (
     CMV_PERIOD_MAX_DAYS,
@@ -321,7 +321,8 @@ async def _revenue(session: AsyncSession, ctx: SecurityContext, cycle: Cycle) ->
     first, last = operational_day(cycle.start.cut_at) + timedelta(days=1), operational_day(cycle.end.cut_at)
     if first > last or (last - first).days + 1 > CMV_PERIOD_MAX_DAYS:
         return None, None
-    revenue = (await get_sales_period(session, ctx, SalesWindow(start=first, end=last))).revenue
+    window = SalesWindow(start=first, end=last)
+    revenue = (await get_sales_summaries(session, ctx, {None: window}, item_ids=()))[None].revenue
     percent = None
     if revenue is not None and revenue > 0:
         percent = (cycle.total / revenue * HUNDRED).quantize(CENTS, rounding=ROUND_HALF_UP)

@@ -2,11 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI), sem migração e sem rota |
-| Dependências | [Sales 25](./completed/SPEC-25-MANUAL-REVENUE-SALES.md), [Sales 26](./completed/SPEC-26-CLOSED-DAYS-SALES.md), [Sales 27](./completed/SPEC-27-OVERLAP-CONFIRMATION-SALES.md) |
-| Bloqueia     | [Stock-Count 60](../stock-count/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) |
-| Referência   | [Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões 212, **216**, **218**, 219, **221**, **226**, 220, 227; fatos F5 a F7, F9, F10; [Sales 20](./completed/SPEC-20-ANALYTIC-SALES-SALES.md) §6.8 |
+| Dependências | [Sales 25](./SPEC-25-MANUAL-REVENUE-SALES.md), [Sales 26](./SPEC-26-CLOSED-DAYS-SALES.md), [Sales 27](./SPEC-27-OVERLAP-CONFIRMATION-SALES.md) |
+| Bloqueia     | [Stock-Count 60](../../stock-count/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) |
+| Referência   | [Acordo](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões 212, **216**, **218**, 219, **221**, **226**, 220, 227; fatos F5 a F7, F9, F10; [Sales 20](./SPEC-20-ANALYTIC-SALES-SALES.md) §6.8 |
+
+---
+
+> **Revisão 1 (2026-12-30), implementação:** o caso 21 lê-se assim: sem nenhuma janela, a resposta é `{}`; só com janelas vazias, cada chave vem com `EMPTY_WINDOW` (a §6.1 diz que toda chave é respondida). Nos dois, nenhuma consulta.
 
 ---
 
@@ -24,7 +28,7 @@ Uma função só responde o que as vendas dizem sobre várias janelas de dias de
 
 **Fora do escopo**
 - Janela pelo dia confirmado, CMV %, composição e troca de unidade: Stock-Count 60.
-- Religar a leitura: [Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md).
+- Religar a leitura: [Stock-Count 62](../../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md).
 
 ## 3. Arquivos afetados
 
@@ -163,16 +167,16 @@ def _judge(window, postings, closed: set[date], confirmed: set[tuple[uuid.UUID, 
 | `test_cmv_revenue.py` | O substituto devolve `{None: SimpleNamespace(revenue=Decimal("8.00"))}` |
 | `test_architecture.py::test_sales_public_contract_exposes_the_readings_and_no_model` | Conjunto novo da §4 |
 
-Ao concluir: nota de revisão na [Sales 20](./completed/SPEC-20-ANALYTIC-SALES-SALES.md) §6.8.
+Ao concluir: nota de revisão na [Sales 20](./SPEC-20-ANALYTIC-SALES-SALES.md) §6.8.
 
 ## 9. Critérios de aceite
 
-- [ ] `grep -rn "get_sales_period\|get_expected_consumption\|SalesPeriod\|SalesDay\|DayItem\|SALES_PERIOD_MAX_DAYS" backend/` não acha nada.
-- [ ] Mesmo número de consultas para 1 e para 30 janelas (até 4).
-- [ ] Período repetido sem confirmação não tem faturamento nem esperado; confirmado, soma.
-- [ ] Lançamento sem valor tira só o faturamento.
-- [ ] Com a constante desligada, CMV e relatório respondem o mesmo de antes (suíte da contagem sem mudança além de `test_cmv_revenue.py`).
-- [ ] `TEST_DB=local uv run pytest` verde.
+- [x] `grep -rn "get_sales_period\|get_expected_consumption\|SalesPeriod\|SalesDay\|DayItem\|SALES_PERIOD_MAX_DAYS" backend/` não acha nada.
+- [x] Mesmo número de consultas para 1 e para 30 janelas (até 4).
+- [x] Período repetido sem confirmação não tem faturamento nem esperado; confirmado, soma.
+- [x] Lançamento sem valor tira só o faturamento.
+- [x] Com a constante desligada, CMV e relatório respondem o mesmo de antes (suíte da contagem sem mudança além de `test_cmv_revenue.py`).
+- [x] `TEST_DB=local uv run pytest` verde.
 
 ## 10. Casos de teste
 

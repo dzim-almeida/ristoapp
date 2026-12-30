@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI), sem migração |
 | Dependências | [Sales 20](./SPEC-20-ANALYTIC-SALES-SALES.md) (concluída) |
-| Bloqueia     | [Sales 28](../SPEC-28-WINDOW-SUMMARY-SALES.md), [Sales 29](../SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) |
+| Bloqueia     | [Sales 28](./SPEC-28-WINDOW-SUMMARY-SALES.md), [Sales 29](../SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) |
 | Referência   | [Acordo](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões **219**, 220, 221, 227; fatos F6 e F10; Vendas 29 do [acordo de vendas](../../../docs/sales/ACORDO.md) |
 
 ---

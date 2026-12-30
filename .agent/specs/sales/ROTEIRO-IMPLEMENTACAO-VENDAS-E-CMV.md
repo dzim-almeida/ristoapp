@@ -19,7 +19,7 @@ Este roteiro fixa a ordem, os cuidados e a verificação. A regra está na spec.
 | 1 | [Sales 25 — Valor no registro manual](./completed/SPEC-25-MANUAL-REVENUE-SALES.md) | `sales` | Backend | — | `tdd` |
 | 2 | [Sales 26 — Dias sem vendas](./completed/SPEC-26-CLOSED-DAYS-SALES.md) | `sales` | Backend + migração | — | `tdd`, `migration` |
 | 3 | [Sales 27 — Período repetido](./completed/SPEC-27-OVERLAP-CONFIRMATION-SALES.md) | `sales` | Backend + migração | 2 | `tdd`, `migration` |
-| 4 | [Sales 28 — Leitura única](./SPEC-28-WINDOW-SUMMARY-SALES.md) | `sales` | Backend | 1, 2, 3 | `tdd` |
+| 4 | [Sales 28 — Leitura única](./completed/SPEC-28-WINDOW-SUMMARY-SALES.md) | `sales` | Backend | 1, 2, 3 | `tdd` |
 | 5 | [Stock-Count 59 — Último dia de vendas](../stock-count/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) | `stock-count` | Backend + migração | 3 (cadeia de migração) | `tdd`, `migration` |
 | 6 | [Stock-Count 60 — Vendas no CMV e no relatório](../stock-count/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) | `stock-count` | Backend | 4, 5 | `tdd` |
 | 7 | [Sales 29 — Telas de vendas](./SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) | `sales` | Frontend | 1, 2, 3 | `tdd`, `design` |

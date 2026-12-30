@@ -24,11 +24,11 @@ def _cycle(total: Decimal) -> Cycle:
 
 
 async def test_the_cmv_percent_rounds_half_up_like_the_rest_of_the_module(monkeypatch):
-    async def sales_period(session, ctx, window):
-        return SimpleNamespace(revenue=Decimal("8.00"))
+    async def sales_summaries(session, ctx, windows, *, item_ids=None):
+        return {None: SimpleNamespace(revenue=Decimal("8.00"))}
 
     monkeypatch.setattr(cmv, "SALES_COMPARISON_ENABLED", True)
-    monkeypatch.setattr(cmv, "get_sales_period", sales_period)
+    monkeypatch.setattr(cmv, "get_sales_summaries", sales_summaries)
 
     # R$ 0,01 over R$ 8,00 is 0.125%: half up gives 0.13 (half even would give 0.12)
     revenue, percent = await cmv._revenue(None, None, _cycle(Decimal("0.01")))

@@ -1,5 +1,12 @@
 # Sales — Histórico de alterações
 
+## 2026-12-30 — Sales 28: leitura única das vendas para a contagem (backend)
+**Módulos afetados:** sales, stock-count (backend, só os chamadores). Sem migração e sem rota.
+### Alterado
+- `get_sales_summaries` substitui `get_expected_consumption` e `get_sales_period`: várias janelas em até 4 consultas, com todos os motivos (dias que faltam em intervalos, lançamento que atravessa, par repetido), o faturamento, a parte com ficha e o esperado por insumo.
+- Dia marcado como sem vendas conta como coberto; lançamento sem valor tira só o faturamento; período repetido sem confirmação não soma mais. Sai o teto de 366 dias e o dia a dia.
+- Com a leitura desligada, CMV e relatório respondem o mesmo de antes.
+
 ## 2026-12-30 — Sales 27: confirmar que são vendas diferentes (backend)
 **Módulos afetados:** sales (backend). Migração `e212c5a97d18` (tabela `sale_overlap_confirmations`).
 ### Adicionado

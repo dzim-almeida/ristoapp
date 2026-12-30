@@ -443,6 +443,17 @@ async def confirm_overlaps(
     await session.execute(stmt.on_conflict_do_nothing(constraint=OVERLAP_UNIQUE_PAIR_CONSTRAINT))
 
 
+async def confirmed_pairs(
+    session: AsyncSession, *, company_id: uuid.UUID, posting_ids: list[uuid.UUID]
+) -> set[tuple[uuid.UUID, uuid.UUID]]:
+    """The declared pairs among these postings, as (lower id, higher id)."""
+    pair = SaleOverlapConfirmation
+    stmt = select(pair.posting_a_id, pair.posting_b_id).where(
+        pair.company_id == company_id, pair.posting_a_id.in_(posting_ids), pair.posting_b_id.in_(posting_ids)
+    )
+    return set((await session.execute(stmt)).tuples().all())
+
+
 # --- days without sales (Sales 26) ----------------------------------------------------------------
 
 

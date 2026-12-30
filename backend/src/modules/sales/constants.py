@@ -57,9 +57,6 @@ PRODUCTS_MAX = IMPORT_MAX_ROWS
 # Reversal and history (Sales 08)
 POSTINGS_SEARCH_MAX_LENGTH = 120
 
-# Reading for the stock count (Sales 20; count decision 131)
-SALES_PERIOD_MAX_DAYS = 366
-
 # Days without sales (Sales 26; decision 215)
 CLOSED_DAYS_MARK_MAX = 31  # one request
 CLOSED_DAYS_BACK_MAX = 366  # also the longest list

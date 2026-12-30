@@ -29,7 +29,7 @@ from src.modules.inventory.public import (
 )
 from src.modules.production.public import EstimateWindow, get_item_estimates
 from src.modules.recipes.public import get_item_recipe_use
-from src.modules.sales.public import SalesWindow, get_expected_consumption
+from src.modules.sales.public import SalesWindow, get_sales_summaries
 from src.modules.stock_count import errors
 from src.modules.stock_count.constants import (
     SALES_COMPARISON_ENABLED,
@@ -140,15 +140,13 @@ async def _items(session: AsyncSession, ctx: SecurityContext, execution: StockCo
     totals = await _ledger(session, ctx, windows, lineage)
     spans = {item.item_id: EstimateWindow(start=starts[item.item_id], end=round_.marked_at) for item, round_ in pairs}
     estimates = sum_quantities(await get_item_estimates(session, ctx, spread(spans, lineage)), lineage, item_ids)
-    expected = (
-        await get_expected_consumption(
-            session, ctx,
-            {
-                item.item_id: _sales_window(starts[item.item_id], round_.marked_at, execution.timezone)
-                for item, round_ in pairs
-                if starts[item.item_id] is not None
-            },
-        )  # fmt: skip
+    windows_of_sales = {
+        item.item_id: _sales_window(starts[item.item_id], round_.marked_at, execution.timezone)
+        for item, round_ in pairs
+        if starts[item.item_id] is not None
+    }
+    summaries = (
+        await get_sales_summaries(session, ctx, windows_of_sales, item_ids=list(windows_of_sales))
         if SALES_COMPARISON_ENABLED
         else {}  # count decision 147: no sales to compare, "sem vendas para comparar" (118)
     )
@@ -161,9 +159,12 @@ async def _items(session: AsyncSession, ctx: SecurityContext, execution: StockCo
         real, real_value = consumed_quantity(lines), consumed_value(lines)
         estimated = estimates.get(item.item_id, _ZERO)
         lost = _lost(lines)
-        sales = expected.get(item.item_id)
-        gaps = ([gap.value for gap in sales.gaps] if sales is not None else [_NO_PREVIOUS_COUNT]) if SALES_COMPARISON_ENABLED else []
-        sold = sales.quantity if sales is not None else None
+        summary = summaries.get(item.item_id)
+        gaps = ([gap.value for gap in summary.gaps] if summary is not None else [_NO_PREVIOUS_COUNT]) if SALES_COMPARISON_ENABLED else []
+        sold = None
+        if summary is not None and summary.items is not None:
+            sales = summary.items.get(item.item_id)
+            sold = sales.quantity if sales is not None else _ZERO  # nobody sold it in the window
         use = uses.get(lineage.newest(item.item_id))
         judged = sold is not None or use is None or use.value != "direct"
         unexplained = real - (estimated + lost + (sold or _ZERO)) if judged else None

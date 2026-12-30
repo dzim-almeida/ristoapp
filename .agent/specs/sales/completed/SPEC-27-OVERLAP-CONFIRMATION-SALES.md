@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI) + migração |
 | Dependências | [Sales 26](./SPEC-26-CLOSED-DAYS-SALES.md) (cadeia de migração e trava por empresa) |
-| Bloqueia     | [Sales 28](../SPEC-28-WINDOW-SUMMARY-SALES.md), [Sales 29](../SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md), [Stock-Count 59](../../stock-count/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) (cadeia de migração) |
+| Bloqueia     | [Sales 28](./SPEC-28-WINDOW-SUMMARY-SALES.md), [Sales 29](../SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md), [Stock-Count 59](../../stock-count/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) (cadeia de migração) |
 | Referência   | [Acordo](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões **216** e **217**, 220, 227; fato F7; Vendas 24 do [acordo de vendas](../../../docs/sales/ACORDO.md) |
 
 ---
