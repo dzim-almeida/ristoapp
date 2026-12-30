@@ -226,4 +226,4 @@ Do [acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md). O índic
 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
-| [Inventory 68 — Limites opcionais no produzido e catálogos](./SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md) | Backend | Backlog, em aprovação | `SemiPreparedRequest` sem limites obrigatórios; `get_item_catalog` e `get_conservation_mode_catalog` |
+| [Inventory 68 — Limites opcionais no produzido e catálogos](./SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md) | Backend | Backlog, aprovada (2026-12-30) | `SemiPreparedRequest` sem limites obrigatórios; `get_item_catalog` e `get_conservation_mode_catalog` |

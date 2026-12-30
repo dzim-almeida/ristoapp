@@ -62,15 +62,17 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 
 ### Série da importação de pratos e produções (em especificação)
 
-Do [acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) e da [planilha aprovada](../../docs/tech-spec/MODELO-PLANILHA-IMPORTACAO.md). A cobertura das 39 decisões está no acordo §5. As specs de frontend e o roteiro são escritos depois da aprovação do lote de backend.
+Do [acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) e da [planilha aprovada](../../docs/tech-spec/MODELO-PLANILHA-IMPORTACAO.md). A cobertura das 39 decisões está no acordo §5. O roteiro é escrito depois da aprovação do lote de frontend.
 
 | Ordem | Spec | Arquivo | Camada | Situação | O que entrega |
 |-------|------|---------|--------|----------|---------------|
-| 1 | Inventory 68 | [`SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md`](../inventory/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md) | Backend | Backlog, em aprovação | Insumo produzido com limites opcionais; catálogos de insumos e modos no `public.py` |
-| 2 | Tech-spec 25 | [`SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md`](./SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md) | Backend | Backlog, em aprovação | Modelo Excel gerado com as listas da empresa |
-| 3 | Tech-spec 26 | [`SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md`](./SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) | Backend | Backlog, em aprovação | Leitura, validação, dependências e prévia; sai o formato em blocos |
-| 4 | Tech-spec 27 | [`SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md`](./SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) | Backend | Backlog, em aprovação | Confirmação tudo ou nada, pendências e log |
-| 5 | Tech-spec 28 | [`SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md`](./SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md) | Backend | Backlog, em aprovação | Prato antigo com mais de 1 porção: dividir por N ou corrigir para 1 |
+| 1 | Inventory 68 | [`SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md`](../inventory/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md) | Backend | Backlog, aprovada (2026-12-30) | Insumo produzido com limites opcionais; catálogos de insumos e modos no `public.py` |
+| 2 | Tech-spec 25 | [`SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md`](./SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md) | Backend | Backlog, aprovada (2026-12-30) | Modelo Excel gerado com as listas da empresa |
+| 3 | Tech-spec 26 | [`SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md`](./SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) | Backend | Backlog, aprovada (2026-12-30) | Leitura, validação, dependências e prévia; sai o formato em blocos |
+| 4 | Tech-spec 27 | [`SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md`](./SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) | Backend | Backlog, aprovada (2026-12-30) | Confirmação tudo ou nada, pendências e log |
+| 5 | Tech-spec 28 | [`SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md`](./SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md) | Backend | Backlog, aprovada (2026-12-30) | Prato antigo com mais de 1 porção: dividir por N ou corrigir para 1 |
+| 6 | Tech-spec 29 | [`SPEC-29-FRONT-IMPORT-TECH-SPEC.md`](./SPEC-29-FRONT-IMPORT-TECH-SPEC.md) | Frontend | Backlog, em aprovação | Envio, prévia, confirmação e resultado da importação |
+| 7 | Tech-spec 30 | [`SPEC-30-FRONT-SINGLE-DISH-TECH-SPEC.md`](./SPEC-30-FRONT-SINGLE-DISH-TECH-SPEC.md) | Frontend | Backlog, em aprovação | Aviso na ficha do prato com mais de 1 porção |
 
 A Tech-spec 24 pertence à série do painel (branch `feat/dashboard`).
 
@@ -92,6 +94,8 @@ flowchart LR
   T25 --> T26["Tech-spec 26<br/>prévia da importação"]
   T26 --> T27["Tech-spec 27<br/>confirmação"]
   T26 --> T28["Tech-spec 28<br/>prato com mais de 1 porção"]
+  T27 --> T29["Tech-spec 29<br/>importação (tela)"]
+  T28 --> T30["Tech-spec 30<br/>aviso na ficha (tela)"]
 ```
 
 ## 3. Endpoints

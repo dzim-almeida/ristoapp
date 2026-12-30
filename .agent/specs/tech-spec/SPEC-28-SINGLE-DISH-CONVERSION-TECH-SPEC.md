@@ -8,6 +8,8 @@
 | Bloqueia     | Aviso na ficha do prato |
 | Referência   | [Acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 7, 20 e 35; [Figma](../../docs/tech-spec/figma/LINKS.md) Ficha do prato 08 e 09 |
 
+> **Revisão 1 (2026-12-30) — correção de fato (escrita da Tech-spec 30):** o §2 diz que o formulário ainda cria pratos com mais de 1 porção. Não cria: ele não mostra porções no prato (`RecipeDataSection.vue`). Só a API aceita esse valor. O escopo não muda.
+
 ---
 
 ## 1. Objetivo

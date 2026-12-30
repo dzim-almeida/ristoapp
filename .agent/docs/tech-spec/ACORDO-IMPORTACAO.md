@@ -83,6 +83,12 @@ Complementa o [acordo do módulo](./ACORDO.md). Substitui a importação de prat
 38. **Tela de resultado** após a confirmação, com o que falta completar (limites do estoque, insumos sem custo, fichas que ficaram de fora).
 39. **O modelo baixado vem vazio**, sem as linhas de exemplo.
 
+### Escolhas feitas na aprovação das specs de backend (2026-12-30)
+
+- Linha da planilha que não pertence a nenhuma ficha é listada num aviso à parte e não bloqueia (Tech-spec 26 D4).
+- Decisões 5 e 10: produção com o nome de uma **produção** já cadastrada é ignorada; com o nome de insumo ou de prato, bloqueia (Tech-spec 26 D1).
+- Decisão 20: na divisão, kg passa para g e L para ml quando 3 casas não bastam (Tech-spec 26 D2).
+
 ## 3. Consequências
 
 - **Tela de importação** refeita: sai o cartão "Colunas dos ingredientes"; a conferência passa a separar Produções e Pratos.
@@ -105,12 +111,12 @@ Divisão final, de 2026-12-30. Mudou em relação à preliminar: a ordem 1 ganho
 | 3 | [Tech-spec 26](../../specs/tech-spec/SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) | Backend | Leitura, validação, dependências e prévia | 1, 2 |
 | 4 | [Tech-spec 27](../../specs/tech-spec/SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) | Backend | Confirmação tudo ou nada e log | 1, 3 |
 | 5 | [Tech-spec 28](../../specs/tech-spec/SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md) | Backend | Pratos antigos com mais de 1 porção | 3 (divisão) |
-| 6 | Tech-spec 29 (a escrever) | Frontend | Tela de importação, prévia, confirmação e resultado | 3, 4 |
-| 7 | Tech-spec 30 (a escrever) | Frontend | Aviso e confirmação na ficha do prato | 5 |
+| 6 | [Tech-spec 29](../../specs/tech-spec/SPEC-29-FRONT-IMPORT-TECH-SPEC.md) | Frontend | Tela de importação, prévia, confirmação e resultado | 3, 4 |
+| 7 | [Tech-spec 30](../../specs/tech-spec/SPEC-30-FRONT-SINGLE-DISH-TECH-SPEC.md) | Frontend | Aviso e confirmação na ficha do prato | 5 |
 
 ### 5.1. Onde fica cada decisão
 
-TS = Tech-spec. As TS 29 e 30 são previsão até o lote de frontend.
+TS = Tech-spec.
 
 | Decisões | Spec |
 |----------|------|
@@ -146,6 +152,7 @@ TS = Tech-spec. As TS 29 e 30 são previsão até o lote de frontend.
 
 ## 7. Fora do escopo (registrado)
 
+- **Prato de 1 porção com rendimento antigo** (ex.: 0,45 kg, anterior à Tech-spec 13). O consumo esperado das vendas divide pelo rendimento (`sales/services/planning.py`), então sai errado nesses pratos, e a tela não deixa corrigir. Achado em 2026-12-30, ao escrever as specs. A decisão 7 cobre só mais de 1 porção.
 - Atualizar ficha existente pela planilha.
 - Importar saldo inicial.
 - Criar insumo, categoria ou modo de conservação pela importação.
