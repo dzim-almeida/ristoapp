@@ -47,11 +47,11 @@ export function formatPercent(value: string | null): string {
 
 const counted = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`
 
-export const productionsCount = (count: number): string => counted(count, 'produção', 'produções')
+export const productionsCount = (count: number): string => counted(count, 'preparo', 'preparos')
 export const dishesCount = (count: number): string => counted(count, 'prato', 'pratos')
 export const recipesCount = (count: number): string => counted(count, 'ficha', 'fichas')
 
-/** "3 produções e 5 pratos"; only one type: "3 produções". */
+/** "3 preparos e 5 pratos"; only one type: "3 preparos". */
 export function recipesByType(productions: number, dishes: number): string {
   if (productions === 0) return dishesCount(dishes)
   if (dishes === 0) return productionsCount(productions)
@@ -64,7 +64,7 @@ export function joinNames(names: string[], max = 3): string {
   return names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} e ${names.at(-1)}`
 }
 
-/** Where to look in the spreadsheet: "Ingredientes, linha 39", "Ingredientes, linhas 12 e 19". */
+/** Where to look in the spreadsheet: "Insumos, linha 39", "Insumos, linhas 12 e 19". */
 export function sheetLines(sheet: string, lines: number[]): string {
   return `${sheet}, ${lines.length === 1 ? 'linha' : 'linhas'} ${joinNames(lines.map(String), Infinity)}`
 }

@@ -142,11 +142,11 @@ describe('sending the file', () => {
 
     for (const expected of [
       'Importar fichas técnicas',
-      'Cadastre pratos e produções de uma vez. Baixe o modelo, preencha no Excel e confira tudo aqui antes de cadastrar.',
+      'Cadastre pratos e preparos de uma vez. Baixe o modelo, preencha no Excel e confira tudo aqui antes de cadastrar.',
       '1. Baixe e preencha o modelo',
       'O modelo já vem com os insumos, as categorias e os modos de conservação ativos da sua empresa.',
-      'Molhos, massas e bases, com o lote inteiro', 'O que vai para o cardápio, com o preço', 'O que vai em cada ficha',
-      'Como cada produção é guardada', '2. Envie o arquivo preenchido',
+      'Molhos, massas e bases, com o lote inteiro', 'O que é vendido ao cliente, com o preço', 'O que vai em cada ficha',
+      'Como cada preparo é guardado', '2. Envie o arquivo preenchido',
       'Nada é cadastrado agora: primeiro você confere ficha por ficha.', 'Arraste o arquivo aqui ou escolha no computador',
       'Até 5 MB e 200 fichas, só no modelo do RistoApp em Excel (.xlsx).',
       'A importação só cadastra fichas novas. As que já existem são ignoradas, e insumos que faltam precisam ser cadastrados antes no Estoque.',
@@ -197,15 +197,15 @@ describe('preview', () => {
     await openWith()
 
     expect(text()).toContain('Arquivo de fichas técnicas')
-    expect(text()).toContain('2 KB · Excel · 4 produções e 8 pratos')
+    expect(text()).toContain('2 KB · Excel · 4 preparos e 8 pratos')
     const cards = wrapper.findAll('[aria-label="Situação das fichas do arquivo"] li').map(clean)
     expect(cards).toEqual([
       'Prontas6 Já marcadas para cadastrar', 'Com aviso2 Entram, mas vale conferir', 'Com erro3 Não entram: corrija no Excel',
       'Já cadastrada1 Será ignorada',
     ].map((card) => expect.stringMatching(new RegExp(card.replace(/([0-9]) /, '$1 ?')))))
-    expect(wrapper.findAll('[role="radio"]').map(clean)).toEqual(['Produções (4)', 'Pratos (8)'])
+    expect(wrapper.findAll('[role="radio"]').map(clean)).toEqual(['Preparos (4)', 'Pratos (8)'])
     expect(wrapper.findAll('tbody tr')).toHaveLength(4)
-    expect(text()).toContain('Exibindo 1 a 4 de 4 produções')
+    expect(text()).toContain('Exibindo 1 a 4 de 4 preparos')
   })
 
   it('opens on the dishes without productions (case 16)', async () => {
@@ -221,7 +221,7 @@ describe('preview', () => {
 
     expect(checked()).toBe(3)
     expect(row(4).find('input').exists()).toBe(false)
-    expect(bar()).toBe('8 fichas marcadas: 3 produções e 5 pratos')
+    expect(bar()).toBe('8 fichas marcadas: 3 preparos e 5 pratos')
     expect(hasButton('Cadastrar 8 fichas')).toBe(true)
     await tab('Pratos')
     expect(checked()).toBe(5)
@@ -233,9 +233,9 @@ describe('preview', () => {
     expect(clean(row(1))).toContain('Molho de Tomate RústicoBases, Molhos & Caldos')
     expect(clean(row(1))).toContain('8 kg40 porções')
     expect(clean(row(1))).toMatch(/Refrigerado, 3 dias ?Congelado, 90 dias/)
-    expect(clean(row(2))).toContain('4 insumos1 produção do arquivo')
+    expect(clean(row(2))).toContain('4 insumos1 preparo do arquivo')
     expect(clean(row(4))).toContain('2 kg1 porção')
-    expect(clean(row(2))).toContain('Pronta')
+    expect(clean(row(2))).toMatch(/Pronto(?!s)/)
     const opened = await detail(2)
     expect(opened).toMatch(/Mão de obra do lote ?R\$ 0,00/)
     expect(opened).toMatch(/Estoque mínimo ?Definir depois/)
@@ -250,13 +250,13 @@ describe('preview', () => {
 
     expect(clean(row(6))).toContain('8 pratosdividido por 8')
     const opened = await detail(6)
-    expect(opened).toContain('A receita rende 8 pratos. O RistoApp dividiu quantidades e custos por 8 para cadastrar a ficha de 1 prato.')
+    expect(opened).toContain('A ficha rende 8 pratos. O RistoApp dividiu quantidades e custos por 8 para cadastrar a ficha de 1 prato.')
     expect(opened).toMatch(/Massa Fresca de Ovos ?Do arquivo ?1,2 kg ?0,150 kg ?0,150 kg ?1,00/)
     expect(opened).toMatch(/Mussarela ?800 g ?100 g ?100 g ?1,00/)
     expect(opened).toMatch(/Mão de obra ?R\$ 5,00 ?R\$ 40,00 na planilha/)
     expect(opened).toMatch(/Gastos adicionais ?R\$ 2,00 ?R\$ 16,00 na planilha/)
     expect(opened).toMatch(/Markup ?2,80 ?padrão do sistema/)
-    expect(opened).toMatch(/Preço no cardápio ?R\$ 68,00 ?de 1 prato, não é dividido/)
+    expect(opened).toMatch(/Preço de venda ?R\$ 68,00 ?de 1 prato, não é dividido/)
   })
 
   it('shows a recipe of one dish without the division (case 20)', async () => {
@@ -271,15 +271,15 @@ describe('preview', () => {
 
   it('lists every error with sheet, lines and field (case 21)', async () => {
     const pesto = copy(PESTO)
-    pesto.errors.push({ sheet: 'Ingredientes', lines: [12, 19], field: null, message: 'A composição passa do limite.' })
+    pesto.errors.push({ sheet: 'Insumos', lines: [12, 19], field: null, message: 'A composição passa do limite.' })
     await openWith(only([pesto], []))
 
     expect(situation(4)).toBe('Com erro')
     const opened = await detail(4)
     expect(opened).toContain('O que corrigir na planilha')
-    expect(opened).toMatch(/Produções, linha 8 ?Categoria ?“Molhos” não existe no grupo Produção\./)
+    expect(opened).toMatch(/Preparos, linha 8 ?Categoria ?“Molhos” não existe no grupo Preparos\./)
     expect(opened).toMatch(/Conservação, linha 10 ?Prazo ?Refrigerado aceita até 5 dias\. A planilha tem 10 dias\./)
-    expect(opened).toMatch(/Ingredientes, linhas 12 e 19 ?A composição passa do limite\./)
+    expect(opened).toMatch(/Insumos, linhas 12 e 19 ?A composição passa do limite\./)
     expect(opened).not.toContain('Fator')
   })
 
@@ -292,16 +292,16 @@ describe('preview', () => {
     for (const id of [8, 9]) expect(situation(id)).toBe('Com erro')
     const blocked = await detail(8)
     expect(blocked).toContain('Por que não pode entrar')
-    expect(blocked).toMatch(/Produção Pesto Genovês ?Usada na linha 36 de Ingredientes/)
-    expect(blocked).toContain('Esta produção tem 3 erros. Corrija a produção e o prato fica pronto junto.')
+    expect(blocked).toMatch(/Preparo Pesto Genovês ?Usado na linha 36 de Insumos/)
+    expect(blocked).toContain('Este preparo tem 3 erros. Corrija o preparo e o prato fica pronto junto.')
     const both = await detail(9)
-    expect(both).toContain('Esta produção usa outra que tem erro. Corrija a outra primeiro.')
-    expect(both).toContain('Esta produção tem 1 erro. Corrija a produção também.')
+    expect(both).toContain('Este preparo usa outro que tem erro. Corrija o outro primeiro.')
+    expect(both).toContain('Este preparo tem 1 erro. Corrija o preparo também.')
 
     await filter('error')
-    await wrapper.findAll('button').find((node) => node.text() === 'Ver Pesto Genovês na aba Produções')!.trigger('click')
+    await wrapper.findAll('button').find((node) => node.text() === 'Ver Pesto Genovês na aba Preparos')!.trigger('click')
     await flushPromises()
-    expect(wrapper.get('[role="radio"][data-state="checked"]').text()).toBe('Produções (2)')
+    expect(wrapper.get('[role="radio"][data-state="checked"]').text()).toBe('Preparos (2)')
     expect(row(4).element.nextElementSibling!.textContent).toContain('O que corrigir na planilha')
     expect(document.activeElement?.getAttribute('data-open')).toBe('4')
   })
@@ -312,7 +312,7 @@ describe('preview', () => {
     await openWith(only([sauce], []))
 
     expect(situation(2)).toBe('Com erro')
-    expect(await detail(2)).toContain('Esta produção tem 2 erros. Corrija a produção e esta fica pronta junto.')
+    expect(await detail(2)).toContain('Este preparo tem 2 erros. Corrija o preparo e este fica pronto junto.')
   })
 
   it('lists the warnings with sheet and lines (case 23)', async () => {
@@ -322,7 +322,7 @@ describe('preview', () => {
     expect(situation(7)).toBe('Com aviso')
     const opened = await detail(7)
     expect(opened).toMatch(/Markup ?2,80 ?padrão do sistema/) // told, but not a warning (finding 17)
-    expect(opened).toContain('Ingredientes, linha 31 · Pão italiano não tem custo no Estoque.')
+    expect(opened).toContain('Insumos, linha 31 · Pão italiano não tem custo no Estoque.')
   })
 
   it('dims a registered recipe and opens it in another tab (case 24)', async () => {
@@ -351,15 +351,15 @@ describe('preview', () => {
     expect(hasButton('Desmarcar todas')).toBe(false)
     await filter('existing')
     expect(text()).toContain('Exibindo 1 a 1 de 1 prato já cadastrado')
-    await tab('Produções')
-    expect(text()).toContain('Nenhuma produção já cadastrada.')
+    await tab('Preparos')
+    expect(text()).toContain('Nenhum preparo já cadastrado.')
     await filter('ready')
-    expect(text()).toContain('Exibindo 1 a 2 de 2 produções prontas')
+    expect(text()).toContain('Exibindo 1 a 2 de 2 preparos prontos')
 
     await button('Desmarcar todas').trigger('click')
     expect(bar()).toBe('Nenhuma ficha marcada.')
     await button('Marcar todas').trigger('click')
-    expect(bar()).toBe('8 fichas marcadas: 3 produções e 5 pratos')
+    expect(bar()).toBe('8 fichas marcadas: 3 preparos e 5 pratos')
   })
 
   it('pages the recipes by 20 (case 25)', async () => {
@@ -382,10 +382,10 @@ describe('preview', () => {
     const alert = () => clean(wrapper.get('[data-part="dragged"]'))
     expect(alert()).toContain('2 pratos foram desmarcados junto')
     expect(alert()).toContain('Tagliatelle à Bolonhesa e Lasanha da Casa dependem de Massa Fresca de Ovos, que ainda não existe no RistoApp.')
-    expect(bar()).toBe('5 fichas marcadas: 2 produções e 3 pratos')
+    expect(bar()).toBe('5 fichas marcadas: 2 preparos e 3 pratos')
 
     await button('Marcar de novo').trigger('click')
-    expect(bar()).toBe('8 fichas marcadas: 3 produções e 5 pratos')
+    expect(bar()).toBe('8 fichas marcadas: 3 preparos e 5 pratos')
     expect(wrapper.find('[data-part="dragged"]').exists()).toBe(false)
 
     await box(1).setValue(false)
@@ -394,7 +394,7 @@ describe('preview', () => {
     await box(3).setValue(false)
     expect(wrapper.find('[data-part="dragged"]').exists()).toBe(false)
     await box(2).setValue(true)
-    expect(bar()).toBe('4 fichas marcadas: 2 produções e 2 pratos')
+    expect(bar()).toBe('4 fichas marcadas: 2 preparos e 2 pratos')
   })
 
   it('says one went along (case 26)', async () => {
@@ -411,14 +411,14 @@ describe('preview', () => {
 
     expect(alert()).toContain('2 insumos da planilha não estão no Estoque')
     expect(alert()).toContain('Cadastre os que faltam e confira de novo. Não precisa enviar o arquivo outra vez.')
-    expect(alert()).toMatch(/Pinoli ?Usado em Pesto Genovês ?Ingredientes, linha 20/)
+    expect(alert()).toMatch(/Pinoli ?Usado em Pesto Genovês ?Insumos, linha 20/)
     const add = link('Cadastrar insumo')
     expect([add.attributes('href'), add.attributes('target')]).toEqual(['/estoque/insumos/novo?nome=Pinoli', '_blank']) // finding 9
 
     await openWith(only([SAUCE], [], { missing_items: [{ name: 'Pinoli', recipes: ['A', 'B', 'C', 'D'], lines: [39, 44] }] }))
     expect(alert()).toContain('1 insumo da planilha não está no Estoque')
     expect(alert()).toContain('Cadastre o que falta e confira de novo.')
-    expect(alert()).toMatch(/Usado em A, B e mais 2 ?Ingredientes, linhas 39 e 44/)
+    expect(alert()).toMatch(/Usado em A, B e mais 2 ?Insumos, linhas 39 e 44/)
 
     const missing = Array.from({ length: 12 }, (_, index) => ({ name: `Insumo ${index + 1}`, recipes: ['A'], lines: [index] }))
     await openWith(only([SAUCE], [], { missing_items: missing }))
@@ -446,21 +446,21 @@ describe('preview', () => {
     expect(text()).toContain('pratos prontos')
     expect(box(12).element.checked).toBe(false)
     expect(box(8).element.checked).toBe(true)
-    expect(bar()).toBe('9 fichas marcadas: 4 produções e 5 pratos')
+    expect(bar()).toBe('9 fichas marcadas: 4 preparos e 5 pratos')
     expect(wrapper.find('[data-part="missing-items"]').exists()).toBe(false)
   })
 
   it('lists the lines of no recipe, also in the dialog (case 29)', async () => {
     const unassigned = [
-      { sheet: 'Ingredientes', lines: [40], field: 'Ficha', message: '“Lazanha” não está nas abas Produções nem Pratos.' },
-      { sheet: 'Conservação', lines: [9], field: 'Produção', message: 'Escolha a ficha desta linha.' },
+      { sheet: 'Insumos', lines: [40], field: 'Ficha', message: '“Lazanha” não está nas abas Preparos nem Pratos.' },
+      { sheet: 'Conservação', lines: [9], field: 'Preparo', message: 'Escolha a ficha desta linha.' },
     ]
     await openWith({ ...copy(PREVIEW), unassigned })
 
     const alert = clean(wrapper.get('[data-part="unassigned"]'))
     expect(alert).toContain('2 linhas da planilha não entram em nenhuma ficha')
-    expect(alert).toContain('Confira o nome da ficha nessas linhas. Se era um ingrediente, a ficha entra sem ele.')
-    expect(alert).toContain('Ingredientes, linha 40 · “Lazanha” não está nas abas Produções nem Pratos.')
+    expect(alert).toContain('Confira o nome da ficha nessas linhas. Se era um insumo, a ficha entra sem ele.')
+    expect(alert).toContain('Insumos, linha 40 · “Lazanha” não está nas abas Preparos nem Pratos.')
     await button('Cadastrar 8 fichas').trigger('click')
     await flushPromises()
     expect(dialog().text()).toContain('2 linhas da planilha não entram em nenhuma ficha.')
@@ -489,7 +489,7 @@ describe('confirmation', () => {
 
     const asked = dialog().text().replace(/\s+/g, ' ')
     expect(asked).toContain('Cadastrar 8 fichas?')
-    expect(asked).toContain('Vão entrar 3 produções e 5 pratos. 2 fichas têm aviso.')
+    expect(asked).toContain('Vão entrar 3 preparos e 5 pratos. 2 fichas têm aviso.')
     expect(asked).toContain('Não há como desfazer a importação. Depois, cada ficha pode ser editada ou inativada.')
     expect(asked).not.toContain('nenhuma ficha')
     await dialogButton('Voltar').trigger('click')
@@ -583,9 +583,9 @@ describe('confirmation', () => {
     await model.get('button').trigger('click')
     expect(service.template).toHaveBeenCalledOnce()
 
-    const empty = await failing(new ApiError(422, 'IMPORT_EMPTY', 'Nenhuma ficha preenchida nas abas Produções e Pratos.'))
+    const empty = await failing(new ApiError(422, 'IMPORT_EMPTY', 'Nenhuma ficha preenchida nas abas Preparos e Pratos.'))
     expect(empty.attributes('role')).toBe('status')
-    expect(clean(empty)).toBe('Nenhuma ficha preenchida nas abas Produções e Pratos.')
+    expect(clean(empty)).toBe('Nenhuma ficha preenchida nas abas Preparos e Pratos.')
 
     const limit = 'O arquivo tem 240 fichas e o limite é 200. Divida em dois arquivos.'
     const many = await failing(new ApiError(422, 'IMPORT_TOO_MANY_RECIPES', limit))
@@ -620,8 +620,17 @@ describe('confirmation', () => {
     expect(bar()).toBe('Nenhuma ficha marcada.')
     expect(button('Cadastrar fichas').attributes('disabled')).toBeDefined()
     await box(1).setValue(true)
-    expect(bar()).toBe('1 ficha marcada: 1 produção')
+    expect(bar()).toBe('1 ficha marcada: 1 preparo')
     expect(hasButton('Cadastrar 1 ficha')).toBe(true)
+  })
+
+  it('says that everything is already registered, not that there are errors (finding 20)', async () => {
+    await openWith(only([], [dishOf(11)]))
+    expect(bar()).toBe('Todas as fichas deste arquivo já estão cadastradas.')
+    expect(button('Cadastrar fichas').attributes('disabled')).toBeDefined()
+
+    await openWith(only([], [dishOf(11), dishOf(9)])) // one still has an error
+    expect(bar()).toBe('Corrija os erros no Excel e envie de novo.')
   })
 })
 
@@ -635,12 +644,12 @@ describe('result', () => {
 
     expect(text()).toContain('Importação concluída.')
     expect(text()).toContain('7 fichas cadastradas')
-    expect(text()).toContain('3 produções e 4 pratos já estão em Fichas Técnicas.')
+    expect(text()).toContain('3 preparos e 4 pratos já estão em Fichas Técnicas.')
     expect(document.activeElement?.textContent?.trim()).toMatch(/^7 fichas\s+cadastradas$/)
     const pending = clean(wrapper.get('[data-part="pending"]'))
     for (const expected of [
       'O que falta completar', 'As fichas já valem. Estes pontos deixam o estoque e o custo certos.',
-      'Molho Bolonhesa está sem estoque mínimo e máximo', 'Sem os limites, o RistoApp não avisa quando a produção está acabando.',
+      'Molho Bolonhesa está sem estoque mínimo e máximo', 'Sem os limites, o RistoApp não avisa quando o preparo está acabando.',
       'Pão italiano está sem custo', 'O custo de Bruschetta de Tomate fica incompleto até a primeira entrada com valor.',
       '3 fichas com erro ficaram de fora',
       'Pesto Genovês, Nhoque ao Pesto e Risoto de Funghi. Corrija a planilha e envie de novo: as já cadastradas são ignoradas.',
@@ -660,7 +669,7 @@ describe('result', () => {
     await save('Cadastrar 1 ficha')
 
     expect(text()).toContain('1 ficha cadastrada')
-    expect(text()).toContain('1 produção já está em Fichas Técnicas.')
+    expect(text()).toContain('1 preparo já está em Fichas Técnicas.')
     expect(text()).toContain('Molho 0 está sem estoque mínimo')
     expect(text()).toContain('Molho 1 está sem estoque máximo')
     expect(text()).not.toContain('Pão 11')
@@ -682,8 +691,8 @@ describe('result', () => {
     await save('Cadastrar 1 ficha')
 
     expect(lines()).toHaveLength(1)
-    expect(lines()[0]).toContain('80 produções estão sem estoque mínimo e máximo')
-    expect(lines()[0]).toContain('Sem os limites, o RistoApp não avisa quando a produção está acabando.')
+    expect(lines()[0]).toContain('80 preparos estão sem estoque mínimo e máximo')
+    expect(lines()[0]).toContain('Sem os limites, o RistoApp não avisa quando o preparo está acabando.')
     expect(link('Definir limites').attributes()).toMatchObject({ href: '/estoque?nivel=pending_limits', target: '_blank' })
 
     service.confirm.mockResolvedValue({
@@ -692,7 +701,7 @@ describe('result', () => {
     })
     await openWith(only([SAUCE], []))
     await save('Cadastrar 1 ficha')
-    expect(lines()[0]).toContain('3 produções estão sem estoque mínimo ou máximo')
+    expect(lines()[0]).toContain('3 preparos estão sem estoque mínimo ou máximo')
   })
 
   it('starts another import, with the recipes and the stock reloaded (case 39)', async () => {
@@ -797,7 +806,7 @@ describe('focus and position (verification of the import)', () => {
 
   it('goes to the first line that "Ver todos" brings (finding 19)', async () => {
     const missing_items = Array.from({ length: 12 }, (_, index) => ({ name: `Insumo ${index}`, lines: [5 + index], recipes: ['Lasanha'] }))
-    const unassigned = missing_items.map((item, index) => ({ sheet: 'Ingredientes', lines: [40 + index], field: 'Ficha', message: `${item.name} sem ficha.` }))
+    const unassigned = missing_items.map((item, index) => ({ sheet: 'Insumos', lines: [40 + index], field: 'Ficha', message: `${item.name} sem ficha.` }))
     const pending_costs = missing_items.map((item, index) => ({ item_id: `cost-${index}`, name: item.name, recipes: ['Lasanha'] }))
     service.confirm.mockResolvedValue({ ...copy(RESULT), pending_costs } as RecipeImportResult)
     await openWith({ ...copy(PREVIEW), missing_items, unassigned } as RecipeImportPreview)
@@ -829,11 +838,11 @@ describe('focus and position (verification of the import)', () => {
       matches: query.includes('min-width: 1280px'), media: query, addEventListener: () => {}, removeEventListener: () => {},
     }))
     await openWith()
-    expect(headers()).toEqual(['Marcar', 'Produção', 'Rende', 'Insumos', 'Conservação', 'Situação', 'Detalhes'])
+    expect(headers()).toEqual(['Marcar', 'Preparo', 'Rende', 'Insumos', 'Conservação', 'Situação', 'Detalhes'])
 
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
     await openWith()
-    expect(headers()).toEqual(['Marcar', 'Produção', 'Situação', 'Detalhes', 'Rende', 'Insumos', 'Conservação'])
+    expect(headers()).toEqual(['Marcar', 'Preparo', 'Situação', 'Detalhes', 'Rende', 'Insumos', 'Conservação'])
     await tab('Pratos')
     expect(headers().slice(0, 4)).toEqual(['Marcar', 'Prato', 'Situação', 'Detalhes'])
   })
@@ -930,6 +939,41 @@ describe('leaving the review (finding 10)', () => {
   })
 })
 
+describe('names (ADR-005)', () => {
+  it('speaks of preparos and insumos in every part of the screen', async () => {
+    const old = /produç|ingrediente|cardápio|receita/i
+    await open()
+    expect(text()).not.toMatch(old)
+    await send()
+    for (const label of ['Preparos', 'Pratos']) {
+      await tab(label)
+      for (const node of wrapper.findAll('[data-open][aria-expanded="false"]')) await node.trigger('click')
+      expect(text()).not.toMatch(old)
+      for (const status of ['ready', 'warning', 'error', 'existing']) {
+        await filter(status)
+        expect(text()).not.toMatch(old)
+      }
+      await filter(null)
+    }
+    await button('Cadastrar 8 fichas').trigger('click')
+    await flushPromises()
+    expect(dialog().text()).not.toMatch(old)
+    await dialogButton('Cadastrar 8 fichas').trigger('click')
+    await flushPromises()
+    expect(text()).toContain('8 fichas cadastradas')
+    expect(text()).not.toMatch(old)
+  })
+
+  it('agrees with the noun in both tabs', async () => {
+    await openWith(only([SAUCE, BOLOGNESE], []))
+    await filter('existing')
+    expect(text()).toContain('Nenhum preparo já cadastrado.')
+    await tab('Pratos')
+    await filter(null)
+    expect(text()).toContain('Nenhum prato no arquivo.')
+  })
+})
+
 describe('on a phone', () => {
   it('shows one card per recipe, with the box, the status and the detail (case 40)', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
@@ -951,6 +995,6 @@ describe('on a phone', () => {
     expect(clean(card.get('[data-part="card-detail"]'))).toMatch(/Tomate pelado ?Bruta ?9,000 kg ?Líquida ?9,000 kg ?Fator ?1,00/)
 
     await tab('Pratos')
-    expect(clean(row(5))).toMatch(/Preço no cardápio ?R\$ 62,00/)
+    expect(clean(row(5))).toMatch(/Preço de venda ?R\$ 62,00/)
   })
 })

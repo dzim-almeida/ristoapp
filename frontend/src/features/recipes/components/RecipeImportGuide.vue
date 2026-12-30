@@ -7,10 +7,10 @@ const { downloading, error } = defineProps<{ downloading: boolean; error: string
 const emit = defineEmits<{ download: [] }>()
 
 const sheets = [
-  { name: 'Produções', text: 'Molhos, massas e bases, com o lote inteiro' },
-  { name: 'Pratos', text: 'O que vai para o cardápio, com o preço' },
-  { name: 'Ingredientes', text: 'O que vai em cada ficha' },
-  { name: 'Conservação', text: 'Como cada produção é guardada' },
+  { name: 'Preparos', text: 'Molhos, massas e bases, com o lote inteiro' },
+  { name: 'Pratos', text: 'O que é vendido ao cliente, com o preço' },
+  { name: 'Insumos', text: 'O que vai em cada ficha' },
+  { name: 'Conservação', text: 'Como cada preparo é guardado' },
 ]
 </script>
 

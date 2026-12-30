@@ -8,7 +8,7 @@ import type { ImportFailure } from '../composables/useRecipeImport'
 
 const { file, contents = '', reading, disabled, failure, downloading = false } = defineProps<{
   file: File | null
-  /** "4 produções e 8 pratos", once the file was read. */
+  /** "4 preparos e 8 pratos", once the file was read. */
   contents?: string
   reading: boolean
   disabled: boolean

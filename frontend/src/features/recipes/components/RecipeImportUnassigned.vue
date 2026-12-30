@@ -26,7 +26,7 @@ const shown = computed(() => (all.value ? lines : lines.slice(0, IMPORT_LIST_LIM
     data-part="unassigned"
     :title="lines.length === 1 ? '1 linha da planilha não entra em nenhuma ficha' : `${lines.length} linhas da planilha não entram em nenhuma ficha`"
   >
-    <p>Confira o nome da ficha nessas linhas. Se era um ingrediente, a ficha entra sem ele.</p>
+    <p>Confira o nome da ficha nessas linhas. Se era um insumo, a ficha entra sem ele.</p>
     <ul ref="list" class="mt-3 -ml-7.5 divide-y divide-divider rounded-xl border border-amber-border bg-surface text-text-body">
       <li v-for="(issue, index) in shown" :key="index" tabindex="-1" class="px-4 py-2.5 outline-none">
         <span class="font-semibold text-text">{{ sheetLines(issue.sheet, issue.lines) }}</span> · {{ issue.message }}

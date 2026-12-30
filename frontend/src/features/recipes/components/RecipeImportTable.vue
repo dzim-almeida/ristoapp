@@ -43,7 +43,7 @@ const open = ref(new Set<number>())
 watch([tab, status], () => (page.value = 1))
 
 const tabs = computed(() => [
-  { value: 'productions', label: `Produções (${preview.productions.length})` },
+  { value: 'productions', label: `Preparos (${preview.productions.length})` },
   { value: 'dishes', label: `Pratos (${preview.dishes.length})` },
 ])
 const statusOptions: SelectOption[] = [
@@ -70,13 +70,13 @@ const STATUS_COLUMNS: TableColumn[] = [
 ]
 const columns = computed<TableColumn[]>(() => [
   { key: 'select', label: 'Marcar', hideLabel: true, width: 'w-12' },
-  { key: 'name', label: tab.value === 'productions' ? 'Produção' : 'Prato', sticky: true },
+  { key: 'name', label: tab.value === 'productions' ? 'Preparo' : 'Prato', sticky: true },
   ...(wide.value ? [] : STATUS_COLUMNS),
   { key: 'yield', label: 'Rende' },
   { key: 'items', label: 'Insumos' },
   tab.value === 'productions'
     ? { key: 'conservation', label: 'Conservação' }
-    : { key: 'price', label: 'Preço no cardápio', align: 'end' },
+    : { key: 'price', label: 'Preço de venda', align: 'end' },
   ...(wide.value ? STATUS_COLUMNS : []),
 ])
 
@@ -100,27 +100,18 @@ const conservation = (recipe: ImportRecipe): string[] =>
   production(recipe)!.shelf_lives.map((life) => `${life.mode}, ${formatShelfLife(life.shelf_life)}`)
 
 const tones: Record<ImportStatus, BadgeTone> = { ready: 'success', warning: 'amber', error: 'danger', existing: 'neutral' }
-/** The badge agrees with the noun: "Pronta" for a production, "Pronto" for a dish. */
-function statusLabel(recipe: ImportRecipe): string {
-  const ending = production(recipe) ? 'a' : 'o'
-  const labels: Record<ImportStatus, string> = {
-    ready: `Pront${ending}`, warning: 'Com aviso', error: 'Com erro', existing: `Já cadastrad${ending}`,
-  }
-  return labels[recipe.status]
-}
+// Both nouns are masculine: "preparo" and "prato"
+const STATUS_LABELS: Record<ImportStatus, string> = { ready: 'Pronto', warning: 'Com aviso', error: 'Com erro', existing: 'Já cadastrado' }
 
-/** "produções", "pratos com erro", "prato pronto": what the footer and the empty state count. */
+/** "preparos", "pratos com erro", "prato pronto": what the footer and the empty state count. */
 function noun(total: number): string {
-  const plural = total !== 1
-  const isProduction = tab.value === 'productions'
-  const name = isProduction ? (plural ? 'produções' : 'produção') : plural ? 'pratos' : 'prato'
-  const ending = `${isProduction ? 'a' : 'o'}${plural ? 's' : ''}`
+  const plural = total === 1 ? '' : 's'
   const states: Record<ImportStatus, string> = {
-    ready: ` pront${ending}`, warning: ' com aviso', error: ' com erro', existing: ` já cadastrad${ending}`,
+    ready: ` pronto${plural}`, warning: ' com aviso', error: ' com erro', existing: ` já cadastrado${plural}`,
   }
-  return name + (status.value ? states[status.value] : '')
+  return `${tab.value === 'productions' ? 'preparo' : 'prato'}${plural}${status.value ? states[status.value] : ''}`
 }
-const emptyText = computed(() => `${tab.value === 'productions' ? 'Nenhuma' : 'Nenhum'} ${noun(1)}${status.value ? '' : ' no arquivo'}.`)
+const emptyText = computed(() => `Nenhum ${noun(1)}${status.value ? '' : ' no arquivo'}.`)
 
 function toggleOpen(id: number): void {
   const next = new Set(open.value)
@@ -167,7 +158,7 @@ async function showProduction(id: number): Promise<void> {
       :columns="columns"
       :rows="pageRows"
       :row-key="(row) => String(row.id)"
-      :caption="tab === 'productions' ? 'Produções do arquivo' : 'Pratos do arquivo'"
+      :caption="tab === 'productions' ? 'Preparos do arquivo' : 'Pratos do arquivo'"
       :row-muted="(row) => row.status === 'existing'"
       :row-expanded="(row) => open.has(row.id)"
       :stacked="phone"
@@ -203,7 +194,7 @@ async function showProduction(id: number): Promise<void> {
       </template>
       <template #cell-status="{ row }">
         <div class="min-w-32">
-          <BaseBadge :tone="tones[row.status]" dot>{{ statusLabel(row) }}</BaseBadge>
+          <BaseBadge :tone="tones[row.status]" dot>{{ STATUS_LABELS[row.status] }}</BaseBadge>
           <template v-if="row.existing">
             <p v-if="!row.existing.is_active" class="mt-1 text-xs text-text-muted">Está inativa</p>
             <NewTabLink :to="{ name: RECIPE_ROUTE_NAME, params: { recipeId: row.existing.id } }" class="mt-1">Abrir ficha</NewTabLink>
@@ -252,13 +243,13 @@ async function showProduction(id: number): Promise<void> {
             </dd>
           </template>
           <template v-else>
-            <dt class="text-text-muted">Preço no cardápio</dt>
+            <dt class="text-text-muted">Preço de venda</dt>
             <dd class="text-right font-semibold tabular-nums">{{ formatMoney(dish(row)!.menu_price) }}</dd>
           </template>
         </dl>
         <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <BaseBadge :tone="tones[row.status]" dot>{{ statusLabel(row) }}</BaseBadge>
+            <BaseBadge :tone="tones[row.status]" dot>{{ STATUS_LABELS[row.status] }}</BaseBadge>
             <template v-if="row.existing">
               <p v-if="!row.existing.is_active" class="mt-1 text-xs text-text-muted">Está inativa</p>
               <NewTabLink :to="{ name: RECIPE_ROUTE_NAME, params: { recipeId: row.existing.id } }" class="mt-1">Abrir ficha</NewTabLink>

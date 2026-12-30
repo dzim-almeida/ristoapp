@@ -45,7 +45,7 @@ describe('recipeImportService (Tech-spec 29 §5)', () => {
         {
           ...production, category: null, existing: null, yield_quantity: null, control_unit: null, portions: null,
           labor_cost: null, losses_cost: null, min_stock: null, max_stock: null,
-          errors: [{ sheet: 'Produções', lines: [5], field: null, message: 'x' }],
+          errors: [{ sheet: 'Preparos', lines: [5], field: null, message: 'x' }],
         },
       ],
       dishes: [

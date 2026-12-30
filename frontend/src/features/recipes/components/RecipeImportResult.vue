@@ -34,7 +34,7 @@ interface Point {
 }
 const itemLink = (label: string, itemId: string) => ({ label, to: { name: INVENTORY_ITEM_ROUTE_NAME, params: { itemId } } })
 
-const LIMITS_TEXT = 'Sem os limites, o RistoApp não avisa quando a produção está acabando.'
+const LIMITS_TEXT = 'Sem os limites, o RistoApp não avisa quando o preparo está acabando.'
 /** From this number on, one line for all, with the list of the stock instead of a tab for each. */
 const LIMITS_TOGETHER = 3
 const limits = computed<Point[]>(() => {

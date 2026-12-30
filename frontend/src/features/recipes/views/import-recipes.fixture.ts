@@ -301,16 +301,16 @@ export const PREVIEW: RecipeImportPreview = {
       uses: [],
       errors: [
         {
-          sheet: 'Produções',
+          sheet: 'Preparos',
           lines: [8],
           field: 'Categoria',
-          message: '“Molhos” não existe no grupo Produção. Use “Bases, Molhos & Caldos” ou cadastre a categoria.'
+          message: '“Molhos” não existe no grupo Preparos. Use “Bases, Molhos & Caldos” ou cadastre a categoria.'
         },
         {
-          sheet: 'Ingredientes',
+          sheet: 'Insumos',
           lines: [20],
-          field: 'Insumo ou produção',
-          message: '“Pinoli” não está no Estoque nem nas produções deste arquivo.'
+          field: 'Insumo ou preparo',
+          message: '“Pinoli” não está no Estoque nem nos preparos deste arquivo.'
         },
         {
           sheet: 'Conservação',
@@ -499,9 +499,9 @@ export const PREVIEW: RecipeImportPreview = {
       blocked_by: [],
       warnings: [
         {
-          sheet: 'Ingredientes',
+          sheet: 'Insumos',
           lines: [31],
-          field: 'Insumo ou produção',
+          field: 'Insumo ou preparo',
           message: 'Pão italiano não tem custo no Estoque. O custo do prato fica incompleto.'
         }
       ],
@@ -608,19 +608,19 @@ export const PREVIEW: RecipeImportPreview = {
       uses: [],
       errors: [
         {
-          sheet: 'Ingredientes',
+          sheet: 'Insumos',
           lines: [38],
-          field: 'Insumo ou produção',
-          message: '“Funghi secchi” não está no Estoque nem nas produções deste arquivo.'
+          field: 'Insumo ou preparo',
+          message: '“Funghi secchi” não está no Estoque nem nos preparos deste arquivo.'
         },
         {
-          sheet: 'Ingredientes',
+          sheet: 'Insumos',
           lines: [39],
           field: 'Quantidade bruta',
           message: '“1.500” foi digitado como texto e pode ser 1500 ou 1,5. Digite o número outra vez.'
         },
         {
-          sheet: 'Ingredientes',
+          sheet: 'Insumos',
           lines: [40],
           field: 'Fator de correção',
           message: 'Bruta de 500 g com líquida de 435 g dá fator 1,15, mas a planilha tem 1,30. Deixe só um dos dois.'

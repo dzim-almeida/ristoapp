@@ -120,10 +120,10 @@ export const UnassignedLines: Story = {
         ...PREVIEW,
         unassigned: [
           {
-            sheet: 'Ingredientes',
+            sheet: 'Insumos',
             lines: [40],
             field: 'Ficha',
-            message: '“Lazanha da Casa” não está nas abas Produções nem Pratos. Esta linha não entra em nenhuma ficha.',
+            message: '“Lazanha da Casa” não está nas abas Preparos nem Pratos. Esta linha não entra em nenhuma ficha.',
           },
         ],
       }),
@@ -157,7 +157,7 @@ export const AboveTheLimit: Story = {
 }
 
 export const EmptyFile: Story = {
-  args: { preview: refuse(422, 'IMPORT_EMPTY', 'Nenhuma ficha preenchida nas abas Produções e Pratos.') },
+  args: { preview: refuse(422, 'IMPORT_EMPTY', 'Nenhuma ficha preenchida nas abas Preparos e Pratos.') },
   play: sent,
 }
 

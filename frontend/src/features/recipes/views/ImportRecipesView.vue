@@ -100,7 +100,11 @@ const markedProductions = computed(() => marked.value.filter((recipe) => 'shelf_
 const markedByType = computed(() => recipesByType(markedProductions.value, marked.value.length - markedProductions.value))
 const barStatus = computed(() => {
   if (confirming.value) return 'Não feche esta página.'
-  if (importable.value.length === 0) return 'Corrija os erros no Excel e envie de novo.'
+  if (importable.value.length === 0) {
+    return withError.value.length === 0
+      ? 'Todas as fichas deste arquivo já estão cadastradas.'
+      : 'Corrija os erros no Excel e envie de novo.'
+  }
   if (marked.value.length === 0) return 'Nenhuma ficha marcada.'
   return `${recipesCount(marked.value.length)} ${marked.value.length === 1 ? 'marcada' : 'marcadas'}: ${markedByType.value}`
 })
@@ -198,7 +202,7 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
         {{
           phase === 'result'
             ? 'Importação concluída.'
-            : 'Cadastre pratos e produções de uma vez. Baixe o modelo, preencha no Excel e confira tudo aqui antes de cadastrar.'
+            : 'Cadastre pratos e preparos de uma vez. Baixe o modelo, preencha no Excel e confira tudo aqui antes de cadastrar.'
         }}
       </p>
     </header>

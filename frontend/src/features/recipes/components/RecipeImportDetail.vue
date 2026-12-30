@@ -49,7 +49,7 @@ const tiles = computed<Tile[]>(() => {
       { label: 'Mão de obra', value: formatMoney(labor?.value ?? null), caption: inSheet(labor?.sheet) },
       { label: 'Gastos adicionais', value: formatMoney(extras?.value ?? null), caption: inSheet(extras?.sheet) },
       { label: 'Markup', value: formatDecimal(markup, { minPlaces: 2 }), caption: byDefault ? 'padrão do sistema' : undefined },
-      { label: 'Preço no cardápio', value: formatMoney(price), caption: divided.value ? 'de 1 prato, não é dividido' : undefined },
+      { label: 'Preço de venda', value: formatMoney(price), caption: divided.value ? 'de 1 prato, não é dividido' : undefined },
     ]
   }
   const { labor_cost: labor, losses_cost: losses, min_stock: min, max_stock: max, control_unit: unit } = production.value!
@@ -63,10 +63,10 @@ const tiles = computed<Tile[]>(() => {
 })
 
 function blockText(errorCount: number): string {
-  if (errorCount === 0) return 'Esta produção usa outra que tem erro. Corrija a outra primeiro.'
-  const start = `Esta produção tem ${errorCount} ${errorCount === 1 ? 'erro' : 'erros'}.`
-  if (recipe.errors.length > 0) return `${start} Corrija a produção também.`
-  return `${start} Corrija a produção e ${dish.value ? 'o prato fica pronto junto' : 'esta fica pronta junto'}.`
+  if (errorCount === 0) return 'Este preparo usa outro que tem erro. Corrija o outro primeiro.'
+  const start = `Este preparo tem ${errorCount} ${errorCount === 1 ? 'erro' : 'erros'}.`
+  if (recipe.errors.length > 0) return `${start} Corrija o preparo também.`
+  return `${start} Corrija o preparo e ${dish.value ? 'o prato' : 'este'} fica pronto junto.`
 }
 </script>
 
@@ -101,8 +101,8 @@ function blockText(errorCount: number): string {
       <ul class="divide-y divide-divider rounded-xl border border-border bg-surface">
         <li v-for="block in recipe.blocked_by" :key="block.id" class="grid gap-x-4 gap-y-1 px-4 py-3 md:grid-cols-[14rem_minmax(0,1fr)]">
           <div>
-            <p class="font-semibold text-text">Produção {{ block.name }}</p>
-            <p class="text-xs text-text-muted">Usada na linha {{ block.line }} de Ingredientes</p>
+            <p class="font-semibold text-text">Preparo {{ block.name }}</p>
+            <p class="text-xs text-text-muted">Usado na linha {{ block.line }} de Insumos</p>
           </div>
           <p>{{ blockText(block.error_count) }}</p>
         </li>
@@ -114,7 +114,7 @@ function blockText(errorCount: number): string {
         class="w-fit rounded-sm text-left text-xs font-semibold text-primary underline underline-offset-2 hover:text-primary-hover focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
         @click="emit('showProduction', block.id)"
       >
-        Ver {{ block.name }} na aba Produções
+        Ver {{ block.name }} na aba Preparos
       </button>
     </div>
 
@@ -129,7 +129,7 @@ function blockText(errorCount: number): string {
       <p v-if="divided" data-part="divided" class="flex items-start gap-2">
         <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span>
-          A receita rende {{ batch }} pratos. O RistoApp dividiu quantidades e custos por {{ batch }} para cadastrar a ficha de 1
+          A ficha rende {{ batch }} pratos. O RistoApp dividiu quantidades e custos por {{ batch }} para cadastrar a ficha de 1
           prato.
         </span>
       </p>

@@ -55,7 +55,7 @@ const usedIn = (names: string[]): string => `Usado em ${joinNames(names, 2)}`
       <li v-for="item in shown" :key="item.name" tabindex="-1" class="grid outline-none gap-x-4 gap-y-1 px-4 py-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto_auto] sm:items-center">
         <span class="font-semibold text-text">{{ item.name }}</span>
         <span class="text-text-body">{{ usedIn(item.recipes) }}</span>
-        <span class="text-xs text-text-muted">{{ sheetLines('Ingredientes', item.lines) }}</span>
+        <span class="text-xs text-text-muted">{{ sheetLines('Insumos', item.lines) }}</span>
         <NewTabLink :to="{ name: ADD_ITEM_ROUTE_NAME, query: { nome: item.name } }" :aria-label="`Cadastrar insumo ${item.name} (abre em nova aba)`">Cadastrar insumo</NewTabLink>
       </li>
     </ul>
