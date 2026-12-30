@@ -166,6 +166,13 @@ def duplicated_line(index: int) -> AppError:
     return _unprocessable("DUPLICATED_LINE", "Este item já foi adicionado.", f"lines.{index}")
 
 
+# --- overlapping postings (Sales 27) ----------------------------------------------------------------
+
+
+def overlap_invalid() -> AppError:
+    return _unprocessable("OVERLAP_INVALID", "Este lançamento não tem dias em comum com o outro.", "posting_ids")
+
+
 # --- reversal and history (Sales 08) ------------------------------------------------------------
 
 

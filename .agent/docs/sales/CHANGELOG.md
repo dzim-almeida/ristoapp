@@ -1,5 +1,11 @@
 # Sales — Histórico de alterações
 
+## 2026-12-30 — Sales 27: confirmar que são vendas diferentes (backend)
+**Módulos afetados:** sales (backend). Migração `e212c5a97d18` (tabela `sale_overlap_confirmations`).
+### Adicionado
+- O par de lançamentos com dias em comum pode ser declarado "vendas diferentes": ao lançar (`overlap_confirmations`) ou depois (`POST /sales/postings/{id}/overlap-confirmation`). Só os ids enviados são gravados; um par que surgiu depois da conferência continua pendente.
+- Detalhe com `pending_overlaps` (até 10) e `pending_overlaps_total`; conferência com `overlaps_total`. Lançar sobre período repetido continua permitido.
+
 ## 2026-12-30 — Sales 26: dias sem vendas (backend)
 **Módulos afetados:** sales (backend). Migração `1634bed524c8` (tabela `sale_closed_days`).
 ### Adicionado

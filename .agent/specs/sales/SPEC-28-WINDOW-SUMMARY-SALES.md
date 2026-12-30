@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI), sem migração e sem rota |
-| Dependências | [Sales 25](./completed/SPEC-25-MANUAL-REVENUE-SALES.md), [Sales 26](./completed/SPEC-26-CLOSED-DAYS-SALES.md), [Sales 27](./SPEC-27-OVERLAP-CONFIRMATION-SALES.md) |
+| Dependências | [Sales 25](./completed/SPEC-25-MANUAL-REVENUE-SALES.md), [Sales 26](./completed/SPEC-26-CLOSED-DAYS-SALES.md), [Sales 27](./completed/SPEC-27-OVERLAP-CONFIRMATION-SALES.md) |
 | Bloqueia     | [Stock-Count 60](../stock-count/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões 212, **216**, **218**, 219, **221**, **226**, 220, 227; fatos F5 a F7, F9, F10; [Sales 20](./completed/SPEC-20-ANALYTIC-SALES-SALES.md) §6.8 |
 

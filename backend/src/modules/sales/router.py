@@ -26,6 +26,7 @@ from src.modules.sales.schemas.options import ItemOptionOut, ProductOptionsOut, 
 from src.modules.sales.schemas.postings import PeriodCheckOut, PostingOut, PostingPeriodIn, PostingRequest, PreviewOut
 from src.modules.sales.schemas.status import SalesStatusOut, SettingsIn, SettingsOut
 from src.modules.sales.schemas.history import (
+    OverlapConfirmationRequest,
     PostingDetailOut,
     PostingListOut,
     PostingsQuery,
@@ -40,6 +41,7 @@ from src.modules.sales.services import (
     importing,
     links,
     options,
+    overlaps,
     pairing,
     periods,
     reversing,
@@ -269,6 +271,14 @@ async def reverse_posting(
 ) -> SuccessResponse[PostingDetailOut]:
     """Cancels the whole posting with a justification (write-off decision 59)."""
     return SuccessResponse(data=await reversing.reverse_posting(session, ctx, posting_id, payload))
+
+
+@router.post("/postings/{posting_id}/overlap-confirmation", response_model=SuccessResponse[PostingDetailOut])
+async def confirm_overlap(
+    posting_id: uuid.UUID, payload: OverlapConfirmationRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[PostingDetailOut]:
+    """Declares that postings with days in common are different sales (decisions 216 and 217)."""
+    return SuccessResponse(data=await overlaps.confirm_overlap(session, ctx, posting_id, payload))
 
 
 # --- status and rhythm (Sales 09) ---------------------------------------------------------------

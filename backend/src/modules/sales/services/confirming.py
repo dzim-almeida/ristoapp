@@ -43,7 +43,7 @@ from src.modules.sales.schemas.postings import (
     PostingProductOut,
     PostingRequest,
 )
-from src.modules.sales.services import pairing, periods, planning, review
+from src.modules.sales.services import overlaps, pairing, periods, planning, review
 
 logger = logging.getLogger(__name__)
 
@@ -198,6 +198,8 @@ async def confirm_posting(session: AsyncSession, ctx: SecurityContext, request: 
             if _constraint_name(exc) == POSTING_UNIQUE_FILE_CONSTRAINT:
                 raise errors.file_already_posted(posting.id, code, confirmed_at) from None
             raise
+        # Only the ids sent: a pair that appeared after the review stays pending (decision 217)
+        await overlaps.confirm_pairs(session, ctx, posting, request.overlap_confirmations)
         # The sale is the stronger fact: a day marked as without sales is undone (decision 214)
         reopened = await repository.remove_closed_days(
             session,

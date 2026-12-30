@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (uma constante e testes) + documentação + verificação no navegador |
-| Dependências | Sales [25](../sales/completed/SPEC-25-MANUAL-REVENUE-SALES.md), [26](../sales/completed/SPEC-26-CLOSED-DAYS-SALES.md), [27](../sales/SPEC-27-OVERLAP-CONFIRMATION-SALES.md), [28](../sales/SPEC-28-WINDOW-SUMMARY-SALES.md) e [29](../sales/SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md); Stock-Count [59](./SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md), [60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) e [61](./SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) |
+| Dependências | Sales [25](../sales/completed/SPEC-25-MANUAL-REVENUE-SALES.md), [26](../sales/completed/SPEC-26-CLOSED-DAYS-SALES.md), [27](../sales/completed/SPEC-27-OVERLAP-CONFIRMATION-SALES.md), [28](../sales/SPEC-28-WINDOW-SUMMARY-SALES.md) e [29](../sales/SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md); Stock-Count [59](./SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md), [60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) e [61](./SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) |
 | Bloqueia     | — (fecha a série) |
 | Referência   | [Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisão **228** e §5; [ADR-003 de vendas](../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md); decisão 147 do [acordo da contagem](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) |
 

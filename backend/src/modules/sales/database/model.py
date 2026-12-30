@@ -41,6 +41,7 @@ POSTING_UNIQUE_CODE_CONSTRAINT = "uq_sale_postings_company_code"
 POSTING_UNIQUE_FILE_CONSTRAINT = "uq_sale_postings_company_file_hash"
 LINK_UNIQUE_KEY_CONSTRAINT = "uq_sale_product_links_company_key"
 CLOSED_DAY_UNIQUE_INDEX = "uq_sale_closed_days_company_day"
+OVERLAP_UNIQUE_PAIR_CONSTRAINT = "uq_sale_overlap_confirmations_pair"
 
 
 class PostingStatus(StrEnum):
@@ -226,6 +227,22 @@ class SaleClosedDay(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin
     removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     removed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     removed_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
+
+
+class SaleOverlapConfirmation(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
+    """Two postings with days in common that the admin declared to be different sales (decision 217). Insert only."""
+
+    __tablename__ = "sale_overlap_confirmations"
+    __table_args__ = (
+        UniqueConstraint("posting_a_id", "posting_b_id", name=OVERLAP_UNIQUE_PAIR_CONSTRAINT),
+        CheckConstraint("posting_a_id < posting_b_id", name="pair_ordered"),
+        Index("ix_sale_overlap_confirmations_posting_b", "posting_b_id"),
+    )
+
+    posting_a_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sale_postings.id", ondelete="CASCADE"), nullable=False)
+    posting_b_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sale_postings.id", ondelete="CASCADE"), nullable=False)
+    created_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 
 class SaleProductLink(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):

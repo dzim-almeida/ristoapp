@@ -13,6 +13,7 @@ from sqlalchemy import delete
 from src.modules.sales.database.model import (
     SaleClosedDay,
     SaleColumnProfile,
+    SaleOverlapConfirmation,
     SalePosting,
     SalePostingCounter,
     SalePostingLine,
@@ -69,6 +70,7 @@ async def purge_sales(session, company_id) -> None:
     """Remove the sales data of a company committed by a test, before the inventory's
     purge_company (the sales tables hold RESTRICT foreign keys to items and recipes)."""
     await session.execute(delete(SaleClosedDay).where(SaleClosedDay.company_id == company_id))
+    await session.execute(delete(SaleOverlapConfirmation).where(SaleOverlapConfirmation.company_id == company_id))
     await session.execute(delete(SalePostingLine).where(SalePostingLine.company_id == company_id))
     await session.execute(delete(SalePostingProduct).where(SalePostingProduct.company_id == company_id))
     await session.execute(delete(SalePosting).where(SalePosting.company_id == company_id))

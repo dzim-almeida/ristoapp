@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI) + migração |
-| Dependências | [Sales 26](./completed/SPEC-26-CLOSED-DAYS-SALES.md) (cadeia de migração e trava por empresa) |
-| Bloqueia     | [Sales 28](./SPEC-28-WINDOW-SUMMARY-SALES.md), [Sales 29](./SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md), [Stock-Count 59](../stock-count/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) (cadeia de migração) |
-| Referência   | [Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões **216** e **217**, 220, 227; fato F7; Vendas 24 do [acordo de vendas](../../docs/sales/ACORDO.md) |
+| Dependências | [Sales 26](./SPEC-26-CLOSED-DAYS-SALES.md) (cadeia de migração e trava por empresa) |
+| Bloqueia     | [Sales 28](../SPEC-28-WINDOW-SUMMARY-SALES.md), [Sales 29](../SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md), [Stock-Count 59](../../stock-count/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) (cadeia de migração) |
+| Referência   | [Acordo](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões **216** e **217**, 220, 227; fato F7; Vendas 24 do [acordo de vendas](../../../docs/sales/ACORDO.md) |
 
 ---
 
@@ -189,16 +189,16 @@ def overlap_invalid() -> AppError:
 
 ## 8. Ajustes em outras specs
 
-Ao concluir: nota na [Sales 05](./completed/SPEC-05-REVIEW-SALES.md) (`overlaps_total`), na [Sales 06](./completed/SPEC-06-CONFIRM-POSTING-SALES.md) (`overlap_confirmations`) e na [Sales 08](./completed/SPEC-08-REVERSAL-HISTORY-SALES.md) (`pending_overlaps`). A nota na decisão 24 do acordo de vendas fica para a [Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md).
+Ao concluir: nota na [Sales 05](./SPEC-05-REVIEW-SALES.md) (`overlaps_total`), na [Sales 06](./SPEC-06-CONFIRM-POSTING-SALES.md) (`overlap_confirmations`) e na [Sales 08](./SPEC-08-REVERSAL-HISTORY-SALES.md) (`pending_overlaps`). A nota na decisão 24 do acordo de vendas fica para a [Stock-Count 62](../../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md).
 
 ## 9. Critérios de aceite
 
-- [ ] Lançar sobre período repetido continua permitido, com ou sem confirmação.
-- [ ] Só os pares enviados são gravados, com autor e data; os outros aparecem em `pending_overlaps` dos dois lançamentos.
-- [ ] Id de outra empresa responde `404` nas duas rotas e nada é gravado.
-- [ ] Cancelar um lançamento tira o par de `pending_overlaps` do outro.
-- [ ] Migração sobe do zero, uma head, `alembic check` limpo.
-- [ ] `TEST_DB=local uv run pytest` verde.
+- [x] Lançar sobre período repetido continua permitido, com ou sem confirmação.
+- [x] Só os pares enviados são gravados, com autor e data; os outros aparecem em `pending_overlaps` dos dois lançamentos.
+- [x] Id de outra empresa responde `404` nas duas rotas e nada é gravado.
+- [x] Cancelar um lançamento tira o par de `pending_overlaps` do outro.
+- [x] Migração sobe do zero, uma head, `alembic check` limpo.
+- [x] `TEST_DB=local uv run pytest` verde.
 
 ## 10. Casos de teste
 

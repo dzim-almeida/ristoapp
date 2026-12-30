@@ -8,6 +8,8 @@
 | Bloqueia     | Sales 06 |
 | Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 10 a 16, 24, 25 e 34; Figma "Conferência" (`653:327`); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
+> **Revisão 6 (2026-12-30):** a resposta ganha `overlaps_total` ([Sales 27](./SPEC-27-OVERLAP-CONFIRMATION-SALES.md)).
+>
 > **Revisão 5 (2026-12-30):** a resposta ganha `closed_days`, os dias marcados como sem vendas que o período cobre e que a confirmação vai desfazer ([Sales 26](./SPEC-26-CLOSED-DAYS-SALES.md), decisão 214).
 >
 > **Revisão 4 (2026-12-30):** o corpo aceita `revenue`, o total vendido no período, só no registro manual ([Sales 25](./SPEC-25-MANUAL-REVENUE-SALES.md), decisão 219).

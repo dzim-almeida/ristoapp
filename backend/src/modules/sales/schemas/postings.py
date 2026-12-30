@@ -14,6 +14,7 @@ from src.modules.sales.constants import (
     IMPORT_MAX_BYTES,
     MANUAL_LINES_MAX,
     MANUAL_QUANTITY_MAX,
+    PERIOD_OVERLAPS_SHOWN,
     PRODUCTS_MAX,
 )
 from src.modules.sales.schemas.imports import PostingNoticeOut
@@ -22,6 +23,7 @@ from src.modules.sales.schemas.links import CoverageOut, ProductRowIn
 
 ManualQuantity = Annotated[Decimal, DecimalText, Field(gt=0, le=MANUAL_QUANTITY_MAX, decimal_places=3)]
 ManualRevenue = Annotated[Decimal, DecimalText, Field(gt=0, le=Decimal("999999999999.99"), decimal_places=2)]
+OverlapIds = Annotated[list[uuid.UUID], Field(max_length=PERIOD_OVERLAPS_SHOWN)]
 
 
 class PostingPeriodIn(BaseModel):
@@ -92,6 +94,9 @@ class PostingRequest(BaseModel):
     lines: list[ManualLineIn] = Field(default_factory=list, max_length=MANUAL_LINES_MAX)
     # The total sold in the period, manual entry only (decision 219). None = the posting has no value
     revenue: ManualRevenue | None = None
+    # The postings of the review the admin declared to be other sales (decision 217); a pair he did not
+    # see stays pending. The review takes the same body and ignores it
+    overlap_confirmations: OverlapIds = Field(default_factory=list)
 
     @model_validator(mode="after")
     def body_matches_the_source(self) -> Self:
@@ -144,6 +149,7 @@ class PreviewWarningOut(BaseModel):
 class PreviewOut(BaseModel):
     period: PreviewPeriodOut
     overlaps: list[OverlapOut]  # warning only (decision 24)
+    overlaps_total: int  # `overlaps` shows up to PERIOD_OVERLAPS_SHOWN
     reversed_postings: list[PostingNoticeOut]  # same file, posted and reversed (decision 23)
     coverage: CoverageOut
     summary: PreviewSummaryOut
