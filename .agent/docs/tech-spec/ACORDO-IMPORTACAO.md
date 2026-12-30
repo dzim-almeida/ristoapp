@@ -38,7 +38,7 @@ Complementa o [acordo do módulo](./ACORDO.md). Substitui a importação de prat
 
 6. **"Rende quantos pratos"** (vazio = 1). O sistema divide as quantidades, a mão de obra e os gastos adicionais, e grava a ficha de 1 prato. A prévia mostra os valores já divididos. O preço no cardápio é o de 1 prato e não é dividido.
 7. **Pratos já cadastrados com mais de 1 porção:** aviso na ficha com "Dividir por N" ou "Já são de 1 prato". Spec própria. O consumo esperado de vendas já lançadas não é recalculado.
-8. **Obrigatórios:** nome, categoria do grupo Pratos, preço no cardápio e ao menos 1 insumo com unidade e quantidade bruta. Markup vazio vale 2,80, com aviso. Opcionais: embalagem, tempo de preparo, descrição, modo de preparo, mão de obra e gastos adicionais.
+8. **Obrigatórios:** nome, categoria do grupo Pratos, preço no cardápio e ao menos 1 insumo com unidade e quantidade bruta. Markup vazio vale 2,80 (**revisto em 2026-12-30:** é informação no detalhe da ficha, não aviso, e não muda a situação). Opcionais: embalagem, tempo de preparo, descrição, modo de preparo, mão de obra e gastos adicionais.
 9. **Líquida ou fator de correção** (vale para os dois tipos). Os dois vazios: vale o fator do cadastro do insumo. Os dois preenchidos e em desacordo: bloqueia, com o motivo.
 
 ### Produção

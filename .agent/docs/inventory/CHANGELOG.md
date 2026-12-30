@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-18: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Novo insumo com o nome no endereço
+**Módulos afetados:** inventory (frontend).
+### Adicionado
+- `/estoque/insumos/novo?nome=` preenche o nome do insumo. Usado pela importação de fichas ([achado 9](../tech-spec/VERIFICACAO-IMPORTACAO.md)).
+
 ## 2026-12-30 — Inventory 68: contrato para a importação de fichas
 **Módulos afetados:** inventory (backend). Sem migração e sem mudança de rota.
 ### Adicionado

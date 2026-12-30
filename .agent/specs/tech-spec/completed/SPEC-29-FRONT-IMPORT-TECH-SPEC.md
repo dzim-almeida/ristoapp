@@ -21,6 +21,14 @@
 > - Abaixo de 640 px, os cartões de situação ficam 2 por linha, sem ícone (`BaseStatCard` `compact`, achado 11).
 > - Sair durante a gravação destaca "Não feche esta página." e fecha o menu do celular (achado 16).
 
+> **Revisão 3 (2026-12-30) — ajustes da [verificação da importação](../../../docs/tech-spec/VERIFICACAO-IMPORTACAO.md), aprovados pelo usuário:**
+> - **Situação** (§6.4): embaixo do selo não há mais texto de erro nem de aviso; o motivo fica nos detalhes. Continuam "Abrir ficha" e "Está inativa" na já cadastrada (achado 18).
+> - **De 640 a 1279 px** (§6.8): "Situação" e o botão de detalhes vêm logo depois do nome (achado 7).
+> - **Fichas desmarcadas junto** (§6.5): "{A} e {B} dependem de {produção}, que ainda não existe no RistoApp.", com o aviso preso acima da barra, não mais acima da tabela (achados 3 e 13).
+> - **Sair da conferência** com alguma ficha desmarcada pergunta antes: "Sair da conferência?" · "O que você desmarcou não fica guardado. Para voltar a conferir, envie o arquivo de novo." · "Continuar conferindo" e "Sair". Recarregar mostra a pergunta do navegador (achado 10).
+> - **Resultado** (§6.7): a partir de 3 produções sem limites, uma linha só, "80 produções estão sem estoque mínimo e máximo" ("ou máximo", se a alguma falta só um), com "Definir limites" para o Estoque filtrado (achado 8).
+> - **Insumos que faltam** (§6.3): "Cadastrar insumo" abre o cadastro com o nome preenchido, o que o §2 tinha deixado fora (achado 9).
+
 ---
 
 ## 1. Objetivo

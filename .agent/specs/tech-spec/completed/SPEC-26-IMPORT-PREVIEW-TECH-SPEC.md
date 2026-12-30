@@ -17,6 +17,8 @@
 
 > **Revisão 2 (2026-12-30) — prazo acima do teto continua em `shelf_lives`:** o frame 02 mostra "Refrigerado, 10 dias" na ficha com esse erro, e a API devolvia a lista vazia. O prazo foi lido; só passa do teto. Achado na comparação da Tech-spec 29 com o Figma.
 
+> **Revisão 3 (2026-12-30) — [verificação da importação](../../../docs/tech-spec/VERIFICACAO-IMPORTACAO.md), aprovada pelo usuário:** (1) produções do mesmo ciclo não aparecem em `blocked_by` uma da outra: o erro do ciclo já diz tudo (achado 14; revisa o §6.9 e a Revisão 1). (2) Markup vazio deixa de ser aviso: `is_default_markup` conta que vale o padrão, e a ficha fica `ready` (achado 17; revisa o §6.5 e a tabela de avisos).
+
 ---
 
 ## 1. Objetivo

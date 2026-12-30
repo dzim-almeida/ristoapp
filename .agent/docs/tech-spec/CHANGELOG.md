@@ -2,6 +2,18 @@
 
 > Entradas anteriores a 2026-12-11: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Ajustes da verificação da importação, lote B
+**Módulos afetados:** tech-spec (backend e frontend, `recipes`) e inventory (frontend). Achados 3, 4, 7 a 10, 13 a 15, 17 e 18 do [relatório](./VERIFICACAO-IMPORTACAO.md), aprovados pelo usuário. Sem migração e sem mudança de rota.
+### Alterado
+- Prévia: embaixo da situação não há mais o motivo do erro nem a contagem de avisos; os detalhes mostram. Abaixo de 1280 px, a situação e o botão de detalhes vêm logo depois do nome.
+- Prévia: o aviso de fichas desmarcadas junto fica preso acima da barra e diz "dependem de".
+- Resultado: três ou mais produções sem limites viram uma linha, com link para a lista do Estoque.
+- Markup vazio não é mais aviso. Produções que se usam uma à outra mostram o erro uma vez cada, sem o bloqueio repetido.
+- Modelo: a coluna Conferência aceita o prato com o nome do próprio insumo, e as quantidades usam o formato "Geral".
+### Adicionado
+- Pergunta antes de sair, cancelar ou recarregar a conferência com fichas desmarcadas.
+- "Cadastrar insumo" abre o cadastro com o nome que faltava.
+
 ## 2026-12-30 — Correções da verificação da importação, lote A
 **Módulos afetados:** tech-spec (frontend, `recipes`) e components. Achados 1, 2, 5, 6, 11, 12, 16 e 19 do [relatório](./VERIFICACAO-IMPORTACAO.md).
 ### Corrigido

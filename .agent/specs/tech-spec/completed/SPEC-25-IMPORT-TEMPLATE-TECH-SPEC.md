@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-12-30) — conclusão:** a abertura no Excel ficou **não verificada** (sem Excel nesta máquina), como o §9 prevê: o arquivo gerado foi enviado ao usuário e a resposta é esperada antes do merge. No LibreOffice, sem erro de fórmula, vazio e com uma ficha de cada tipo. Com 2.000 insumos, 0,8 s. Textos, chaves, larguras, limites e fórmulas conferidos por script contra o modelo aprovado. Caracteres de controle em nomes da empresa são tirados do arquivo, porque o `openpyxl` recusa a célula e o download falharia.
 
+> **Revisão 2 (2026-12-30) — [verificação da importação](../../../docs/tech-spec/VERIFICACAO-IMPORTACAO.md), aprovada pelo usuário:** (1) a coluna Conferência de Ingredientes só diz "A ficha não pode usar ela mesma" quando o nome é de uma produção: prato com o nome do insumo que usa é aceito, como na prévia (achado 4). (2) As quantidades passam do formato `0.###` para "Geral", porque o Excel mostraria 8 como "8," (achado 15; revisa a tabela do §6).
+
 ---
 
 ## 1. Objetivo

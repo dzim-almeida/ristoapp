@@ -104,7 +104,7 @@ Fórmulas da linha 5:
 - **Conferência**
 
   ```text
-  =IF(AND(A5="",B5=""),"",IF(A5="","Falta a ficha",IF(COUNTIF('Produções'!$A$5:$A$204,A5)+COUNTIF('Pratos'!$A$5:$A$204,A5)=0,"Ficha não está nas abas",IF(B5="","Falta o insumo",IF(A5=B5,"A ficha não pode usar ela mesma",IF(COUNTIF(Listas!$A$5:$A$18,B5)+COUNTIF('Produções'!$A$5:$A$204,B5)=0,"Insumo não cadastrado",IF(C5="","Falta a unidade",IF(D5="","Falta a quantidade bruta",IF(N(E5)>N(D5),"Líquida maior que a bruta",IF(AND(E5<>"",F5<>""),IF(ABS(D5/E5-F5)>0.01,"Líquida e fator não batem","Pronto"),"Pronto"))))))))))
+  =IF(AND(A5="",B5=""),"",IF(A5="","Falta a ficha",IF(COUNTIF('Produções'!$A$5:$A$204,A5)+COUNTIF('Pratos'!$A$5:$A$204,A5)=0,"Ficha não está nas abas",IF(B5="","Falta o insumo",IF(AND(A5=B5,COUNTIF('Produções'!$A$5:$A$204,B5)>0),"A ficha não pode usar ela mesma",IF(COUNTIF(Listas!$A$5:$A$18,B5)+COUNTIF('Produções'!$A$5:$A$204,B5)=0,"Insumo não cadastrado",IF(C5="","Falta a unidade",IF(D5="","Falta a quantidade bruta",IF(N(E5)>N(D5),"Líquida maior que a bruta",IF(AND(E5<>"",F5<>""),IF(ABS(D5/E5-F5)>0.01,"Líquida e fator não batem","Pronto"),"Pronto"))))))))))
   ```
 
 ### Conservação
@@ -206,3 +206,4 @@ insumos = OFFSET(Listas!$L$5,0,0,MAX(1,COUNTIF(Listas!$L$5:$L$218,"?*")),1)
 - Recalculada no LibreOffice sem erro de fórmula; 11 erros propositais apontados pela coluna Conferência.
 - **Não verificado:** abertura no Excel.
 - Os intervalos das fórmulas citam o tamanho das listas do exemplo (`$A$5:$A$18`, 14 insumos). O gerador precisa calculá-los.
+- **Revisto em 2026-12-30** ([verificação](./VERIFICACAO-IMPORTACAO.md), achados 4 e 15): a Conferência de Ingredientes só recusa a ficha que usa ela mesma quando o nome é de uma produção, e as quantidades usam o formato "Geral". As duas mudanças foram recalculadas no LibreOffice.

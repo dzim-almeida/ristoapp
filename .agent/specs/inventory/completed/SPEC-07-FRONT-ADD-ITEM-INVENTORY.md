@@ -28,6 +28,8 @@
 
 > **Revisão 9 (2026-10-26) — teste manual do usuário:** os botões do pop-up "Insumo cadastrado" passam a "Cadastrar outro" e "Voltar para a lista" (eram "Sim, cadastrar outro" e "Não, voltar para a lista"; vale para o §9 e os casos 42 e 43). O par longo (364 px) não cabia numa linha do diálogo de 400 px e os botões empilhavam; o curto (299 px) fica em linha, como no pop-up da ficha técnica. A pergunta "Deseja cadastrar outro?" segue no texto.
 
+> **Revisão (2026-12-30) — [verificação da importação](../../../docs/tech-spec/VERIFICACAO-IMPORTACAO.md), achado 9:** `/estoque/insumos/novo?nome=` abre com o nome preenchido. A pessoa pode mudar, e "Cadastrar outro" começa vazio.
+
 ---
 
 ## 1. Objetivo

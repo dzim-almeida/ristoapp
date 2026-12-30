@@ -5,7 +5,7 @@
 - **Base:** [roteiro](../../specs/tech-spec/ROTEIRO-IMPLEMENTACAO-IMPORTACAO.md) §4, [acordo](./ACORDO-IMPORTACAO.md) e [frames](./figma/LINKS.md)
 - **Como:** pilha local (Postgres, FastAPI e Vite), Chromium com Playwright, dados fictícios, como admin, estoquista e cozinheiro, em 390, 768, 1024 e 1280 px
 
-**Resultado:** os 12 fluxos passaram. Há 17 achados: **6 erros** e **11 sugestões**. Nenhum impede o uso nem grava dado errado. As correções estão no próprio achado, na linha **Corrigido**, com o commit.
+**Resultado:** os 12 fluxos passaram. Houve 17 achados: **6 erros** e **11 sugestões**. O 18 é um pedido do usuário, e o 19 apareceu nas correções. **Os 19 estão corrigidos.** O 20, achado ao repetir os fluxos, espera a resposta do usuário. Nenhum impede o uso nem grava dado errado. As correções estão no próprio achado, na linha **Corrigido**, com o commit.
 
 ## 1. Suítes
 
@@ -18,6 +18,8 @@ Uma rodada, depois da última mudança de código.
 | `npm run lint` | sem erros |
 | `npx vue-tsc --noEmit -p tsconfig.app.json` | sem erros |
 | `npm run build`, com os dois links legais de exemplo que o CI usa | passou |
+
+**Depois das correções** (2026-12-30, código do commit `89ccc6cc`): backend 4.154 e frontend 3.857 passaram; lint, `vue-tsc` e build sem erros. axe sem violações nas 42 stories de `ImportRecipesView`, `RecipeFormView`, `BaseAlert`, `BaseActionBar` e `BaseStatCard`, em 390 e 1280 px. No navegador, V2 a V8, V10 e V12 repetidos, e a parte do V11 na ficha, com cada achado conferido nas 4 larguras em que se aplica.
 
 ## 2. Fluxos
 
@@ -81,6 +83,7 @@ Uma rodada, depois da última mudança de código.
 - **Observado:** "Ragu, Lasanha e Polenta com Ragu usam Molho Base", mas a lasanha e a polenta usam o ragu, que usa o molho.
 - **Correção:** "… dependem de Molho Base, que ainda não existe no RistoApp."
 - **Muda algo aprovado:** sim, o texto da Tech-spec 29 e do frame.
+- **Corrigido** (`89ccc6cc`): "… dependem de Molho Base, que ainda não existe no RistoApp."
 
 **4. A coluna Conferência do Excel reprova um prato que a importação aceita** · baixa
 - **Onde:** aba Ingredientes do modelo (Tech-spec 25).
@@ -89,6 +92,7 @@ Uma rodada, depois da última mudança de código.
 - **Observado:** a planilha diz "A ficha não pode usar ela mesma", e a prévia dá a ficha como pronta. É comum em item vendido como vem, como água e refrigerante.
 - **Correção:** a fórmula só acusa quando o nome é de uma produção.
 - **Muda algo aprovado:** sim, uma fórmula do modelo de planilha.
+- **Corrigido** (`168a4314`): a coluna só acusa quando o nome é de uma produção. Recalculado no LibreOffice: "Batata" com "Batata" dá "Pronto"; a produção que usa ela mesma continua acusada.
 
 **5. Tabela de insumos da ficha não rola pelo teclado no celular** · baixa, anterior a esta série
 - **Onde:** `components/RecipeCompositionSection.vue`, em 390 px, na ficha nova e na leitura do cozinheiro.
@@ -117,6 +121,7 @@ Uma rodada, depois da última mudança de código.
 - **Observado:** a coluna começa em 975 px, e a tabela termina em 991. Ela e o botão de detalhes só aparecem rolando a tabela para o lado.
 - **Correção:** usar os cartões até 1279 px, ou pôr "Situação" logo depois do nome.
 - **Muda algo aprovado:** não nos frames, que são de 1280 px. Muda a Tech-spec 29 §6.8.
+- **Corrigido** (`89ccc6cc`): de 640 a 1279 px, "Situação" e o botão de detalhes vêm logo depois do nome, à vista sem rolar. O botão foi junto porque, com o achado 18, é por ele que se chega ao motivo.
 
 **8. Uma linha igual por produção sem limites, no resultado** · média
 - **Onde:** `components/RecipeImportResult.vue`.
@@ -125,6 +130,7 @@ Uma rodada, depois da última mudança de código.
 - **Observado:** 80 linhas com o mesmo texto, 10 à vista, cada uma abrindo uma aba.
 - **Correção:** a partir de 3, juntar em "80 produções estão sem estoque mínimo e máximo", com link para a lista de limites pendentes que o Estoque já tem.
 - **Muda algo aprovado:** sim, o frame 06 e a Tech-spec 29.
+- **Corrigido** (`89ccc6cc`): a partir de 3, uma linha só, com link para o Estoque filtrado por "Limites pendentes".
 
 **9. "Cadastrar insumo" abre o cadastro sem o nome** · média
 - **Onde:** aviso de insumos que faltam.
@@ -133,6 +139,7 @@ Uma rodada, depois da última mudança de código.
 - **Observado:** campo vazio. A pessoa redigita, e um nome diferente mantém o erro.
 - **Correção:** levar o nome no endereço e preencher o campo.
 - **Muda algo aprovado:** sim. A Tech-spec 29 deixou isso fora, e mexe no `inventory`.
+- **Corrigido** (`670406ff` e `89ccc6cc`): o link leva o nome, e o cadastro abre com ele preenchido.
 
 **10. A conferência se perde ao recarregar, cancelar ou sair** · média
 - **Onde:** `ImportRecipesView.vue`.
@@ -141,6 +148,7 @@ Uma rodada, depois da última mudança de código.
 - **Observado:** a tela volta ao envio sem perguntar. O arquivo continua com a pessoa, mas o que ela desmarcou se perde.
 - **Correção:** perguntar antes de sair só quando ela tiver desmarcado algo.
 - **Muda algo aprovado:** acrescenta um diálogo à Tech-spec 29.
+- **Corrigido** (`89ccc6cc`): "Sair da conferência?" ao sair, cancelar ou recarregar, só quando há ficha desmarcada. No recarregar, o texto é o do navegador.
 
 **11. Os 4 números empilhados empurram a conferência no celular** · baixa
 - **Onde:** cartões de situação, em 390 px.
@@ -167,6 +175,7 @@ Uma rodada, depois da última mudança de código.
 - **Observado:** ele aparece acima da tabela. Só a contagem da barra muda à vista.
 - **Correção:** mostrar o aviso junto da barra fixa.
 - **Muda algo aprovado:** sim, a posição no frame.
+- **Corrigido** (`89ccc6cc`): o aviso fica preso acima da barra, com "Marcar de novo".
 
 **14. Produções que se usam uma à outra mostram o mesmo erro duas vezes** · baixa
 - **Onde:** detalhe da ficha com erro.
@@ -175,6 +184,7 @@ Uma rodada, depois da última mudança de código.
 - **Observado:** além do próprio erro, cada ficha diz que está bloqueada pela outra e pede para corrigi-la também.
 - **Correção:** não listar o bloqueio entre fichas do mesmo ciclo.
 - **Muda algo aprovado:** não nas telas. Muda a Tech-spec 26.
+- **Corrigido** (`89838c4a`): as produções do mesmo ciclo mostram só o erro do ciclo. Quem está fora dele continua bloqueado.
 
 **15. Números inteiros podem aparecer como "8," no Excel** · baixa
 - **Onde:** formato `0.###` das colunas de quantidade do modelo.
@@ -183,6 +193,7 @@ Uma rodada, depois da última mudança de código.
 - **Observado:** não verificado no Excel. É o efeito conhecido desse formato.
 - **Correção:** formato "Geral".
 - **Muda algo aprovado:** sim, o formato das células do modelo.
+- **Corrigido** (`168a4314`): formato "Geral". **Não verificado no Excel**, que não existe neste ambiente.
 
 **16. Clicar no menu durante a gravação não dá retorno** · baixa
 - **Onde:** saída bloqueada enquanto cadastra.
@@ -200,12 +211,27 @@ Uma rodada, depois da última mudança de código.
 - **Observado:** quem não usa markup vê todos os pratos com aviso, e avisos como o de insumo sem custo se perdem no meio.
 - **Correção:** tratar o markup padrão como informação no detalhe, sem mudar a situação.
 - **Muda algo aprovado:** sim, a decisão 8 e os frames 03 e 04.
+- **Corrigido** (`89838c4a`): o prato sem markup fica "Pronto". O detalhe mostra "2,80, padrão do sistema".
+
+**18. O texto abaixo da situação** · pedido do usuário em 2026-12-30
+- **Onde:** coluna "Situação" da prévia e cartões do celular.
+- **Pedido:** abaixo do selo não precisa dizer o problema; a pessoa abre os detalhes e vê.
+- **Correção:** tirar "3 erros para corrigir", "Usa Pesto Genovês, que tem erro" e "1 aviso". Fica "Abrir ficha", que é uma ação.
+- **Muda algo aprovado:** sim, os frames 02 a 05 e a Tech-spec 29.
+- **Corrigido** (`89ccc6cc`): os detalhes já mostravam tudo, inclusive o bloqueio por outra ficha. O botão se chama "Ver detalhes de {ficha}" para o leitor de tela. "Está inativa" continua na ficha já cadastrada, porque não é um problema a corrigir.
 
 **19. Outros botões que levam o foco ao sumir** · baixa, achado ao corrigir o 2
 - **Onde:** "Escolher arquivo", "Tentar de novo", "Ver todos" e "Importar outro arquivo", na importação.
 - **Observado:** o mesmo do achado 2: o Tab recomeça do topo da página.
 - **Muda algo aprovado:** não.
 - **Corrigido** (`4a14798c`): o foco vai para o título do cartão do arquivo, a conferência, a primeira linha nova ou o título da página.
+
+**20. "Corrija os erros no Excel" sem nenhum erro** · baixa, achado ao repetir o V7 · **em aberto**
+- **Onde:** barra da prévia, quando todas as fichas do arquivo já estão cadastradas.
+- **Reproduzir:** enviar de novo um arquivo já importado por inteiro.
+- **Observado:** 0 com erro, 5 já cadastradas, e a barra diz "Corrija os erros no Excel e envie de novo."
+- **Correção sugerida:** nesse caso, "Todas as fichas deste arquivo já estão cadastradas."
+- **Muda algo aprovado:** sim, um texto da Tech-spec 29 §6.5. Espera a resposta do usuário.
 
 ## 5. Decisões
 
