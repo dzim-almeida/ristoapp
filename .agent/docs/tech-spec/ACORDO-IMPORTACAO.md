@@ -83,11 +83,14 @@ Complementa o [acordo do módulo](./ACORDO.md). Substitui a importação de prat
 38. **Tela de resultado** após a confirmação, com o que falta completar (limites do estoque, insumos sem custo, fichas que ficaram de fora).
 39. **O modelo baixado vem vazio**, sem as linhas de exemplo.
 
-### Escolhas feitas na aprovação das specs de backend (2026-12-30)
+### Escolhas feitas na aprovação das specs (2026-12-30)
 
 - Linha da planilha que não pertence a nenhuma ficha é listada num aviso à parte e não bloqueia (Tech-spec 26 D4).
 - Decisões 5 e 10: produção com o nome de uma **produção** já cadastrada é ignorada; com o nome de insumo ou de prato, bloqueia (Tech-spec 26 D1).
 - Decisão 20: na divisão, kg passa para g e L para ml quando 3 casas não bastam (Tech-spec 26 D2).
+- Abaixo de 640 px, cada ficha da prévia vira um cartão; de 640 a 1279 px, a tabela rola para o lado com o nome fixo (Tech-spec 29 §6.8).
+- "Já são de 1 prato" pede confirmação, com o custo antes e depois (Tech-spec 30 D1).
+- Prato de 1 porção com rendimento antigo fica fora desta série (§7).
 
 ## 3. Consequências
 
@@ -102,7 +105,7 @@ As rotas atuais (`import/template`, `import/preview` e `import/confirm`, em `/ap
 
 ## 5. Mapeamento das specs
 
-Divisão final, de 2026-12-30. Mudou em relação à preliminar: a ordem 1 ganhou as leituras do estoque que o modelo e a prévia usam, e a parte dos pratos antigos virou duas specs, uma por camada.
+Divisão final, de 2026-12-30, aprovada. Ordem de trabalho no [roteiro](../../specs/tech-spec/ROTEIRO-IMPLEMENTACAO-IMPORTACAO.md). Mudou em relação à preliminar: a ordem 1 ganhou as leituras do estoque que o modelo e a prévia usam, e a parte dos pratos antigos virou duas specs, uma por camada.
 
 | Ordem | Spec | Camada | Conteúdo | Depende de |
 |-------|------|--------|----------|------------|

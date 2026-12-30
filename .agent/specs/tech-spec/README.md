@@ -60,9 +60,9 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 |------|---------|--------|----------|---------------|
 | Tech-spec 23 | [`SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md`](./completed/SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md) | Backend | Concluída (2026-12-23) | Fichas passam para o insumo novo, com conferência da quantidade e do custo |
 
-### Série da importação de pratos e produções (em especificação)
+### Série da importação de pratos e produções (aprovada, implementação não iniciada)
 
-Do [acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) e da [planilha aprovada](../../docs/tech-spec/MODELO-PLANILHA-IMPORTACAO.md). A cobertura das 39 decisões está no acordo §5. O roteiro é escrito depois da aprovação do lote de frontend.
+Do [acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) e da [planilha aprovada](../../docs/tech-spec/MODELO-PLANILHA-IMPORTACAO.md). A cobertura das 39 decisões está no acordo §5. Ordem e verificação final no [roteiro da importação](./ROTEIRO-IMPLEMENTACAO-IMPORTACAO.md).
 
 | Ordem | Spec | Arquivo | Camada | Situação | O que entrega |
 |-------|------|---------|--------|----------|---------------|
@@ -71,8 +71,8 @@ Do [acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) e da [pla
 | 3 | Tech-spec 26 | [`SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md`](./SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) | Backend | Backlog, aprovada (2026-12-30) | Leitura, validação, dependências e prévia; sai o formato em blocos |
 | 4 | Tech-spec 27 | [`SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md`](./SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) | Backend | Backlog, aprovada (2026-12-30) | Confirmação tudo ou nada, pendências e log |
 | 5 | Tech-spec 28 | [`SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md`](./SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md) | Backend | Backlog, aprovada (2026-12-30) | Prato antigo com mais de 1 porção: dividir por N ou corrigir para 1 |
-| 6 | Tech-spec 29 | [`SPEC-29-FRONT-IMPORT-TECH-SPEC.md`](./SPEC-29-FRONT-IMPORT-TECH-SPEC.md) | Frontend | Backlog, em aprovação | Envio, prévia, confirmação e resultado da importação |
-| 7 | Tech-spec 30 | [`SPEC-30-FRONT-SINGLE-DISH-TECH-SPEC.md`](./SPEC-30-FRONT-SINGLE-DISH-TECH-SPEC.md) | Frontend | Backlog, em aprovação | Aviso na ficha do prato com mais de 1 porção |
+| 6 | Tech-spec 29 | [`SPEC-29-FRONT-IMPORT-TECH-SPEC.md`](./SPEC-29-FRONT-IMPORT-TECH-SPEC.md) | Frontend | Backlog, aprovada (2026-12-30) | Envio, prévia, confirmação e resultado da importação |
+| 7 | Tech-spec 30 | [`SPEC-30-FRONT-SINGLE-DISH-TECH-SPEC.md`](./SPEC-30-FRONT-SINGLE-DISH-TECH-SPEC.md) | Frontend | Backlog, aprovada (2026-12-30) | Aviso na ficha do prato com mais de 1 porção |
 
 A Tech-spec 24 pertence à série do painel (branch `feat/dashboard`).
 
