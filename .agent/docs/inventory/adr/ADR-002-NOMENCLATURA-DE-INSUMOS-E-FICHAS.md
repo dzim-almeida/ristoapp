@@ -6,6 +6,7 @@
 | Módulos | `inventory`, `tech-spec` (código em `recipes`), `production`; `sales` e `movements` só no texto; mensagens de erro do backend dos quatro módulos (Inventory 28) |
 | Decisores | Usuário do projeto (sessão de 2026-12-10) |
 | Substitui | Nada. Troca o vocabulário de tela de várias specs concluídas (lista em "Afeta") |
+| Substituída em parte por | [ADR-005](./ADR-005-NOMENCLATURA-PREPARO.md) (2026-12-30, em aprovação): "Produção" (tipo de ficha), "Processo" e "Receita" |
 | Afeta | Telas das Inventory 13, 20 e 21, Tech-spec 05 a 08 e 14, Production 04, 05, 08 e 13; o filtro de lotes (Inventory 17 e Production 14, ver §2.6) |
 
 ---
@@ -97,6 +98,7 @@ Esta é a única parte que sai do "só frontend" combinado no início da tarefa;
 
 - **"Produção" tem três sentidos na tela**: a ordem de produção (módulo `production`), o tipo de ficha e, em Nova Produção, o "processo" que se escolhe. Foi uma escolha consciente; se confundir, a próxima revisão de nomes deve resolvê-lo.
 - **Pratos antigos com porções maiores que 1 ou com "Outras taxas"**: o campo e o cartão saem da tela, mas os valores gravados continuam entrando no custo, e quem salva um desses pratos os mantém sem poder editá-los. O usuário decidiu que isso não é problema (2026-12-10): nenhuma migração nem regra de forçar 1.
+  > **Revisão (2026-12-30), decisão do usuário:** passou a ser problema. O prato importado com 4 porções mostra 1/4 do CMV quando as quantidades são de 1 prato, e "Outras taxas" entra no custo sem aparecer. A correção é ficha a ficha, escolhida pela pessoa com prévia, sem migração (Tech-spec 28 e 30, branch `feat/recipes-import-remodel`), e o valor antigo volta a aparecer ([Tech-spec 37](../../../specs/tech-spec/SPEC-37-FRONT-FORM-TECH-SPEC.md) §6.1). **Riscos:** quem responde errado muda o custo, e dividir não tem desfazer na tela; vendas já lançadas mantêm o consumo esperado da época, e uma janela pode misturar as duas contas.
 - A coluna "Custo porção (CMV)" da lista de fichas continua com esse nome (vale também para o prato, onde porção = prato).
 
 ## 6. O que muda

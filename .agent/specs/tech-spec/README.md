@@ -60,6 +60,21 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 |------|---------|--------|----------|---------------|
 | Tech-spec 23 | [`SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md`](./completed/SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md) | Backend | Concluída (2026-12-23) | Fichas passam para o insumo novo, com conferência da quantidade e do custo |
 
+### Série da revisão das fichas (em aprovação)
+
+Do [acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) e da [ADR-005](../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md). Ordem, branch e verificação no [roteiro](./ROTEIRO-REVISAO-FICHAS.md). A série usa também as [Inventory 69 e 70](../inventory/README.md). Os números 24 a 30 estão em branches ainda não integradas (`feat/dashboard`: 24; `feat/recipes-import-remodel`: 25 a 30).
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Tech-spec 31 | [`SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md`](./SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md) | Backend | Backlog (em aprovação) | Custo incompleto sem avaliação e fora da média; custo total, rendimento, custo por unidade e validade na lista |
+| Tech-spec 32 | [`SPEC-32-RECIPE-HISTORY-TECH-SPEC.md`](./SPEC-32-RECIPE-HISTORY-TECH-SPEC.md) | Backend | Backlog (em aprovação) | Histórico de alterações da ficha (com migração) |
+| Tech-spec 33 | [`SPEC-33-DELETE-RECIPE-TECH-SPEC.md`](./SPEC-33-DELETE-RECIPE-TECH-SPEC.md) | Backend | Backlog (em aprovação) | Excluir ficha que nunca foi usada, só admin |
+| Tech-spec 34 | [`SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md`](./SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md) | Backend | Backlog (em aprovação) | Nomes novos na planilha de importação, aceitando a antiga |
+| Tech-spec 35 | [`SPEC-35-FRONT-NAMING-TECH-SPEC.md`](./SPEC-35-FRONT-NAMING-TECH-SPEC.md) | Frontend | Backlog (em aprovação) | Nomes de cozinha em todas as telas, inclusive Estoque |
+| Tech-spec 36 | [`SPEC-36-FRONT-LIST-TECH-SPEC.md`](./SPEC-36-FRONT-LIST-TECH-SPEC.md) | Frontend | Backlog (em aprovação) | Lista: colunas, custo incompleto, cards, cartões no celular |
+| Tech-spec 37 | [`SPEC-37-FRONT-FORM-TECH-SPEC.md`](./SPEC-37-FRONT-FORM-TECH-SPEC.md) | Frontend | Backlog (em aprovação) | Formulário: soma que fecha, composição, saída protegida, duplicar |
+| Tech-spec 38 | [`SPEC-38-FRONT-DETAIL-TECH-SPEC.md`](./SPEC-38-FRONT-DETAIL-TECH-SPEC.md) | Frontend | Backlog (em aprovação) | Página de detalhe, exclusão e histórico |
+
 ## 2. Dependências
 
 ```mermaid
@@ -95,11 +110,14 @@ Prefixo `/api/v1/recipes`, todos com `Cache-Control: no-store`. Papéis pela dec
 | `GET /recipes/summary` | todos | Tech-spec 04 |
 | `GET /recipes/by-item/{item_id}` | todos | Tech-spec 04 |
 
+**Em aprovação (série da revisão):** `GET /recipes/{recipe_id}/history` (admin, estoquista; Tech-spec 32) e `DELETE /recipes/{recipe_id}` (admin; Tech-spec 33).
+
 Mudanças no estoque (`/api/v1/inventory`): acordo §4.1.
 
 ## 4. Referências
 
 - [Acordo](../../docs/tech-spec/ACORDO.md): decisões 1 a 38, endpoints e erros (§4), mapeamento (§5), pendências (§6), fora do escopo (§7).
+- [Acordo da revisão das fichas](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md): decisões R1 a R19 e perguntas abertas.
 - [Documento do módulo](../../docs/tech-spec/README.md).
 - PDF de contexto "RistoApp — Fase 2 Módulo de Fichas Técnicas" (removido do repositório; as decisões estão no acordo).
 - Figma: [`docs/tech-spec/figma/LINKS.md`](../../docs/tech-spec/figma/LINKS.md).

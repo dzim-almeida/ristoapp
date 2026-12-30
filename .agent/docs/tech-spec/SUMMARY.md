@@ -37,6 +37,7 @@ _Última atualização: 2026-12-23 (Tech-spec 23: fichas na troca de unidade do 
 - Outros módulos leem as fichas só pelo `recipes/public.py` (Tech-spec 09): `get_production_recipes` (ficha, rendimento e composição na base, qualquer tipo e status) e `get_theoretical_costs` (custo dos insumos por lote e por unidade base, sem a mão de obra e as perdas da própria ficha). `get_recipe_ids_in_category` dá as fichas que estão numa categoria agora (filtro da lista de OPs). O `recipes` nunca importa o `production`.
 
 ## Pendências conhecidas
+- **Série da revisão das fichas** (Tech-spec 31 a 38, Inventory 69 e 70): specs escritas em 2026-12-30, em aprovação. Decisões e perguntas no [acordo da revisão](./ACORDO-REVISAO-FICHAS.md); ordem no [roteiro](../../specs/tech-spec/ROTEIRO-REVISAO-FICHAS.md).
 - Telas de categoria duplicadas entre `inventory` e `recipes` (Tech-spec 05 D2): unificar em `shared/` quando surgir a terceira.
 - `BaseCombobox` sem opção desabilitada: o insumo repetido na composição é recusado ao escolher, com a mensagem, em vez de aparecer desabilitado (Tech-spec 07, revisão 1).
 - A linha da composição não traz o código da sub-receita: o detalhe mostra só "Sub-receita".
