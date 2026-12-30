@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-12-30) — [verificação da importação](../../../docs/tech-spec/VERIFICACAO-IMPORTACAO.md), aprovada pelo usuário:** (1) a coluna Conferência de Ingredientes só diz "A ficha não pode usar ela mesma" quando o nome é de uma produção: prato com o nome do insumo que usa é aceito, como na prévia (achado 4). (2) As quantidades passam do formato `0.###` para "Geral", porque o Excel mostraria 8 como "8," (achado 15; revisa a tabela do §6).
 
+> **Revisão 3 (2026-12-30) — nomes da ADR-005 do `inventory` (na branch `chore/recipes-review-specs`), decididos pelo usuário ([acordo](../../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 40 a 42):** `TEMPLATE_VERSION = 2`. Abas "Preparos" e "Insumos", "Preço de venda (R$)", "Recipiente de serviço", "Categorias de Preparos", e as dicas e instruções com os mesmos nomes. Chaves, limites e aparência não mudam. O texto do modelo está em [MODELO-PLANILHA-IMPORTACAO](../../../docs/tech-spec/MODELO-PLANILHA-IMPORTACAO.md).
+
 ---
 
 ## 1. Objetivo

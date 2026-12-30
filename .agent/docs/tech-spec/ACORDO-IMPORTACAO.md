@@ -83,6 +83,12 @@ Complementa o [acordo do módulo](./ACORDO.md). Substitui a importação de prat
 38. **Tela de resultado** após a confirmação, com o que falta completar (limites do estoque, insumos sem custo, fichas que ficaram de fora).
 39. **O modelo baixado vem vazio**, sem as linhas de exemplo.
 
+### Nomes e textos (decididos em 2026-12-30, depois da verificação)
+
+40. **Os nomes novos entram já na importação:** a ficha do que a cozinha prepara chama-se **preparo**, o ingrediente chama-se **insumo**, e o preço é o **preço de venda** (ADR-005 do `inventory` (na branch `chore/recipes-review-specs`)). Vale para a tela, a planilha e as mensagens. As decisões acima mantêm as palavras da época.
+41. **A planilha da versão 1 não é aceita.** Ela recebe a mensagem do modelo antigo, que oferece o novo. Difere da Tech-spec 34, que previa ler as duas versões.
+42. Com todas as fichas do arquivo já cadastradas, a barra diz "Todas as fichas deste arquivo já estão cadastradas.".
+
 ### Escolhas feitas na aprovação das specs (2026-12-30)
 
 - Linha da planilha que não pertence a nenhuma ficha é listada num aviso à parte e não bloqueia (Tech-spec 26 D4).
@@ -154,9 +160,14 @@ TS = Tech-spec.
 - **Decidido pelo usuário em 2026-12-30:** o limite de 200 fichas vale também para o arquivo que só tem produções. Nesse extremo a gravação faz 4.229 consultas em 6,0 s (banco local): acima das 3.000 consultas previstas, aceito porque o caso é raro e o tempo fica abaixo dos 15 s.
 - Abrir no Excel o arquivo gerado pelo sistema (o exemplo foi conferido só no LibreOffice): critério de aceite da Tech-spec 25, com o usuário.
 
+### Na integração
+
+- **A importação só entra na `develop` junto com a `feat/recipes-review`** (Inventory 70 e Tech-spec 35), para as telas não ficarem com nomes diferentes. Nesta branch, a importação diz "Preparos", e o Estoque e as outras telas de Fichas ainda dizem "Produção".
+- **Textos do aviso de 4 porções** (`SingleDishNotice.vue` e `RecipeDataSection.vue`): rever com a Sales 24 (`d407e7f1`, em `feat/dashboard`). Com ela, a venda passa a dividir pelas porções, e o aviso não pode mais dizer que o consumo sai N vezes maior.
+
 ## 7. Fora do escopo (registrado)
 
-- **Prato de 1 porção com rendimento antigo** (ex.: 0,45 kg, anterior à Tech-spec 13). O consumo esperado das vendas divide pelo rendimento (`sales/services/planning.py`), então sai errado nesses pratos, e a tela não deixa corrigir. Achado em 2026-12-30, ao escrever as specs. A decisão 7 cobre só mais de 1 porção.
+- **Prato de 1 porção com rendimento antigo** (ex.: 0,45 kg, anterior à Tech-spec 13). O consumo esperado das vendas divide pelo rendimento (`sales/services/planning.py`), então sai errado nesses pratos, e a tela não deixa corrigir. Achado em 2026-12-30, ao escrever as specs. A decisão 7 cobre só mais de 1 porção. A Sales 24 (`d407e7f1`, em `feat/dashboard`) tira esse rendimento da conta do consumo esperado; a pendência só se resolve quando as branches se juntarem.
 - Atualizar ficha existente pela planilha.
 - Importar saldo inicial.
 - Criar insumo, categoria ou modo de conservação pela importação.

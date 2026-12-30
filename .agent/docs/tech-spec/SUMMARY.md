@@ -47,15 +47,16 @@ _Última atualização: 2026-12-30 (Tech-spec 25 a 30, série da importação de
 - A linha da composição não traz o código da sub-receita: o detalhe mostra só "Sub-receita".
 - A story `Inventory/CategoriesView` não renderiza no Storybook (faltam as rotas do estoque no decorator); é anterior à série.
 - **Prato de 1 porção com rendimento antigo:** sem aviso nem correção na tela ([acordo](./ACORDO-IMPORTACAO.md) §7).
+- **Integração da importação:** entra na `develop` só junto com a `feat/recipes-review`, e os textos do aviso de 4 porções mudam com a Sales 24 ([acordo](./ACORDO-IMPORTACAO.md) §6).
 
-## Importação de pratos e produções
+## Importação de pratos e preparos
 
 Decisões no [acordo](./ACORDO-IMPORTACAO.md) e colunas no [modelo de planilha](./MODELO-PLANILHA-IMPORTACAO.md).
 
-- **Arquivo:** só o modelo do RistoApp em `.xlsx`, até 5 MB e 200 fichas, mesmo que todas sejam produções ([acordo](./ACORDO-IMPORTACAO.md) §6). As abas são Produções, Pratos, Ingredientes, Conservação e Modo de preparo. O formato antigo em blocos e o CSV saíram.
+- **Arquivo:** só o modelo do RistoApp em `.xlsx`, até 5 MB e 200 fichas, mesmo que todas sejam preparos ([acordo](./ACORDO-IMPORTACAO.md) §6). As abas são Preparos, Pratos, Insumos, Conservação e Modo de preparo (versão 2 do modelo). A versão 1, o formato em blocos e o CSV são recusados.
 - **Rotas:** `GET /recipes/recipes/import/template`, `POST …/import/preview` e `POST …/import/confirm`, para admin e estoquista.
-- **Prévia:** não grava nada. Cada ficha sai como pronta, com aviso, com erro ou já cadastrada. A ficha que usa uma produção com erro fica bloqueada.
+- **Prévia:** não grava nada. Cada ficha sai como pronta, com aviso, com erro ou já cadastrada. A ficha que usa um preparo com erro fica bloqueada.
 - **Prato que rende N:** as quantidades e os gastos são divididos por N, e a ficha é gravada como 1 prato.
 - **Confirmação:** recebe o arquivo de novo, o hash e as fichas marcadas, e refaz a leitura. Se os cadastros mudaram, responde `IMPORT_CHANGED` e nada entra. Entram todas ou nenhuma.
-- **Produção importada:** cria o insumo produzido sem saldo, com os limites pendentes quando a planilha não os traz.
+- **Preparo importado:** cria o insumo produzido sem saldo, com os limites pendentes quando a planilha não os traz.
 - **Não importa:** saldo inicial, insumo, categoria nem modo de conservação. Ficha que já existe é ignorada.

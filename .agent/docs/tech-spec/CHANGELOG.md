@@ -2,6 +2,16 @@
 
 > Entradas anteriores a 2026-12-11: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Nomes novos na importação
+**Módulos afetados:** tech-spec (backend e frontend, `recipes`), só a importação. Sem migração e sem mudança de rota.
+### Alterado
+- A tela, a planilha e as mensagens dizem **preparo**, **insumo** e **preço de venda** (ADR-005 do `inventory` (na branch `chore/recipes-review-specs`)).
+- Com todas as fichas do arquivo já cadastradas, a barra diz isso, em vez de pedir para corrigir erros.
+### Removido
+- A planilha da versão 1 não é mais aceita: a mensagem oferece o modelo novo.
+### Decisões
+- Entra na `develop` só junto com a `feat/recipes-review`: até lá, o Estoque e as outras telas de Fichas ainda dizem "Produção".
+
 ## 2026-12-30 — Ajustes da verificação da importação, lote B
 **Módulos afetados:** tech-spec (backend e frontend, `recipes`) e inventory (frontend). Achados 3, 4, 7 a 10, 13 a 15, 17 e 18 do [relatório](./VERIFICACAO-IMPORTACAO.md), aprovados pelo usuário. Sem migração e sem mudança de rota.
 ### Alterado

@@ -14,6 +14,8 @@
 > - Medido com 80 produções, 120 pratos e 1.000 insumos: **2.309 consultas e 3,4 s**. No extremo de 200 produções e nenhum prato: 4.229 consultas e 6,0 s, dentro do tempo e acima das 3.000 consultas. Reduzir mais exige mudar `create_semi_prepared`, no `inventory`. Decisão do usuário registrada como pendente no acordo §6.
 > - Fora da lista: `composition.py` (`valid_line`, a conta da linha num lugar só), `shelf_lives.py` (`add_shelf_lives`) e os dois testes da confirmação que a Tech-spec 26 tirou. A categoria que saiu do grupo durante a confirmação responde `IMPORT_CHANGED`, e não mais `CATEGORY_NOT_IN_RECIPE_GROUP`.
 
+> **Revisão 2 (2026-12-30) — nomes da ADR-005 do `inventory` (na branch `chore/recipes-review-specs`), decididos pelo usuário ([acordo](../../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 40 a 42):** `IMPORT_SELECTION_INVALID` passa a "Marque ao menos uma ficha pronta, junto com os preparos que ela usa."
+
 ---
 
 ## 1. Objetivo

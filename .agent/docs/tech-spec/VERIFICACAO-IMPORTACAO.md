@@ -5,7 +5,7 @@
 - **Base:** [roteiro](../../specs/tech-spec/ROTEIRO-IMPLEMENTACAO-IMPORTACAO.md) §4, [acordo](./ACORDO-IMPORTACAO.md) e [frames](./figma/LINKS.md)
 - **Como:** pilha local (Postgres, FastAPI e Vite), Chromium com Playwright, dados fictícios, como admin, estoquista e cozinheiro, em 390, 768, 1024 e 1280 px
 
-**Resultado:** os 12 fluxos passaram. Houve 17 achados: **6 erros** e **11 sugestões**. O 18 é um pedido do usuário, e o 19 apareceu nas correções. **Os 19 estão corrigidos.** O 20, achado ao repetir os fluxos, espera a resposta do usuário. Nenhum impede o uso nem grava dado errado. As correções estão no próprio achado, na linha **Corrigido**, com o commit.
+**Resultado:** os 12 fluxos passaram. Houve 17 achados: **6 erros** e **11 sugestões**. O 18 é um pedido do usuário; o 19 e o 20 apareceram nas correções. **Os 20 estão corrigidos.** Depois disso, a importação ganhou os nomes novos (§6): os achados acima citam os textos da época. Nenhum impede o uso nem grava dado errado. As correções estão no próprio achado, na linha **Corrigido**, com o commit.
 
 ## 1. Suítes
 
@@ -226,14 +226,28 @@ Uma rodada, depois da última mudança de código.
 - **Muda algo aprovado:** não.
 - **Corrigido** (`4a14798c`): o foco vai para o título do cartão do arquivo, a conferência, a primeira linha nova ou o título da página.
 
-**20. "Corrija os erros no Excel" sem nenhum erro** · baixa, achado ao repetir o V7 · **em aberto**
+**20. "Corrija os erros no Excel" sem nenhum erro** · baixa, achado ao repetir o V7
 - **Onde:** barra da prévia, quando todas as fichas do arquivo já estão cadastradas.
 - **Reproduzir:** enviar de novo um arquivo já importado por inteiro.
 - **Observado:** 0 com erro, 5 já cadastradas, e a barra diz "Corrija os erros no Excel e envie de novo."
 - **Correção sugerida:** nesse caso, "Todas as fichas deste arquivo já estão cadastradas."
-- **Muda algo aprovado:** sim, um texto da Tech-spec 29 §6.5. Espera a resposta do usuário.
+- **Muda algo aprovado:** sim, um texto da Tech-spec 29 §6.5.
+- **Corrigido** (`d7d8ebf5`): o texto sugerido, aprovado pelo usuário. Se ainda houver ficha com erro, a barra continua pedindo para corrigir.
 
 ## 5. Decisões
 
 - **Limite de 200 fichas quando o arquivo só tem produções:** decidido em 2026-12-30, fica em 200. Esse extremo faz 4.229 consultas em 6,0 s ([acordo](./ACORDO-IMPORTACAO.md) §6).
 - **Em aberto: prato de 1 porção com rendimento antigo.** O consumo esperado sai errado, e a tela não deixa corrigir ([acordo](./ACORDO-IMPORTACAO.md) §7).
+
+## 6. Nomes novos (2026-12-30)
+
+Produção virou **preparo**, ingrediente virou **insumo** e "Preço no cardápio" virou **preço de venda**, na tela, na planilha e nas mensagens ([acordo](./ACORDO-IMPORTACAO.md) decisões 40 e 41). Commits `e54ec54b` e `d7d8ebf5`.
+
+| Conferido | Resultado |
+|-----------|-----------|
+| V1 a V9 inteiros, em 390 e 1280 px | Passaram. V8 com um modelo da versão 1 de verdade, um CSV e a planilha vazia |
+| Concordância nas duas abas: detalhes, filtros vazios, avisos, diálogo e resultado | Certa |
+| Busca por "produç", "ingrediente", "cardápio" e "receita" no texto da tela, nas células, nas fórmulas e nas dicas | Nada sobrou |
+| Modelo vazio e preenchido recalculados no LibreOffice | Sem erro de fórmula |
+| Suítes, depois da última mudança | Backend 4.157 e frontend 3.860 passaram; lint, `vue-tsc` e build sem erros |
+| Abertura no Excel | **Não verificada**: o modelo novo foi enviado ao usuário |
