@@ -61,7 +61,7 @@ def category_inactive() -> AppError:
 
 # --- category groups (Tech-spec 20) ----------------------------------------------------------
 
-_GROUP_LABEL = {"dish": "Pratos", "production": "Produção"}
+_GROUP_LABEL = {"dish": "Pratos", "production": "Preparos"}
 
 
 def recipe_group_category_limit_reached() -> AppError:
@@ -109,7 +109,7 @@ def circular_reference(path: str, index: int) -> AppError:
 def max_depth_exceeded() -> AppError:
     return _unprocessable(
         "MAX_DEPTH_EXCEEDED",
-        f"A composição passa do limite de {MAX_SUB_RECIPE_LEVELS} níveis de produções.",
+        f"A composição passa do limite de {MAX_SUB_RECIPE_LEVELS} níveis de preparos.",
         "items",
     )
 
@@ -226,7 +226,7 @@ def theoretical_cost_required() -> AppError:
     # Agreement P2 (Tech-spec 03 D2): an initial balance at R$ 0 would zero the average cost
     return _unprocessable(
         "THEORETICAL_COST_REQUIRED",
-        "Os ingredientes ainda não têm custo. Salve sem estoque inicial e lance um ajuste no estoque depois.",
+        "Os insumos ainda não têm custo. Salve sem estoque inicial e lance um ajuste no estoque depois.",
         "initial_stock",
     )
 

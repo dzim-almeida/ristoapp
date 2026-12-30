@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada pelo usuário em 2026-12-30) |
 | Camada       | Frontend (Vue 3 + TypeScript), features `recipes`, `inventory`, `production`, `stock-count`, `purchasing`, `team` e `operational` |
-| Dependências | [Inventory 70](../inventory/SPEC-70-PREPARO-NAMING-INVENTORY.md) e [Tech-spec 34](./SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md), no mesmo PR |
+| Dependências | [Inventory 70](../inventory/completed/SPEC-70-PREPARO-NAMING-INVENTORY.md) e [Tech-spec 34](./SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md), no mesmo PR |
 | Bloqueia     | Tech-spec 36, 37 e 38 |
 | Referência   | [ADR-005](../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md) §2.1 e §2.2; [acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) P1 e P2 |
 

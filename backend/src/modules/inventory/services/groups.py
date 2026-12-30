@@ -15,6 +15,7 @@ from src.modules.inventory.constants import (
     CATEGORIES_PER_GROUP_MAX,
     GROUPS_PER_COMPANY_MAX,
     PRODUCTION_GROUP_NAME,
+    RESERVED_GROUP_NAMES,
 )
 from src.modules.inventory.database import repository
 from src.modules.inventory.database.model import (
@@ -70,7 +71,7 @@ async def audit_group(
 
 
 def _is_reserved(normalized: str) -> bool:
-    return normalized == normalize_name(PRODUCTION_GROUP_NAME)
+    return normalized in {normalize_name(name) for name in RESERVED_GROUP_NAMES}
 
 
 def _to_out(group: InventoryGroup, *, category_count: int, item_count: int) -> GroupOut:
@@ -151,7 +152,7 @@ async def _flush_name(session: AsyncSession, write: Callable[[], Awaitable[objec
 
 
 async def production_group(session: AsyncSession, ctx: SecurityContext) -> InventoryGroup:
-    """The system group "Produção", created on demand once per company (decision 10): past the
+    """The system group "Preparos", created on demand once per company (decision 10): past the
     limit of 10, and safe under concurrency through the partial unique index. Never commits."""
     group = await repository.get_system_group(session, company_id=ctx.company_id)
     if group is not None:

@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-12-18: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Inventory 70: o grupo de sistema passa a se chamar "Preparos" (backend)
+**Módulos afetados:** inventory, tech-spec e production (backend). Migração de dados `d953578246e2`.
+### Alterado
+- O grupo de sistema "Produção" vira "Preparos" em todas as empresas; um grupo comum com esse nome vira "Preparos (comprados)". "Preparos" e "Produção" são reservados.
+- Mensagens: "Este insumo vem de um preparo", "Só preparos abrem ordem de produção", "níveis de preparos", "Os insumos ainda não têm custo" e o grupo "Preparos" das categorias de ficha.
+### Atenção na publicação
+- Antes da migração em produção, rodar a consulta da Inventory 70 §6.1 e avisar as empresas listadas.
+
 ## 2026-12-30 — Inventory 69: excluir o insumo produzido pelo contrato público (backend)
 **Módulos afetados:** inventory (backend). Sem migração.
 ### Adicionado

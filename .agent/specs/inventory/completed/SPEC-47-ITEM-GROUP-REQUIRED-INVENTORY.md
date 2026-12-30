@@ -16,6 +16,8 @@
 > - **Fixtures:** `make_group` e `link_category`, da Inventory 46, viraram `make_item_group` e `link_group_category`, porque o `conftest.py` da contagem já tem uma `make_group` (grupos de contagem). O `make_item` usa `group_a` ou `group_b` quando o grupo não é informado.
 > - **Fora da lista:** `tests/modules/production/test_production_cook_app_read_only.py`, `tests/modules/stock_count/test_executions_api.py`, `tests/modules/recipes/test_recipe_import.py` e os testes de concorrência e de reversão do `inventory` que montam o corpo com o `committed_company`: só ganharam o `group_id`.
 
+> **Revisão de 2026-12-30, [Inventory 70](./SPEC-70-PREPARO-NAMING-INVENTORY.md) ([ADR-005](../../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md)):** o grupo de sistema passa de "Produção" a **"Preparos"**, no banco; os dois nomes ficam reservados. A regra do grupo não muda.
+
 ---
 
 ## 1. Objetivo

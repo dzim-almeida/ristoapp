@@ -95,7 +95,7 @@ class InventoryCategory(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditM
 
 class InventoryGroup(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
     """A block of items above the categories (groups ADR-003). Renamed and deleted, never
-    inactivated (decision 11); the system group "Produção" is locked (decision 10)."""
+    inactivated (decision 11); the system group "Preparos" is locked (decision 10)."""
 
     __tablename__ = "inventory_groups"
     __table_args__ = (

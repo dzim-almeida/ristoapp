@@ -422,7 +422,7 @@ async def test_first_produced_item_creates_the_system_group(db_session, ctx, com
     items = [await db_session.get(InventoryItem, info.id) for info in (first, second)]
     assert items[0].group_id == items[1].group_id
     group = await repository.get_system_group(db_session, company_id=company_a.id)
-    assert (group.name, group.is_system) == ("Produção", True)
+    assert (group.name, group.is_system) == ("Preparos", True)
     assert await repository.is_category_linked(
         db_session, company_id=company_a.id, group_id=group.id, category_id=items[0].category_id
     )

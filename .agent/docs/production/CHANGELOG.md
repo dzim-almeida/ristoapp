@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-02: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Mensagem de ficha que não é preparo (Inventory 70)
+**Módulos afetados:** production (backend)
+### Alterado
+- `RECIPE_NOT_SUB_RECIPE` diz "Só preparos abrem ordem de produção."
+
 ## 2026-12-23 — Production 26: ordens pendentes na troca de unidade do insumo (backend)
 **Módulos afetados:** production (backend). Sem migração.
 ### Adicionado

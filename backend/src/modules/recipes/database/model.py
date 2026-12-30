@@ -46,7 +46,7 @@ class RecipeGroup(StrEnum):
     """The two fixed groups of the recipe categories (groups decision 9)."""
 
     DISH = "dish"  # "Pratos"
-    PRODUCTION = "production"  # "Produção"
+    PRODUCTION = "production"  # "Preparos"
 
 
 GROUP_OF_TYPE = {RecipeType.FINAL_DISH: RecipeGroup.DISH, RecipeType.SUB_RECIPE: RecipeGroup.PRODUCTION}

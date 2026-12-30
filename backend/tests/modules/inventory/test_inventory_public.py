@@ -139,8 +139,8 @@ async def test_create_semi_prepared_without_initial_stock(db_session, ctx, compa
     # Inventory 47: the system group is created and the item's category ("Bases", Tech-spec 20) linked to it
     assert sorted((row.entity_type, row.action, row.entity_name) for row in await audit_rows(company_a)) == [
         ("category", "create", "Bases"),
-        ("group", "create", "Produção"),
-        ("group", "update", "Produção"),
+        ("group", "create", "Preparos"),
+        ("group", "update", "Preparos"),
         ("item", "create", "Molho Pomodoro"),
     ]
     assert await _lines(db_session, item.id) == []

@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-30) |
+| Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI), **com migração de dados** |
 | Dependências | `feat/recipes-import-remodel` e `feat/dashboard` na `develop`; Inventory 46 e 47, Tech-spec 20 |
-| Bloqueia     | [Tech-spec 35](../tech-spec/SPEC-35-FRONT-NAMING-TECH-SPEC.md): as duas saem no mesmo PR |
-| Referência   | [ADR-005](../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md) |
+| Bloqueia     | [Tech-spec 35](../../tech-spec/SPEC-35-FRONT-NAMING-TECH-SPEC.md): as duas saem no mesmo PR |
+| Referência   | [ADR-005](../../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md) |
+
+> **Revisão 1 (2026-12-30), implementação:** (1) Feita sem esperar as outras branches (roteiro §1, revisão 1). Migração `d953578246e2`, sobre `6b805a432c9b`. (2) Os casos 1 a 7 rodam as instruções da migração (`UPGRADE_STEPS` e `DOWNGRADE_STEPS`) sobre linhas semeadas na transação do teste, desfeita no fim, no lugar de um banco próprio: a revisão só altera dados, e assim nenhum `alembic downgrade` é executado. O comando `alembic downgrade` em si **não foi verificado**. (3) Fora da lista: `tests/modules/production/test_orders_create.py` (caso 11).
 
 ---
 
@@ -18,7 +20,7 @@ Trocar "Produção" por "Preparos" no grupo de sistema de **todas** as empresas 
 
 **Dentro do escopo:** nome gravado do grupo, nomes reservados e as mensagens da §6.3 (estoque, fichas e produção).
 
-**Fora do escopo:** mensagens e textos da importação de fichas ([Tech-spec 34](../tech-spec/SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md)); telas (Tech-spec 35); identificadores e códigos de erro; categoria "Semi-preparados"; nomes copiados em contagens e o motivo "Produção: {ficha}" dos lançamentos.
+**Fora do escopo:** mensagens e textos da importação de fichas ([Tech-spec 34](../../tech-spec/SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md)); telas (Tech-spec 35); identificadores e códigos de erro; categoria "Semi-preparados"; nomes copiados em contagens e o motivo "Produção: {ficha}" dos lançamentos.
 
 ## 3. Arquivos afetados
 
@@ -102,15 +104,15 @@ RESERVED_GROUP_NAMES = (PRODUCTION_GROUP_NAME, "Produção")  # the old name sta
 
 ## 8. Ajustes em outras specs
 
-Notas de revisão nas [Inventory 46](./completed/SPEC-46-ITEM-GROUPS-INVENTORY.md) e 47 e na [Tech-spec 20](../tech-spec/completed/SPEC-20-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md), e nas decisões 10 e 14 do [acordo dos grupos](../../docs/inventory/ACORDO-GRUPOS.md).
+Notas de revisão nas [Inventory 46](./SPEC-46-ITEM-GROUPS-INVENTORY.md) e 47 e na [Tech-spec 20](../../tech-spec/completed/SPEC-20-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md), e nas decisões 10 e 14 do [acordo dos grupos](../../../docs/inventory/ACORDO-GRUPOS.md).
 
 ## 9. Critérios de aceite
 
-- [ ] Depois da subida, nenhum grupo de sistema se chama "Produção", e toda empresa tem no máximo um grupo `preparos`.
-- [ ] Empresa nova, criada depois, recebe "Preparos" no primeiro preparo.
-- [ ] Rodar a subida duas vezes (desce e sobe) não gera nome repetido nem erro.
-- [ ] Os vínculos de categoria, os insumos e "Conta no CMV" do grupo não mudam.
-- [ ] `alembic check` limpo; suíte completa do backend verde.
+- [x] Depois da subida, nenhum grupo de sistema se chama "Produção", e toda empresa tem no máximo um grupo `preparos`.
+- [x] Empresa nova, criada depois, recebe "Preparos" no primeiro preparo.
+- [x] Rodar a subida duas vezes (desce e sobe) não gera nome repetido nem erro.
+- [x] Os vínculos de categoria, os insumos e "Conta no CMV" do grupo não mudam.
+- [x] `alembic check` limpo; suíte completa do backend verde.
 
 ## 10. Casos de teste
 

@@ -83,7 +83,7 @@ def _check_request(request: SemiPreparedRequest) -> None:
 async def _produced_category(session: AsyncSession, ctx: SecurityContext, name: str) -> InventoryCategory:
     """The stock category named after the sub-recipe's (groups decision 10): created when missing,
     outside the limit of categories (it is the system's, as "Semi-preparados" was, Tech-spec decision
-    36), reactivated when inactive, and linked to the system group "Produção"."""
+    36), reactivated when inactive, and linked to the system group "Preparos"."""
     normalized = normalize_name(name)
     category = await repository.find_category_by_normalized_name(
         session, company_id=ctx.company_id, normalized_name=normalized
