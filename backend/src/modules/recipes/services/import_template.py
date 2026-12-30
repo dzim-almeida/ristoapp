@@ -37,7 +37,7 @@ from src.modules.recipes.services.import_values import unit_label
 RED, SLATE, LIGHT, DARK, TAB_GREY = "FFDC2626", "FF475569", "FFE2E8F0", "FF0F172A", "FFCBD5E1"
 WHITE = "FFFFFFFF"
 _HEADER_FILL = {"required": RED, "optional": SLATE, "auto": LIGHT}
-_NUMBER_FORMAT = {0: "0", 2: "#,##0.00", 3: "0.###"}
+_NUMBER_FORMAT = {0: "0", 2: "#,##0.00", 3: "General"}  # "0.###" shows 8 as "8,"
 _NO_CEILING = "Sem limite"
 
 # Lists!K repeats the names of the two recipe sheets; Lists!L adds the productions to the items
@@ -158,7 +158,8 @@ def _formulas(ranges: _Ranges) -> dict[str, str]:
         "lines.auto_8": (
             '=IF(AND(A{r}="",B{r}=""),"",IF(A{r}="","Falta a ficha",'
             f'IF({in_both}=0,"Ficha não está nas abas",IF(B{{r}}="","Falta o insumo",'
-            'IF(A{r}=B{r},"A ficha não pode usar ela mesma",'
+            # Only a production: a dish sold as it comes (water, soda) has the name of its item
+            f'IF(AND(A{{r}}=B{{r}},COUNTIF({_PRODUCTION_NAMES},B{{r}})>0),"A ficha não pode usar ela mesma",'
             f'IF(COUNTIF({ranges.items},B{{r}})+COUNTIF({_PRODUCTION_NAMES},B{{r}})=0,"Insumo não cadastrado",'
             'IF(C{r}="","Falta a unidade",IF(D{r}="","Falta a quantidade bruta",'
             'IF(N(E{r})>N(D{r}),"Líquida maior que a bruta",'

@@ -209,6 +209,27 @@ async def test_validations():
     assert (products["E5:E204"].type, products["A5:A204"].type) == ("whole", "textLength")
 
 
+async def test_quantities_have_the_general_format():
+    """Finding 15 of the verification: "0.###" shows 8 as "8," in Excel."""
+    book = _book(build_template(EMPTY))
+    expected = {None: "General", 0: "0", 2: "#,##0.00", 3: "General"}
+
+    for sheet in layout.SHEETS:
+        for index, column in enumerate(sheet.columns, 1):
+            if column.kind != "auto":
+                for row in (5, sheet.last_row):
+                    assert book[sheet.title].cell(row, index).number_format == expected[column.places], column.key
+
+
+async def test_the_check_of_a_recipe_that_uses_itself_is_only_for_productions():
+    """Finding 4 of the verification: a dish sold as it comes has the name of its item."""
+    formula = _book(build_template(EMPTY))["Ingredientes"]["H7"].value
+
+    assert "IF(AND(A7=B7,COUNTIF('Produções'!$A$5:$A$204,B7)>0),\"A ficha não pode usar ela mesma\"" in formula
+    assert "IF(A7=B7," not in formula
+    assert formula.count("(") == formula.count(")")
+
+
 async def test_the_template_comes_empty():
     """Case 12."""
     book = _book(build_template(EMPTY))
