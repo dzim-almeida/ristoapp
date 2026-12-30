@@ -6,7 +6,7 @@
 | Módulos | `inventory`, `tech-spec` (código em `recipes`), `production`; `sales` e `movements` só no texto; mensagens de erro do backend dos quatro módulos (Inventory 28) |
 | Decisores | Usuário do projeto (sessão de 2026-12-10) |
 | Substitui | Nada. Troca o vocabulário de tela de várias specs concluídas (lista em "Afeta") |
-| Substituída em parte por | [ADR-005](./ADR-005-NOMENCLATURA-PREPARO.md) (2026-12-30, em aprovação): "Produção" (tipo de ficha), "Processo" e "Receita" |
+| Substituída em parte por | [ADR-005](./ADR-005-NOMENCLATURA-PREPARO.md) (2026-12-30): "Produção" (tipo de ficha), "Processo" e "Receita" |
 | Afeta | Telas das Inventory 13, 20 e 21, Tech-spec 05 a 08 e 14, Production 04, 05, 08 e 13; o filtro de lotes (Inventory 17 e Production 14, ver §2.6) |
 
 ---

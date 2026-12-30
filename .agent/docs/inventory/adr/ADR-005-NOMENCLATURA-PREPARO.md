@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |-------|-------|
-| Status | Proposta (2026-12-30): trocas aceitas pelo usuário, inclusive na importação e "Situação" no lugar de "Status" ([acordo](../../tech-spec/ACORDO-REVISAO-FICHAS.md) §6); redação em aprovação |
+| Status | Aceita (2026-12-30): trocas aceitas pelo usuário, inclusive na importação e "Situação" no lugar de "Status" ([acordo](../../tech-spec/ACORDO-REVISAO-FICHAS.md) §6) |
 | Módulos | `inventory`, `tech-spec` (`recipes`), `production`, `purchasing`, `sales`, `stock-count`; `transactions` avaliado, sem troca |
 | Substitui | Em parte a [ADR-002](./ADR-002-NOMENCLATURA-DE-INSUMOS-E-FICHAS.md): §2.2 (tipo "Produção" e coluna "Receita"), §2.4 ("Processo") e §2.5; e §3 no que toca o nome do grupo de sistema. Muda o **nome** do grupo da [ADR-003](./ADR-003-GRUPOS-DE-INSUMO.md) §2.4, não a regra |
 | Specs | [Inventory 70](../../../specs/inventory/SPEC-70-PREPARO-NAMING-INVENTORY.md), [Tech-spec 34](../../../specs/tech-spec/SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md) e [35](../../../specs/tech-spec/SPEC-35-FRONT-NAMING-TECH-SPEC.md) |

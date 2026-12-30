@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (em aprovação) |
+| Status       | Backlog (aprovada pelo usuário em 2026-12-30) |
 | Camada       | Backend (FastAPI), sem migração |
 | Dependências | `feat/recipes-import-remodel` e `feat/dashboard` na `develop` ([roteiro](./ROTEIRO-REVISAO-FICHAS.md) §1); Tech-spec 03, 04, 10 e 20 |
 | Bloqueia     | Tech-spec 36, 37 e 38 |

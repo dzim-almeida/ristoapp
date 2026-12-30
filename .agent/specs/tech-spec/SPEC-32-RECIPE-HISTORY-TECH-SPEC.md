@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (em aprovação) |
+| Status       | Backlog (aprovada pelo usuário em 2026-12-30) |
 | Camada       | Backend (FastAPI), **com migração** |
 | Dependências | Tech-spec 03, 10 e 23; `feat/recipes-import-remodel` na `develop` (`write_recipe` e `single_dish.py`) |
 | Bloqueia     | Tech-spec 33 e 38 |

@@ -1,6 +1,6 @@
 # Acordo — Revisão das fichas técnicas (`tech-spec`, `inventory` e telas dos demais módulos)
 
-_Última atualização: 2026-12-30 · Status: recomendações da análise aceitas pelo usuário em 2026-12-30; perguntas da §6 respondidas no mesmo dia; specs em aprovação._
+_Última atualização: 2026-12-30 · Status: recomendações da análise aceitas pelo usuário em 2026-12-30; perguntas da §6 respondidas no mesmo dia; as dez specs aprovadas em 2026-12-30._
 
 Complementa o [acordo do módulo](./ACORDO.md). Ordem e passos no [roteiro](../../specs/tech-spec/ROTEIRO-REVISAO-FICHAS.md). Nomes na [ADR-005](../inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md).
 

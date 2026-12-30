@@ -226,5 +226,5 @@ Do [acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) e da [ADR
 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
-| [Inventory 69 — Excluir o insumo produzido pelo contrato público](./SPEC-69-DELETE-SEMI-PREPARED-INVENTORY.md) | Backend | Backlog (em aprovação) | `delete_semi_prepared` e a trava exclusiva no `public.py`, para a exclusão de ficha |
-| [Inventory 70 — "Preparo" no backend](./SPEC-70-PREPARO-NAMING-INVENTORY.md) | Backend | Backlog (em aprovação) | Grupo de sistema "Preparos" em todas as empresas (migração de dados) e mensagens alinhadas |
+| [Inventory 69 — Excluir o insumo produzido pelo contrato público](./SPEC-69-DELETE-SEMI-PREPARED-INVENTORY.md) | Backend | Backlog (aprovada) | `delete_semi_prepared` e a trava exclusiva no `public.py`, para a exclusão de ficha |
+| [Inventory 70 — "Preparo" no backend](./SPEC-70-PREPARO-NAMING-INVENTORY.md) | Backend | Backlog (aprovada) | Grupo de sistema "Preparos" em todas as empresas (migração de dados) e mensagens alinhadas |

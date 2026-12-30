@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (em aprovação) |
+| Status       | Backlog (aprovada pelo usuário em 2026-12-30) |
 | Camada       | Backend (FastAPI), sem migração |
 | Dependências | Inventory 12, 47 e 62 |
 | Bloqueia     | [Tech-spec 33](../tech-spec/SPEC-33-DELETE-RECIPE-TECH-SPEC.md) |

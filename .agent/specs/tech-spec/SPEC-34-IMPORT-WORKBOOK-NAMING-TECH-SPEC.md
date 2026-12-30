@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (em aprovação) |
+| Status       | Backlog (aprovada pelo usuário em 2026-12-30) |
 | Camada       | Backend (FastAPI), sem migração |
 | Dependências | `feat/recipes-import-remodel` na `develop` (Tech-spec 25 a 27): a importação termina com os nomes atuais e esta spec os corrige depois |
 | Bloqueia     | Tech-spec 35 (§6.3) |

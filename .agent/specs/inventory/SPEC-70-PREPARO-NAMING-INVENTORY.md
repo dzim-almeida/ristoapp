@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (em aprovação) |
+| Status       | Backlog (aprovada pelo usuário em 2026-12-30) |
 | Camada       | Backend (FastAPI), **com migração de dados** |
 | Dependências | `feat/recipes-import-remodel` e `feat/dashboard` na `develop`; Inventory 46 e 47, Tech-spec 20 |
 | Bloqueia     | [Tech-spec 35](../tech-spec/SPEC-35-FRONT-NAMING-TECH-SPEC.md): as duas saem no mesmo PR |
