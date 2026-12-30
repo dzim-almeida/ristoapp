@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Plus, ShoppingBasket } from '@lucide/vue'
+import { useResizeObserver } from '@vueuse/core'
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 
 import { BaseAlert, BaseButton, BaseSectionHeader } from '@/shared/components'
@@ -34,6 +35,12 @@ const emit = defineEmits<{ 'update:items': [items: CompositionLineValues[]]; tou
 
 const picking = ref(false)
 const table = useTemplateRef<HTMLElement>('table')
+// Without a field inside (reading, or no line yet), the keyboard only scrolls an area that takes the focus
+const area = useTemplateRef<HTMLElement>('area')
+const scrolls = ref(false)
+useResizeObserver([area, table], () => {
+  scrolls.value = area.value !== null && area.value.scrollWidth > area.value.clientWidth
+})
 const usedItemIds = computed(() => items.map((line) => line.itemId))
 const full = computed(() => items.length >= RECIPE_LIMITS.itemsMax)
 
@@ -63,7 +70,12 @@ async function add(item: ItemOption): Promise<void> {
     <BaseAlert v-if="listError" tone="danger" live>{{ listError }}</BaseAlert>
 
     <!-- relative: keeps the hidden caption and "Ações" label inside this scroll area (audit ISSUE-001) -->
-    <div class="relative overflow-x-auto">
+    <div
+      ref="area"
+      data-part="composition-scroll"
+      class="relative overflow-x-auto rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+      v-bind="scrolls ? { tabindex: 0, role: 'group', 'aria-label': 'Composição da ficha' } : {}"
+    >
       <table ref="table" class="w-full text-left">
         <caption class="sr-only">Composição da ficha</caption>
         <thead>

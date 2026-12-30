@@ -1,7 +1,7 @@
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
-import { defineComponent, h, ref } from 'vue'
+import { describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { BaseTooltipProvider } from '@/shared/components'
@@ -885,5 +885,31 @@ describe('RecipeCompositionSection', () => {
 
     expect(document.activeElement?.getAttribute('name')).toBe('items[1].gross')
     wrapper.unmount()
+  })
+
+  it('is reached by the keyboard only while the table is wider than its area', async () => {
+    // Verification of the import, finding 5. jsdom lays nothing out: the widths come from here
+    const callbacks: (() => void)[] = []
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: () => void) { callbacks.push(callback) }
+      observe() {}
+      disconnect() {}
+    })
+    const wrapper = mount(RecipeCompositionSection, { props: { items: [compositionLine()], readonly: true }, global: { stubs: { RecipeCompositionRow: true } } })
+    const area = wrapper.get<HTMLElement>('[data-part="composition-scroll"]')
+    const resize = async (scroll: number) => {
+      Object.defineProperty(area.element, 'scrollWidth', { value: scroll, configurable: true })
+      Object.defineProperty(area.element, 'clientWidth', { value: 300, configurable: true })
+      callbacks.forEach((callback) => callback())
+      await nextTick()
+    }
+
+    await resize(480)
+    expect(area.attributes()).toMatchObject({ tabindex: '0', role: 'group', 'aria-label': 'Composição da ficha' })
+    await resize(300)
+    expect(area.attributes('tabindex')).toBeUndefined()
+    expect(area.attributes('role')).toBeUndefined()
+    wrapper.unmount()
+    vi.unstubAllGlobals()
   })
 })
