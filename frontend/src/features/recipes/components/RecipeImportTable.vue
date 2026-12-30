@@ -152,7 +152,7 @@ async function showProduction(id: number): Promise<void> {
   <section ref="root" aria-labelledby="import-review-title" class="min-w-0 overflow-hidden rounded-2xl border border-border bg-surface">
     <div class="flex flex-col gap-4 p-4 sm:p-5">
       <div>
-        <h2 id="import-review-title" class="text-sm font-bold text-text">Conferência das fichas</h2>
+        <h2 id="import-review-title" tabindex="-1" class="text-sm font-bold text-text outline-none">Conferência das fichas</h2>
         <p class="mt-1 text-xs text-text-muted">
           Os números já são os que vão para o RistoApp. Para mudar algo, corrija no Excel e envie de novo.
         </p>

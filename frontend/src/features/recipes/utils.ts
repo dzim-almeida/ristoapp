@@ -1,4 +1,6 @@
-// Pure functions of the recipes feature.
+// Small functions shared by the recipes feature.
+import { nextTick } from 'vue'
+
 import { formatDecimal } from '@/shared/utils/decimal'
 
 import { UNIT_LABELS } from './constants'
@@ -75,4 +77,11 @@ export function formatSavedQuantity(value: string, unit: Unit): string {
 /** As typed in the spreadsheet: "1,2 kg". */
 export function formatTypedQuantity(value: string, unit: Unit): string {
   return `${formatDecimal(value)} ${UNIT_LABELS[unit]}`
+}
+
+/** After "Ver todos", whose button leaves: the focus goes to the first line it brought. */
+export async function focusLine(list: HTMLElement | null, index: number): Promise<void> {
+  await nextTick()
+  const line = list?.children[index]
+  if (line instanceof HTMLElement) line.focus()
 }

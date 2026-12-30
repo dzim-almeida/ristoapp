@@ -354,9 +354,16 @@ function answerPortions(mode: SingleDishMode): void {
   singleDishOpen.value = true
 }
 
+/** The notice leaves with the button that opened the dialog: the focus goes to the title, not to the top of the page. */
+async function focusTitle(): Promise<void> {
+  await nextTick()
+  document.getElementById('recipe-form-title')?.focus()
+}
+
 function onSingleDish(converted: Recipe): void {
   startFrom(converted)
   say(singleDish.value?.mode === 'divide' ? `Ficha dividida por ${singleDish.value.recipe.portions}.` : 'Ficha corrigida para 1 prato.')
+  void focusTitle()
 }
 
 /** Someone changed the recipe since it was opened: the form shows it as it is now. */
@@ -364,6 +371,7 @@ async function onPortionsChanged(message: string): Promise<void> {
   const { data } = await query.refetch()
   if (data) startFrom(data)
   say(message, 'danger')
+  await focusTitle()
 }
 
 // --- texts -----------------------------------------------------------------------------------

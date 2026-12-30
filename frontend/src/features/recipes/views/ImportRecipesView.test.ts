@@ -3,13 +3,14 @@ import { DOMWrapper, enableAutoUnmount, flushPromises, mount, type VueWrapper } 
 import { AxiosError, type AxiosResponse } from 'axios'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { h } from 'vue'
+import { h, ref } from 'vue'
 import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
 import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
+import { SIDEBAR_CONTEXT } from '@/shared/layout/MainLayout/useSidebar'
 
 import { ADD_ITEM_ROUTE_NAME, INVENTORY_ITEM_ROUTE_NAME, recipeKeys } from '../constants'
 import { recipeImportService } from '../import-service'
@@ -29,6 +30,7 @@ const xlsx = (name = 'fichas.xlsx', size = 2048) => new File([new Uint8Array(siz
 let router: Router
 let queryClient: QueryClient
 let wrapper: VueWrapper
+const drawerOpen = ref(false)
 
 beforeEach(() => {
   document.body.innerHTML = ''
@@ -65,7 +67,10 @@ async function open(role: Role = 'admin'): Promise<void> {
   // Rendered by a RouterView, so onBeforeRouteLeave works
   wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(RouterView)) }, {
     attachTo: document.body,
-    global: { plugins: [[VueQueryPlugin, { queryClient }], router] },
+    global: {
+      plugins: [[VueQueryPlugin, { queryClient }], router],
+      provide: { [SIDEBAR_CONTEXT as symbol]: { isDesktop: ref(false), collapsed: ref(false), drawerOpen, toggle: () => {} } },
+    },
   })
   await flushPromises()
 }
@@ -678,13 +683,138 @@ describe('result', () => {
   })
 })
 
-describe('on a phone', () => {
+describe('focus and position (verification of the import)', () => {
+  /** Rectangle of the elements that match, in a window of 768 px; the others stay at zero. */
+  function place(rects: Record<string, { top: number; bottom: number }>): ReturnType<typeof vi.fn> {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const found = Object.entries(rects).find(([selector]) => this.matches(selector))
+      return { top: 100, bottom: 140, ...found?.[1] } as DOMRect
+    })
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    return scrollIntoView
+  }
+  afterEach(() => vi.restoreAllMocks())
+
+  it('shows a failure that is behind the bar and gives it the focus (finding 1)', async () => {
+    const scrollIntoView = place({ '[data-part="confirm-failure"]': { top: 640, bottom: 760 }, '[role="group"]': { top: 690, bottom: 752 } })
+    service.confirm.mockRejectedValueOnce(new ApiError(409, 'IMPORT_CHANGED', 'mudou'))
+    await openWith()
+    await save()
+
+    const alert = wrapper.get('[data-part="confirm-failure"]').element
+    expect(document.activeElement).toBe(alert)
+    expect(scrollIntoView.mock.contexts).toEqual([alert])
+  })
+
+  it('does not move the page when the failure is above the bar (finding 1)', async () => {
+    const scrollIntoView = place({ '[data-part="confirm-failure"]': { top: 500, bottom: 620 }, '[role="group"]': { top: 690, bottom: 752 } })
+    service.confirm.mockRejectedValueOnce(new ApiError(409, 'IMPORT_CHANGED', 'mudou'))
+    await openWith()
+    await save()
+
+    expect(document.activeElement).toBe(wrapper.get('[data-part="confirm-failure"]').element)
+    expect(scrollIntoView).not.toHaveBeenCalled()
+  })
+
+  const press = async (label: string) => {
+    button(label).element.focus()
+    await button(label).trigger('click')
+    await flushPromises()
+  }
+
+  it('goes back to the production when it is marked again (finding 2)', async () => {
+    await openWith()
+    await box(3).setValue(false)
+    await press('Marcar de novo')
+    expect(document.activeElement).toBe(box(3).element)
+
+    // The row is in the other tab: the title of the review instead
+    await box(3).setValue(false)
+    await tab('Pratos')
+    await press('Marcar de novo')
+    expect(document.activeElement?.id).toBe('import-review-title')
+  })
+
+  it('goes to the review when the notice checked again is gone (finding 2)', async () => {
+    await openWith()
+    service.preview.mockResolvedValue({ ...copy(PREVIEW), missing_items: [] })
+    await press('Conferir de novo')
+    expect(document.activeElement?.id).toBe('import-review-title')
+
+    service.confirm.mockRejectedValueOnce(new ApiError(409, 'IMPORT_CHANGED', 'mudou'))
+    await save()
+    await press('Conferir de novo')
+    expect(document.activeElement?.id).toBe('import-review-title')
+  })
+
+  it('keeps the focus on "Conferir de novo" while items are still missing (finding 2)', async () => {
+    await openWith()
+    await press('Conferir de novo')
+    expect(document.activeElement).toBe(button('Conferir de novo').element)
+  })
+
+  it('keeps a place for the focus when the other buttons leave (finding 18)', async () => {
+    await open()
+    service.preview.mockRejectedValueOnce(new ApiError(0, 'NETWORK_ERROR', 'Sem conexão.'))
+    button('Escolher arquivo').element.focus()
+    await send()
+    expect(document.activeElement?.id).toBe('import-file-title')
+
+    await press('Tentar de novo')
+    expect(document.activeElement?.id).toBe('import-review-title')
+
+    await save()
+    await press('Importar outro arquivo')
+    expect(document.activeElement?.id).toBe('import-title')
+  })
+
+  it('goes to the first line that "Ver todos" brings (finding 18)', async () => {
+    const missing_items = Array.from({ length: 12 }, (_, index) => ({ name: `Insumo ${index}`, lines: [5 + index], recipes: ['Lasanha'] }))
+    const unassigned = missing_items.map((item, index) => ({ sheet: 'Ingredientes', lines: [40 + index], field: 'Ficha', message: `${item.name} sem ficha.` }))
+    const pending_limits = missing_items.map((item, index) => ({ item_id: `limit-${index}`, name: item.name, missing_min: true, missing_max: true }))
+    service.confirm.mockResolvedValue({ ...copy(RESULT), pending_limits } as RecipeImportResult)
+    await openWith({ ...copy(PREVIEW), missing_items, unassigned } as RecipeImportPreview)
+
+    // The body has every text: only a line counts
+    const focusedLine = () => (document.activeElement?.matches('li') ? document.activeElement.textContent : '')
+    await press('Ver todos (12)')
+    expect(focusedLine()).toContain('Insumo 10')
+    await press('Ver todas (12)')
+    expect(focusedLine()).toContain('Insumo 10 sem ficha.')
+    await save()
+    await press('Ver todos (12)')
+    expect(focusedLine()).toContain('Insumo 10 está sem estoque')
+  })
+
+  it('highlights why the page did not change each time leaving is refused (finding 16)', async () => {
+    service.confirm.mockReturnValue(new Promise(() => {}))
+    await openWith()
+    await save()
+    const highlight = () => wrapper.find('[data-part="leave-blocked"]')
+    expect(highlight().exists()).toBe(false)
+
+    drawerOpen.value = true // chosen in the menu of a phone, which covers the bar
+    await router.push('/fichas-tecnicas')
+    await flushPromises()
+    expect(drawerOpen.value).toBe(false)
+    expect(clean(highlight())).toBe('Não feche esta página.')
+    const first = highlight().element
+    // A new element: read again by a screen reader, and drawn again
+    await router.push('/fichas-tecnicas')
+    await flushPromises()
+    expect(clean(highlight())).toBe('Não feche esta página.')
+    expect(highlight().element).not.toBe(first)
+  })
+
   it('puts the cards two by two on a phone, without cutting their texts (finding 11)', async () => {
     await openWith()
     expect(wrapper.get('[aria-label="Situação das fichas do arquivo"]').classes()).toContain('grid-cols-2')
     for (const card of wrapper.findAllComponents({ name: 'BaseStatCard' })) expect(card.props('compact')).toBe(true)
   })
+})
 
+describe('on a phone', () => {
   it('shows one card per recipe, with the box, the status and the detail (case 40)', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query.includes('max-width: 639px'), media: query, addEventListener: () => {}, removeEventListener: () => {},

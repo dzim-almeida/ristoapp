@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { ArrowLeft, CircleCheck, CircleX, Download, FileText, Info, LoaderCircle, RefreshCw, TriangleAlert } from '@lucide/vue'
 import { useEventListener } from '@vueuse/core'
-import { computed, ref, watch } from 'vue'
+import { computed, inject, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { onBeforeRouteLeave, RouterLink } from 'vue-router'
 
 import { BaseActionBar, BaseAlert, BaseButton, BaseConfirmDialog, BaseStatCard } from '@/shared/components'
+import { SIDEBAR_CONTEXT } from '@/shared/layout/MainLayout/useSidebar'
 
 import RecipeImportGuide from '../components/RecipeImportGuide.vue'
 import RecipeImportMissingItems from '../components/RecipeImportMissingItems.vue'
@@ -24,6 +25,53 @@ const {
   confirm, downloadTemplate,
 } = useRecipeImport()
 const { isAdmin } = useRecipesApi()
+
+// --- focus and position ----------------------------------------------------------------------------------
+
+const page = useTemplateRef<HTMLElement>('page')
+const HEADER_PX = 64
+
+/** Focuses an element, bringing it to the space between the header and the bar when it is not there. */
+function goTo(target: HTMLElement | null | undefined, block: ScrollLogicalPosition = 'center'): void {
+  if (!target) return
+  target.focus({ preventScroll: true })
+  // The box of a recipe is seen with its row
+  const place = target.closest<HTMLElement>('[data-key]') ?? target
+  const { top, bottom } = place.getBoundingClientRect()
+  const bar = page.value?.querySelector('[data-part="import-bar"]')?.getBoundingClientRect().top ?? window.innerHeight
+  if (top < HEADER_PX || bottom > bar) place.scrollIntoView?.({ block })
+}
+
+/** A button that leaves the screen takes the focus with it, and Tab would start over from the top. */
+async function recoverFocus(...selectors: string[]): Promise<void> {
+  await nextTick()
+  if (document.activeElement !== document.body) return
+  const found = selectors.map((selector) => page.value?.querySelector<HTMLElement>(selector)).find(Boolean)
+  goTo(found)
+}
+
+async function onChoose(chosen: File): Promise<void> {
+  await choose(chosen)
+  await recoverFocus('#import-file-title')
+}
+async function onRetry(): Promise<void> {
+  await retry()
+  await recoverFocus('#import-review-title', '#import-file-title')
+}
+async function onRecheck(): Promise<void> {
+  await recheck()
+  await recoverFocus('#import-review-title', '#import-file-title')
+}
+async function onUndoDrag(): Promise<void> {
+  const id = notice.value?.production.id
+  undoDrag()
+  // The row can be in the other tab, in another page or out of the filter
+  await recoverFocus(`[data-key="${id}"] input[type="checkbox"]`, '#import-review-title')
+}
+async function onAgain(): Promise<void> {
+  reset()
+  await recoverFocus('#import-title')
+}
 
 const contents = computed(() => (preview.value ? recipesByType(preview.value.productions.length, preview.value.dishes.length) : ''))
 const count = (status: ImportStatus) => recipes.value.filter((recipe) => recipe.status === status).length
@@ -78,9 +126,14 @@ const draggedText = computed(() => {
 const asking = ref(false)
 const markedWarnings = computed(() => marked.value.filter((recipe) => recipe.status === 'warning').length)
 const orphans = computed(() => preview.value?.unassigned.length ?? 0)
-function save(): void {
+async function save(): Promise<void> {
   asking.value = false
-  void confirm()
+  leaveAttempts.value = 0
+  await confirm()
+  if (!confirmFailure.value) return
+  await nextTick()
+  // After the table, where the bar can cover it
+  goTo(page.value?.querySelector<HTMLElement>('[data-part="confirm-failure"]'), 'start')
 }
 const withError = computed(() => recipes.value.filter((recipe) => recipe.status === 'error'))
 const unmarked = computed(() => importable.value.filter((recipe) => !selected.value.has(recipe.id)))
@@ -91,7 +144,15 @@ watch(phase, (current) => {
 })
 
 // Leaving while it saves would hide whether the recipes entered (§6.6)
-onBeforeRouteLeave(() => !confirming.value)
+const leaveAttempts = ref(0)
+const sidebar = inject(SIDEBAR_CONTEXT, null)
+onBeforeRouteLeave(() => {
+  if (!confirming.value) return true
+  leaveAttempts.value += 1
+  // Below 1024 px the menu stays open over the bar when the page does not change
+  if (sidebar) sidebar.drawerOpen.value = false
+  return false
+})
 useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
   if (!confirming.value) return
   event.preventDefault()
@@ -100,12 +161,12 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
 </script>
 
 <template>
-  <section aria-labelledby="import-title" class="flex min-w-0 flex-col gap-6">
+  <section ref="page" aria-labelledby="import-title" class="flex min-w-0 flex-col gap-6">
     <header>
       <RouterLink v-slot="{ navigate }" :to="{ name: RECIPES_OVERVIEW_ROUTE_NAME }" custom>
         <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" :disabled="confirming" @click="navigate">Voltar para Fichas Técnicas</BaseButton>
       </RouterLink>
-      <h1 id="import-title" class="mt-6 text-3xl font-bold tracking-tight text-text">Importar fichas técnicas</h1>
+      <h1 id="import-title" tabindex="-1" class="mt-6 text-3xl font-bold tracking-tight text-text outline-none">Importar fichas técnicas</h1>
       <p class="mt-1 text-sm text-text-muted">
         {{
           phase === 'result'
@@ -115,7 +176,7 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
       </p>
     </header>
 
-    <RecipeImportResult v-if="phase === 'result' && result" :result="result" :with-error="withError" :unmarked="unmarked" @again="reset" />
+    <RecipeImportResult v-if="phase === 'result' && result" :result="result" :with-error="withError" :unmarked="unmarked" @again="onAgain" />
 
     <template v-else>
       <RecipeImportGuide v-if="phase === 'upload'" :downloading="downloading" :error="templateFailure" @download="downloadTemplate" />
@@ -123,7 +184,7 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
       <section aria-labelledby="import-file-title" class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="min-w-0">
-            <h2 id="import-file-title" class="text-sm font-bold text-text">
+            <h2 id="import-file-title" tabindex="-1" class="text-sm font-bold text-text outline-none">
               {{ phase === 'upload' ? '2. Envie o arquivo preenchido' : 'Arquivo de fichas técnicas' }}
             </h2>
             <p class="mt-1 text-xs text-text-muted">
@@ -146,8 +207,8 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
           :disabled="busy"
           :failure="uploadFailure"
           :downloading="downloading"
-          @choose="choose"
-          @retry="retry"
+          @choose="onChoose"
+          @retry="onRetry"
           @download="downloadTemplate"
         />
       </section>
@@ -159,7 +220,7 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
     </template>
 
     <template v-if="phase === 'preview' && preview">
-      <RecipeImportMissingItems v-if="preview.missing_items.length" :items="preview.missing_items" :reading="reading" :disabled="busy" @recheck="recheck" />
+      <RecipeImportMissingItems v-if="preview.missing_items.length" :items="preview.missing_items" :reading="reading" :disabled="busy" @recheck="onRecheck" />
       <RecipeImportUnassigned v-if="preview.unassigned.length" :lines="preview.unassigned" />
 
       <ul class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" aria-label="Situação das fichas do arquivo">
@@ -181,25 +242,46 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
         <template #notice>
           <BaseAlert v-if="notice" tone="neutral" :icon="Info" :title="draggedTitle" live data-part="dragged">
             {{ draggedText }}
-            <div class="mt-3"><BaseButton variant="secondary" size="sm" @click="undoDrag">Marcar de novo</BaseButton></div>
+            <div class="mt-3"><BaseButton variant="secondary" size="sm" @click="onUndoDrag">Marcar de novo</BaseButton></div>
           </BaseAlert>
         </template>
       </RecipeImportTable>
 
-      <BaseAlert v-if="confirmFailure" :tone="confirmFailure.tone" :title="confirmFailure.title" live data-part="confirm-failure">
+      <!-- This page takes it into view (goTo): BaseAlert does not know the bar -->
+      <BaseAlert
+        v-if="confirmFailure"
+        :tone="confirmFailure.tone"
+        :title="confirmFailure.title"
+        live
+        :scroll="false"
+        tabindex="-1"
+        class="outline-none"
+        data-part="confirm-failure"
+      >
         {{ confirmFailure.message }}
         <div v-if="confirmFailure.action === 'recheck'" class="mt-3">
-          <BaseButton variant="secondary" size="sm" :leading-icon="RefreshCw" :loading="reading" @click="recheck">Conferir de novo</BaseButton>
+          <BaseButton variant="secondary" size="sm" :leading-icon="RefreshCw" :loading="reading" @click="onRecheck">Conferir de novo</BaseButton>
         </div>
       </BaseAlert>
 
-      <BaseActionBar label="Cadastro das fichas">
+      <BaseActionBar label="Cadastro das fichas" data-part="import-bar">
         <template #start>
           <RouterLink v-slot="{ navigate }" :to="{ name: RECIPES_OVERVIEW_ROUTE_NAME }" custom>
             <BaseButton variant="secondary" :disabled="confirming" @click="navigate">Cancelar</BaseButton>
           </RouterLink>
         </template>
-        <template #status>{{ barStatus }}</template>
+        <template #status>
+          <!-- A new element at each attempt: read again by a screen reader, and drawn again -->
+          <span
+            v-if="confirming && leaveAttempts > 0"
+            :key="leaveAttempts"
+            data-part="leave-blocked"
+            class="inline-flex animate-overlay-in items-center gap-2 rounded-lg border border-amber-border bg-amber-soft px-3 py-1.5 font-semibold text-amber motion-reduce:animate-none"
+          >
+            <TriangleAlert class="size-4 shrink-0" aria-hidden="true" />{{ barStatus }}
+          </span>
+          <template v-else>{{ barStatus }}</template>
+        </template>
         <template #end>
           <!-- The icon gives the spinner a place beside the text, which stays readable while it saves -->
           <BaseButton

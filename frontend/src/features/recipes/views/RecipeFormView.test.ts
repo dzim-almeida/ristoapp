@@ -467,6 +467,8 @@ describe('RecipeFormView of a dish with several portions (Tech-spec 30)', () => 
 
     expect(text()).toContain(message)
     expect(notice().exists()).toBe(false)
+    // The notice left with the button that opened the dialog (verification of the import, finding 2)
+    expect(document.activeElement?.id).toBe('recipe-form-title')
     expect((wrapper!.get('input[name="items[0].gross"]').element as HTMLInputElement).value).toBe('0,030')
     // Nothing is pending: leaving does not ask
     await button('Cancelar')!.trigger('click')
@@ -486,6 +488,8 @@ describe('RecipeFormView of a dish with several portions (Tech-spec 30)', () => 
 
     expect(text()).toContain(message)
     expect(notice().exists()).toBe(false)
+    // The notice left with the button that opened the dialog (verification of the import, finding 2)
+    expect(document.activeElement?.id).toBe('recipe-form-title')
     expect((wrapper!.get('input[name="name"]').element as HTMLInputElement).value).toBe('Risoto de Funghi')
   })
 

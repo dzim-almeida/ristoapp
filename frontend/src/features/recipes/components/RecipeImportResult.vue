@@ -8,7 +8,7 @@ import { BaseButton, BaseIconTile } from '@/shared/components'
 import { IMPORT_LIST_LIMIT, INVENTORY_ITEM_ROUTE_NAME } from '../constants'
 import { RECIPES_OVERVIEW_ROUTE_NAME } from '../route'
 import type { ImportRecipe, RecipeImportResult } from '../types'
-import { joinNames, recipesByType, recipesCount } from '../utils'
+import { focusLine, joinNames, recipesByType, recipesCount } from '../utils'
 import NewTabLink from './NewTabLink.vue'
 
 const { result, withError, unmarked } = defineProps<{
@@ -69,6 +69,14 @@ const leftOut = computed<Point[]>(() => [
 ])
 
 const showAll = ref({ limits: false, costs: false })
+const list = useTemplateRef<HTMLElement>('list')
+function show(group: 'limits' | 'costs', event: Event): void {
+  const line = (event.currentTarget as HTMLElement).closest('li')!
+  // The first new line takes the place of the one with the button
+  const index = [...list.value!.children].indexOf(line)
+  showAll.value[group] = true
+  void focusLine(list.value, index)
+}
 const groups = computed(() => [
   { key: 'limits' as const, points: limits.value },
   { key: 'costs' as const, points: costs.value },
@@ -103,12 +111,13 @@ const hasPoints = computed(() => limits.value.length + costs.value.length + left
         <h2 id="import-pending-title" class="text-sm font-bold text-text">O que falta completar</h2>
         <p class="mt-1 text-xs text-text-muted">As fichas já valem. Estes pontos deixam o estoque e o custo certos.</p>
       </div>
-      <ul>
+      <ul ref="list">
         <template v-for="group in groups" :key="group.key">
           <li
             v-for="point in showAll[group.key] ? group.points : group.points.slice(0, IMPORT_LIST_LIMIT)"
             :key="point.key"
-            class="flex flex-col gap-2 border-t border-divider px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6"
+            tabindex="-1"
+            class="flex flex-col gap-2 border-t outline-none border-divider px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6"
           >
             <div class="min-w-0">
               <p class="text-sm font-semibold text-text">{{ point.title }}</p>
@@ -117,7 +126,7 @@ const hasPoints = computed(() => limits.value.length + costs.value.length + left
             <NewTabLink v-if="point.link" :to="point.link.to" class="shrink-0">{{ point.link.label }}</NewTabLink>
           </li>
           <li v-if="!showAll[group.key] && group.points.length > IMPORT_LIST_LIMIT" class="border-t border-divider px-4 py-2 sm:px-6">
-            <BaseButton variant="ghost" size="sm" @click="showAll[group.key] = true">Ver todos ({{ group.points.length }})</BaseButton>
+            <BaseButton variant="ghost" size="sm" @click="show(group.key, $event)">Ver todos ({{ group.points.length }})</BaseButton>
           </li>
         </template>
         <li v-for="point in leftOut" :key="point.key" class="border-t border-divider px-4 py-4 sm:px-6">
