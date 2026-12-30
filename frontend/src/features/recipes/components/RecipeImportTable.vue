@@ -29,14 +29,12 @@ const { preview, selected, allSelected, disabled = false, isAdmin = false } = de
   isAdmin?: boolean
 }>()
 const emit = defineEmits<{ toggle: [id: number, marked: boolean]; toggleAll: [] }>()
-defineSlots<{
-  /** Between the toolbar and the table: what went along when a production was unmarked. */
-  notice?(): unknown
-}>()
 
 const root = useTemplateRef<HTMLElement>('root')
 // One card per recipe on a phone (§6.8)
 const phone = useMediaQuery('(max-width: 639px)')
+// Below it the table scrolls sideways: what tells a recipe with an error can't be at the far end
+const wide = useMediaQuery('(min-width: 1280px)')
 
 const tab = ref<Tab>(preview.productions.length > 0 ? 'productions' : 'dishes')
 const status = ref<ImportStatus | null>(null)
@@ -65,16 +63,21 @@ watch(rows, (current) => {
 })
 const showToggleAll = computed(() => rows.value.some(canEnter))
 
+// Together: the status only says there is an error, and the detail says which (finding 18)
+const STATUS_COLUMNS: TableColumn[] = [
+  { key: 'status', label: 'Situação' },
+  { key: 'open', label: 'Detalhes', hideLabel: true, align: 'end', width: 'w-16' },
+]
 const columns = computed<TableColumn[]>(() => [
   { key: 'select', label: 'Marcar', hideLabel: true, width: 'w-12' },
   { key: 'name', label: tab.value === 'productions' ? 'Produção' : 'Prato', sticky: true },
+  ...(wide.value ? [] : STATUS_COLUMNS),
   { key: 'yield', label: 'Rende' },
   { key: 'items', label: 'Insumos' },
   tab.value === 'productions'
     ? { key: 'conservation', label: 'Conservação' }
     : { key: 'price', label: 'Preço no cardápio', align: 'end' },
-  { key: 'status', label: 'Situação' },
-  { key: 'open', label: 'Detalhes', hideLabel: true, align: 'end', width: 'w-16' },
+  ...(wide.value ? STATUS_COLUMNS : []),
 ])
 
 const production = (recipe: ImportRecipe): ImportProduction | null => ('shelf_lives' in recipe ? recipe : null)
@@ -104,15 +107,6 @@ function statusLabel(recipe: ImportRecipe): string {
     ready: `Pront${ending}`, warning: 'Com aviso', error: 'Com erro', existing: `Já cadastrad${ending}`,
   }
   return labels[recipe.status]
-}
-function statusNote(recipe: ImportRecipe): string {
-  if (recipe.status === 'warning') return `${recipe.warnings.length} ${recipe.warnings.length === 1 ? 'aviso' : 'avisos'}`
-  if (recipe.status !== 'error') return ''
-  const count = recipe.errors.length
-  if (count > 0) return `${count} ${count === 1 ? 'erro' : 'erros'} para corrigir`
-  return recipe.blocked_by.length === 1
-    ? `Usa ${recipe.blocked_by[0]!.name}, que tem erro`
-    : `Usa ${recipe.blocked_by.length} produções com erro`
 }
 
 /** "produções", "pratos com erro", "prato pronto": what the footer and the empty state count. */
@@ -166,7 +160,6 @@ async function showProduction(id: number): Promise<void> {
           </BaseButton>
         </div>
       </div>
-      <slot name="notice" />
     </div>
 
     <BaseTable
@@ -211,7 +204,6 @@ async function showProduction(id: number): Promise<void> {
       <template #cell-status="{ row }">
         <div class="min-w-32">
           <BaseBadge :tone="tones[row.status]" dot>{{ statusLabel(row) }}</BaseBadge>
-          <p v-if="statusNote(row)" class="mt-1 text-xs text-text-muted">{{ statusNote(row) }}</p>
           <template v-if="row.existing">
             <p v-if="!row.existing.is_active" class="mt-1 text-xs text-text-muted">Está inativa</p>
             <NewTabLink :to="{ name: RECIPE_ROUTE_NAME, params: { recipeId: row.existing.id } }" class="mt-1">Abrir ficha</NewTabLink>
@@ -267,7 +259,6 @@ async function showProduction(id: number): Promise<void> {
         <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
           <div>
             <BaseBadge :tone="tones[row.status]" dot>{{ statusLabel(row) }}</BaseBadge>
-            <p v-if="statusNote(row)" class="mt-1 text-xs text-text-muted">{{ statusNote(row) }}</p>
             <template v-if="row.existing">
               <p v-if="!row.existing.is_active" class="mt-1 text-xs text-text-muted">Está inativa</p>
               <NewTabLink :to="{ name: RECIPE_ROUTE_NAME, params: { recipeId: row.existing.id } }" class="mt-1">Abrir ficha</NewTabLink>

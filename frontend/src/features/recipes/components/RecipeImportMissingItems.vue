@@ -56,7 +56,7 @@ const usedIn = (names: string[]): string => `Usado em ${joinNames(names, 2)}`
         <span class="font-semibold text-text">{{ item.name }}</span>
         <span class="text-text-body">{{ usedIn(item.recipes) }}</span>
         <span class="text-xs text-text-muted">{{ sheetLines('Ingredientes', item.lines) }}</span>
-        <NewTabLink :to="{ name: ADD_ITEM_ROUTE_NAME }" :aria-label="`Cadastrar insumo ${item.name} (abre em nova aba)`">Cadastrar insumo</NewTabLink>
+        <NewTabLink :to="{ name: ADD_ITEM_ROUTE_NAME, query: { nome: item.name } }" :aria-label="`Cadastrar insumo ${item.name} (abre em nova aba)`">Cadastrar insumo</NewTabLink>
       </li>
     </ul>
     <BaseButton v-if="!all && items.length > shown.length" variant="ghost" size="sm" class="mt-2" @click="showAll">

@@ -2,8 +2,9 @@
 import { ArrowLeft, CircleCheck, CircleX, Download, FileText, Info, LoaderCircle, RefreshCw, TriangleAlert } from '@lucide/vue'
 import { useEventListener } from '@vueuse/core'
 import { computed, inject, nextTick, ref, useTemplateRef, watch } from 'vue'
-import { onBeforeRouteLeave, RouterLink } from 'vue-router'
+import { onBeforeRouteLeave, RouterLink, useRouter, type RouteLocationRaw } from 'vue-router'
 
+import { useAuthStore } from '@/features/auth/store'
 import { BaseActionBar, BaseAlert, BaseButton, BaseConfirmDialog, BaseStatCard } from '@/shared/components'
 import { SIDEBAR_CONTEXT } from '@/shared/layout/MainLayout/useSidebar'
 
@@ -25,6 +26,7 @@ const {
   confirm, downloadTemplate,
 } = useRecipeImport()
 const { isAdmin } = useRecipesApi()
+const router = useRouter()
 
 // --- focus and position ----------------------------------------------------------------------------------
 
@@ -38,7 +40,7 @@ function goTo(target: HTMLElement | null | undefined, block: ScrollLogicalPositi
   // The box of a recipe is seen with its row
   const place = target.closest<HTMLElement>('[data-key]') ?? target
   const { top, bottom } = place.getBoundingClientRect()
-  const bar = page.value?.querySelector('[data-part="import-bar"]')?.getBoundingClientRect().top ?? window.innerHeight
+  const bar = page.value?.querySelector('[data-part="import-dock"]')?.getBoundingClientRect().top ?? window.innerHeight
   if (top < HEADER_PX || bottom > bar) place.scrollIntoView?.({ block })
 }
 
@@ -118,7 +120,8 @@ const draggedTitle = computed(() => {
 const draggedText = computed(() => {
   if (!notice.value) return ''
   const names = joinNames(notice.value.dragged.map((recipe) => recipe.name))
-  return `${names} ${notice.value.dragged.length === 1 ? 'usa' : 'usam'} ${notice.value.production.name}, que ainda não existe no RistoApp.`
+  // "Dependem": some use it through another production
+  return `${names} ${notice.value.dragged.length === 1 ? 'depende' : 'dependem'} de ${notice.value.production.name}, que ainda não existe no RistoApp.`
 })
 
 // --- confirmation --------------------------------------------------------------------------------------
@@ -145,16 +148,40 @@ watch(phase, (current) => {
 
 // Leaving while it saves would hide whether the recipes entered (§6.6)
 const leaveAttempts = ref(0)
+// Leaving the review loses what the person unmarked: it asks before (finding 10)
+const auth = useAuthStore()
+const losesChoice = computed(() => phase.value === 'preview' && unmarked.value.length > 0 && auth.isAuthenticated)
+const leavingTo = ref<RouteLocationRaw | null>(null)
+let leaveConfirmed = false
+let leftFromMenu = false
 const sidebar = inject(SIDEBAR_CONTEXT, null)
-onBeforeRouteLeave(() => {
-  if (!confirming.value) return true
-  leaveAttempts.value += 1
-  // Below 1024 px the menu stays open over the bar when the page does not change
+
+onBeforeRouteLeave((to) => {
+  if (!confirming.value && (leaveConfirmed || !losesChoice.value)) return true
+  // Below 1024 px the menu stays open over this page when it does not change
+  leftFromMenu = sidebar?.drawerOpen.value ?? false
   if (sidebar) sidebar.drawerOpen.value = false
+  if (confirming.value) leaveAttempts.value += 1
+  else leavingTo.value = to.fullPath
   return false
 })
+const askingLeave = computed({
+  get: () => leavingTo.value !== null,
+  set: (open) => {
+    if (open) return
+    leavingTo.value = null
+    // The link of the closed menu can't take the focus back
+    if (leftFromMenu) void nextTick(() => goTo(page.value?.querySelector<HTMLElement>('#import-review-title')))
+  },
+})
+function leave(): void {
+  const target = leavingTo.value
+  leaveConfirmed = true
+  leavingTo.value = null
+  if (target) void router.push(target)
+}
 useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
-  if (!confirming.value) return
+  if (!confirming.value && !losesChoice.value) return
   event.preventDefault()
   event.returnValue = ''
 })
@@ -238,14 +265,7 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
         :is-admin="isAdmin"
         @toggle="toggle"
         @toggle-all="toggleAll"
-      >
-        <template #notice>
-          <BaseAlert v-if="notice" tone="neutral" :icon="Info" :title="draggedTitle" live data-part="dragged">
-            {{ draggedText }}
-            <div class="mt-3"><BaseButton variant="secondary" size="sm" @click="onUndoDrag">Marcar de novo</BaseButton></div>
-          </BaseAlert>
-        </template>
-      </RecipeImportTable>
+      />
 
       <!-- This page takes it into view (goTo): BaseAlert does not know the bar -->
       <BaseAlert
@@ -264,36 +284,45 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
         </div>
       </BaseAlert>
 
-      <BaseActionBar label="Cadastro das fichas" data-part="import-bar">
-        <template #start>
-          <RouterLink v-slot="{ navigate }" :to="{ name: RECIPES_OVERVIEW_ROUTE_NAME }" custom>
-            <BaseButton variant="secondary" :disabled="confirming" @click="navigate">Cancelar</BaseButton>
-          </RouterLink>
-        </template>
-        <template #status>
-          <!-- A new element at each attempt: read again by a screen reader, and drawn again -->
-          <span
-            v-if="confirming && leaveAttempts > 0"
-            :key="leaveAttempts"
-            data-part="leave-blocked"
-            class="inline-flex animate-overlay-in items-center gap-2 rounded-lg border border-amber-border bg-amber-soft px-3 py-1.5 font-semibold text-amber motion-reduce:animate-none"
-          >
-            <TriangleAlert class="size-4 shrink-0" aria-hidden="true" />{{ barStatus }}
-          </span>
-          <template v-else>{{ barStatus }}</template>
-        </template>
-        <template #end>
-          <!-- The icon gives the spinner a place beside the text, which stays readable while it saves -->
-          <BaseButton
-            :disabled="marked.length === 0 || stale || reading || confirming"
-            :loading="confirming"
-            :leading-icon="confirming ? LoaderCircle : undefined"
-            @click="asking = true"
-          >
-            {{ confirmLabel }}
-          </BaseButton>
-        </template>
-      </BaseActionBar>
+      <!-- What went along when a production was unmarked stays with the bar: the click can be far from the top (finding 13) -->
+      <div data-part="import-dock" class="sticky bottom-4 z-10 flex flex-col gap-3">
+        <BaseAlert v-if="notice" tone="neutral" :icon="Info" :title="draggedTitle" live data-part="dragged" class="shadow-popover">
+          <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+            {{ draggedText }}
+            <BaseButton variant="secondary" size="sm" class="shrink-0" @click="onUndoDrag">Marcar de novo</BaseButton>
+          </div>
+        </BaseAlert>
+        <BaseActionBar :sticky="false" label="Cadastro das fichas" data-part="import-bar">
+          <template #start>
+            <RouterLink v-slot="{ navigate }" :to="{ name: RECIPES_OVERVIEW_ROUTE_NAME }" custom>
+              <BaseButton variant="secondary" :disabled="confirming" @click="navigate">Cancelar</BaseButton>
+            </RouterLink>
+          </template>
+          <template #status>
+            <!-- A new element at each attempt: read again by a screen reader, and drawn again -->
+            <span
+              v-if="confirming && leaveAttempts > 0"
+              :key="leaveAttempts"
+              data-part="leave-blocked"
+              class="inline-flex animate-overlay-in items-center gap-2 rounded-lg border border-amber-border bg-amber-soft px-3 py-1.5 font-semibold text-amber motion-reduce:animate-none"
+            >
+              <TriangleAlert class="size-4 shrink-0" aria-hidden="true" />{{ barStatus }}
+            </span>
+            <template v-else>{{ barStatus }}</template>
+          </template>
+          <template #end>
+            <!-- The icon gives the spinner a place beside the text, which stays readable while it saves -->
+            <BaseButton
+              :disabled="marked.length === 0 || stale || reading || confirming"
+              :loading="confirming"
+              :leading-icon="confirming ? LoaderCircle : undefined"
+              @click="asking = true"
+            >
+              {{ confirmLabel }}
+            </BaseButton>
+          </template>
+        </BaseActionBar>
+      </div>
 
       <BaseConfirmDialog
         v-model:open="asking"
@@ -313,6 +342,16 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
           </p>
           <p>Não há como desfazer a importação. Depois, cada ficha pode ser editada ou inativada.</p>
         </div>
+      </BaseConfirmDialog>
+
+      <BaseConfirmDialog
+        v-model:open="askingLeave"
+        title="Sair da conferência?"
+        confirm-label="Sair"
+        cancel-label="Continuar conferindo"
+        @confirm="leave"
+      >
+        <p>O que você desmarcou não fica guardado. Para voltar a conferir, envie o arquivo de novo.</p>
       </BaseConfirmDialog>
     </template>
   </section>

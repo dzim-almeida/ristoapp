@@ -69,6 +69,7 @@ export const CONTROL_UNIT_SUFFIXES: Record<ControlUnit, string> = { kg: 'KG', l:
 export const INVENTORY_ITEM_ROUTE_NAME = 'estoque-insumo'
 /** "Novo Insumo" of the stock, opened by the import (Tech-spec 29). */
 export const ADD_ITEM_ROUTE_NAME = 'estoque-insumo-novo'
+export const INVENTORY_OVERVIEW_ROUTE_NAME = 'estoque-visao-geral'
 
 /** Limits of the import (import decision 33), checked before sending. */
 export const IMPORT_MAX_BYTES = 5 * 1024 * 1024

@@ -389,7 +389,7 @@ export const PREVIEW: RecipeImportPreview = {
       line: 6,
       name: 'Lasanha da Casa',
       category: 'Massas',
-      status: 'warning',
+      status: 'ready',
       items_count: 4,
       items: [
         {
@@ -436,14 +436,7 @@ export const PREVIEW: RecipeImportPreview = {
       uses: [3, 2],
       errors: [],
       blocked_by: [],
-      warnings: [
-        {
-          sheet: 'Pratos',
-          lines: [6],
-          field: 'Markup',
-          message: 'Markup: está vazio. Vale o padrão do sistema, 2,80.'
-        }
-      ],
+      warnings: [],
       existing: null,
       batch_dishes: 8,
       menu_price: '68.00',
@@ -505,12 +498,6 @@ export const PREVIEW: RecipeImportPreview = {
       errors: [],
       blocked_by: [],
       warnings: [
-        {
-          sheet: 'Pratos',
-          lines: [7],
-          field: 'Markup',
-          message: 'Markup: está vazio. Vale o padrão do sistema, 2,80.'
-        },
         {
           sheet: 'Ingredientes',
           lines: [31],

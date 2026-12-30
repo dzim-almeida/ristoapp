@@ -12,7 +12,7 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 import { SIDEBAR_CONTEXT } from '@/shared/layout/MainLayout/useSidebar'
 
-import { ADD_ITEM_ROUTE_NAME, INVENTORY_ITEM_ROUTE_NAME, recipeKeys } from '../constants'
+import { ADD_ITEM_ROUTE_NAME, INVENTORY_ITEM_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME, recipeKeys } from '../constants'
 import { recipeImportService } from '../import-service'
 import { RECIPE_CATEGORIES_ROUTE_NAME, RECIPE_IMPORT_ROUTE_NAME, RECIPE_ROUTE_NAME, RECIPES_OVERVIEW_ROUTE_NAME } from '../route'
 import type { ImportDish, ImportProduction, RecipeImportPreview, RecipeImportResult } from '../types'
@@ -58,6 +58,7 @@ async function open(role: Role = 'admin'): Promise<void> {
       { path: '/fichas-tecnicas/categorias', name: RECIPE_CATEGORIES_ROUTE_NAME, component: page },
       { path: '/fichas-tecnicas', name: RECIPES_OVERVIEW_ROUTE_NAME, component: page },
       { path: '/fichas-tecnicas/:recipeId', name: RECIPE_ROUTE_NAME, component: page },
+      { path: '/estoque', name: INVENTORY_OVERVIEW_ROUTE_NAME, component: page },
       { path: '/estoque/insumos/novo', name: ADD_ITEM_ROUTE_NAME, component: page },
       { path: '/estoque/insumos/:itemId', name: INVENTORY_ITEM_ROUTE_NAME, component: page },
     ],
@@ -97,6 +98,8 @@ const button = (label: string) => {
 }
 const hasButton = (label: string) => buttons().some((node) => clean(node) === label)
 const row = (id: number) => wrapper.get(`tr[data-key="${id}"], li[data-key="${id}"]`)
+/** The whole cell: the reason is only in the detail (finding 18). */
+const situation = (id: number) => row(id).findAll('td').map(clean).find((cell) => /^(Pront|Com |Já )/.test(cell))
 const box = (id: number) => row(id).get<HTMLInputElement>('input[type="checkbox"]')
 const checked = () => wrapper.findAll<HTMLInputElement>('input[type="checkbox"]').filter((node) => node.element.checked).length
 const bar = () => clean(wrapper.get('[data-part="status"]'))
@@ -197,7 +200,7 @@ describe('preview', () => {
     expect(text()).toContain('2 KB · Excel · 4 produções e 8 pratos')
     const cards = wrapper.findAll('[aria-label="Situação das fichas do arquivo"] li').map(clean)
     expect(cards).toEqual([
-      'Prontas5 Já marcadas para cadastrar', 'Com aviso3 Entram, mas vale conferir', 'Com erro3 Não entram: corrija no Excel',
+      'Prontas6 Já marcadas para cadastrar', 'Com aviso2 Entram, mas vale conferir', 'Com erro3 Não entram: corrija no Excel',
       'Já cadastrada1 Será ignorada',
     ].map((card) => expect.stringMatching(new RegExp(card.replace(/([0-9]) /, '$1 ?')))))
     expect(wrapper.findAll('[role="radio"]').map(clean)).toEqual(['Produções (4)', 'Pratos (8)'])
@@ -271,7 +274,7 @@ describe('preview', () => {
     pesto.errors.push({ sheet: 'Ingredientes', lines: [12, 19], field: null, message: 'A composição passa do limite.' })
     await openWith(only([pesto], []))
 
-    expect(clean(row(4))).toContain('Com erro4 erros para corrigir')
+    expect(situation(4)).toBe('Com erro')
     const opened = await detail(4)
     expect(opened).toContain('O que corrigir na planilha')
     expect(opened).toMatch(/Produções, linha 8 ?Categoria ?“Molhos” não existe no grupo Produção\./)
@@ -286,8 +289,7 @@ describe('preview', () => {
     await openWith(only([SAUCE, PESTO], [gnocchi, risotto]))
     await tab('Pratos')
 
-    expect(clean(row(8))).toContain('Usa Pesto Genovês, que tem erro')
-    expect(clean(row(9))).toContain('3 erros para corrigir')
+    for (const id of [8, 9]) expect(situation(id)).toBe('Com erro')
     const blocked = await detail(8)
     expect(blocked).toContain('Por que não pode entrar')
     expect(blocked).toMatch(/Produção Pesto Genovês ?Usada na linha 36 de Ingredientes/)
@@ -309,7 +311,7 @@ describe('preview', () => {
     Object.assign(sauce, { status: 'error', blocked_by: [{ id: 4, name: 'Pesto', line: 7, error_count: 2 }, { id: 1, name: 'Base', line: 8, error_count: 0 }] })
     await openWith(only([sauce], []))
 
-    expect(clean(row(2))).toContain('Usa 2 produções com erro')
+    expect(situation(2)).toBe('Com erro')
     expect(await detail(2)).toContain('Esta produção tem 2 erros. Corrija a produção e esta fica pronta junto.')
   })
 
@@ -317,9 +319,9 @@ describe('preview', () => {
     await openWith()
     await tab('Pratos')
 
-    expect(clean(row(7))).toContain('Com aviso2 avisos')
+    expect(situation(7)).toBe('Com aviso')
     const opened = await detail(7)
-    expect(opened).toContain('Pratos, linha 7 · Markup: está vazio. Vale o padrão do sistema, 2,80.')
+    expect(opened).toMatch(/Markup ?2,80 ?padrão do sistema/) // told, but not a warning (finding 17)
     expect(opened).toContain('Ingredientes, linha 31 · Pão italiano não tem custo no Estoque.')
   })
 
@@ -379,7 +381,7 @@ describe('preview', () => {
     await box(3).setValue(false)
     const alert = () => clean(wrapper.get('[data-part="dragged"]'))
     expect(alert()).toContain('2 pratos foram desmarcados junto')
-    expect(alert()).toContain('Tagliatelle à Bolonhesa e Lasanha da Casa usam Massa Fresca de Ovos, que ainda não existe no RistoApp.')
+    expect(alert()).toContain('Tagliatelle à Bolonhesa e Lasanha da Casa dependem de Massa Fresca de Ovos, que ainda não existe no RistoApp.')
     expect(bar()).toBe('5 fichas marcadas: 2 produções e 3 pratos')
 
     await button('Marcar de novo').trigger('click')
@@ -388,7 +390,7 @@ describe('preview', () => {
 
     await box(1).setValue(false)
     expect(alert()).toContain('4 fichas foram desmarcadas junto')
-    expect(alert()).toContain('Molho Bolonhesa, Tagliatelle à Bolonhesa, Lasanha da Casa e mais 1 usam Molho de Tomate Rústico')
+    expect(alert()).toContain('Molho Bolonhesa, Tagliatelle à Bolonhesa, Lasanha da Casa e mais 1 dependem de Molho de Tomate Rústico')
     await box(3).setValue(false)
     expect(wrapper.find('[data-part="dragged"]').exists()).toBe(false)
     await box(2).setValue(true)
@@ -400,7 +402,7 @@ describe('preview', () => {
 
     await box(1).setValue(false)
     expect(clean(wrapper.get('[data-part="dragged"]'))).toContain('1 prato foi desmarcado junto')
-    expect(clean(wrapper.get('[data-part="dragged"]'))).toContain('Filé à Parmegiana usa Molho de Tomate Rústico')
+    expect(clean(wrapper.get('[data-part="dragged"]'))).toContain('Filé à Parmegiana depende de Molho de Tomate Rústico')
   })
 
   it('lists the missing items (case 27)', async () => {
@@ -411,7 +413,7 @@ describe('preview', () => {
     expect(alert()).toContain('Cadastre os que faltam e confira de novo. Não precisa enviar o arquivo outra vez.')
     expect(alert()).toMatch(/Pinoli ?Usado em Pesto Genovês ?Ingredientes, linha 20/)
     const add = link('Cadastrar insumo')
-    expect([add.attributes('href'), add.attributes('target')]).toEqual(['/estoque/insumos/novo', '_blank'])
+    expect([add.attributes('href'), add.attributes('target')]).toEqual(['/estoque/insumos/novo?nome=Pinoli', '_blank']) // finding 9
 
     await openWith(only([SAUCE], [], { missing_items: [{ name: 'Pinoli', recipes: ['A', 'B', 'C', 'D'], lines: [39, 44] }] }))
     expect(alert()).toContain('1 insumo da planilha não está no Estoque')
@@ -487,7 +489,7 @@ describe('confirmation', () => {
 
     const asked = dialog().text().replace(/\s+/g, ' ')
     expect(asked).toContain('Cadastrar 8 fichas?')
-    expect(asked).toContain('Vão entrar 3 produções e 5 pratos. 3 fichas têm aviso.')
+    expect(asked).toContain('Vão entrar 3 produções e 5 pratos. 2 fichas têm aviso.')
     expect(asked).toContain('Não há como desfazer a importação. Depois, cada ficha pode ser editada ou inativada.')
     expect(asked).not.toContain('nenhuma ficha')
     await dialogButton('Voltar').trigger('click')
@@ -650,8 +652,10 @@ describe('result', () => {
 
   it('says which limit is missing and hides the card with nothing pending (case 38)', async () => {
     const limit = RESULT.pending_limits[0]!
-    const some = Array.from({ length: 12 }, (_, index) => ({ ...limit, name: `Molho ${index}`, missing_max: index !== 0, missing_min: index !== 1 }))
-    service.confirm.mockResolvedValue({ productions_created: 1, dishes_created: 0, pending_limits: some, pending_costs: [] })
+    const some = Array.from({ length: 2 }, (_, index) => ({ ...limit, name: `Molho ${index}`, missing_max: index !== 0, missing_min: index !== 1 }))
+    const cost = RESULT.pending_costs[0]!
+    const costs = Array.from({ length: 12 }, (_, index) => ({ ...cost, name: `Pão ${index}` }))
+    service.confirm.mockResolvedValue({ productions_created: 1, dishes_created: 0, pending_limits: some, pending_costs: costs })
     await openWith(only([SAUCE], []))
     await save('Cadastrar 1 ficha')
 
@@ -659,14 +663,36 @@ describe('result', () => {
     expect(text()).toContain('1 produção já está em Fichas Técnicas.')
     expect(text()).toContain('Molho 0 está sem estoque mínimo')
     expect(text()).toContain('Molho 1 está sem estoque máximo')
-    expect(text()).not.toContain('Molho 11')
+    expect(text()).not.toContain('Pão 11')
     await button('Ver todos (12)').trigger('click')
-    expect(text()).toContain('Molho 11')
+    expect(text()).toContain('Pão 11')
 
     service.confirm.mockResolvedValue({ productions_created: 1, dishes_created: 0, pending_limits: [], pending_costs: [] })
     await openWith(only([SAUCE], []))
     await save('Cadastrar 1 ficha')
     expect(wrapper.find('[data-part="pending"]').exists()).toBe(false)
+  })
+
+  it('gathers three or more productions without limits in one line (finding 8)', async () => {
+    const limit = RESULT.pending_limits[0]!
+    const some = (missing: (index: number) => object) => Array.from({ length: 80 }, (_, index) => ({ ...limit, name: `Molho ${index}`, ...missing(index) }))
+    const lines = () => wrapper.findAll('[data-part="pending"] li').map(clean)
+    service.confirm.mockResolvedValue({ productions_created: 80, dishes_created: 0, pending_costs: [], pending_limits: some(() => ({})) })
+    await openWith(only([SAUCE], []))
+    await save('Cadastrar 1 ficha')
+
+    expect(lines()).toHaveLength(1)
+    expect(lines()[0]).toContain('80 produções estão sem estoque mínimo e máximo')
+    expect(lines()[0]).toContain('Sem os limites, o RistoApp não avisa quando a produção está acabando.')
+    expect(link('Definir limites').attributes()).toMatchObject({ href: '/estoque?nivel=pending_limits', target: '_blank' })
+
+    service.confirm.mockResolvedValue({
+      productions_created: 3, dishes_created: 0, pending_costs: [],
+      pending_limits: some((index) => ({ missing_max: index !== 0 })).slice(0, 3),
+    })
+    await openWith(only([SAUCE], []))
+    await save('Cadastrar 1 ficha')
+    expect(lines()[0]).toContain('3 produções estão sem estoque mínimo ou máximo')
   })
 
   it('starts another import, with the recipes and the stock reloaded (case 39)', async () => {
@@ -697,7 +723,7 @@ describe('focus and position (verification of the import)', () => {
   afterEach(() => vi.restoreAllMocks())
 
   it('shows a failure that is behind the bar and gives it the focus (finding 1)', async () => {
-    const scrollIntoView = place({ '[data-part="confirm-failure"]': { top: 640, bottom: 760 }, '[role="group"]': { top: 690, bottom: 752 } })
+    const scrollIntoView = place({ '[data-part="confirm-failure"]': { top: 640, bottom: 760 }, '[data-part="import-dock"]': { top: 690, bottom: 752 } })
     service.confirm.mockRejectedValueOnce(new ApiError(409, 'IMPORT_CHANGED', 'mudou'))
     await openWith()
     await save()
@@ -708,7 +734,7 @@ describe('focus and position (verification of the import)', () => {
   })
 
   it('does not move the page when the failure is above the bar (finding 1)', async () => {
-    const scrollIntoView = place({ '[data-part="confirm-failure"]': { top: 500, bottom: 620 }, '[role="group"]': { top: 690, bottom: 752 } })
+    const scrollIntoView = place({ '[data-part="confirm-failure"]': { top: 500, bottom: 620 }, '[data-part="import-dock"]': { top: 690, bottom: 752 } })
     service.confirm.mockRejectedValueOnce(new ApiError(409, 'IMPORT_CHANGED', 'mudou'))
     await openWith()
     await save()
@@ -772,8 +798,8 @@ describe('focus and position (verification of the import)', () => {
   it('goes to the first line that "Ver todos" brings (finding 19)', async () => {
     const missing_items = Array.from({ length: 12 }, (_, index) => ({ name: `Insumo ${index}`, lines: [5 + index], recipes: ['Lasanha'] }))
     const unassigned = missing_items.map((item, index) => ({ sheet: 'Ingredientes', lines: [40 + index], field: 'Ficha', message: `${item.name} sem ficha.` }))
-    const pending_limits = missing_items.map((item, index) => ({ item_id: `limit-${index}`, name: item.name, missing_min: true, missing_max: true }))
-    service.confirm.mockResolvedValue({ ...copy(RESULT), pending_limits } as RecipeImportResult)
+    const pending_costs = missing_items.map((item, index) => ({ item_id: `cost-${index}`, name: item.name, recipes: ['Lasanha'] }))
+    service.confirm.mockResolvedValue({ ...copy(RESULT), pending_costs } as RecipeImportResult)
     await openWith({ ...copy(PREVIEW), missing_items, unassigned } as RecipeImportPreview)
 
     // The body has every text: only a line counts
@@ -784,7 +810,32 @@ describe('focus and position (verification of the import)', () => {
     expect(focusedLine()).toContain('Insumo 10 sem ficha.')
     await save()
     await press('Ver todos (12)')
-    expect(focusedLine()).toContain('Insumo 10 está sem estoque')
+    expect(focusedLine()).toContain('Insumo 10 está sem custo')
+  })
+
+  it('shows what went along beside the bar, not above the table (finding 13)', async () => {
+    await openWith()
+    await box(3).setValue(false)
+
+    const dock = wrapper.get('[data-part="import-dock"]')
+    expect(dock.classes()).toEqual(expect.arrayContaining(['sticky', 'bottom-4']))
+    expect([...dock.element.children].map((part) => (part as HTMLElement).dataset.part)).toEqual(['dragged', 'import-bar'])
+    expect(dock.get('[data-part="import-bar"]').classes()).not.toContain('sticky')
+  })
+
+  it('shows the status after the name while the table scrolls sideways (finding 7)', async () => {
+    const headers = () => wrapper.findAll('thead th').map(clean)
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('min-width: 1280px'), media: query, addEventListener: () => {}, removeEventListener: () => {},
+    }))
+    await openWith()
+    expect(headers()).toEqual(['Marcar', 'Produção', 'Rende', 'Insumos', 'Conservação', 'Situação', 'Detalhes'])
+
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+    await openWith()
+    expect(headers()).toEqual(['Marcar', 'Produção', 'Situação', 'Detalhes', 'Rende', 'Insumos', 'Conservação'])
+    await tab('Pratos')
+    expect(headers().slice(0, 4)).toEqual(['Marcar', 'Prato', 'Situação', 'Detalhes'])
   })
 
   it('highlights why the page did not change each time leaving is refused (finding 16)', async () => {
@@ -814,6 +865,71 @@ describe('focus and position (verification of the import)', () => {
   })
 })
 
+describe('leaving the review (finding 10)', () => {
+  const leaving = () => document.querySelector('[role="alertdialog"]')
+  const reload = () => {
+    const event = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+
+  it('does not ask when nothing was unmarked', async () => {
+    await openWith()
+    expect(reload()).toBe(false)
+    await button('Cancelar').trigger('click')
+    await flushPromises()
+    expect(leaving()).toBeNull()
+    expect(router.currentRoute.value.name).toBe(RECIPES_OVERVIEW_ROUTE_NAME)
+  })
+
+  it('asks before losing what was unmarked, and stays or leaves', async () => {
+    await openWith()
+    await tab('Pratos')
+    await box(12).setValue(false)
+    expect(reload()).toBe(true)
+
+    await button('Cancelar').trigger('click')
+    await flushPromises()
+    expect(clean(dialog())).toContain('Sair da conferência?')
+    expect(clean(dialog())).toContain('O que você desmarcou não fica guardado. Para voltar a conferir, envie o arquivo de novo.')
+    await dialogButton('Continuar conferindo').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe(RECIPE_IMPORT_ROUTE_NAME)
+    expect(box(12).element.checked).toBe(false)
+
+    await button('Voltar para Fichas Técnicas').trigger('click')
+    await flushPromises()
+    await dialogButton('Sair').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe(RECIPES_OVERVIEW_ROUTE_NAME)
+  })
+
+  it('closes the menu of a phone behind the question, and gives the focus a place', async () => {
+    await openWith()
+    await box(1).setValue(false)
+    drawerOpen.value = true
+    await router.push('/fichas-tecnicas')
+    await flushPromises()
+    expect(drawerOpen.value).toBe(false)
+    await dialogButton('Continuar conferindo').trigger('click')
+    await flushPromises()
+    expect(document.activeElement?.id).toBe('import-review-title')
+  })
+
+  it('does not hold who lost the session, nor who finished the import', async () => {
+    await openWith()
+    await box(1).setValue(false)
+    await save('Cadastrar 3 fichas')
+    expect(reload()).toBe(false)
+
+    await openWith()
+    await box(1).setValue(false)
+    useAuthStore().clearSession()
+    await router.push('/fichas-tecnicas')
+    expect(router.currentRoute.value.name).toBe(RECIPES_OVERVIEW_ROUTE_NAME)
+  })
+})
+
 describe('on a phone', () => {
   it('shows one card per recipe, with the box, the status and the detail (case 40)', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
@@ -826,7 +942,7 @@ describe('on a phone', () => {
     expect(card.element.tagName).toBe('LI')
     expect(clean(card)).toContain('Molho de Tomate RústicoBases, Molhos & Caldos')
     expect(clean(card)).toMatch(/Rende ?8 kg ?· 40 porções ?Insumos ?6 insumos ?Conservação ?Refrigerado, 3 dias ?Congelado, 90 dias/)
-    expect(clean(card)).toContain('Com aviso1 aviso')
+    expect(clean(card)).toMatch(/Com aviso ?Ver detalhes$/)
     expect(box(1).element.checked).toBe(true)
     const open = card.get('[data-open="1"]')
     expect([open.text(), open.attributes('aria-expanded')]).toEqual(['Ver detalhes', 'false'])
