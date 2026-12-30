@@ -151,7 +151,7 @@ TS = Tech-spec.
 ## 6. Pontos pendentes
 
 - Medir o tempo real da prévia e da confirmação com 200 fichas antes de fixar o limite (decisão 33): critério de aceite das Tech-spec 26 e 27. Medição de partida, em 2026-12-30: gravar 200 fichas com o código atual, uma a uma, faz 6.606 consultas e leva 10,6 s com o banco local. **Prévia medida em 2026-12-30** (Tech-spec 26): 80 produções e 120 pratos de 10 ingredientes, com 1.000 insumos cadastrados, em 0,5 s (0,8 s na primeira) e 12 consultas, o mesmo número com 10 fichas. **Confirmação medida em 2026-12-30** (Tech-spec 27), com o mesmo arquivo: 3,4 s e 2.309 consultas.
-- **Decisão do usuário:** manter o limite de 200 também quando o arquivo só tem produções? Nesse extremo a gravação faz 4.229 consultas em 6,0 s (local): dentro dos 15 s, acima das 3.000 consultas. Recomendação: manter 200, porque o tempo é folgado e o caso é raro. Alternativas: limitar a 130 produções por arquivo, ou uma spec no `inventory` para gravar os insumos produzidos em lote.
+- **Decidido pelo usuário em 2026-12-30:** o limite de 200 fichas vale também para o arquivo que só tem produções. Nesse extremo a gravação faz 4.229 consultas em 6,0 s (banco local): acima das 3.000 consultas previstas, aceito porque o caso é raro e o tempo fica abaixo dos 15 s.
 - Abrir no Excel o arquivo gerado pelo sistema (o exemplo foi conferido só no LibreOffice): critério de aceite da Tech-spec 25, com o usuário.
 
 ## 7. Fora do escopo (registrado)
