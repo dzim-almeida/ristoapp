@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Tech-spec 28](./SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md) |
+| Dependências | [Tech-spec 28](./completed/SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md) |
 | Bloqueia     | — |
 | Referência   | [Acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 7 e 35; [Figma](../../docs/tech-spec/figma/LINKS.md) Ficha do prato 08 (`2271:6030`) e 09 (`2271:6194`) |
 

@@ -444,6 +444,44 @@ class RecipeUsagesOut(BaseModel):
     recipes: list[RecipeUsageOut]
 
 
+# --- a dish saved with more than 1 portion (Tech-spec 28) --------------------------------------
+
+
+class SingleDishMode(StrEnum):
+    DIVIDE = "divide"  # quantities are of N dishes
+    KEEP = "keep"  # quantities are already of 1 dish
+
+
+class SingleDishRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    mode: SingleDishMode
+    portions: Annotated[int, Field(ge=2, le=9999)]  # what the person saw on the screen
+    merge_other_fees: StrictBool = False
+
+
+class SingleDishLineOut(BaseModel):
+    name: str
+    unit_before: Unit
+    gross_before: Decimal
+    unit_after: Unit
+    gross_after: Decimal
+
+
+class SingleDishValuesOut(BaseModel):
+    labor_cost: Decimal
+    additional_costs: Decimal
+    other_fees: Decimal
+    cost_per_dish: Decimal  # consolidated cost per portion
+
+
+class SingleDishPreviewOut(BaseModel):
+    portions: int
+    items: list[SingleDishLineOut]  # by position
+    before: SingleDishValuesOut
+    after: SingleDishValuesOut
+
+
 # --- list, summary and by item (Tech-spec 04) -------------------------------------------------
 
 

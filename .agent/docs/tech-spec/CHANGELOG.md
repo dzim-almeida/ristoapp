@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-12-11: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Tech-spec 28: prato com mais de 1 porção vira ficha de 1 prato (backend)
+**Módulos afetados:** tech-spec (backend, `recipes`). Sem migração.
+### Adicionado
+- `POST /recipes/{id}/single-dish/preview` e `POST /recipes/{id}/single-dish`: dividir tudo por N (`divide`) ou só corrigir o número quando as quantidades já são de 1 prato (`keep`), com a opção de somar "Outros valores" aos gastos adicionais. A prévia e a gravação usam a mesma conta.
+- O rendimento vai para 1 `un` nos dois modos: um rendimento antigo dividia o consumo esperado das vendas.
+- `409 RECIPE_PORTIONS_CHANGED` impede dividir duas vezes.
+
 ## 2026-12-30 — Tech-spec 27: confirmação da importação, tudo ou nada (backend)
 **Módulos afetados:** tech-spec (backend, `recipes`). Sem migração.
 ### Alterado

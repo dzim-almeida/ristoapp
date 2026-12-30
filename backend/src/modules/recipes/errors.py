@@ -198,6 +198,32 @@ def final_dish_yield_fixed(field: str) -> AppError:
     return _unprocessable("FINAL_DISH_YIELD_FIXED", "Prato rende sempre 1 prato.", field)
 
 
+# --- a dish saved with more than 1 portion (Tech-spec 28) -------------------------------------
+
+
+def recipe_not_final_dish() -> AppError:
+    return AppError(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        code="RECIPE_NOT_FINAL_DISH",
+        message="Só a ficha de um prato pode ser dividida.",
+    )
+
+
+def recipe_portions_changed() -> AppError:
+    return ConflictError(
+        code="RECIPE_PORTIONS_CHANGED", message="Esta ficha mudou. Abra de novo para ver como está."
+    )
+
+
+def single_dish_quantity_zero(names: list[str]) -> AppError:
+    shown = names[0] if len(names) == 1 else f"{', '.join(names[:-1])} e {names[-1]}"
+    return AppError(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        code="SINGLE_DISH_QUANTITY_ZERO",
+        message=f"A quantidade de {shown} fica zerada depois de dividir. Ajuste a ficha antes.",
+    )
+
+
 # --- list (Tech-spec 04) ----------------------------------------------------------------------
 
 

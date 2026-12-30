@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Tech-spec 26](./completed/SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) (`split_line`) |
+| Dependências | [Tech-spec 26](./SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) (`split_line`) |
 | Bloqueia     | Aviso na ficha do prato |
-| Referência   | [Acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 7, 20 e 35; [Figma](../../docs/tech-spec/figma/LINKS.md) Ficha do prato 08 e 09 |
+| Referência   | [Acordo da importação](../../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 7, 20 e 35; [Figma](../../../docs/tech-spec/figma/LINKS.md) Ficha do prato 08 e 09 |
 
 > **Revisão 1 (2026-12-30) — correção de fato (escrita da Tech-spec 30):** o §2 diz que o formulário ainda cria pratos com mais de 1 porção. Não cria: ele não mostra porções no prato (`RecipeDataSection.vue`). Só a API aceita esse valor. O escopo não muda.
+
+> **Revisão 2 (2026-12-30) — implementação:** sem desvio de contrato. No `keep`, o fator e a `gross_base` gravados ficam como estão, sem recalcular. Os insumos do erro de quantidade zerada saem como "A, B e C".
 
 ---
 
@@ -137,15 +139,15 @@ O rendimento vai para 1 `un` porque o consumo esperado das vendas divide por `yi
 
 ## 8. Ajustes em outras specs
 
-[Tech-spec 13](./completed/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md): nota de revisão. O rendimento antigo do prato não muda o custo, mas divide o consumo esperado das vendas.
+[Tech-spec 13](./SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md): nota de revisão. O rendimento antigo do prato não muda o custo, mas divide o consumo esperado das vendas.
 
 ## 9. Critérios de aceite
 
-- [ ] A aplicação grava exatamente o que a prévia mostrou.
-- [ ] Depois do `divide`, o consumo esperado de 1 venda é o de 1 prato, com rendimento antigo 1 ou 4.
-- [ ] A segunda aplicação seguida recebe `409` e não altera nada.
-- [ ] Somar "Outros valores" não muda o custo total além do arredondamento.
-- [ ] Suíte completa do backend verde.
+- [x] A aplicação grava exatamente o que a prévia mostrou.
+- [x] Depois do `divide`, o consumo esperado de 1 venda é o de 1 prato, com rendimento antigo 1 ou 4.
+- [x] A segunda aplicação seguida recebe `409` e não altera nada.
+- [x] Somar "Outros valores" não muda o custo total além do arredondamento.
+- [x] Suíte completa do backend verde.
 
 ## 10. Casos de teste
 

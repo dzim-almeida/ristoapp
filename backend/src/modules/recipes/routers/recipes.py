@@ -30,10 +30,12 @@ from src.modules.recipes.schemas.recipes import (
     RecipesSummaryOut,
     RecipesSummaryQuery,
     RecipeUsagesOut,
+    SingleDishPreviewOut,
+    SingleDishRequest,
     UpdateRecipeRequest,
     UpdateRecipeStatusRequest,
 )
-from src.modules.recipes.services import import_template, imports, listing, recipes
+from src.modules.recipes.services import import_template, imports, listing, recipes, single_dish
 
 # The resource "recipe" of the module recipes: /api/v1/recipes/recipes (Tech-spec 03 §4)
 router = APIRouter(prefix="/api/v1/recipes", tags=["recipes"])
@@ -217,3 +219,17 @@ async def recipe_usages(
     recipe_id: uuid.UUID, ctx: RecipeWriterContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[RecipeUsagesOut]:
     return SuccessResponse(data=await recipes.recipe_usages(session, ctx, recipe_id))
+
+
+@router.post("/recipes/{recipe_id}/single-dish/preview", response_model=SuccessResponse[SingleDishPreviewOut])
+async def preview_single_dish(
+    recipe_id: uuid.UUID, payload: SingleDishRequest, ctx: RecipeWriterContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[SingleDishPreviewOut]:
+    return SuccessResponse(data=await single_dish.preview_single_dish(session, ctx, recipe_id, payload))
+
+
+@router.post("/recipes/{recipe_id}/single-dish", response_model=SuccessResponse[RecipeOut])
+async def apply_single_dish(
+    recipe_id: uuid.UUID, payload: SingleDishRequest, ctx: RecipeWriterContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[RecipeOut]:
+    return SuccessResponse(data=await single_dish.apply_single_dish(session, ctx, recipe_id, payload))

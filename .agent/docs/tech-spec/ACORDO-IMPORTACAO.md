@@ -113,7 +113,7 @@ Divisão final, de 2026-12-30, aprovada. Ordem de trabalho no [roteiro](../../sp
 | 2 | [Tech-spec 25](../../specs/tech-spec/completed/SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md) | Backend | Modelo Excel com as listas da empresa | 1 |
 | 3 | [Tech-spec 26](../../specs/tech-spec/completed/SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) | Backend | Leitura, validação, dependências e prévia | 1, 2 |
 | 4 | [Tech-spec 27](../../specs/tech-spec/completed/SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) | Backend | Confirmação tudo ou nada e log | 1, 3 |
-| 5 | [Tech-spec 28](../../specs/tech-spec/SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md) | Backend | Pratos antigos com mais de 1 porção | 3 (divisão) |
+| 5 | [Tech-spec 28](../../specs/tech-spec/completed/SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md) | Backend | Pratos antigos com mais de 1 porção | 3 (divisão) |
 | 6 | [Tech-spec 29](../../specs/tech-spec/SPEC-29-FRONT-IMPORT-TECH-SPEC.md) | Frontend | Tela de importação, prévia, confirmação e resultado | 3, 4 |
 | 7 | [Tech-spec 30](../../specs/tech-spec/SPEC-30-FRONT-SINGLE-DISH-TECH-SPEC.md) | Frontend | Aviso e confirmação na ficha do prato | 5 |
 
