@@ -54,9 +54,21 @@ Acordo: [contagem e etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.
 | [Sales 20](./completed/SPEC-20-ANALYTIC-SALES-SALES.md) | Backend | Concluída (2026-12-01) | Vendas sem escrita no livro nem divergência; leitura do esperado e do faturamento |
 | [Sales 21](./completed/SPEC-21-FRONT-ANALYTIC-SALES-SALES.md) | Frontend | Concluída (2026-12-04) | Telas sem baixa nem divergência; "Cancelado" e cancelamento só com justificativa |
 
-### Série das vendas no CMV (planejada)
+### Série das vendas no CMV (specs em revisão)
 
-Acordo: [vendas de volta à contagem e ao CMV](../../docs/sales/ACORDO-VENDAS-E-CMV.md) (decisões 205 a 228) e [ADR-003](../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md). Nove specs previstas na §5 do acordo (Sales 23 a 27 e Stock-Count 59 a 62), ainda a escrever.
+Acordo: [vendas de volta à contagem e ao CMV](../../docs/sales/ACORDO-VENDAS-E-CMV.md) (decisões 205 a 228) e [ADR-003](../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md). Escrita em 2026-12-30, à espera da revisão do usuário. Ordem, cuidados e verificação final no [roteiro da série](./ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md).
+
+| Ordem | Spec | Camada | Situação | O que entrega |
+|-------|------|--------|----------|---------------|
+| 1 | [Sales 23](./SPEC-23-MANUAL-REVENUE-SALES.md) | Backend | Backlog | Total vendido opcional no registro manual |
+| 2 | [Sales 24](./SPEC-24-CLOSED-DAYS-SALES.md) | Backend + migração | Backlog | Dias sem vendas: marcar, listar, desmarcar e desfazer ao lançar |
+| 3 | [Sales 25](./SPEC-25-OVERLAP-CONFIRMATION-SALES.md) | Backend + migração | Backlog | Confirmar que lançamentos com dias em comum são vendas diferentes |
+| 4 | [Sales 26](./SPEC-26-WINDOW-SUMMARY-SALES.md) | Backend | Backlog | Leitura única para a contagem: motivos, faturamento, cobertura e esperado de várias janelas |
+| 5 | [Stock-Count 59](../stock-count/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) | Backend + migração | Backlog | Último dia de vendas no fechamento |
+| 6 | [Stock-Count 60](../stock-count/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) | Backend | Backlog | CMV %, motivos e composição com vendas; relatório pela mesma data |
+| 7 | [Sales 27](./SPEC-27-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) | Frontend | Backlog | Valor no manual, dias sem vendas e período repetido nas telas |
+| 8 | [Stock-Count 61](../stock-count/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | Frontend | Backlog | Dia de vendas na finalização e no resultado; faturamento, CMV % e motivos |
+| 9 | [Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Backlog | Religar a leitura, documentos e verificação no navegador |
 
 ### Série da troca de unidade
 
@@ -94,6 +106,8 @@ flowchart LR
   S17 & S18 & UI16["UI 16"] --> S19["Sales 19"]
 ```
 
+O diagrama da série das vendas no CMV está no [roteiro dela](./ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md#1-passos).
+
 ## 3. Endpoints
 
 Prefixo `/api/v1/sales`, `Cache-Control: no-store`, `AdminContext` (exceto `GET /status`, para admin e estoquista). A lista completa está no [acordo](../../docs/sales/ACORDO.md) §4; a seção de cada spec será preenchida quando ela for escrita.
@@ -110,6 +124,8 @@ Prefixo `/api/v1/sales`, `Cache-Control: no-store`, `AdminContext` (exceto `GET 
 | `GET /status`, `GET /settings`, `PATCH /settings` | Sales 09 |
 | `POST /links/ignore` | Sales 16 |
 | `POST /links/undo` | Sales 18 |
+| `GET /closed-days`, `POST /closed-days`, `DELETE /closed-days/{day}` | Sales 24 (backlog) |
+| `POST /postings/{posting_id}/overlap-confirmation` | Sales 25 (backlog) |
 
 ## 4. Referências
 

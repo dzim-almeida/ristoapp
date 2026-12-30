@@ -318,6 +318,23 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 | 9 | [Stock-Count 57 — Cozinheiro na contagem: "Minhas contagens" e o cartão sem valores](./completed/SPEC-57-FRONT-COOK-COUNT-CARD-STOCK-COUNT.md) | Frontend | Concluída (2026-12-21) | 190, 192, 194, 200 | Stock-Count 56, 40, 41 |
 | 10 | [Stock-Count 58 — Conferência e resultado por cartão, recontagem por cartão e textos do corte na finalização](./completed/SPEC-58-FRONT-REVIEW-CARD-RECOUNT-HISTORY-STOCK-COUNT.md) | Frontend | Concluída (2026-12-21) | 195, 197, 201, 202, 204 | Stock-Count 56, 41, 44 |
 
+## Série das vendas no CMV (specs em revisão)
+
+[Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) (decisões 205 a 228) e [ADR-003 de vendas](../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md). Escrita em 2026-12-30, à espera da revisão do usuário. As nove specs, a ordem e a verificação final estão no [roteiro](../sales/ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md). Branch: `feat/sales-cmv`.
+
+| Ordem | Spec | Camada | Situação | Decisões | Depende de |
+|-------|------|--------|----------|----------|------------|
+| 5 | [Stock-Count 59 — Último dia de vendas no fechamento](./SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) | Backend + migração | Backlog | 205, 207 a 211 | Sales 25 |
+| 6 | [Stock-Count 60 — Vendas no CMV e no relatório, pela mesma data](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) | Backend | Backlog | 206, 211, 218, 221, 222, 224 a 226 | Sales 26, Stock-Count 59 |
+| 8 | [Stock-Count 61 — Dia de vendas, faturamento e CMV % nas telas](./SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | Frontend | Backlog | 205 a 211, 218, 221, 222, 224 | Stock-Count 60, Sales 27 |
+| 9 | [Stock-Count 62 — Religar as vendas](./SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Backlog | 228 | todas |
+
+| Método e rota | Papel | Spec |
+|---------------|-------|------|
+| `POST /stock-count/executions/{id}/submit` (corpo opcional) | admin | Stock-Count 59 §4.1 |
+| `PATCH /stock-count/executions/{id}/sales-day` (nova) | admin | Stock-Count 59 §4.2 |
+| `GET /stock-count/cmv`, `/cmv/cycles/{id}` e `/executions/{id}/report` (campos novos) | admin | Stock-Count 60 §4 |
+
 ## Remodelagem da contagem (implementada, em verificação)
 
 Acordo [ACORDO-REMODELAGEM-CONTAGEM](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) e [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md). Specs de backend 49 a 53, Inventory 65 e de frontend 54 a 58, todas concluídas. Falta a verificação ponta a ponta no navegador; o PR único para a `develop` está aberto (PR 55). Ordem, sessões e verificação final no [roteiro](./ROTEIRO-REMODELAGEM.md).
