@@ -8,6 +8,7 @@ import { compareDecimal, formatMoney } from '@/shared/utils/decimal'
 import { useSingleDish } from '../composables/useSingleDish'
 import type { Recipe, SingleDishMode } from '../types'
 import { formatSavedQuantity } from '../utils'
+import MissingCostIcon from './MissingCostIcon.vue'
 
 const props = defineProps<{
   /** The dish as it is saved. */
@@ -48,11 +49,18 @@ interface Row {
   label: string
   before: string
   after: string
+  /** Some ingredient has no cost: the values are lower than the real ones (review R1). */
+  partial?: boolean
 }
 const rows = computed<Row[]>(() => {
   if (!preview.value) return []
   const { items, before, after } = preview.value
-  const cost = { label: 'Custo de 1 prato', before: formatMoney(before.cost_per_dish), after: formatMoney(after.cost_per_dish) }
+  const cost: Row = {
+    label: 'Custo de 1 prato',
+    before: formatMoney(before.cost_per_dish),
+    after: formatMoney(after.cost_per_dish),
+    partial: props.recipe.missing_cost,
+  }
   if (!divide.value) return [cost]
   const money = (label: string, from: string, to: string): Row[] =>
     compareDecimal(from, '0') === 0 && compareDecimal(to, '0') === 0
@@ -89,7 +97,9 @@ const rows = computed<Row[]>(() => {
         </thead>
         <tbody>
           <tr v-for="(row, index) in rows" :key="index" class="border-t border-divider">
-            <th scope="row" class="px-4 py-2.5 text-left font-normal break-words text-text">{{ row.label }}</th>
+            <th scope="row" class="px-4 py-2.5 text-left font-normal break-words text-text">
+              <span class="inline-flex items-center gap-1.5">{{ row.label }}<MissingCostIcon v-if="row.partial" /></span>
+            </th>
             <td class="px-4 py-2.5 text-right whitespace-nowrap text-text-muted tabular-nums">{{ row.before }}</td>
             <td class="px-4 py-2.5 text-right font-semibold whitespace-nowrap text-text tabular-nums">{{ row.after }}</td>
           </tr>

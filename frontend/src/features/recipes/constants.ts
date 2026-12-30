@@ -28,6 +28,7 @@ export const recipeKeys = {
   linkable: (group: RecipeGroup, search: string) => ['recipes', 'linkable-categories', group, search] as const,
   usages: (recipeId: string) => ['recipes', 'usages', recipeId] as const,
   recipe: (recipeId: string) => ['recipes', 'recipe', recipeId] as const,
+  historyOf: (recipeId: string) => ['recipes', 'history', recipeId] as const,
   history: (recipeId: string, page: number) => ['recipes', 'history', recipeId, page] as const,
   servingContainers: ['recipes', 'serving-containers'] as const,
   itemSearch: (search: string) => ['recipes', 'item-search', search] as const,

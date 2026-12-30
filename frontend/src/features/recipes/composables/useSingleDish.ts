@@ -93,6 +93,8 @@ export function useSingleDish(recipe: Ref<Recipe>, mode: Ref<SingleDishMode>, fi
       const converted = await recipesService.applySingleDish(recipe.value.id, body.value)
       queryClient.setQueryData(recipeKeys.recipe(converted.id), converted)
       void queryClient.invalidateQueries({ queryKey: recipeKeys.all, refetchType: 'none' })
+      // On the page of the recipe, the history is in view and gains this entry (Tech-spec 38 case 13)
+      void queryClient.invalidateQueries({ queryKey: recipeKeys.historyOf(converted.id) })
       finish({ kind: 'applied', recipe: converted })
     } catch (cause) {
       handle(cause, false)

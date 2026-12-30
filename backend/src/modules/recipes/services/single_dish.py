@@ -18,7 +18,7 @@ from src.modules.recipes import errors
 from src.modules.recipes.constants import FINAL_DISH_YIELD_QUANTITY, FINAL_DISH_YIELD_UNIT
 from src.modules.recipes.costing import correction_factor_of, final_dish_financials
 from src.modules.recipes.database import repository
-from src.modules.recipes.database.model import Recipe, RecipeItem, RecipeType
+from src.modules.recipes.database.model import Recipe, RecipeAuditAction, RecipeItem, RecipeType
 from src.modules.recipes.schemas.recipes import (
     RecipeCookOut,
     RecipeOut,
@@ -28,6 +28,7 @@ from src.modules.recipes.schemas.recipes import (
     SingleDishRequest,
     SingleDishValuesOut,
 )
+from src.modules.recipes.services import history
 from src.modules.recipes.services.costing import DraftLine, compute_costs, cost_lines
 from src.modules.recipes.services.import_values import split_line, split_money
 from src.modules.recipes.services.recipes import _get_locked, get_recipe_out
@@ -155,6 +156,7 @@ async def apply_single_dish(
     recipe = await _get_locked(session, ctx, recipe_id)
     _check(recipe, payload)
     conversion = await _convert(session, ctx, recipe, payload)
+    before = await history.snapshot(session, ctx, recipe)
     for line in conversion.lines:
         line.saved.input_unit = line.unit
         line.saved.gross_quantity = line.gross
@@ -170,6 +172,9 @@ async def apply_single_dish(
     recipe.yield_quantity = FINAL_DISH_YIELD_QUANTITY
     recipe.yield_unit = FINAL_DISH_YIELD_UNIT
     recipe.yield_base = FINAL_DISH_YIELD_QUANTITY
+    await session.flush()
+    changes = history.diff(before, await history.snapshot(session, ctx, recipe))
+    history.record(session, ctx, recipe, RecipeAuditAction.SINGLE_DISH, changes)
     await session.commit()
     logger.info(
         "recipes_recipe_single_dish",

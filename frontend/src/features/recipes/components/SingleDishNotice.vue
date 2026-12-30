@@ -18,7 +18,7 @@ const portions = computed(() => recipe.portions)
 /** The expected consumption is N times larger only when the yield is 1 dish (Tech-spec 28 §7). */
 const consequence = computed(() =>
   recipe.yield_unit === 'un' && compareDecimal(recipe.yield_quantity, '1') === 0
-    ? `Cada venda conta a receita inteira, e o consumo esperado sai ${portions.value} vezes maior.`
+    ? `Cada venda conta a ficha inteira, e o consumo esperado sai ${portions.value} vezes maior.`
     : 'Agora toda ficha de prato é de 1 prato.',
 )
 </script>

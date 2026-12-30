@@ -87,6 +87,13 @@ describe('SingleDishDialog', () => {
     expect(button('Dividir por 4').disabled).toBe(false)
   })
 
+  it('marks a cost that is lower than the real one (review R1)', async () => {
+    await open('keep', { ...recipe(), missing_cost: true })
+    const [cost] = [...dialog().querySelectorAll('tbody tr')]
+    expect(cost!.textContent).toContain('Custo de 1 prato')
+    expect(cost!.textContent).toContain('Algum insumo está sem custo: o valor real é maior.')
+  })
+
   it('shows only the cost of one dish when the quantities already are of one', async () => {
     // case 7
     preview.mockResolvedValue({ ...PREVIEW, after: { ...PREVIEW.before, cost_per_dish: '56.80' } })
@@ -121,6 +128,11 @@ describe('SingleDishDialog', () => {
 
     await press('Dividir por 4')
     expect(apply).toHaveBeenCalledWith(RECIPE_ID, { mode: 'divide', portions: 4, merge_other_fees: false })
+  })
+
+  it('marks no cost when every ingredient has one', async () => {
+    await open()
+    expect(dialog().querySelector('[data-part="missing-cost"]')).toBeNull()
   })
 
   it('has no box without other fees', async () => {

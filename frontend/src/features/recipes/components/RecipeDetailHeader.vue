@@ -30,7 +30,7 @@ const health = computed(() => (recipe.financials && 'health' in recipe.financial
 <template>
   <header class="flex flex-wrap items-start justify-between gap-4">
     <div class="min-w-0">
-      <h1 id="recipe-detail-title" class="text-2xl font-bold tracking-tight break-words text-text">{{ recipe.name }}</h1>
+      <h1 id="recipe-detail-title" tabindex="-1" class="text-2xl font-bold tracking-tight break-words text-text outline-none">{{ recipe.name }}</h1>
       <p data-part="support-line" class="mt-1 text-sm text-text-muted">
         <span class="font-mono">{{ recipe.code }}</span> · {{ recipe.category.name }}
       </p>

@@ -12,7 +12,7 @@ import { BaseTooltipProvider } from '@/shared/components'
 
 import { handNotice, takeNotice } from '../composables/useRecipeNavigation'
 import { recipesService } from '../service'
-import type { FinalDishFinancials, Paginated, Recipe, RecipeHistoryEntry } from '../types'
+import type { FinalDishFinancials, Paginated, Recipe, RecipeHistoryEntry, SingleDishPreview } from '../types'
 import RecipeDetailView from './RecipeDetailView.vue'
 
 const RECIPE_ID = '11111111-1111-4111-8111-111111111111'
@@ -522,5 +522,106 @@ describe('RecipeDetailView', () => {
     await button('Tentar novamente')!.trigger('click')
     await flushPromises()
     expect(wrapper!.get('h1').text()).toBe('Risoto de Cogumelos')
+  })
+})
+
+describe('RecipeDetailView of a dish with several portions (Tech-spec 38 · case 13)', () => {
+  const OF_FOUR: Recipe = { ...DISH, portions: 4 }
+  const VALUES = { labor_cost: '3.50', additional_costs: '1.80', other_fees: '0.00', cost_per_dish: '3.26' }
+  const PREVIEW: SingleDishPreview = { portions: 4, items: [], before: VALUES, after: VALUES }
+  const asks = () => part('single-dish-notice')
+
+  beforeEach(() => {
+    vi.mocked(recipesService.getRecipe).mockResolvedValue(OF_FOUR)
+    vi.spyOn(recipesService, 'previewSingleDish').mockResolvedValue(PREVIEW)
+  })
+
+  async function answer(label: string, confirm: string) {
+    await button(label)!.trigger('click')
+    await flushPromises()
+    dialogButton(confirm)!.click()
+    await flushPromises()
+  }
+
+  it.each(['admin', 'stockist'] as const)('asks the %s, before the missing cost', async (role) => {
+    vi.mocked(recipesService.getRecipe).mockResolvedValue({
+      ...OF_FOUR,
+      missing_cost: true,
+      items: [{ ...OF_FOUR.items[0]!, missing_cost: true }],
+    })
+    await mountDetail(role)
+
+    expect(asks().text()).toContain('Esta ficha está com 4 porções')
+    // Nothing is typed on this page: the answers are never locked
+    expect(button('São de 4: dividir por 4')!.attributes('disabled')).toBeUndefined()
+    expect(asks().element.compareDocumentPosition(part('missing-costs').element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
+  it.each(['São de 4: dividir por 4', 'Já são de 1 prato'])('shows the converted recipe and its new entry: %s', async (label) => {
+    const divide = label !== 'Já são de 1 prato'
+    vi.spyOn(recipesService, 'applySingleDish').mockResolvedValue({
+      ...DISH,
+      items: [{ ...DISH.items[0]!, gross_quantity: '30.000' }, DISH.items[1]!],
+    })
+    await mountDetail()
+    vi.mocked(recipesService.getHistory).mockResolvedValue(
+      historyPage([{ action: 'single_dish', changes: { portions: { from: 4, to: 1 } } }]),
+    )
+    await answer(label, divide ? 'Dividir por 4' : 'Confirmar')
+
+    expect(recipesService.applySingleDish).toHaveBeenCalledWith(RECIPE_ID, {
+      mode: divide ? 'divide' : 'keep',
+      portions: 4,
+      merge_other_fees: false,
+    })
+    expect(asks().exists()).toBe(false)
+    expect(text()).toContain(divide ? 'Ficha dividida por 4.' : 'Ficha corrigida para 1 prato.')
+    expect(wrapper!.get('tbody').text()).toContain('30')
+    expect(text()).toContain('Porções: 4 → 1')
+    expect(document.activeElement?.id).toBe('recipe-detail-title')
+  })
+
+  it('reloads a recipe changed by someone else and says so', async () => {
+    const message = 'Esta ficha mudou. Abra de novo para ver como está.'
+    vi.spyOn(recipesService, 'applySingleDish').mockRejectedValue(new ApiError(409, 'RECIPE_PORTIONS_CHANGED', message))
+    await mountDetail()
+    await button('São de 4: dividir por 4')!.trigger('click')
+    await flushPromises()
+    vi.mocked(recipesService.getRecipe).mockResolvedValue({ ...DISH, name: 'Risoto de Funghi' })
+    dialogButton('Dividir por 4')!.click()
+    await flushPromises()
+
+    expect(text()).toContain(message)
+    expect(asks().exists()).toBe(false)
+    expect(wrapper!.get('h1').text()).toBe('Risoto de Funghi')
+    expect(document.activeElement?.id).toBe('recipe-detail-title')
+  })
+
+  it('shows the missing page when the recipe is gone', async () => {
+    const gone = new ApiError(404, 'RECIPE_NOT_FOUND', 'Ficha técnica não encontrada.')
+    vi.mocked(recipesService.previewSingleDish).mockRejectedValue(gone)
+    await mountDetail()
+    vi.mocked(recipesService.getRecipe).mockRejectedValue(gone)
+    await button('São de 4: dividir por 4')!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper!.get('h1').text()).toBe('Ficha técnica não encontrada.')
+  })
+
+  it('does not ask the cook, nor for one portion, nor for a preparation of ten', async () => {
+    vi.mocked(recipesService.getRecipe).mockResolvedValue(forCook(OF_FOUR))
+    await mountDetail('cook')
+    expect(wrapper!.get('h1').text()).toBe('Risoto de Cogumelos')
+    expect(asks().exists()).toBe(false)
+    wrapper!.unmount()
+
+    vi.mocked(recipesService.getRecipe).mockResolvedValue(DISH)
+    await mountDetail()
+    expect(asks().exists()).toBe(false)
+    wrapper!.unmount()
+
+    vi.mocked(recipesService.getRecipe).mockResolvedValue(PREPARATION)
+    await mountDetail()
+    expect(asks().exists()).toBe(false)
   })
 })

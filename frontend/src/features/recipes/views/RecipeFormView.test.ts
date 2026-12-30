@@ -662,7 +662,7 @@ describe('RecipeFormView of a dish with several portions (Tech-spec 30)', () => 
     await mountView(`/fichas-tecnicas/${RECIPE_ID}/editar`, 'stockist')
     expect(notice().text()).toContain('Esta ficha está com 4 porções')
     expect(notice().text()).toContain(
-      'Cada venda conta a receita inteira, e o consumo esperado sai 4 vezes maior. As quantidades abaixo são de 4 pratos ou de 1?',
+      'Cada venda conta a ficha inteira, e o consumo esperado sai 4 vezes maior. As quantidades abaixo são de 4 pratos ou de 1?',
     )
     expect(button('São de 4: dividir por 4')!.attributes('disabled')).toBeUndefined()
     expect(button('Já são de 1 prato')!.attributes('disabled')).toBeUndefined()

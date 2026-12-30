@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from src.main import app
 from src.modules.inventory.database.model import InventoryItem
-from src.modules.recipes.database.model import Recipe, RecipeCategory, RecipeItem, RecipeType
+from src.modules.recipes.database.model import Recipe, RecipeAuditLog, RecipeCategory, RecipeItem, RecipeType
 from src.modules.recipes.public import get_production_recipes
 from src.modules.sales.services.planning import LinkTarget, PlanProduct, _requirements
 from tests.modules.recipes.conftest import RECIPES_URL
@@ -278,3 +278,51 @@ async def test_invalid_bodies(client, as_admin, lasagna, body):
     for preview in (True, False):
         response = await client.post(_url(lasagna.id, preview=preview), json=body, headers=as_admin)
         assert (response.status_code, response.json()["error"]["code"]) == (422, "VALIDATION_ERROR")
+
+
+async def _entries(db_session, recipe) -> list[RecipeAuditLog]:
+    return list(await db_session.scalars(select(RecipeAuditLog).where(RecipeAuditLog.recipe_id == recipe.id)))
+
+
+async def test_the_division_goes_to_the_history(send, lasagna, ingredients, db_session, admin_a):
+    """Tech-spec 32 · case 10."""
+    await send(lasagna, preview=True)
+    assert await _entries(db_session, lasagna) == []  # the preview writes nothing
+
+    assert (await send(lasagna)).status_code == 200
+
+    [entry] = await _entries(db_session, lasagna)
+    assert (entry.action, entry.actor_name, entry.recipe_name) == ("single_dish", admin_a[0].name, "Lasanha")
+    changes = dict(entry.changes)
+    items = changes.pop("items")
+    assert changes == {
+        "portions": {"from": 4, "to": 1},
+        "labor_cost": {"from": "10.00", "to": "2.50"},
+        "additional_costs": {"from": "6.00", "to": "1.50"},
+        "other_fees": {"from": "3.00", "to": "0.75"},
+    }
+    assert (items["added"], items["removed"]) == ([], [])
+    assert [(row["name"], row["from"]["gross"], row["to"]["gross"]) for row in items["changed"]] == [
+        (ingredients["tomato"].name, "1000.000", "250.000"),
+        (ingredients["mozzarella"].name, "500.000", "125.000"),
+    ]
+
+
+async def test_keeping_the_quantities_goes_to_the_history(send, lasagna, db_session):
+    """Tech-spec 32 · case 10: only the number of portions and the merged fees."""
+    assert (await send(lasagna, "keep", merge_other_fees=True)).status_code == 200
+
+    [entry] = await _entries(db_session, lasagna)
+    assert entry.action == "single_dish"
+    assert entry.changes == {
+        "portions": {"from": 4, "to": 1},
+        "additional_costs": {"from": "6.00", "to": "9.00"},
+        "other_fees": {"from": "3.00", "to": "0.00"},
+    }
+
+
+async def test_a_refused_division_records_nothing(send, lasagna, db_session):
+    """Tech-spec 32 · case 10: another number of portions."""
+    assert (await send(lasagna, portions=5)).status_code == 409
+
+    assert await _entries(db_session, lasagna) == []

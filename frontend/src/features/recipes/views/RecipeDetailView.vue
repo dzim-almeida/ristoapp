@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowLeft, FileText } from '@lucide/vue'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 
 import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseCard, BaseEmptyState, BaseSectionHeader, BaseSkeleton } from '@/shared/components'
@@ -15,6 +15,7 @@ import RecipeDetailHeader from '../components/RecipeDetailHeader.vue'
 import RecipeDetailShelfLife from '../components/RecipeDetailShelfLife.vue'
 import RecipeDetailSteps from '../components/RecipeDetailSteps.vue'
 import RecipeHistoryList from '../components/RecipeHistoryList.vue'
+import SingleDishPortions from '../components/SingleDishPortions.vue'
 import { useRecipe } from '../composables/useRecipe'
 import { useRecipeActions } from '../composables/useRecipeActions'
 import { useRecipeHistory } from '../composables/useRecipeHistory'
@@ -60,6 +61,20 @@ const deactivateOpen = computed({
     if (!open) actions.cancel()
   },
 })
+
+// --- dish with several portions (Tech-spec 30, §6.1 here) ---------------------------------------
+/** The notice leaves with the button that opened the dialog: the focus goes to the title. */
+async function showConverted(message: string, tone: 'success' | 'danger' = 'success'): Promise<void> {
+  historyPage.value = 1
+  actions.say(message, tone)
+  await nextTick()
+  document.getElementById('recipe-detail-title')?.focus()
+}
+
+async function onPortionsChanged(message: string): Promise<void> {
+  await query.refetch()
+  await showConverted(message, 'danger')
+}
 </script>
 
 <template>
@@ -117,6 +132,13 @@ const deactivateOpen = computed({
           </BaseButton>
         </template>
       </BaseAlert>
+      <SingleDishPortions
+        v-if="canEdit"
+        :recipe="recipe"
+        @applied="(_converted, message) => showConverted(message)"
+        @changed="onPortionsChanged"
+        @gone="query.refetch()"
+      />
       <MissingCostsAlert :names="missingCosts" :dish="!isPreparation" />
 
       <RecipeDetailCards :recipe="recipe" :show-values="canViewCosts" />
