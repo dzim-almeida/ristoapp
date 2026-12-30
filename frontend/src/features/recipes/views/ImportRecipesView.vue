@@ -162,9 +162,9 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
       <RecipeImportMissingItems v-if="preview.missing_items.length" :items="preview.missing_items" :reading="reading" :disabled="busy" @recheck="recheck" />
       <RecipeImportUnassigned v-if="preview.unassigned.length" :lines="preview.unassigned" />
 
-      <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Situação das fichas do arquivo">
+      <ul class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" aria-label="Situação das fichas do arquivo">
         <li v-for="card in cards" :key="card.icon.name">
-          <BaseStatCard :label="card.label" :value="card.value" :caption="card.caption" :icon="card.icon" :tone="card.tone" />
+          <BaseStatCard :label="card.label" :value="card.value" :caption="card.caption" :icon="card.icon" :tone="card.tone" compact />
         </li>
       </ul>
 

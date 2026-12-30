@@ -679,6 +679,12 @@ describe('result', () => {
 })
 
 describe('on a phone', () => {
+  it('puts the cards two by two on a phone, without cutting their texts (finding 11)', async () => {
+    await openWith()
+    expect(wrapper.get('[aria-label="Situação das fichas do arquivo"]').classes()).toContain('grid-cols-2')
+    for (const card of wrapper.findAllComponents({ name: 'BaseStatCard' })) expect(card.props('compact')).toBe(true)
+  })
+
   it('shows one card per recipe, with the box, the status and the detail (case 40)', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query.includes('max-width: 639px'), media: query, addEventListener: () => {}, removeEventListener: () => {},
