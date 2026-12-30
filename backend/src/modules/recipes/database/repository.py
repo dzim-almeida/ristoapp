@@ -15,6 +15,7 @@ from src.modules.recipes.constants import MAX_SUB_RECIPE_LEVELS
 from src.modules.recipes.database.model import (
     CATEGORY_UNIQUE_NAME_CONSTRAINT,
     Recipe,
+    RecipeAuditLog,
     RecipeCategory,
     RecipeCategoryGroup,
     RecipeGroup,
@@ -472,6 +473,27 @@ async def serving_containers(session: AsyncSession, *, company_id: uuid.UUID, li
     )
     return list(await session.scalars(stmt))
 
+
+
+# --- history (Tech-spec 32) -------------------------------------------------------------------
+
+
+def add_audit_log(session: AsyncSession, log: RecipeAuditLog) -> None:
+    """No flush of its own: an import adds one per recipe and they go in one batch."""
+    session.add(log)
+
+
+async def list_recipe_history(
+    session: AsyncSession, *, company_id: uuid.UUID, recipe_id: uuid.UUID, params: PaginationParams
+) -> tuple[list[RecipeAuditLog], int]:
+    """Newest first."""
+    stmt = select(RecipeAuditLog).where(
+        RecipeAuditLog.company_id == company_id, RecipeAuditLog.recipe_id == recipe_id
+    )
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    page = stmt.order_by(RecipeAuditLog.created_at.desc(), RecipeAuditLog.id.desc())
+    result = await session.scalars(page.limit(params.page_size).offset(params.offset))
+    return list(result), total
 
 
 # --- list (Tech-spec 04) ----------------------------------------------------------------------

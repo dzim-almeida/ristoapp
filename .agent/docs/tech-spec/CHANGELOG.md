@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-12-11: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Tech-spec 32: histórico de alterações da ficha (backend, em parte)
+**Módulos afetados:** tech-spec (backend, `recipes`). Migração `6b805a432c9b`.
+### Adicionado
+- `GET /recipes/recipes/{id}/history` (admin e estoquista): quem mudou o quê, com valores antes e depois; tabela somente-inserção.
+- Cadastro, edição, ativar e inativar e troca de unidade do insumo gravam uma entrada por ficha.
+### Pendente
+- Registro na importação nova (`write_recipe`) e na divisão do prato antigo (`single_dish.py`), que chegam com a `feat/recipes-import-remodel`.
+
 ## 2026-12-30 — Tech-spec 31: custo incompleto e dados da lista de fichas (backend)
 **Módulos afetados:** tech-spec (backend, `recipes`). Sem migração.
 ### Adicionado

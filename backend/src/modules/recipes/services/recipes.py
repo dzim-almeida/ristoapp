@@ -34,6 +34,7 @@ from src.modules.recipes.database.model import (
     GROUP_OF_TYPE,
     RECIPE_UNIQUE_NAME_CONSTRAINT,
     Recipe,
+    RecipeAuditAction,
     RecipeCategory,
     RecipeType,
 )
@@ -62,6 +63,7 @@ from src.modules.recipes.schemas.recipes import (
     UpdateRecipeRequest,
     UpdateRecipeStatusRequest,
 )
+from src.modules.recipes.services import history
 from src.modules.recipes.services.categories import constraint_name
 from src.modules.recipes.services.composition import ValidLine, to_rows, validate_lines
 from src.modules.recipes.services.costing import DraftLine, compute_costs, cost_lines
@@ -359,6 +361,7 @@ async def stage_recipe(session: AsyncSession, ctx: SecurityContext, payload: Cre
     await repository.replace_steps(session, recipe, payload.steps)
     if shelf_lives:
         await replace_shelf_lives(session, recipe, shelf_lives)
+    history.record(session, ctx, recipe, RecipeAuditAction.CREATE)
     return recipe
 
 
@@ -397,6 +400,8 @@ async def update_recipe(
             )
         elif not current:
             raise errors.shelf_life_required()
+
+    before = await history.snapshot(session, ctx, recipe)
 
     if "category_id" in sent and payload.category_id != recipe.category_id:
         # The current one may stay, even inactive or out of the group
@@ -460,6 +465,9 @@ async def update_recipe(
         recipe.yield_base = _yield_base(recipe.yield_quantity, inventory_public.Unit(recipe.yield_unit))
 
     await session.flush()
+    # A write without an effective change leaves no entry
+    if changes := history.diff(before, await history.snapshot(session, ctx, recipe)):
+        history.record(session, ctx, recipe, RecipeAuditAction.UPDATE, changes)
     await session.commit()
     _log("recipes_recipe_updated", ctx, recipe.id, fields=sorted(sent))
     return await get_recipe_out(session, ctx, recipe.id)
@@ -478,6 +486,8 @@ async def set_recipe_status(
         await inventory_public.set_semi_prepared_status(
             session, ctx, recipe.inventory_item_id, is_active=payload.is_active
         )
+    action = RecipeAuditAction.REACTIVATE if payload.is_active else RecipeAuditAction.DEACTIVATE
+    history.record(session, ctx, recipe, action)
     await session.commit()
     _log("recipes_recipe_status_changed", ctx, recipe.id, is_active=payload.is_active)
     return await get_recipe_out(session, ctx, recipe.id)

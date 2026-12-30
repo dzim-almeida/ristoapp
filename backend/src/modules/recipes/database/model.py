@@ -21,6 +21,7 @@ from sqlalchemy import (
     func,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.database.base import AuditMixin, Base, TenantMixin, TimestampMixin, UUIDPrimaryKeyMixin
@@ -217,3 +218,40 @@ class RecipeShelfLife(UUIDPrimaryKeyMixin, TenantMixin, Base):
     )
     position: Mapped[int] = mapped_column(Integer, nullable=False)  # from 0
     shelf_life_hours: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class RecipeAuditAction(StrEnum):
+    CREATE = "create"
+    UPDATE = "update"
+    DEACTIVATE = "deactivate"
+    REACTIVATE = "reactivate"
+    SINGLE_DISH = "single_dish"  # Tech-spec 28
+    UNIT_CHANGE = "unit_change"  # Tech-spec 23
+    DELETE = "delete"  # Tech-spec 33
+
+
+class RecipeAuditLog(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
+    """Who changed what on a recipe card (Tech-spec 32). Append-only: triggers refuse any change
+    or removal. No foreign key to the recipe: the record outlives its deletion."""
+
+    __tablename__ = "recipe_audit_logs"
+    # Nothing is read back: the entries of a flush go in one batch, however many (a unit change
+    # writes one per recipe that uses the item)
+    __mapper_args__ = {"eager_defaults": False}
+    __table_args__ = (
+        CheckConstraint(
+            "action IN ('create', 'update', 'deactivate', 'reactivate', 'single_dish', 'unit_change', 'delete')",
+            name="action_valid",
+        ),
+        Index("ix_recipe_audit_logs_recipe", "company_id", "recipe_id", "created_at"),
+    )
+
+    actor_name: Mapped[str] = mapped_column(String(150), nullable=False)  # name at the time
+    recipe_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    recipe_name: Mapped[str] = mapped_column(String(RECIPE_NAME_MAX_LENGTH), nullable=False)  # name at the time
+    action: Mapped[str] = mapped_column(String(20), nullable=False)
+    changes: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+    # Not now(): entries of one transaction must still have an order
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.clock_timestamp(), nullable=False
+    )

@@ -2,11 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-30) |
+| Status       | Implementada em parte (2026-12-30); o resto depende da integração |
 | Camada       | Backend (FastAPI), **com migração** |
 | Dependências | Tech-spec 03, 10 e 23; `feat/recipes-import-remodel` na `develop` (`write_recipe` e `single_dish.py`) |
 | Bloqueia     | Tech-spec 33 e 38 |
 | Referência   | [Acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) R13, que revisa a decisão 33 do [acordo](../../docs/tech-spec/ACORDO.md) |
+
+> **Revisão 1 (2026-12-30), ordem do usuário:** implementada sem `feat/recipes-import-remodel` ([roteiro](./ROTEIRO-REVISAO-FICHAS.md) §1, revisão 1). O registro do cadastro e da importação atual está em `stage_recipe`. **Pendente para a integração:** levar esse `history.record` para `write_recipe`; registrar `single_dish` em `apply_single_dish` (caso 10); refazer o caso 9 com a planilha nova; medir a importação de 200 fichas. Caso 16 (`downgrade`): não executado sem a confirmação do usuário.
+
+> **Revisão 2 (2026-12-30), implementação:** (1) `RecipeAuditLog` usa `eager_defaults=False`: sem ler de volta o `created_at`, os registros de um flush vão num `INSERT` só (sem isso, a troca de unidade com 1000 fichas fazia 1000 comandos). (2) O caso 15 executa `UPDATE` e `DELETE`; o gatilho contra `TRUNCATE` é conferido pelo catálogo do banco, sem executar o comando, que a permissão da sessão proíbe. (3) Fora da lista: `tests/modules/recipes/conftest.py` (`purge_recipes` remove o histórico das empresas com `commit` real).
 
 ---
 
@@ -128,10 +132,10 @@ Nota de revisão nas [Tech-spec 03](./completed/SPEC-03-RECIPE-CRUD-SUB-RECIPE-T
 ## 9. Critérios de aceite
 
 - [ ] Toda escrita de ficha que muda algo deixa exatamente uma entrada; a que falha não deixa nenhuma.
-- [ ] `UPDATE`, `DELETE` e `TRUNCATE` na tabela são recusados pelo banco.
-- [ ] `alembic upgrade head` do zero e `alembic check` limpos.
-- [ ] Importar 200 fichas continua dentro do limite medido na Tech-spec 27 (15 s).
-- [ ] Suíte completa do backend verde.
+- [x] `UPDATE`, `DELETE` e `TRUNCATE` na tabela são recusados pelo banco.
+- [x] `alembic upgrade head` do zero e `alembic check` limpos.
+- [ ] Importar 200 fichas continua dentro do limite medido na Tech-spec 27 (15 s). **Pendente:** depende de `write_recipe`, que só existe na `feat/recipes-import-remodel`.
+- [x] Suíte completa do backend verde.
 
 ## 10. Casos de teste
 

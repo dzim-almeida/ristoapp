@@ -13,9 +13,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
 from src.core.errors import BadRequestError
-from src.core.schemas import PaginatedResponse, SuccessResponse
+from src.core.schemas import PaginatedResponse, PaginationParams, SuccessResponse
 from src.modules.auth.public import CurrentContext
 from src.modules.recipes.dependencies import RecipeWriterContext
+from src.modules.recipes.schemas.history import RecipeHistoryEntryOut
 from src.modules.recipes.schemas.recipes import (
     CreateRecipeRequest,
     ListRecipesQuery,
@@ -31,7 +32,7 @@ from src.modules.recipes.schemas.recipes import (
     UpdateRecipeRequest,
     UpdateRecipeStatusRequest,
 )
-from src.modules.recipes.services import imports, listing, recipes
+from src.modules.recipes.services import history, imports, listing, recipes
 
 # The resource "recipe" of the module recipes: /api/v1/recipes/recipes (Tech-spec 03 §4)
 router = APIRouter(prefix="/api/v1/recipes", tags=["recipes"])
@@ -196,6 +197,18 @@ async def set_recipe_status(
     session: AsyncSession = Depends(get_db),
 ) -> SuccessResponse[RecipeOut]:
     return SuccessResponse(data=await recipes.set_recipe_status(session, ctx, recipe_id, payload))
+
+
+# Admin and stockist: the entries have values in R$
+@router.get("/recipes/{recipe_id}/history", response_model=PaginatedResponse[RecipeHistoryEntryOut])
+async def recipe_history(
+    recipe_id: uuid.UUID,
+    ctx: RecipeWriterContext,
+    query: Annotated[PaginationParams, Query()],
+    session: AsyncSession = Depends(get_db),
+) -> PaginatedResponse[RecipeHistoryEntryOut]:
+    items, total = await history.list_history(session, ctx, recipe_id, query)
+    return PaginatedResponse.build(items, total, query)
 
 
 @router.get("/recipes/{recipe_id}/usages", response_model=SuccessResponse[RecipeUsagesOut])
