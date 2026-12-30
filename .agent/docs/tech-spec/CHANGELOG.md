@@ -2,6 +2,17 @@
 
 > Entradas anteriores a 2026-12-11: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Tech-spec 27: confirmação da importação, tudo ou nada (backend)
+**Módulos afetados:** tech-spec (backend, `recipes`). Sem migração.
+### Alterado
+- `POST /recipes/import/confirm` (`file`, `file_hash` e `ids`) responde `201` e grava as fichas marcadas numa transação: produções antes de quem as usa, depois os pratos. Devolve os totais, as produções sem limites de estoque e os insumos sem custo.
+- Qualquer cadastro mudado desde a prévia: `409 IMPORT_CHANGED`, e nada é gravado. Seleção sem a produção do arquivo que a ficha usa: `422 IMPORT_SELECTION_INVALID`.
+### Adicionado
+- Produção pode nascer sem estoque mínimo ou máximo, só pela importação.
+- Log `recipes_import_confirmed`, com contagens e duração, sem nomes nem valores.
+### Verificado
+- 200 fichas de 10 ingredientes (80 produções e 120 pratos): 3,4 s e 2.309 consultas (antes, 10,6 s e 6.606).
+
 ## 2026-12-30 — Tech-spec 26: leitura e prévia da importação de pratos e produções (backend)
 **Módulos afetados:** tech-spec (backend, `recipes`), core (`tabular`). Sem migração.
 ### Alterado

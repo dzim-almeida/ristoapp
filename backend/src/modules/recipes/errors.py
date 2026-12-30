@@ -311,5 +311,22 @@ def import_empty() -> AppError:
     return _unprocessable("IMPORT_EMPTY", "Nenhuma ficha preenchida nas abas Produções e Pratos.", "file")
 
 
+def import_changed() -> AppError:
+    return ConflictError(
+        code="IMPORT_CHANGED",
+        message=(
+            "Os cadastros mudaram desde a conferência. Nada foi cadastrado. Confira de novo para ver o que mudou."
+        ),
+    )
+
+
+def import_selection_invalid() -> AppError:
+    return _unprocessable(
+        "IMPORT_SELECTION_INVALID",
+        "Marque ao menos uma ficha pronta, junto com as produções que ela usa.",
+        "ids",
+    )
+
+
 def import_request_invalid() -> AppError:
     return _unprocessable("IMPORT_REQUEST_INVALID", "Envio inválido. Selecione o arquivo outra vez.", "file")

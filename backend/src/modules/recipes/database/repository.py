@@ -5,7 +5,7 @@ import uuid
 from collections import defaultdict
 from collections.abc import Collection, Sequence
 
-from sqlalchemy import Row, and_, bindparam, case, delete, exists, func, or_, select, text
+from sqlalchemy import Row, and_, bindparam, case, delete, exists, func, or_, select, text, tuple_
 from sqlalchemy.dialects.postgresql import ARRAY, UUID, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -226,6 +226,23 @@ async def is_linked_for_share(
         .with_for_update(read=True)
     )
     return await session.scalar(stmt) is not None
+
+
+async def lock_category_links_for_share(
+    session: AsyncSession, *, company_id: uuid.UUID, links: Collection[tuple[uuid.UUID, RecipeGroup]]
+) -> set[tuple[uuid.UUID, RecipeGroup]]:
+    """As is_linked_for_share, for the recipes of an import: the links that exist, in one query
+    (Tech-spec 27). Ordered, so two imports never lock them in opposite orders."""
+    stmt = (
+        select(RecipeCategoryGroup)
+        .where(
+            RecipeCategoryGroup.company_id == company_id,
+            tuple_(RecipeCategoryGroup.category_id, RecipeCategoryGroup.recipe_group).in_(list(links)),
+        )
+        .order_by(RecipeCategoryGroup.id)
+        .with_for_update(read=True)
+    )
+    return {(link.category_id, RecipeGroup(link.recipe_group)) for link in await session.scalars(stmt)}
 
 
 async def add_group_links(
@@ -483,11 +500,16 @@ async def replace_steps(session: AsyncSession, recipe: Recipe, texts: list[str])
     await session.execute(
         delete(RecipeStep).where(RecipeStep.company_id == recipe.company_id, RecipeStep.recipe_id == recipe.id)
     )
+    add_steps(session, recipe, texts)
+    await session.flush()
+
+
+def add_steps(session: AsyncSession, recipe: Recipe, texts: list[str]) -> None:
+    """The steps of a recipe that has none; the caller flushes."""
     session.add_all(
         RecipeStep(company_id=recipe.company_id, recipe_id=recipe.id, position=position, text=step)
         for position, step in enumerate(texts)
     )
-    await session.flush()
 
 
 async def serving_containers(session: AsyncSession, *, company_id: uuid.UUID, limit: int = 20) -> list[str]:

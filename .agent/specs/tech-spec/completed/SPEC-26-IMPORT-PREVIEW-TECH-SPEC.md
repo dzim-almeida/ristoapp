@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI) |
 | Dependências | [Inventory 68](../../inventory/completed/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md), [Tech-spec 25](./SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md) |
-| Bloqueia     | [Tech-spec 27](../SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) e a tela da importação |
+| Bloqueia     | [Tech-spec 27](./SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) e a tela da importação |
 | Referência   | [Acordo da importação](../../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 1, 2, 4 a 6, 8 a 11, 13 a 15, 17, 18, 20 a 37; [modelo](../../../docs/tech-spec/MODELO-PLANILHA-IMPORTACAO.md) §1 e §3; [Figma](../../../docs/tech-spec/figma/LINKS.md) Importação 02 a 04 e 07 |
 
 > **Revisão 1 (2026-12-30) — implementação:**
@@ -414,7 +414,7 @@ Quantidades com `format_quantity`; prazos com `describe_shelf_life`.
 
 `file_hash` = SHA-256 do arquivo mais o JSON ordenado dos corpos de **todas** as fichas que podem entrar. Muda quando o arquivo, um cadastro usado, um fator ou um prazo padrão muda. Custo não entra.
 
-Os corpos dos pratos passam por `CreateFinalDishRequest`; os das produções, por `ImportSubRecipeRequest`, que nasce nesta spec (o formato está na [Tech-spec 27](../SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) §5). Ingrediente do arquivo ainda não tem insumo: a validação usa um UUID provisório no lugar. Uma recusa do Pydantic aqui é falha do planejador: a ficha fica em erro com "Confira os dados desta ficha." e o log `recipes_import_plan_rejected` registra só os campos e os tipos de erro.
+Os corpos dos pratos passam por `CreateFinalDishRequest`; os das produções, por `ImportSubRecipeRequest`, que nasce nesta spec (o formato está na [Tech-spec 27](./SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) §5). Ingrediente do arquivo ainda não tem insumo: a validação usa um UUID provisório no lugar. Uma recusa do Pydantic aqui é falha do planejador: a ficha fica em erro com "Confira os dados desta ficha." e o log `recipes_import_plan_rejected` registra só os campos e os tipos de erro.
 
 ## 7. Decisões desta spec
 

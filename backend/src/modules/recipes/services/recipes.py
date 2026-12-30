@@ -3,7 +3,7 @@ the token; every write locks the company's recipes until the commit (D3)."""
 
 import logging
 import uuid
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from decimal import Decimal
 
 from sqlalchemy.exc import IntegrityError
@@ -45,6 +45,7 @@ from src.modules.recipes.schemas.recipes import (
     CreateRecipeRequest,
     CreateSubRecipeRequest,
     FinalDishFinancialsOut,
+    ImportSubRecipeRequest,
     RecipeCategoryRefOut,
     RecipeCookOut,
     RecipeCostingOut,
@@ -66,6 +67,8 @@ from src.modules.recipes.services.categories import constraint_name
 from src.modules.recipes.services.composition import ValidLine, to_rows, validate_lines
 from src.modules.recipes.services.costing import DraftLine, compute_costs, cost_lines
 from src.modules.recipes.services.shelf_lives import (
+    ValidShelfLife,
+    add_shelf_lives,
     load_shelf_lives,
     replace_shelf_lives,
     shelf_lives_out,
@@ -255,28 +258,31 @@ async def _create_semi_prepared(
     lines: list[ValidLine],
     yield_base: Decimal,
     category: RecipeCategory,
-) -> uuid.UUID:
+) -> inventory_public.StockItemInfo:
     """The item of the new sub-recipe, with its initial balance at the theoretical cost of
     the recipe that does not exist yet (decision 8)."""
-    costs = await cost_lines(session, ctx, [DraftLine(item_id=line.item.id, gross_base=line.gross_base) for line in lines])
-    consolidated = sum((cost.cost for cost in costs), _ZERO) + payload.labor_cost + payload.losses_cost
-    has_stock = payload.initial_stock > 0
-    if has_stock and consolidated == 0:
-        raise errors.theoretical_cost_required()
+    unit_cost = None
+    if payload.initial_stock > 0:  # the cost only serves the initial balance
+        costs = await cost_lines(
+            session, ctx, [DraftLine(item_id=line.item.id, gross_base=line.gross_base) for line in lines]
+        )
+        consolidated = sum((cost.cost for cost in costs), _ZERO) + payload.labor_cost + payload.losses_cost
+        if consolidated == 0:
+            raise errors.theoretical_cost_required()
+        unit_cost = round_half_up(consolidated / yield_base, UNIT_COST_PLACES)
     request = inventory_public.SemiPreparedRequest(
         name=payload.name,
         unit=payload.control_unit,
         min_stock=payload.min_stock,
         max_stock=payload.max_stock,
         initial_quantity=payload.initial_stock,
-        unit_cost=round_half_up(consolidated / yield_base, UNIT_COST_PLACES) if has_stock else None,
+        unit_cost=unit_cost,
         category_name=category.name,  # the item takes the stock category of the same name (decision 10)
     )
     try:
-        info = await inventory_public.create_semi_prepared(session, ctx, request)
+        return await inventory_public.create_semi_prepared(session, ctx, request)
     except inventory_public.SemiPreparedNameTakenError as exc:
         raise errors.item_already_exists(inactive=exc.inactive) from None
-    return info.id
 
 
 async def create_recipe(session: AsyncSession, ctx: SecurityContext, payload: CreateRecipeRequest) -> RecipeOut | RecipeCookOut:
@@ -292,8 +298,7 @@ async def stage_recipe(session: AsyncSession, ctx: SecurityContext, payload: Cre
     await repository.lock_company_recipes(session, company_id=ctx.company_id)
     recipe_type = RecipeType(payload.recipe_type)
     category = await _check_category(session, ctx, payload.category_id, recipe_type)
-    normalized_name = inventory_public.normalize_name(payload.name)
-    await _check_name_free(session, ctx, normalized_name)
+    await _check_name_free(session, ctx, inventory_public.normalize_name(payload.name))
 
     shelf_lives = []
     if isinstance(payload, CreateSubRecipeRequest):
@@ -304,14 +309,35 @@ async def stage_recipe(session: AsyncSession, ctx: SecurityContext, payload: Cre
     lines = await validate_lines(session, ctx, payload.items)
     # A new recipe can't be in a cycle: nothing uses it yet (Tech-spec 02 §6.6)
     await check_depth(session, ctx, recipe=None, recipe_type=recipe_type, lines=_line_refs(lines))
+    written = await write_recipe(session, ctx, payload, category=category, lines=lines, shelf_lives=shelf_lives)
+    return written.recipe
 
+
+@dataclass(frozen=True, slots=True)
+class WrittenRecipe:
+    recipe: Recipe
+    item: inventory_public.StockItemInfo | None  # of a sub-recipe: the import uses it in the next recipes
+
+
+async def write_recipe(
+    session: AsyncSession,
+    ctx: SecurityContext,
+    payload: CreateRecipeRequest | ImportSubRecipeRequest,
+    *,
+    category: RecipeCategory,
+    lines: list[ValidLine],
+    shelf_lives: list[ValidShelfLife],
+) -> WrittenRecipe:
+    """Write one recipe already checked. The caller holds the locks of stage_recipe, made its checks in
+    the same transaction, and owns the commit."""
+    item = None
     values: dict[str, object] = {
         "company_id": ctx.company_id,
         "created_by": ctx.user_id,
-        "recipe_type": recipe_type,
+        "recipe_type": RecipeType(payload.recipe_type),
         "name": payload.name,
-        "normalized_name": normalized_name,
-        "category_id": payload.category_id,
+        "normalized_name": inventory_public.normalize_name(payload.name),
+        "category_id": category.id,
         "description": payload.description,
         "yield_quantity": payload.yield_quantity,
         "portions": payload.portions,
@@ -331,11 +357,12 @@ async def stage_recipe(session: AsyncSession, ctx: SecurityContext, payload: Cre
         }
     else:
         yield_base = _yield_base(payload.yield_quantity, payload.control_unit)
+        item = await _create_semi_prepared(session, ctx, payload, lines, yield_base, category)
         values |= {
             "yield_unit": payload.control_unit,
             "yield_base": yield_base,
             "losses_cost": payload.losses_cost,
-            "inventory_item_id": await _create_semi_prepared(session, ctx, payload, lines, yield_base, category),
+            "inventory_item_id": item.id,
         }
 
     values["code_number"] = await repository.next_code_number(session, company_id=ctx.company_id)
@@ -347,10 +374,10 @@ async def stage_recipe(session: AsyncSession, ctx: SecurityContext, payload: Cre
 
     await _flush_name(session, write)
     session.add_all(to_rows(recipe, lines))
-    await repository.replace_steps(session, recipe, payload.steps)
-    if shelf_lives:
-        await replace_shelf_lives(session, recipe, shelf_lives)
-    return recipe
+    repository.add_steps(session, recipe, payload.steps)
+    add_shelf_lives(session, recipe, shelf_lives)
+    await session.flush()
+    return WrittenRecipe(recipe, item)
 
 
 # --- update -------------------------------------------------------------------------------------

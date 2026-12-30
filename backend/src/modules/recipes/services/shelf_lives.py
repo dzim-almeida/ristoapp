@@ -79,6 +79,12 @@ async def replace_shelf_lives(session: AsyncSession, recipe: Recipe, shelf_lives
     )
     # Flush the delete first: the new rows may reuse a (recipe, position) or (recipe, mode) pair
     await session.flush()
+    add_shelf_lives(session, recipe, shelf_lives)
+    await session.flush()
+
+
+def add_shelf_lives(session: AsyncSession, recipe: Recipe, shelf_lives: list[ValidShelfLife]) -> None:
+    """The shelf lives of a recipe that has none; the caller flushes."""
     session.add_all(
         RecipeShelfLife(
             company_id=recipe.company_id,
@@ -89,7 +95,6 @@ async def replace_shelf_lives(session: AsyncSession, recipe: Recipe, shelf_lives
         )
         for position, line in enumerate(shelf_lives)
     )
-    await session.flush()
 
 
 async def shelf_lives_out(

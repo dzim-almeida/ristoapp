@@ -108,3 +108,25 @@ class ImportPreviewOut(BaseModel):
     dishes: list[ImportDishOut]
     missing_items: list[ImportMissingItemOut]
     unassigned: list[ImportIssueOut]  # lines that belong to no recipe of the file (Tech-spec 26 D4)
+
+
+class ImportPendingLimitsOut(BaseModel):
+    item_id: uuid.UUID
+    name: str
+    missing_min: bool
+    missing_max: bool
+
+
+class ImportPendingCostOut(BaseModel):
+    """An item without average cost. The productions aren't here: their cost comes from their items."""
+
+    item_id: uuid.UUID
+    name: str
+    recipes: list[str]  # created recipes that use it directly
+
+
+class ImportConfirmOut(BaseModel):
+    productions_created: int
+    dishes_created: int
+    pending_limits: list[ImportPendingLimitsOut]
+    pending_costs: list[ImportPendingCostOut]

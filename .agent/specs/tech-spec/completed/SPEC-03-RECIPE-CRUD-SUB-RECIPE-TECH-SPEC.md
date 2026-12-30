@@ -332,3 +332,5 @@ Insumos e custos: os exemplos de referência da Tech-spec 02 §10.
 |---|------|----------|
 | 52 | Cadastro com `prep_time_minutes` 35; com 6000; com -1 | `201` com 35 no `RecipeOut`; `422`; `422` |
 | 53 | `PATCH` com `prep_time_minutes: null` numa ficha com 35 | `200`; `prep_time_minutes` `null` |
+
+> **Revisão (2026-12-30) — [Tech-spec 27](./SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md):** `stage_recipe` faz as conferências e termina em `write_recipe`, que só grava. A importação usa a mesma `write_recipe`, com as conferências feitas em lote. O cadastro não mudou de comportamento; o custo teórico da produção só é calculado quando há estoque inicial, que é quando ele é usado.

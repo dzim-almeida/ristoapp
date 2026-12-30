@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import Response
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
-from pydantic import TypeAdapter, ValidationError
+from pydantic import Field, TypeAdapter, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
@@ -17,7 +17,7 @@ from src.modules.auth.public import CurrentContext
 from src.modules.recipes import errors
 from src.modules.recipes.constants import IMPORT_MAX_BYTES
 from src.modules.recipes.dependencies import RecipeWriterContext
-from src.modules.recipes.schemas.imports import ImportPreviewOut
+from src.modules.recipes.schemas.imports import ImportConfirmOut, ImportPreviewOut
 from src.modules.recipes.schemas.recipes import (
     CreateRecipeRequest,
     ListRecipesQuery,
@@ -133,6 +133,25 @@ async def preview_recipe_import(
 ) -> SuccessResponse[ImportPreviewOut]:
     data, _ = await _import_form(request)
     return SuccessResponse(data=await imports.preview(session, ctx, data))
+
+
+_import_ids = TypeAdapter(list[Annotated[int, Field(strict=True, ge=1)]])
+
+
+@router.post(
+    "/recipes/import/confirm", status_code=status.HTTP_201_CREATED, response_model=SuccessResponse[ImportConfirmOut]
+)
+async def confirm_recipe_import(
+    request: Request, ctx: RecipeWriterContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ImportConfirmOut]:
+    data, form = await _import_form(request, frozenset({"file_hash", "ids"}))
+    try:
+        ids = _import_ids.validate_json(form["ids"])
+    except ValidationError:
+        raise errors.import_request_invalid() from None
+    if len(form["file_hash"]) != 64:
+        raise errors.import_request_invalid()
+    return SuccessResponse(data=await imports.confirm(session, ctx, data, form["file_hash"], ids))
 
 
 # Fixed paths before any path with {recipe_id}

@@ -33,7 +33,7 @@ flowchart LR
 | 1 | [Inventory 68](../inventory/completed/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md) | `inventory` | Backend | — | `tdd`, `environment` |
 | 2 | [Tech-spec 25](./completed/SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md) | `tech-spec` | Backend | 1 | `tdd` |
 | 3 | [Tech-spec 26](./completed/SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) | `tech-spec` | Backend | 1, 2 | `tdd` |
-| 4 | [Tech-spec 27](./SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) | `tech-spec` | Backend | 1, 3 | `tdd` |
+| 4 | [Tech-spec 27](./completed/SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) | `tech-spec` | Backend | 1, 3 | `tdd` |
 | 5 | [Tech-spec 28](./SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md) | `tech-spec` | Backend | 3 | `tdd` |
 | 6 | [Tech-spec 29](./SPEC-29-FRONT-IMPORT-TECH-SPEC.md) | `tech-spec` | Frontend | 3, 4 | `tdd`, `design`, `verify` |
 | 7 | [Tech-spec 30](./SPEC-30-FRONT-SINGLE-DISH-TECH-SPEC.md) | `tech-spec` | Frontend | 5 | `tdd`, `design`, `verify` |

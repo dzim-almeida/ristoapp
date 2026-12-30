@@ -2,11 +2,17 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Inventory 68](../inventory/completed/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md), [Tech-spec 26](./completed/SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) |
+| Dependências | [Inventory 68](../../inventory/completed/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md), [Tech-spec 26](./SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) |
 | Bloqueia     | Tela da importação |
-| Referência   | [Acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 1, 6, 11, 12, 14 a 16, 19, 33 e 38; [Figma](../../docs/tech-spec/figma/LINKS.md) Importação 05 a 07 |
+| Referência   | [Acordo da importação](../../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 1, 6, 11, 12, 14 a 16, 19, 33 e 38; [Figma](../../../docs/tech-spec/figma/LINKS.md) Importação 05 a 07 |
+
+> **Revisão 1 (2026-12-30) — implementação:**
+> - `write_recipe` devolve `WrittenRecipe(recipe, item)` em vez de `Recipe`: a importação precisa do insumo criado para as fichas seguintes.
+> - `write_recipe` grava passos e validades sem o `DELETE` que a edição faz antes (`add_steps` e `add_shelf_lives`): uma ficha nova não tem nenhum.
+> - Medido com 80 produções, 120 pratos e 1.000 insumos: **2.309 consultas e 3,4 s**. No extremo de 200 produções e nenhum prato: 4.229 consultas e 6,0 s, dentro do tempo e acima das 3.000 consultas. Reduzir mais exige mudar `create_semi_prepared`, no `inventory`. Decisão do usuário registrada como pendente no acordo §6.
+> - Fora da lista: `composition.py` (`valid_line`, a conta da linha num lugar só), `shelf_lives.py` (`add_shelf_lives`) e os dois testes da confirmação que a Tech-spec 26 tirou. A categoria que saiu do grupo durante a confirmação responde `IMPORT_CHANGED`, e não mais `CATEGORY_NOT_IN_RECIPE_GROUP`.
 
 ---
 
@@ -159,17 +165,17 @@ As restrições do banco (nome único da ficha e do insumo) seguem como última 
 
 ## 8. Ajustes em outras specs
 
-[Tech-spec 03](./completed/SPEC-03-RECIPE-CRUD-SUB-RECIPE-TECH-SPEC.md): nota de revisão com a separação de `write_recipe`, sem mudança de comportamento.
+[Tech-spec 03](./SPEC-03-RECIPE-CRUD-SUB-RECIPE-TECH-SPEC.md): nota de revisão com a separação de `write_recipe`, sem mudança de comportamento.
 
 ## 9. Critérios de aceite
 
-- [ ] Entram todas as fichas marcadas ou nenhuma, inclusive com falha na última.
-- [ ] As fichas gravadas têm os valores da prévia.
-- [ ] A produção nasce sem saldo e, sem limites na planilha, com "limites pendentes".
-- [ ] Mudança em um cadastro usado, entre a prévia e a confirmação, devolve `IMPORT_CHANGED` e não grava nada.
-- [ ] 200 fichas de 10 ingredientes: até 3.000 consultas e até 15 s nesta máquina. Os números vão para o acordo §6. Acima disso, pare e pergunte ao usuário o limite (decisão 33).
-- [ ] Todos os testes de cadastro e edição de ficha continuam passando sem alteração.
-- [ ] Suíte completa do backend verde.
+- [x] Entram todas as fichas marcadas ou nenhuma, inclusive com falha na última.
+- [x] As fichas gravadas têm os valores da prévia.
+- [x] A produção nasce sem saldo e, sem limites na planilha, com "limites pendentes".
+- [x] Mudança em um cadastro usado, entre a prévia e a confirmação, devolve `IMPORT_CHANGED` e não grava nada.
+- [x] 200 fichas de 10 ingredientes: até 3.000 consultas e até 15 s nesta máquina. Os números vão para o acordo §6. Acima disso, pare e pergunte ao usuário o limite (decisão 33).
+- [x] Todos os testes de cadastro e edição de ficha continuam passando sem alteração.
+- [x] Suíte completa do backend verde.
 
 ## 10. Casos de teste
 

@@ -5,18 +5,21 @@ second one always arrives while the first transaction is still open.
 """
 
 import asyncio
+import json
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 
 from src.main import app
 from src.modules.recipes.database import repository
 from src.modules.recipes.database.model import (
+    Recipe,
     RecipeCategory,
     RecipeCategoryGroup,
 )
 from tests.modules.recipes.conftest import RECIPES_URL, error, pizza_body
+from tests.modules.recipes.import_workbook import dish, line, workbook
 from tests.modules.recipes.test_recipes_concurrency import _flour_line, _setup
 
 pytestmark = pytest.mark.anyio
@@ -143,3 +146,36 @@ async def test_unlink_waits_for_a_recipe_written_with_the_link(committed_recipes
         assert await repository.is_linked_for_share(
             session, company_id=company["company"].id, category_id=category.id, group="dish"
         )
+
+
+async def test_import_confirm_after_the_category_left_pratos(committed_recipes_company, monkeypatch):
+    """Tech-spec 20 · case 42, as Tech-spec 27 §6.1: the link goes away after the confirmation checks the
+    file again and before the recipes are written; nothing is created."""
+    from src.modules.recipes.services import imports
+
+    company = committed_recipes_company
+    category, _, _ = await _setup(company)
+    files = {"file": ("fichas.xlsx", workbook(dishes=[dish("Pão")], lines=[line("Pão", "Farinha", 100, "g")]))}
+    url = f"{RECIPES_URL}/import"
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        preview = (await client.post(f"{url}/preview", headers=company["admin"], files=files)).json()["data"]
+        assert preview["dishes"][0]["status"] == "warning", preview["dishes"][0]["errors"]  # no cost
+        original = imports.build_plan
+
+        async def then_unlink(*args, **kwargs):
+            plan = await original(*args, **kwargs)
+            async with company["factory"]() as other:
+                await other.execute(delete(RecipeCategoryGroup).where(RecipeCategoryGroup.category_id == category.id))
+                await other.commit()
+            return plan
+
+        monkeypatch.setattr(imports, "build_plan", then_unlink)
+        confirmed = await client.post(
+            f"{url}/confirm", headers=company["admin"], files=files,
+            data={"file_hash": preview["file_hash"], "ids": json.dumps([1])},
+        )  # fmt: skip
+
+    assert (confirmed.status_code, error(confirmed)["code"]) == (409, "IMPORT_CHANGED")
+    async with company["factory"]() as session:
+        count = await session.scalar(select(func.count()).select_from(Recipe).where(Recipe.company_id == company["company"].id))
+    assert count == 0
