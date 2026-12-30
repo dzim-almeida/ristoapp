@@ -194,7 +194,7 @@ Uma rodada, depois da última mudança de código.
 - **Correção:** tratar o markup padrão como informação no detalhe, sem mudar a situação.
 - **Muda algo aprovado:** sim, a decisão 8 e os frames 03 e 04.
 
-## 5. Decisões em aberto
+## 5. Decisões
 
-- **Limite de 200 fichas quando o arquivo só tem produções.** Esse extremo faz 4.229 consultas em 6,0 s, acima das 3.000 previstas e abaixo dos 15 s. Recomendação: manter 200 ([acordo](./ACORDO-IMPORTACAO.md) §6).
-- **Prato de 1 porção com rendimento antigo.** O consumo esperado sai errado, e a tela não deixa corrigir ([acordo](./ACORDO-IMPORTACAO.md) §7).
+- **Limite de 200 fichas quando o arquivo só tem produções:** decidido em 2026-12-30, fica em 200. Esse extremo faz 4.229 consultas em 6,0 s ([acordo](./ACORDO-IMPORTACAO.md) §6).
+- **Em aberto: prato de 1 porção com rendimento antigo.** O consumo esperado sai errado, e a tela não deixa corrigir ([acordo](./ACORDO-IMPORTACAO.md) §7).

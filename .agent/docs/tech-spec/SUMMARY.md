@@ -46,14 +46,13 @@ _Última atualização: 2026-12-30 (Tech-spec 25 a 30, série da importação de
 - `BaseCombobox` sem opção desabilitada: o insumo repetido na composição é recusado ao escolher, com a mensagem, em vez de aparecer desabilitado (Tech-spec 07, revisão 1).
 - A linha da composição não traz o código da sub-receita: o detalhe mostra só "Sub-receita".
 - A story `Inventory/CategoriesView` não renderiza no Storybook (faltam as rotas do estoque no decorator); é anterior à série.
-- **Limite de 200 produções:** um arquivo só com produções faz 4.229 consultas em 6,0 s ao gravar. A decisão de manter o limite é do usuário ([acordo](./ACORDO-IMPORTACAO.md) §6).
 - **Prato de 1 porção com rendimento antigo:** sem aviso nem correção na tela ([acordo](./ACORDO-IMPORTACAO.md) §7).
 
 ## Importação de pratos e produções
 
 Decisões no [acordo](./ACORDO-IMPORTACAO.md) e colunas no [modelo de planilha](./MODELO-PLANILHA-IMPORTACAO.md).
 
-- **Arquivo:** só o modelo do RistoApp em `.xlsx`, até 5 MB e 200 fichas. As abas são Produções, Pratos, Ingredientes, Conservação e Modo de preparo. O formato antigo em blocos e o CSV saíram.
+- **Arquivo:** só o modelo do RistoApp em `.xlsx`, até 5 MB e 200 fichas, mesmo que todas sejam produções ([acordo](./ACORDO-IMPORTACAO.md) §6). As abas são Produções, Pratos, Ingredientes, Conservação e Modo de preparo. O formato antigo em blocos e o CSV saíram.
 - **Rotas:** `GET /recipes/recipes/import/template`, `POST …/import/preview` e `POST …/import/confirm`, para admin e estoquista.
 - **Prévia:** não grava nada. Cada ficha sai como pronta, com aviso, com erro ou já cadastrada. A ficha que usa uma produção com erro fica bloqueada.
 - **Prato que rende N:** as quantidades e os gastos são divididos por N, e a ficha é gravada como 1 prato.
