@@ -66,7 +66,7 @@ Do [acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) e da [pla
 
 | Ordem | Spec | Arquivo | Camada | Situação | O que entrega |
 |-------|------|---------|--------|----------|---------------|
-| 1 | Inventory 68 | [`SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md`](../inventory/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md) | Backend | Backlog, aprovada (2026-12-30) | Insumo produzido com limites opcionais; catálogos de insumos e modos no `public.py` |
+| 1 | Inventory 68 | [`SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md`](../inventory/completed/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md) | Backend | Concluída (2026-12-30) | Insumo produzido com limites opcionais; catálogos de insumos e modos no `public.py` |
 | 2 | Tech-spec 25 | [`SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md`](./SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md) | Backend | Backlog, aprovada (2026-12-30) | Modelo Excel gerado com as listas da empresa |
 | 3 | Tech-spec 26 | [`SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md`](./SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) | Backend | Backlog, aprovada (2026-12-30) | Leitura, validação, dependências e prévia; sai o formato em blocos |
 | 4 | Tech-spec 27 | [`SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md`](./SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) | Backend | Backlog, aprovada (2026-12-30) | Confirmação tudo ou nada, pendências e log |

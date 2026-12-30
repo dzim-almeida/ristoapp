@@ -125,6 +125,10 @@ def test_auth_public_contract_exposes_no_model_nor_password_function():
 # Inventory 12 §6.1: what the recipes module reads and writes in the inventory; Inventory 14:
 # what the production module reserves
 INVENTORY_PUBLIC_API = {
+    # Catalogs matched by name, for the import of recipes (Inventory 68)
+    "ItemCatalogEntry",
+    "get_conservation_mode_catalog",
+    "get_item_catalog",
     # The change of the unit of an item (Inventory 62 §6)
     "CountItemReplacedError",
     "ItemLineage",

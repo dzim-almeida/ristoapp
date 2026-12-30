@@ -2,6 +2,15 @@
 
 > Entradas anteriores a 2026-12-18: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Inventory 68: contrato para a importação de fichas
+**Módulos afetados:** inventory (backend). Sem migração e sem mudança de rota.
+### Adicionado
+- `get_item_catalog` e `get_conservation_mode_catalog` no `public.py`: todos os insumos e todos os modos da empresa, ativos ou não, numa consulta cada, sem saldo e sem custo.
+### Alterado
+- `SemiPreparedRequest` aceita `min_stock` e `max_stock` vazios: o insumo produzido nasce com "limites pendentes". Um limite informado continua conferido.
+### Corrigido
+- Teste da lista por nível (`test_ledger.py`) ainda esperava a ordem anterior à revisão 6 da Inventory 03 e deixava o CI da `develop` vermelho.
+
 ## 2026-12-30 — Insumos inativos no fim da lista de estoque (revisão 6 da Inventory 03)
 **Módulos afetados:** inventory (backend). Sem migração.
 ### Alterado

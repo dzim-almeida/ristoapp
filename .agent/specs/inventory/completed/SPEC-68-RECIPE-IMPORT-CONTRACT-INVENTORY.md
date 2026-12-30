@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Nenhuma em aberto (Inventory 12, 16 e 43 concluídas) |
-| Bloqueia     | [Tech-spec 25](../tech-spec/SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md), [Tech-spec 26](../tech-spec/SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md), [Tech-spec 27](../tech-spec/SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) |
-| Referência   | [Acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 3, 4, 11 e 12, §3 |
+| Bloqueia     | [Tech-spec 25](../../tech-spec/SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md), [Tech-spec 26](../../tech-spec/SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md), [Tech-spec 27](../../tech-spec/SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) |
+| Referência   | [Acordo da importação](../../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 3, 4, 11 e 12, §3 |
 
 ---
 
@@ -112,11 +112,11 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] O insumo produzido é criado sem nenhum limite, só com o mínimo ou só com o máximo.
-- [ ] Um limite inválido continua recusado com `InventoryContractError`.
-- [ ] Cada catálogo faz uma consulta e só devolve dados da empresa do contexto.
-- [ ] Nenhuma migração criada (`uv run alembic check` sem diferença).
-- [ ] Suíte completa do backend verde.
+- [x] O insumo produzido é criado sem nenhum limite, só com o mínimo ou só com o máximo.
+- [x] Um limite inválido continua recusado com `InventoryContractError`.
+- [x] Cada catálogo faz uma consulta e só devolve dados da empresa do contexto.
+- [x] Nenhuma migração criada (`uv run alembic check` sem diferença).
+- [x] Suíte completa do backend verde.
 
 ## 10. Casos de teste
 

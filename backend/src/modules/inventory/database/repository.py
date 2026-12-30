@@ -3,12 +3,12 @@ and none of them commits: the transaction belongs to the use case."""
 
 import re
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import Lateral, Select, Text, and_, case, cast, delete, exists, func, literal, or_, select, true, update
+from sqlalchemy import Lateral, Row, Select, Text, and_, case, cast, delete, exists, func, literal, or_, select, true, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
@@ -530,6 +530,25 @@ async def search_item_ids(
         .limit(limit)
     )
     return list(await session.scalars(stmt))
+
+
+async def list_item_catalog(session: AsyncSession, *, company_id: uuid.UUID) -> Sequence[Row]:
+    """Every item of the company, only the columns of ItemCatalogEntry (Inventory 68)."""
+    stmt = (
+        select(
+            InventoryItem.id,
+            InventoryItem.name,
+            InventoryItem.normalized_name,
+            InventoryItem.kind,
+            InventoryItem.unit,
+            InventoryItem.base_unit,
+            InventoryItem.correction_factor,
+            InventoryItem.is_active,
+        )
+        .where(InventoryItem.company_id == company_id)
+        .order_by(InventoryItem.normalized_name, InventoryItem.id)
+    )
+    return (await session.execute(stmt)).all()
 
 
 async def find_item_by_normalized_name(
@@ -1552,6 +1571,16 @@ async def list_active_conservation_modes(session: AsyncSession, *, company_id: u
     stmt = (
         select(ConservationMode)
         .where(ConservationMode.company_id == company_id, ConservationMode.is_active.is_(True))
+        .order_by(ConservationMode.normalized_name, ConservationMode.id)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def list_all_conservation_modes(session: AsyncSession, *, company_id: uuid.UUID) -> list[ConservationMode]:
+    """Active or not, by name (Inventory 68)."""
+    stmt = (
+        select(ConservationMode)
+        .where(ConservationMode.company_id == company_id)
         .order_by(ConservationMode.normalized_name, ConservationMode.id)
     )
     return list(await session.scalars(stmt))

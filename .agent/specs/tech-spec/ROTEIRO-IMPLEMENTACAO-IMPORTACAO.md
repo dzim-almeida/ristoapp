@@ -30,7 +30,7 @@ flowchart LR
 
 | # | Spec | Módulo (skill `doc`) | Camada | Depende de | Skills |
 |---|------|----------------------|--------|------------|--------|
-| 1 | [Inventory 68](../inventory/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md) | `inventory` | Backend | — | `tdd`, `environment` |
+| 1 | [Inventory 68](../inventory/completed/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md) | `inventory` | Backend | — | `tdd`, `environment` |
 | 2 | [Tech-spec 25](./SPEC-25-IMPORT-TEMPLATE-TECH-SPEC.md) | `tech-spec` | Backend | 1 | `tdd` |
 | 3 | [Tech-spec 26](./SPEC-26-IMPORT-PREVIEW-TECH-SPEC.md) | `tech-spec` | Backend | 1, 2 | `tdd` |
 | 4 | [Tech-spec 27](./SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) | `tech-spec` | Backend | 1, 3 | `tdd` |

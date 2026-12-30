@@ -41,8 +41,8 @@ class SemiPreparedRequest:
 
     name: str  # already cleaned (clean_name)
     unit: Unit  # unit of control: kg, l or un
-    min_stock: Decimal
-    max_stock: Decimal
+    min_stock: Decimal | None  # None = to be defined later ("limites pendentes", Inventory 68)
+    max_stock: Decimal | None
     initial_quantity: Decimal  # 0 = no initial balance
     unit_cost: Decimal | None  # theoretical cost per BASE unit; required when initial_quantity > 0
     category_name: str  # the sub-recipe's category; the item takes the stock category of the same name
@@ -58,8 +58,11 @@ def _check_request(request: SemiPreparedRequest) -> None:
     """The recipes module validates first and answers with its own field errors."""
     if request.unit not in _CONTROL_UNITS:
         raise InventoryContractError("the unit of a semi-prepared item must be kg, l or un")
-    if request.min_stock < 0 or request.max_stock <= request.min_stock:
-        raise InventoryContractError("min_stock must be >= 0 and below max_stock")
+    minimum, maximum = request.min_stock, request.max_stock
+    if minimum is not None and minimum < 0:
+        raise InventoryContractError("min_stock must be >= 0")
+    if maximum is not None and maximum <= (minimum or 0):
+        raise InventoryContractError("max_stock must be above zero and above min_stock")
     if request.initial_quantity < 0:
         raise InventoryContractError("initial_quantity must be >= 0")
     if request.initial_quantity > 0 and (request.unit_cost is None or request.unit_cost < 0):
@@ -144,8 +147,8 @@ async def create_semi_prepared(
         description=None,
         base_unit=base_unit_of(request.unit),
         unit=request.unit,
-        min_stock=to_base(request.min_stock, factor),
-        max_stock=to_base(request.max_stock, factor),
+        min_stock=to_base(request.min_stock, factor) if request.min_stock is not None else None,
+        max_stock=to_base(request.max_stock, factor) if request.max_stock is not None else None,
         is_active=True,
         kind=ItemKind.SEMI_PREPARED,
         correction_factor=Decimal("1.00"),

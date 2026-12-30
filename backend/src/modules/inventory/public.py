@@ -21,6 +21,11 @@ from src.modules.inventory.schemas.conservation_modes import (
     to_hours,
 )
 from src.modules.inventory.schemas.items import BaseUnit, ItemKind, StockLevel, Unit
+from src.modules.inventory.services.catalog import (
+    ItemCatalogEntry,
+    get_conservation_mode_catalog,
+    get_item_catalog,
+)
 from src.modules.inventory.services.conservation_modes import (
     ConservationModeInfo,
     ConservationModeUsage,
@@ -331,6 +336,10 @@ __all__ = [
     "ShelfLifeUnit",
     "check_shelf_life_hours",
     "describe_shelf_life",
+    # Catalogs matched by name, for the import of recipes (Inventory 68)
+    "ItemCatalogEntry",
+    "get_conservation_mode_catalog",
+    "get_item_catalog",
     "get_conservation_modes",
     "register_usage_check",
     "shelf_life_out",
