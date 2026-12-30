@@ -1,5 +1,10 @@
 # Sales — Histórico de alterações
 
+## 2026-12-30 — Sales 25: total vendido no registro manual (backend)
+**Módulos afetados:** sales (backend). Sem migração.
+### Adicionado
+- `POST /sales/postings` e `/preview` aceitam `revenue` (opcional, maior que zero, até 2 casas) no registro manual: grava `total_revenue = covered_revenue`, com cobertura de 100%. Sem ele, nada muda. Arquivo com `revenue` responde `422` (decisão 219).
+
 ## 2026-12-30 — Planejamento: vendas de volta à contagem e ao CMV (sem código)
 **Módulos afetados:** sales, stock-count (docs)
 ### Adicionado

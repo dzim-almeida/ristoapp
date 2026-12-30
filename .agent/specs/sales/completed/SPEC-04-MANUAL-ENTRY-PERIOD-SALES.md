@@ -8,6 +8,8 @@
 | Bloqueia     | Sales 05 |
 | Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 10, 22, 24, 28 e 29; Figma "Registro Manual" (`653:2`); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
+> **Revisão 6 (2026-12-30):** o corpo aceita `revenue`, o total vendido no período, só no registro manual ([Sales 25](./SPEC-25-MANUAL-REVENUE-SALES.md), decisão 219).
+>
 > **Revisão 1 (2026-11-18) — só unidades (Sales 05):** os dois grupos de insumos usam `ListItemsQuery(base_unit=un)` (Inventory 24, revisão 2) e a marcação recusa insumo fora de `un`; `ITEM_NOT_MARKABLE`: "Só insumos brutos ativos em unidades (un) podem ser itens de revenda.".
 >
 > **Revisão 2 (2026-11-18) — conferir o período antes da prévia (Sales 11):** entra `GET /sales/periods/check?period_start=&period_end=` (§4, §6.3, casos 31 a 33), que só chama `validate_period` e `find_overlaps`.

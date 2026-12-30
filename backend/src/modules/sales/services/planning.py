@@ -66,9 +66,13 @@ class Plan:
     warnings: list[PreviewWarningOut]
 
 
-def compute_coverage(products: list[PlanProduct]) -> CoverageOut:
-    """Recipes and resale items cover; "Ignorar" does not (Sales 03 §6.1)."""
-    return pairing.coverage_of([(p.target_kind != LinkTarget.IGNORE, p.quantity, p.revenue) for p in products])
+def compute_coverage(products: list[PlanProduct], revenue: Decimal | None = None) -> CoverageOut:
+    """Recipes and resale items cover; "Ignorar" does not (Sales 03 §6.1). A manual entry has no value per
+    product: its total, when given, is all covered, because every line has a destination (decision 219)."""
+    coverage = pairing.coverage_of([(p.target_kind != LinkTarget.IGNORE, p.quantity, p.revenue) for p in products])
+    if revenue is None:
+        return coverage
+    return coverage.model_copy(update={"revenue": pairing.share(revenue, revenue)})
 
 
 def _requirements(
@@ -224,6 +228,6 @@ async def build_plan(session: AsyncSession, ctx: TenantContext, request: Posting
     return Plan(
         products=products,
         requests=requests,
-        coverage=compute_coverage(products),
+        coverage=compute_coverage(products, request.revenue),
         warnings=_warnings(products, recipes, items),
     )

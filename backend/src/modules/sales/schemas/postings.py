@@ -21,6 +21,7 @@ from src.modules.sales.database.model import LinkTarget
 from src.modules.sales.schemas.links import CoverageOut, ProductRowIn
 
 ManualQuantity = Annotated[Decimal, DecimalText, Field(gt=0, le=MANUAL_QUANTITY_MAX, decimal_places=3)]
+ManualRevenue = Annotated[Decimal, DecimalText, Field(gt=0, le=Decimal("999999999999.99"), decimal_places=2)]
 
 
 class PostingPeriodIn(BaseModel):
@@ -89,6 +90,8 @@ class PostingRequest(BaseModel):
     file: FileInfoIn | None = None
     rows: list[ProductRowIn] = Field(default_factory=list, max_length=PRODUCTS_MAX)
     lines: list[ManualLineIn] = Field(default_factory=list, max_length=MANUAL_LINES_MAX)
+    # The total sold in the period, manual entry only (decision 219). None = the posting has no value
+    revenue: ManualRevenue | None = None
 
     @model_validator(mode="after")
     def body_matches_the_source(self) -> Self:
@@ -96,6 +99,8 @@ class PostingRequest(BaseModel):
             raise ValueError("Um lançamento por arquivo leva o arquivo e as linhas lidas.")
         if self.source == "manual" and (self.file is not None or self.rows or not self.lines):
             raise ValueError("Um registro manual leva só os itens adicionados.")
+        if self.source == "file" and self.revenue is not None:
+            raise ValueError("O valor total é só do registro manual.")
         return self
 
     @property

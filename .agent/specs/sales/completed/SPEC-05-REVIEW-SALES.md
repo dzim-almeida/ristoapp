@@ -8,6 +8,8 @@
 | Bloqueia     | Sales 06 |
 | Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 10 a 16, 24, 25 e 34; Figma "Conferência" (`653:327`); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
+> **Revisão 4 (2026-12-30):** o corpo aceita `revenue`, o total vendido no período, só no registro manual ([Sales 25](./SPEC-25-MANUAL-REVENUE-SALES.md), decisão 219).
+>
 > **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** a conferência deixa de mostrar saldo, falta e lotes; fica o esperado pelas fichas ([Sales 20](./SPEC-20-ANALYTIC-SALES-SALES.md)). O texto abaixo é o contrato original.
 >
 > **Revisão 1 (2026-11-18) — colunas da conferência (Sales 14):** `PreviewItemOut` ganha `category: str` e `min_stock: Decimal` (unidade de exibição, 3 casas), de `get_stock_items`/`StockItemInfo` (`min_stock` entra no contrato do estoque, Inventory 24, revisão 3).

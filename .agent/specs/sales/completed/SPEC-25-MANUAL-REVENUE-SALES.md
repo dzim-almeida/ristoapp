@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Sales 20](./completed/SPEC-20-ANALYTIC-SALES-SALES.md) (concluída) |
-| Bloqueia     | [Sales 28](./SPEC-28-WINDOW-SUMMARY-SALES.md), [Sales 29](./SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) |
-| Referência   | [Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões **219**, 220, 221, 227; fatos F6 e F10; Vendas 29 do [acordo de vendas](../../docs/sales/ACORDO.md) |
+| Dependências | [Sales 20](./SPEC-20-ANALYTIC-SALES-SALES.md) (concluída) |
+| Bloqueia     | [Sales 28](../SPEC-28-WINDOW-SUMMARY-SALES.md), [Sales 29](../SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) |
+| Referência   | [Acordo](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões **219**, 220, 221, 227; fatos F6 e F10; Vendas 29 do [acordo de vendas](../../../docs/sales/ACORDO.md) |
 
 ---
 
@@ -23,7 +23,7 @@ O registro manual passa a aceitar o **total vendido no período**. Hoje ele grav
 **Fora do escopo**
 - Valor por item do registro manual: a decisão 219 é um total por registro.
 - Editar o valor de um lançamento já confirmado: lançamento não é editado (F10). Cancela e registra de novo.
-- Motivo "registro sem valor" na leitura: Sales 28 e [Stock-Count 60](../stock-count/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md).
+- Motivo "registro sem valor" na leitura: Sales 28 e [Stock-Count 60](../../stock-count/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md).
 - Tela: Sales 29.
 
 ## 3. Arquivos afetados
@@ -102,15 +102,15 @@ def compute_coverage(products: list[PlanProduct], revenue: Decimal | None = None
 
 ## 8. Ajustes em outras specs
 
-Ao concluir: nota de revisão na [Sales 04](./completed/SPEC-04-MANUAL-ENTRY-PERIOD-SALES.md) e na [Sales 05](./completed/SPEC-05-REVIEW-SALES.md) (o corpo aceita `revenue`) e na decisão 29 do [acordo de vendas](../../docs/sales/ACORDO.md).
+Ao concluir: nota de revisão na [Sales 04](./SPEC-04-MANUAL-ENTRY-PERIOD-SALES.md) e na [Sales 05](./SPEC-05-REVIEW-SALES.md) (o corpo aceita `revenue`) e na decisão 29 do [acordo de vendas](../../../docs/sales/ACORDO.md).
 
 ## 9. Critérios de aceite
 
-- [ ] Registro manual com valor grava `total_revenue = covered_revenue = valor`, e sem valor grava os dois nulos.
-- [ ] A conferência mostra a mesma cobertura que a confirmação grava.
-- [ ] Arquivo com `revenue` no corpo responde `422`.
-- [ ] Nenhuma migração nova (`uv run alembic check` sem operações).
-- [ ] `TEST_DB=local uv run pytest` verde.
+- [x] Registro manual com valor grava `total_revenue = covered_revenue = valor`, e sem valor grava os dois nulos.
+- [x] A conferência mostra a mesma cobertura que a confirmação grava.
+- [x] Arquivo com `revenue` no corpo responde `422`.
+- [x] Nenhuma migração nova (`uv run alembic check` sem operações).
+- [x] `TEST_DB=local uv run pytest` verde.
 
 ## 10. Casos de teste
 

@@ -185,14 +185,17 @@ def file_body(*rows: dict, sha: str = SAMPLE_SHA, start: date | None = None, end
     }
 
 
-def manual_body(*lines: dict, start: date | None = None, end: date | None = None) -> dict:
+def manual_body(*lines: dict, start: date | None = None, end: date | None = None, revenue: str | None = None) -> dict:
     today = datetime.now(UTC).date()
-    return {
+    body = {
         "source": "manual",
         "period_start": (start or today).isoformat(),
         "period_end": (end or today).isoformat(),
         "lines": list(lines),
     }
+    if revenue is not None:
+        body["revenue"] = revenue
+    return body
 
 
 def sold(code: str, name: str, quantity: str, revenue: str | None = "10.00", unit_price: str | None = None) -> dict:
