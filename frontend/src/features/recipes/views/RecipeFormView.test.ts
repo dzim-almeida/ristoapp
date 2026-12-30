@@ -10,8 +10,9 @@ import type { Role } from '@/features/auth/types'
 import { ApiError } from '@/shared/api/errors'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
+import { recipeKeys } from '../constants'
 import { recipesService } from '../service'
-import type { ConservationModeOption, ItemOption, Recipe, RecipeCosting } from '../types'
+import type { ConservationModeOption, ItemOption, Recipe, RecipeCosting, SingleDishPreview } from '../types'
 import RecipeFormView from './RecipeFormView.vue'
 
 const PRATOS = { id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e', name: 'Pratos Principais' }
@@ -110,7 +111,11 @@ beforeAll(() => {
   window.scrollTo = () => {}
 })
 
-async function mountView(path: string, role: Role = 'admin') {
+async function mountView(
+  path: string,
+  role: Role = 'admin',
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   useAuthStore().setSession({
     access_token: 't',
     token_type: 'bearer',
@@ -133,7 +138,7 @@ async function mountView(path: string, role: Role = 'admin') {
     { render: () => h(BaseTooltipProvider, () => h(RecipeFormView, { recipeId })) },
     {
       attachTo: document.body,
-      global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }]] },
+      global: { plugins: [router, [VueQueryPlugin, { queryClient }]] },
     },
   )
   await flushPromises()
@@ -336,6 +341,17 @@ describe('RecipeFormView edition', () => {
     expect(rows[errorRow - 1]!.attributes('data-row')).toBe('1')
   })
 
+  it('opens a recipe already in the cache without an error', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
+    queryClient.setQueryData(recipeKeys.recipe(RECIPE_ID), RECIPE)
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`, 'admin', queryClient)
+
+    expect((wrapper!.get('input[name="name"]').element as HTMLInputElement).value).toBe('Risoto de Cogumelos Trufado')
+    expect(recipesService.getRecipe).not.toHaveBeenCalled()
+    expect(errors).not.toHaveBeenCalled()
+  })
+
   it('offers to reactivate an inactive recipe', async () => {
     // case 21
     vi.mocked(recipesService.getRecipe).mockResolvedValue({ ...RECIPE, is_active: false })
@@ -365,6 +381,120 @@ describe('RecipeFormView edition', () => {
 
     expect(wrapper!.get('h1').text()).toBe('Ficha técnica não encontrada.')
     expect(button('Voltar ao painel')).toBeDefined()
+  })
+})
+
+describe('RecipeFormView of a dish with several portions (Tech-spec 30)', () => {
+  const OLD: Recipe = { ...RECIPE, portions: 4, yield_quantity: '1.000', yield_unit: 'un' }
+  const VALUES = { labor_cost: '3.50', additional_costs: '1.80', other_fees: '0.00', cost_per_dish: '3.56' }
+  const SINGLE_DISH: SingleDishPreview = { portions: 4, items: [], before: VALUES, after: VALUES }
+  const notice = () => wrapper!.find('[data-part="single-dish-notice"]')
+  const dialogButton = (label: string) =>
+    [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find((node) => node.textContent?.trim() === label)!
+
+  beforeEach(() => {
+    vi.mocked(recipesService.getRecipe).mockResolvedValue(OLD)
+    vi.spyOn(recipesService, 'previewSingleDish').mockResolvedValue(SINGLE_DISH)
+  })
+
+  it('asks whether the quantities are of all the portions or of one dish', async () => {
+    // case 1
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`, 'stockist')
+    expect(notice().text()).toContain('Esta ficha está com 4 porções')
+    expect(notice().text()).toContain(
+      'Cada venda conta a receita inteira, e o consumo esperado sai 4 vezes maior. As quantidades abaixo são de 4 pratos ou de 1?',
+    )
+    expect(button('São de 4: dividir por 4')!.attributes('disabled')).toBeUndefined()
+    expect(button('Já são de 1 prato')!.attributes('disabled')).toBeUndefined()
+  })
+
+  it('has no notice in a dish of one portion, a production or a new recipe', async () => {
+    // case 1
+    vi.mocked(recipesService.getRecipe).mockResolvedValue(RECIPE)
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+    expect(notice().exists()).toBe(false)
+    wrapper!.unmount()
+
+    vi.mocked(recipesService.getRecipe).mockResolvedValue({ ...OLD, recipe_type: 'sub_recipe' })
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+    expect(notice().exists()).toBe(false)
+    wrapper!.unmount()
+
+    await mountView('/fichas-tecnicas/nova')
+    expect(notice().exists()).toBe(false)
+  })
+
+  it('does not promise a wrong consumption when the old yield is another', async () => {
+    // case 2
+    vi.mocked(recipesService.getRecipe).mockResolvedValue({ ...OLD, yield_quantity: '4.000' })
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+    expect(notice().text()).toContain('Agora toda ficha de prato é de 1 prato. As quantidades abaixo são de 4 pratos ou de 1?')
+    expect(notice().text()).not.toContain('Cada venda conta')
+  })
+
+  it('does not ask the cook', async () => {
+    // case 3
+    vi.mocked(recipesService.getRecipe).mockResolvedValue({ ...OLD, financials: null })
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`, 'cook')
+    expect(wrapper!.get('h1').text()).toBe('Risoto de Cogumelos Trufado')
+    expect(notice().exists()).toBe(false)
+  })
+
+  it('waits for the changes to be saved or discarded', async () => {
+    // case 4
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+    expect(notice().text()).not.toContain('Salve ou descarte')
+    await typeDecimal('menuPrice', '45,00')
+
+    expect(notice().text()).toContain('Salve ou descarte as alterações antes de responder.')
+    expect(button('São de 4: dividir por 4')!.attributes('disabled')).toBeDefined()
+    expect(button('Já são de 1 prato')!.attributes('disabled')).toBeDefined()
+  })
+
+  it.each([
+    ['São de 4: dividir por 4', 'Dividir por 4', 'Ficha dividida por 4.'],
+    ['Já são de 1 prato', 'Confirmar', 'Ficha corrigida para 1 prato.'],
+  ])('starts over from the converted recipe: %s', async (answer, confirm, message) => {
+    // case 5
+    const update = vi.spyOn(recipesService, 'updateRecipe')
+    const converted = { ...OLD, portions: 1, items: [{ ...OLD.items[0]!, gross_quantity: '0.030', net_quantity: '0.030' }, OLD.items[1]!] }
+    vi.spyOn(recipesService, 'applySingleDish').mockResolvedValue(converted)
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+    await button(answer)!.trigger('click')
+    await flushPromises()
+    dialogButton(confirm).click()
+    await flushPromises()
+
+    expect(text()).toContain(message)
+    expect(notice().exists()).toBe(false)
+    expect((wrapper!.get('input[name="items[0].gross"]').element as HTMLInputElement).value).toBe('0,030')
+    // Nothing is pending: leaving does not ask
+    await button('Cancelar')!.trigger('click')
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull()
+    expect(update).not.toHaveBeenCalled()
+  })
+
+  it('reloads a recipe changed by someone else and says so', async () => {
+    const message = 'Esta ficha mudou. Abra de novo para ver como está.'
+    vi.spyOn(recipesService, 'applySingleDish').mockRejectedValue(new ApiError(409, 'RECIPE_PORTIONS_CHANGED', message))
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+    await button('São de 4: dividir por 4')!.trigger('click')
+    await flushPromises()
+    vi.mocked(recipesService.getRecipe).mockResolvedValue({ ...OLD, portions: 1, name: 'Risoto de Funghi' })
+    dialogButton('Dividir por 4').click()
+    await flushPromises()
+
+    expect(text()).toContain(message)
+    expect(notice().exists()).toBe(false)
+    expect((wrapper!.get('input[name="name"]').element as HTMLInputElement).value).toBe('Risoto de Funghi')
+  })
+
+  it('shows the missing page when the recipe is gone', async () => {
+    vi.mocked(recipesService.previewSingleDish).mockRejectedValue(new ApiError(404, 'RECIPE_NOT_FOUND', 'Ficha técnica não encontrada.'))
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+    await button('São de 4: dividir por 4')!.trigger('click')
+    await flushPromises()
+    expect(wrapper!.get('h1').text()).toBe('Ficha técnica não encontrada.')
   })
 })
 

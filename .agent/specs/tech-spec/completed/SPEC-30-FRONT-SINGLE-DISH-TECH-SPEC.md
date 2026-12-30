@@ -2,11 +2,17 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-30) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Tech-spec 28](./completed/SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md) |
+| Dependências | [Tech-spec 28](./SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md) |
 | Bloqueia     | — |
-| Referência   | [Acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 7 e 35; [Figma](../../docs/tech-spec/figma/LINKS.md) Ficha do prato 08 (`2271:6030`) e 09 (`2271:6194`) |
+| Referência   | [Acordo da importação](../../../docs/tech-spec/ACORDO-IMPORTACAO.md) decisões 7 e 35; [Figma](../../../docs/tech-spec/figma/LINKS.md) Ficha do prato 08 (`2271:6030`) e 09 (`2271:6194`) |
+
+> **Revisão 1 (2026-12-30) — implementação:**
+> - **Falha na prévia:** o diálogo mostra a mensagem com "Tentar de novo", porque sem a prévia não há o que confirmar.
+> - "Gastos adicionais" também aparece quando só o "Depois" tem valor, que é o caso de "Outros valores" somado.
+> - **Defeito antigo corrigido em `RecipeFormView.vue`:** com a ficha já em cache, `startFrom` usava `costing` antes de ele existir e o console mostrava erro. O teste foi acrescentado.
+> - O `BaseDialog` traz o "X" de fechar, que o frame 09 não tem. Ficou o padrão do sistema.
 
 ---
 
@@ -114,17 +120,17 @@ Abaixo de 640 px o diálogo ocupa a largura da tela menos as margens, que é o q
 
 ## 8. Ajustes em outras specs
 
-[Tech-spec 14](./completed/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md): nota de revisão com o texto do §6.3.
+[Tech-spec 14](./SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md): nota de revisão com o texto do §6.3.
 
 ## 9. Critérios de aceite
 
-- [ ] Aviso e diálogo conferem com os frames em 1280 px.
-- [ ] Os valores de "Depois" são os que a ficha mostra ao terminar.
-- [ ] Depois da conversão o aviso some e "Salvar" sem mudança não desfaz nada.
-- [ ] Em 390 px, aviso e diálogo cabem sem rolar para o lado.
-- [ ] axe sem violações nas stories novas.
-- [ ] Skill `verify`: um prato de 4 porções dividido e outro mantido.
-- [ ] Vitest, lint e `vue-tsc -p tsconfig.app.json` verdes.
+- [x] Aviso e diálogo conferem com os frames em 1280 px.
+- [x] Os valores de "Depois" são os que a ficha mostra ao terminar.
+- [x] Depois da conversão o aviso some e "Salvar" sem mudança não desfaz nada.
+- [x] Em 390 px, aviso e diálogo cabem sem rolar para o lado.
+- [x] axe sem violações nas stories novas.
+- [x] Skill `verify`: um prato de 4 porções dividido e outro mantido.
+- [x] Vitest, lint e `vue-tsc -p tsconfig.app.json` verdes.
 
 ## 10. Casos de teste
 

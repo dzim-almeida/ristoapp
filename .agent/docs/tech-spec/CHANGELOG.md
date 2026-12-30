@@ -2,6 +2,17 @@
 
 > Entradas anteriores a 2026-12-11: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Tech-spec 30: aviso na ficha do prato com mais de 1 porção (frontend)
+**Módulos afetados:** tech-spec (frontend, `recipes`).
+### Adicionado
+- Aviso no topo da ficha e diálogo com "Hoje" e "Depois" para dividir a ficha por N ou dizer que ela já é de 1 prato. Só para quem edita, e travado com alterações não salvas.
+### Alterado
+- O texto do rendimento antigo diz que ele divide o consumo esperado das vendas.
+### Corrigido
+- Erro no console ao abrir uma ficha que já estava em cache (`costing` usado antes de existir).
+### Verificado
+- No navegador, como estoquista: um prato de 4 porções dividido e outro mantido. Os valores finais são os do "Depois". Em 390 px não há rolagem lateral, e o axe não acusa nada nas 4 stories novas.
+
 ## 2026-12-30 — Tech-spec 29: tela de importação de pratos e produções (frontend)
 **Módulos afetados:** tech-spec (frontend, `recipes`; ajuste na prévia do backend).
 ### Alterado

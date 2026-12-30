@@ -72,7 +72,7 @@ Do [acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) e da [pla
 | 4 | Tech-spec 27 | [`SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md`](./completed/SPEC-27-IMPORT-CONFIRM-TECH-SPEC.md) | Backend | Concluída (2026-12-30) | Confirmação tudo ou nada, pendências e log |
 | 5 | Tech-spec 28 | [`SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md`](./completed/SPEC-28-SINGLE-DISH-CONVERSION-TECH-SPEC.md) | Backend | Concluída (2026-12-30) | Prato antigo com mais de 1 porção: dividir por N ou corrigir para 1 |
 | 6 | Tech-spec 29 | [`SPEC-29-FRONT-IMPORT-TECH-SPEC.md`](./completed/SPEC-29-FRONT-IMPORT-TECH-SPEC.md) | Frontend | Concluída (2026-12-30) | Envio, prévia, confirmação e resultado da importação |
-| 7 | Tech-spec 30 | [`SPEC-30-FRONT-SINGLE-DISH-TECH-SPEC.md`](./SPEC-30-FRONT-SINGLE-DISH-TECH-SPEC.md) | Frontend | Backlog, aprovada (2026-12-30) | Aviso na ficha do prato com mais de 1 porção |
+| 7 | Tech-spec 30 | [`SPEC-30-FRONT-SINGLE-DISH-TECH-SPEC.md`](./completed/SPEC-30-FRONT-SINGLE-DISH-TECH-SPEC.md) | Frontend | Concluída (2026-12-30) | Aviso na ficha do prato com mais de 1 porção |
 
 A Tech-spec 24 pertence à série do painel (branch `feat/dashboard`).
 

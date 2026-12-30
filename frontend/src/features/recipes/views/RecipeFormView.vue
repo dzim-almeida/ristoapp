@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query'
-import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { BaseAlert, BaseButton, BaseCard, BaseConfirmDialog, BaseEmptyState, BaseSkeleton } from '@/shared/components'
@@ -15,6 +15,8 @@ import RecipeShelfLifeSection from '../components/RecipeShelfLifeSection.vue'
 import RecipeStepsSection from '../components/RecipeStepsSection.vue'
 import SemiPreparedLinkNotice from '../components/SemiPreparedLinkNotice.vue'
 import SemiPreparedStockSection from '../components/SemiPreparedStockSection.vue'
+import SingleDishDialog from '../components/SingleDishDialog.vue'
+import SingleDishNotice from '../components/SingleDishNotice.vue'
 import SubRecipeFinancials from '../components/SubRecipeFinancials.vue'
 import { useConservationModeOptions } from '../composables/useConservationModes'
 import { useRecipe } from '../composables/useRecipe'
@@ -40,6 +42,7 @@ import type {
   RecipeFormValues,
   RecipeType,
   ShelfLifeLineValues,
+  SingleDishMode,
   SubRecipeFinancials as SubRecipeFinancialsValues,
 } from '../types'
 
@@ -127,6 +130,9 @@ const recipeType = computed(() => values.value.recipeType)
 /** The values the form started from: dirty is any difference from them. */
 const baseline = ref<RecipeFormValues>(recipeFormDefaults(initialType))
 const dirty = computed(() => JSON.stringify(values.value) !== JSON.stringify(baseline.value))
+
+// Before the watch below, which runs at once with a recipe of the cache and resets it
+const costing = useRecipeCosting(values, canEdit)
 
 function startFrom(current: Recipe): void {
   const next = recipeFormValues(current)
@@ -261,8 +267,6 @@ function onSubmit(): void {
 }
 
 // --- live costs (§8.2) -----------------------------------------------------------------------
-const costing = useRecipeCosting(values, canEdit)
-
 /** The preview, or the saved recipe until the first change. */
 const sourceFinancials = computed(() => costing.costing.value?.financials ?? recipe.value?.financials ?? null)
 const financials = computed<FinalDishFinancialsValues | null>(() => {
@@ -336,6 +340,32 @@ async function onReactivate(): Promise<void> {
   }
 }
 
+// --- dish with several portions (Tech-spec 30) ---------------------------------------------------
+const severalPortions = computed(
+  () => canEdit.value && !isNew.value && recipe.value?.recipe_type === 'final_dish' && recipe.value.portions > 1,
+)
+/** What the dialog is about; it keeps the recipe as it was while it closes. */
+const singleDish = shallowRef<{ recipe: Recipe; mode: SingleDishMode } | null>(null)
+const singleDishOpen = ref(false)
+
+function answerPortions(mode: SingleDishMode): void {
+  if (!recipe.value || dirty.value) return
+  singleDish.value = { recipe: recipe.value, mode }
+  singleDishOpen.value = true
+}
+
+function onSingleDish(converted: Recipe): void {
+  startFrom(converted)
+  say(singleDish.value?.mode === 'divide' ? `Ficha dividida por ${singleDish.value.recipe.portions}.` : 'Ficha corrigida para 1 prato.')
+}
+
+/** Someone changed the recipe since it was opened: the form shows it as it is now. */
+async function onPortionsChanged(message: string): Promise<void> {
+  const { data } = await query.refetch()
+  if (data) startFrom(data)
+  say(message, 'danger')
+}
+
 // --- texts -----------------------------------------------------------------------------------
 const TYPE_LABELS: Record<RecipeType, string> = { final_dish: 'Prato', sub_recipe: 'Produção' }
 const title = computed(() => (isNew.value ? 'Cadastro de Ficha Técnica' : (recipe.value?.name ?? '')))
@@ -402,6 +432,8 @@ const savedMessage = computed(() =>
       />
 
       <BaseAlert v-if="notice" :floating="notice.tone === 'success'" :tone="notice.tone" live>{{ notice.message }}</BaseAlert>
+
+      <SingleDishNotice v-if="severalPortions && recipe" :recipe="recipe" :locked="dirty" @answer="answerPortions" />
 
       <form ref="formElement" novalidate aria-labelledby="recipe-form-title" class="flex flex-col gap-6" @submit.prevent="onSubmit">
         <BaseAlert v-if="alert" tone="danger" live>{{ alert }}</BaseAlert>
@@ -522,6 +554,16 @@ const savedMessage = computed(() =>
         :message="savedMessage"
         @another="registerAnother"
         @back="backToDashboard"
+      />
+
+      <SingleDishDialog
+        v-if="singleDish"
+        v-model:open="singleDishOpen"
+        :recipe="singleDish.recipe"
+        :mode="singleDish.mode"
+        @applied="onSingleDish"
+        @changed="onPortionsChanged"
+        @gone="gone = true"
       />
 
       <BaseConfirmDialog

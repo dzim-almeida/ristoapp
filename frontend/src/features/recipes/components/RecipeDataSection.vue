@@ -267,8 +267,8 @@ function chooseContainer(option: ComboboxOption | null): void {
         </BaseField>
         <p data-part="dish-yield-hint" class="mt-1.5 text-xs text-text-muted">O rendimento de um prato é sempre o próprio prato.</p>
         <p v-if="oldDishYield" data-part="old-dish-yield" class="mt-1 text-xs text-amber">
-          Este prato foi cadastrado com rendimento de {{ oldDishYield }}. Pratos agora rendem 1 prato; o valor antigo fica
-          só como registro e não entra no custo.
+          Este prato foi cadastrado com rendimento de {{ oldDishYield }}. Ele não entra no custo, mas divide o consumo
+          esperado das vendas.
         </p>
       </div>
       <form.Field v-else name="yieldQuantity">
