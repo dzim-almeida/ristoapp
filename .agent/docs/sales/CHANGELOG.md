@@ -1,5 +1,10 @@
 # Sales — Histórico de alterações
 
+## 2026-12-30 — Planejamento: vendas de volta à contagem e ao CMV (sem código)
+**Módulos afetados:** sales, stock-count (docs)
+### Adicionado
+- [Acordo](./ACORDO-VENDAS-E-CMV.md) (decisões 205 a 228) e [ADR-003](./adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md): dia de vendas confirmado no fechamento, dia sem vendas, valor no registro manual, período repetido bloqueia o CMV % e a ordem das nove specs, ainda a escrever.
+
 ## 2026-12-23 — Sales 22: revenda ligada ao caixa na troca de unidade do insumo (backend)
 **Módulos afetados:** sales (backend). Sem migração.
 ### Adicionado

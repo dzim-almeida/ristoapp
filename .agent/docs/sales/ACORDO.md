@@ -4,6 +4,8 @@ _Última atualização: 2026-11-19 · Status: **fechado**. Em 2026-11-19 o usuá
 
 > **Revisão (2026-11-30), aprovada pelo usuário:** as vendas passam a ser só análise e deixam de gravar no livro-razão; saem a baixa, a cobertura por saldo, as divergências e a resolução ([ADR-002 da Contagem](../stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md), [acordo da contagem e da etiqueta](../stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisão 118, que mantém as 59 a 62 do acordo da baixa). O código segue o texto abaixo até a Sales 20.
 
+> **Revisão (2026-12-30), aprovada pelo usuário:** a decisão 24 (sobreposição de período só avisa) e a 29 (registro manual sem valor) mudam quando a série do [acordo das vendas e do CMV](./ACORDO-VENDAS-E-CMV.md) for implementada (decisões 216, 217 e 219). Até lá valem como estão.
+
 O administrador lança as vendas do restaurante por arquivo CSV/Excel do caixa, por produto ou por registro manual, e o sistema baixa os insumos pelas fichas técnicas. As specs citam as decisões pelo número.
 
 **Origem das decisões.** `[V]` documento de visão · `[L1]`, `[L2]`, `[L3]` lotes de discussão, todos fechados pelo usuário em 2026-11-18 (L1: escopo fora do `sales`, rascunho, ficha inativa, item de revenda, ritmo de lançamento; L2: estado entre os passos, regra do `is_resale`, quem vê o aviso, reenvio de arquivo estornado, sugestão de ficha; L3: arredondamento, limite do arquivo, regras do período, menu, onde resolver divergências) · `[L4]` resposta do usuário à revisão do acordo, 2026-11-18 · `[A]` proposta do agente a partir dos fatos da §1.2, "(a confirmar)" na revisão.
