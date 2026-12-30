@@ -1,6 +1,6 @@
 # Acordo — vendas de volta à contagem e ao CMV
 
-_Última atualização: 2026-12-30 · Status: **fechado nas decisões [U]** (recomendações aprovadas pelo usuário em 2026-12-30); as [P] são detalhes propostos pelo agente, listados na §6. Specs ainda não escritas. Não implementado._
+_Última atualização: 2026-12-30 · Status: **fechado nas decisões [U]** (recomendações aprovadas pelo usuário em 2026-12-30); as [P] são detalhes propostos pelo agente, listados na §6. Specs escritas em 2026-12-30, em revisão pelo usuário. Não implementado._
 
 As vendas foram desligadas da contagem de propósito enquanto o módulo era remodelado (decisão 147 do [acordo da contagem e da etiqueta](../stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md)). A tela de vendas continua funcionando e gravando lançamentos, mas o CMV e o relatório da contagem não leem nada deles. Esta série corrige o que daria número errado e só então religa a leitura.
 
@@ -115,32 +115,34 @@ As specs fixam os corpos. Tudo com `AdminContext`.
 | `GET /sales/closed-days?start&end` · `POST /sales/closed-days` · `DELETE /sales/closed-days/{day}` | Lista, marca e desmarca dias sem vendas | 212 a 215 |
 | `POST /sales/postings/{posting_id}/overlap-confirmation` | Confirma que são vendas diferentes | 216, 217 |
 | `POST /stock-count/executions/{execution_id}/submit` | Corpo opcional com o último dia de vendas | 205, 208, 209 |
-| `PUT /stock-count/executions/{execution_id}/sales-day` | Confirma ou corrige depois | 210 |
+| `PATCH /stock-count/executions/{execution_id}/sales-day` (era `PUT` na versão preliminar; o [contrato da API](../../rules/api-contract.md) §2 não usa `PUT`) | Confirma ou corrige depois | 210 |
 | `GET /stock-count/cmv` (e ciclo) e relatório da contagem | Janela, faturamento, CMV %, cobertura, motivos e esperado | 206, 218, 221, 222, 224 |
 
 | Código | Quando |
 |--------|--------|
 | `409 DAY_HAS_SALES` | Marcar dia coberto por lançamento confirmado |
 | `422 SALES_DAY_INVALID` | Dia fora dos limites da 208, ou contagem que não é fechamento |
+| `422 CLOSED_DAYS_INVALID` / `404 CLOSED_DAY_NOT_FOUND` | Dia fora dos limites da 215 / desmarcar dia não marcado (Sales 24) |
+| `422 OVERLAP_INVALID` | Confirmar par sem dia em comum (Sales 25) |
 | `404` / `403` | Recurso de outra empresa ou inexistente / papel sem permissão |
 
 **Motivos na tela no lugar do CMV %:** dia de vendas não confirmado; dias sem lançamento (com a lista); lançamento que atravessa o fechamento; período repetido a confirmar (com os códigos); registro sem valor (com os códigos); nenhum dia de venda entre os fechamentos. Textos exatos na spec de frontend.
 
 ## 5. Mapeamento das specs
 
-Numeração provisória. Uma branch para a série (`feat/sales-cmv`), um commit por spec.
+Specs escritas em 2026-12-30. Uma branch para a série (`feat/sales-cmv`), um commit por spec. Ordem, cuidados e verificação final no [roteiro](../../specs/sales/ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md).
 
 | Ordem | Spec | Camada | Conteúdo | Decisões | Depende de |
 |-------|------|--------|----------|----------|------------|
-| 1 | Sales 23 | Backend | Valor opcional no registro manual | 219 | — |
-| 2 | Sales 24 | Backend + migração | Dias sem vendas | 212 a 215 | — |
-| 3 | Sales 25 | Backend + migração | Confirmação de período repetido | 216, 217 | Sales 24 (cadeia de migração) |
-| 4 | Sales 26 | Backend | Leitura única das vendas para a contagem: motivos, cobertura, faturamento e valor esperado de várias janelas numa consulta | 216, 218, 219, 221, 226 | Sales 23, 24, 25 |
-| 5 | Stock-Count 59 | Backend + migração | Último dia de vendas no fechamento | 205, 207 a 211 | Sales 25 (cadeia de migração) |
-| 6 | Stock-Count 60 | Backend | CMV % e relatório com a mesma data, vendas na composição, troca de unidade | 206, 211, 218, 221, 222, 224 a 226 | Sales 26, Stock-Count 59 |
-| 7 | Sales 27 | Frontend | Valor no manual, dias sem vendas, período repetido | 212 a 219 | Sales 23, 24, 25 |
-| 8 | Stock-Count 61 | Frontend | Dia de vendas na finalização e depois; faturamento, CMV %, motivos e esperado, escondidos enquanto a leitura estiver desligada | 205 a 211, 218, 221, 222, 224 | Stock-Count 60 |
-| 9 | Stock-Count 62 | Backend + docs | Religar: constante, os 4 testes que afirmam o contrário, documentação, verificação no navegador | 228 | todas |
+| 1 | [Sales 23](../../specs/sales/SPEC-23-MANUAL-REVENUE-SALES.md) | Backend | Valor opcional no registro manual | 219 | — |
+| 2 | [Sales 24](../../specs/sales/SPEC-24-CLOSED-DAYS-SALES.md) | Backend + migração | Dias sem vendas | 212 a 215 | — |
+| 3 | [Sales 25](../../specs/sales/SPEC-25-OVERLAP-CONFIRMATION-SALES.md) | Backend + migração | Confirmação de período repetido | 216, 217 | Sales 24 (cadeia de migração) |
+| 4 | [Sales 26](../../specs/sales/SPEC-26-WINDOW-SUMMARY-SALES.md) | Backend | Leitura única das vendas para a contagem: motivos, cobertura, faturamento e valor esperado de várias janelas numa consulta | 216, 218, 219, 221, 226 | Sales 23, 24, 25 |
+| 5 | [Stock-Count 59](../../specs/stock-count/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) | Backend + migração | Último dia de vendas no fechamento | 205, 207 a 211 | Sales 25 (cadeia de migração) |
+| 6 | [Stock-Count 60](../../specs/stock-count/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) | Backend | CMV % e relatório com a mesma data, vendas na composição, troca de unidade | 206, 211, 218, 221, 222, 224 a 226 | Sales 26, Stock-Count 59 |
+| 7 | [Sales 27](../../specs/sales/SPEC-27-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) | Frontend | Valor no manual, dias sem vendas, período repetido | 212 a 219 | Sales 23, 24, 25 |
+| 8 | [Stock-Count 61](../../specs/stock-count/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | Frontend | Dia de vendas na finalização e depois; faturamento, CMV %, motivos e esperado, escondidos enquanto a leitura estiver desligada | 205 a 211, 218, 221, 222, 224 | Stock-Count 60 |
+| 9 | [Stock-Count 62](../../specs/stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Religar: constante, os 4 testes que afirmam o contrário, documentação, verificação no navegador | 228 | todas |
 
 A Stock-Count 62 também corrige os textos que ainda dizem que a venda baixa estoque: `docs/sales/README.md` (é do time: propor), `specs/sales/README.md`, a referência a `useSalesStatus.ts` no `CODEMAP.md` e a linha do módulo no `AGENT.md` §1.
 
