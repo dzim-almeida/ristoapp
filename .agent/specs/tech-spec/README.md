@@ -60,7 +60,7 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 |------|---------|--------|----------|---------------|
 | Tech-spec 23 | [`SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md`](./completed/SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md) | Backend | Concluída (2026-12-23) | Fichas passam para o insumo novo, com conferência da quantidade e do custo |
 
-### Série da importação de pratos e produções (em implementação)
+### Série da importação de pratos e produções (concluída)
 
 Do [acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) e da [planilha aprovada](../../docs/tech-spec/MODELO-PLANILHA-IMPORTACAO.md). A cobertura das 39 decisões está no acordo §5. Ordem e verificação final no [roteiro da importação](./ROTEIRO-IMPLEMENTACAO-IMPORTACAO.md).
 
