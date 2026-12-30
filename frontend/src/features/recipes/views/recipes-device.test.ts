@@ -13,7 +13,7 @@ import { deviceRecipesService } from '../device/service'
 import { DEVICE_RECIPE_ROUTE_NAME, DEVICE_RECIPES_ROUTE_NAME } from '../route'
 import { recipesService } from '../service'
 import type { Paginated, Recipe, RecipeListItem } from '../types'
-import RecipeFormView from './RecipeFormView.vue'
+import RecipeDetailView from './RecipeDetailView.vue'
 import RecipesView from './RecipesView.vue'
 
 const RECIPE_ID = '11111111-1111-4111-8111-111111111111'
@@ -31,6 +31,11 @@ const ROW: RecipeListItem = {
   health: null,
   missing_cost: false,
   has_shelf_life: true,
+  consolidated_cost: null,
+  yield_quantity: '2.500',
+  yield_unit: 'kg',
+  cost_per_unit: null,
+  shelf_lives: [{ name: 'Refrigerado', shelf_life: { value: 3, unit: 'days', hours: 72 } }],
 }
 
 const RECIPE: Recipe = {
@@ -75,7 +80,7 @@ async function mountAt(path: string) {
         component: RouterView,
         children: [
           { path: '', name: DEVICE_RECIPES_ROUTE_NAME, component: RecipesView, meta: device },
-          { path: ':recipeId', name: DEVICE_RECIPE_ROUTE_NAME, component: RecipeFormView, props: true, meta: device },
+          { path: ':recipeId', name: DEVICE_RECIPE_ROUTE_NAME, component: RecipeDetailView, props: true, meta: device },
         ],
       },
     ],
@@ -96,7 +101,7 @@ beforeEach(() => {
   vi.spyOn(deviceRecipesService, 'listRecipes').mockResolvedValue(page([ROW]))
   vi.spyOn(deviceRecipesService, 'listCategoryOptions').mockResolvedValue([])
   vi.spyOn(deviceRecipesService, 'getRecipe').mockResolvedValue(RECIPE)
-  for (const name of ['listRecipes', 'getSummary', 'getRecipe', 'listCategoryOptions'] as const) vi.spyOn(recipesService, name)
+  for (const name of ['listRecipes', 'getSummary', 'getRecipe', 'getHistory', 'listCategoryOptions'] as const) vi.spyOn(recipesService, name)
 })
 
 afterEach(() => {
@@ -124,12 +129,18 @@ describe('recipes on the device', () => {
     expect([api.canEdit.value, api.isAdmin.value, api.canViewCosts.value]).toEqual([false, false, false])
   })
 
-  it('lists the recipes without "Ficha técnica", the summary nor the app service', async () => {
+  it('lists the recipes without "Nova ficha técnica", the summary nor the app service', async () => {
     // Tech-spec 16 · case 2
     await mountAt('/dispositivo/fichas')
 
     expect(text()).toContain('Molho Rústico')
-    expect(buttons()).not.toContain('Ficha técnica')
+    expect(buttons()).not.toContain('Nova ficha técnica')
+    // Tech-spec 36 · cases 8 and 13: its own columns, no money, and "fichas" in the footer
+    const headers = [...document.querySelectorAll('th')].map((cell) => cell.textContent?.trim())
+    expect(headers).toEqual(['Ficha técnica', 'Categoria', 'Tipo', 'Rendimento', 'Validade', 'Situação', 'Ações'])
+    expect(text()).toContain('2,5 kg')
+    expect(text()).not.toContain('R$')
+    expect(document.querySelector('[data-part="range"]')!.textContent).toContain('ficha')
     expect(buttons()).not.toContain('Categorias')
     expect(recipesService.getSummary).not.toHaveBeenCalled()
     expect(recipesService.listRecipes).not.toHaveBeenCalled()
@@ -137,37 +148,45 @@ describe('recipes on the device', () => {
     expect(link.getAttribute('href')).toBe(`/dispositivo/fichas/${RECIPE_ID}`)
   })
 
-  it('opens the recipe read only, without save nor status actions', async () => {
-    // Tech-spec 16 · case 3
+  it('opens the recipe to read, without values nor actions (Tech-spec 16 · case 3, Tech-spec 38 · case 5)', async () => {
     await mountAt(`/dispositivo/fichas/${RECIPE_ID}`)
 
     expect(deviceRecipesService.getRecipe).toHaveBeenCalledWith(RECIPE_ID)
-    expect(document.querySelector('input[name="name"]')!.hasAttribute('readonly')).toBe(true)
-    expect(buttons().some((label) => /^Salvar|Inativar|Excluir|Duplicar/.test(label))).toBe(false)
-    expect(text()).not.toContain('Dados Financeiros da Ficha')
+    expect(document.querySelector('h1')!.textContent).toBe('Risoto de Cogumelos')
+    expect(text()).toContain('Refogar o arroz')
+    expect(document.querySelector('input, textarea')).toBeNull()
+    expect(buttons()).toEqual(['Voltar para Fichas Técnicas'])
+    expect(text()).not.toMatch(/R\$|CMV|Custo|Histórico/)
+    expect(recipesService.getRecipe).not.toHaveBeenCalled()
+    expect(recipesService.getHistory).not.toHaveBeenCalled()
   })
 
-  it('opens a recipe whose lines have no stock level, without the badge (Tech-spec 19 · case 6)', async () => {
-    vi.mocked(deviceRecipesService.getRecipe).mockResolvedValue({
-      ...RECIPE,
-      items: [
-        {
-          id: '22222222-2222-4222-8222-222222222222',
-          position: 1,
-          inventory_item: { id: '3fa85f64-5717-4562-b3fc-2c963f66afa6', name: 'Arroz Arbóreo', kind: 'raw', unit: 'kg', is_active: true, sub_recipe_id: null },
-          unit: 'kg',
-          gross_quantity: '0.120',
-          net_quantity: '0.120',
-          correction_factor: '1.0000',
-          cost: null,
-          missing_cost: false,
-        },
-      ],
+  it('opens a preparation of the composition in the area of the device (Tech-spec 38 · case 5)', async () => {
+    const line = (position: number, name: string, subRecipeId: string | null): Recipe['items'][number] => ({
+      id: `2222222${position}-2222-4222-8222-222222222222`,
+      position,
+      inventory_item: {
+        id: `3333333${position}-3333-4333-8333-333333333333`,
+        name,
+        kind: subRecipeId ? 'semi_prepared' : 'raw',
+        unit: 'kg',
+        is_active: true,
+        sub_recipe_id: subRecipeId,
+      },
+      unit: 'kg',
+      gross_quantity: '0.120',
+      net_quantity: '0.120',
+      correction_factor: '1.0000',
+      cost: null,
+      missing_cost: false,
     })
+    const MOLHO_ID = '99999999-1111-4111-8111-111111111111'
+    vi.mocked(deviceRecipesService.getRecipe).mockResolvedValue({ ...RECIPE, items: [line(1, 'Arroz Arbóreo', null), line(2, 'Molho Rústico', MOLHO_ID)] })
     await mountAt(`/dispositivo/fichas/${RECIPE_ID}`)
 
     expect(text()).toContain('Arroz Arbóreo')
-    expect(document.querySelector('[data-part="stock-level"]')).toBeNull()
+    const links = [...document.querySelectorAll('tbody a')].map((link) => link.getAttribute('href'))
+    expect(links).toEqual([`/dispositivo/fichas/${MOLHO_ID}`])
   })
 
   it('keeps the actions of the app for who could see them', async () => {

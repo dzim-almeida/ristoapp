@@ -10,6 +10,7 @@ import type { Role } from '@/features/auth/types'
 import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
+import { handNotice, takeNotice } from '../composables/useRecipeNavigation'
 import { recipesService } from '../service'
 import type { Paginated, RecipeListItem } from '../types'
 import RecipesView from './RecipesView.vue'
@@ -28,6 +29,11 @@ function recipe(index: number): RecipeListItem {
     health: 'balanced',
     missing_cost: false,
     has_shelf_life: null,
+    consolidated_cost: '32.30',
+    yield_quantity: '1.000',
+    yield_unit: 'un',
+    cost_per_unit: null,
+    shelf_lives: null,
   }
 }
 
@@ -54,6 +60,7 @@ async function mountView(role: Role = 'admin', path = '/fichas-tecnicas') {
       { path: '/fichas-tecnicas/nova', name: 'ficha-tecnica-nova', component: { render: () => null } },
       { path: '/fichas-tecnicas/importar', name: 'fichas-tecnicas-importar', component: { render: () => null } },
       { path: '/fichas-tecnicas/:recipeId', name: 'ficha-tecnica', component: { render: () => null } },
+      { path: '/fichas-tecnicas/:recipeId/editar', name: 'ficha-tecnica-editar', component: { render: () => null } },
     ],
   })
   await router.push(path)
@@ -76,6 +83,7 @@ beforeEach(() => {
     average_cmv_percent: type === 'final_dish' ? '30.1' : null,
     average_profit: type === 'final_dish' ? '62.20' : null,
     without_shelf_life: type === 'sub_recipe' ? 3 : null,
+    incomplete_cost: 0,
     counts: { final_dish: 38, sub_recipe: 12 },
   }))
   vi.spyOn(recipesService, 'listCategoryOptions').mockResolvedValue([])
@@ -97,10 +105,17 @@ describe('RecipesView', () => {
     expect(button('Categorias')).toBeDefined()
     // Tech-spec 11 case 1
     expect(button('Modos de conservação')).toBeDefined()
-    expect(button('Ficha técnica')).toBeDefined()
+    expect(button('Nova ficha técnica')).toBeDefined()
     expect(wrapper!.findAll('[data-part="summary"] > li')).toHaveLength(3)
     // The range of the page in the table footer (UI 15 D5: no count in the toolbar)
-    expect(wrapper!.get('[data-part="range"]').text()).toBe('Exibindo 1–2 de 38 pratos')
+    expect(wrapper!.get('[data-part="range"]').text()).toBe('Exibindo 1 a 2 de 38 pratos')
+  })
+
+  it('shows no notice of an import: the result has its own screen now (Tech-spec 29)', async () => {
+    window.history.replaceState({ recipeImportNotice: '1 ficha técnica cadastrada com sucesso.' }, '')
+    await mountView('admin')
+
+    expect(wrapper!.text()).not.toContain('cadastrada com sucesso')
   })
 
   it('keeps the search and the filters inside the table card', async () => {
@@ -118,12 +133,12 @@ describe('RecipesView', () => {
     expect(card.find('[data-part="count"]').exists()).toBe(false)
   })
 
-  it('shows "Ficha técnica" but not "Categorias" to a stockist', async () => {
+  it('shows "Nova ficha técnica" but not "Categorias" to a stockist', async () => {
     // case 13
     vi.spyOn(recipesService, 'listRecipes').mockResolvedValue(page([recipe(1)]))
     await mountView('stockist')
 
-    expect(button('Ficha técnica')).toBeDefined()
+    expect(button('Nova ficha técnica')).toBeDefined()
     expect(button('Categorias')).toBeUndefined()
     expect(button('Modos de conservação')).toBeUndefined()
   })
@@ -134,10 +149,10 @@ describe('RecipesView', () => {
 
     expect(wrapper!.findAll('[data-part="summary"] > li')).toHaveLength(1)
     expect(wrapper!.text()).not.toContain('Toda saúde financeira')
-    expect(button('Ficha técnica')).toBeUndefined()
+    expect(button('Nova ficha técnica')).toBeUndefined()
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ health: null }))
     // F15 (2026-12-04): the cook does not see costs, so the subtitle does not promise them
-    expect(wrapper!.get('header p.text-text-muted').text()).toBe('Padronização de receitas e rendimento da cozinha.')
+    expect(wrapper!.get('header p.text-text-muted').text()).toBe('Rendimento e modo de preparo de pratos e preparos.')
   })
 
   it('offers the first recipe to who writes when the company has none', async () => {
@@ -147,7 +162,7 @@ describe('RecipesView', () => {
 
     expect(wrapper!.text()).toContain('Nenhum prato cadastrado')
     expect(wrapper!.text()).toContain('Os pratos cadastrados aparecem aqui com custo, preço de venda e CMV.')
-    expect(wrapper!.findAll('button').filter((candidate) => candidate.text() === 'Ficha técnica')).toHaveLength(2)
+    expect(wrapper!.findAll('button').filter((candidate) => candidate.text() === 'Nova ficha técnica')).toHaveLength(2)
   })
 
   it('opens on the dishes tab, with the tabs named alone, and asks only for the dishes', async () => {
@@ -156,34 +171,34 @@ describe('RecipesView', () => {
     await mountView('admin')
 
     expect(wrapper!.get('[role="radio"][aria-checked="true"]').text()).toBe('Pratos')
-    expect(wrapper!.findAll('[role="radio"]').map((tab) => tab.text())).toEqual(['Pratos', 'Produção'])
+    expect(wrapper!.findAll('[role="radio"]').map((tab) => tab.text())).toEqual(['Pratos', 'Preparos'])
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'final_dish' }))
     expect(wrapper!.findAll('[data-part="summary"] dt').map((label) => label.text())).toEqual([
       'Total de pratos',
-      'CMV do cardápio',
-      'Lucro líquido unitário',
+      'CMV médio dos pratos',
+      'Lucro médio por prato',
     ])
   })
 
   it('switches to the production tab: its cards, its columns, its noun and a clean category and health', async () => {
     // Tech-spec 21 cases 5, 6 and 7
-    const sub = { ...recipe(7), recipe_type: 'sub_recipe' as const, menu_price: null, cmv_percent: null, health: null, has_shelf_life: true }
+    const sub = { ...recipe(7), recipe_type: 'sub_recipe' as const, menu_price: null, cmv_percent: null, health: null, has_shelf_life: true, shelf_lives: [] }
     const list = vi.spyOn(recipesService, 'listRecipes').mockResolvedValue(page([recipe(1)], 38))
     await mountView('admin', '/fichas-tecnicas?busca=mol&categoria=7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e&saude=alerta&status=ativas')
 
     list.mockResolvedValue(page([sub], 12))
-    await wrapper!.findAll('[role="radio"]').find((tab) => tab.text().startsWith('Produção'))!.trigger('click')
+    await wrapper!.findAll('[role="radio"]').find((tab) => tab.text().startsWith('Preparos'))!.trigger('click')
     await flushPromises()
 
     expect(router.currentRoute.value.query).toEqual({ busca: 'mol', status: 'ativas', tipo: 'sub-receita' })
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'sub_recipe', categoryId: null, health: null, search: 'mol', page: 1 }))
     expect(wrapper!.findAll('[data-part="summary"] dt').map((label) => label.text())).toEqual(['Total de preparos', 'Sem validade'])
     const headers = wrapper!.findAll('th').map((cell) => cell.text())
-    expect(headers).toContain('Custo por dose')
+    expect(headers).toContain('Custo por unidade')
     expect(headers).not.toContain('Preço de venda')
     expect(headers).not.toContain('CMV %')
     expect(wrapper!.text()).not.toContain('Toda saúde financeira')
-    expect(wrapper!.get('[data-part="range"]').text()).toBe('Exibindo 1–1 de 12 preparos')
+    expect(wrapper!.get('[data-part="range"]').text()).toBe('Exibindo 1 a 1 de 12 preparos')
   })
 
   it('lets the old tipo=sub-receita link open on the production tab, and drops the health there', async () => {
@@ -191,11 +206,11 @@ describe('RecipesView', () => {
     const list = vi.spyOn(recipesService, 'listRecipes').mockResolvedValue(page([]))
     await mountView('admin', '/fichas-tecnicas?tipo=sub-receita&saude=alerta')
 
-    expect(wrapper!.get('[role="radio"][aria-checked="true"]').text()).toContain('Produção')
+    expect(wrapper!.get('[role="radio"][aria-checked="true"]').text()).toContain('Preparos')
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'sub_recipe', health: null }))
     expect(router.currentRoute.value.query).toEqual({ tipo: 'sub-receita' })
     expect(wrapper!.text()).toContain('Nenhum preparo cadastrado')
-    expect(wrapper!.text()).toContain('Os preparos de produção aparecem aqui com custo por dose e validade.')
+    expect(wrapper!.text()).toContain('Os preparos cadastrados aparecem aqui com custo, rendimento e validade.')
   })
 
   it('reads only the categories of the group of the tab', async () => {
@@ -205,7 +220,7 @@ describe('RecipesView', () => {
     await mountView('admin')
     expect(options).toHaveBeenLastCalledWith('dish')
 
-    await wrapper!.findAll('[role="radio"]').find((tab) => tab.text().startsWith('Produção'))!.trigger('click')
+    await wrapper!.findAll('[role="radio"]').find((tab) => tab.text().startsWith('Preparos'))!.trigger('click')
     await flushPromises()
     expect(options).toHaveBeenLastCalledWith('production')
   })
@@ -215,7 +230,7 @@ describe('RecipesView', () => {
     vi.spyOn(recipesService, 'listRecipes').mockResolvedValue(page([recipe(1)]))
     await mountView('admin', '/fichas-tecnicas?tipo=sub-receita')
 
-    await button('Ficha técnica')!.trigger('click')
+    await button('Nova ficha técnica')!.trigger('click')
     await flushPromises()
 
     expect(router.currentRoute.value.name).toBe('ficha-tecnica-nova')
@@ -227,7 +242,7 @@ describe('RecipesView', () => {
     vi.spyOn(recipesService, 'getSummary').mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'Sem conexão.'))
     await mountView('admin')
 
-    expect(wrapper!.findAll('[role="radio"]').map((tab) => tab.text())).toEqual(['Pratos', 'Produção'])
+    expect(wrapper!.findAll('[role="radio"]').map((tab) => tab.text())).toEqual(['Pratos', 'Preparos'])
   })
 
   it('explains a filter without results and clears it', async () => {
@@ -241,15 +256,64 @@ describe('RecipesView', () => {
     expect(router.currentRoute.value.query).toEqual({})
   })
 
-  it('shows the load error with "Tentar de novo"', async () => {
-    // case 16
+  it('shows the load error inside the table; "Tentar novamente" asks the list and the summary again', async () => {
+    // case 16; Tech-spec 36 case 9
     const list = vi.spyOn(recipesService, 'listRecipes').mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'Sem conexão.'))
     await mountView('admin')
 
-    expect(wrapper!.text()).toContain('Não foi possível carregar as fichas técnicas.')
+    const card = wrapper!.get('[data-part="recipes-card"]')
+    expect(card.text()).toContain('Não foi possível carregar as fichas técnicas')
+    expect(card.text()).toContain('Sem conexão.')
+    expect(wrapper!.find('[role="alert"]').exists()).toBe(false)
     list.mockResolvedValue(page([recipe(1)]))
-    await button('Tentar de novo')!.trigger('click')
+    vi.mocked(recipesService.getSummary).mockClear()
+    await button('Tentar novamente')!.trigger('click')
     await flushPromises()
     expect(wrapper!.text()).toContain('Ficha 1')
+    expect(recipesService.getSummary).toHaveBeenCalledOnce()
+  })
+
+  it('says "prato" in the footer when there is only one', async () => {
+    // Tech-spec 36 case 8
+    vi.spyOn(recipesService, 'listRecipes').mockResolvedValue(page([recipe(1)]))
+    await mountView('admin')
+
+    expect(wrapper!.get('[data-part="range"]').text()).toBe('Exibindo 1 a 1 de 1 prato')
+  })
+
+  it('asks the API for the dishes with an incomplete cost', async () => {
+    // Tech-spec 36 case 12
+    const list = vi.spyOn(recipesService, 'listRecipes').mockResolvedValue(page([recipe(1)]))
+    await mountView('admin', '/fichas-tecnicas?saude=custo-incompleto')
+
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ health: 'incomplete' }))
+    expect(wrapper!.text()).toContain('Custo incompleto')
+  })
+
+  it('lists the recipes as cards on a phone', async () => {
+    // Tech-spec 36 case 10
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(max-width: 639px)',
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    vi.spyOn(recipesService, 'listRecipes').mockResolvedValue(page([recipe(1)]))
+    await mountView('admin')
+    vi.unstubAllGlobals()
+
+    expect(wrapper!.find('table').exists()).toBe(false)
+    await wrapper!.get('[data-part="card"] a').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('ficha-tecnica')
+  })
+
+  it('shows the notice of the recipe deleted on its page, once (Tech-spec 38 · case 8)', async () => {
+    vi.spyOn(recipesService, 'listRecipes').mockResolvedValue(page([]))
+    handNotice({ message: 'Ficha excluída.', tone: 'success' })
+    await mountView()
+
+    expect(document.body.textContent).toContain('Ficha excluída.')
+    expect(takeNotice()).toBeNull()
   })
 })

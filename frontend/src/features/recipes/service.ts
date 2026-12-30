@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
-import { CONSERVATION_MODES_PAGE_SIZE, RECIPE_CATEGORIES_PAGE_SIZE, RECIPES_PAGE_SIZE } from './constants'
+import { CONSERVATION_MODES_PAGE_SIZE, HISTORY_PAGE_SIZE, RECIPE_CATEGORIES_PAGE_SIZE, RECIPES_PAGE_SIZE } from './constants'
 import {
   recipeCategoryOptionSchema,
   recipeCategorySchema,
@@ -15,8 +15,10 @@ import {
   suggestedConservationModesSchema,
   type ConservationModeBody,
 } from './schemas/conservation-mode.schema'
+import { recipeHistoryEntrySchema } from './schemas/recipe-history.schema'
 import { recipeListItemSchema, recipesSummarySchema, recipeUsagesSchema } from './schemas/recipe-list.schema'
 import { itemOptionSchema, recipeCostingSchema, recipeSchema } from './schemas/recipe.schema'
+import { singleDishPreviewSchema } from './schemas/single-dish.schema'
 import type {
   ConservationMode,
   ConservationModeFilters,
@@ -31,24 +33,29 @@ import type {
   RecipeCategoryFilters,
   RecipeCategoryOption,
   RecipeGroup,
+  RecipeHistoryEntry,
   RecipeListItem,
   RecipePatch,
   RecipesFilters,
   RecipesSummary,
   RecipeType,
   RecipeUsages,
+  SingleDishBody,
+  SingleDishPreview,
   SuggestedConservationModes,
   SuggestedRecipeCategories,
 } from './types'
 
 const categoryEnvelope = successEnvelope(recipeCategorySchema)
 const categoryListEnvelope = paginatedEnvelope(recipeCategorySchema)
+const historyEnvelope = paginatedEnvelope(recipeHistoryEntrySchema)
 const categoryOptionsEnvelope = successEnvelope(recipeCategoryOptionSchema.array())
 const suggestedEnvelope = successEnvelope(suggestedRecipeCategoriesSchema)
 const recipeListEnvelope = paginatedEnvelope(recipeListItemSchema)
 const summaryEnvelope = successEnvelope(recipesSummarySchema)
 const usagesEnvelope = successEnvelope(recipeUsagesSchema)
 const recipeEnvelope = successEnvelope(recipeSchema)
+const singleDishEnvelope = successEnvelope(singleDishPreviewSchema)
 const costingEnvelope = successEnvelope(recipeCostingSchema)
 const containersEnvelope = successEnvelope(z.array(z.string()))
 const itemOptionsEnvelope = paginatedEnvelope(itemOptionSchema)
@@ -227,6 +234,17 @@ export const recipesService = {
 
   // --- recipe form (Tech-spec 07) ------------------------------------------------------------
 
+  /** Only a recipe nobody ever used; the others answer 409 with the reason (Tech-spec 33). */
+  async deleteRecipe(recipeId: string): Promise<void> {
+    await http.delete(recipeUrl(recipeId))
+  },
+
+  async getHistory(recipeId: string, page: number): Promise<Paginated<RecipeHistoryEntry>> {
+    const { data } = await http.get<unknown>(`${recipeUrl(recipeId)}/history`, { params: { page, page_size: HISTORY_PAGE_SIZE } })
+    const parsed = historyEnvelope.parse(data)
+    return { data: parsed.data, meta: parsed.meta }
+  },
+
   async getRecipe(recipeId: string): Promise<Recipe> {
     const { data } = await http.get<unknown>(recipeUrl(recipeId))
     return recipeEnvelope.parse(data).data
@@ -239,6 +257,17 @@ export const recipesService = {
 
   async updateRecipe(recipeId: string, body: RecipePatch): Promise<Recipe> {
     const { data } = await http.patch<unknown>(recipeUrl(recipeId), body)
+    return recipeEnvelope.parse(data).data
+  },
+
+  /** How a dish of several portions becomes a recipe of one; writes nothing (Tech-spec 28). */
+  async previewSingleDish(recipeId: string, body: SingleDishBody): Promise<SingleDishPreview> {
+    const { data } = await http.post<unknown>(`${recipeUrl(recipeId)}/single-dish/preview`, body)
+    return singleDishEnvelope.parse(data).data
+  },
+
+  async applySingleDish(recipeId: string, body: SingleDishBody): Promise<Recipe> {
+    const { data } = await http.post<unknown>(`${recipeUrl(recipeId)}/single-dish`, body)
     return recipeEnvelope.parse(data).data
   },
 

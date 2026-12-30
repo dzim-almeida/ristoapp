@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeft, Save } from '@lucide/vue'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { BaseActionBar, BaseAlert, BaseButton, BaseCard, BaseConfirmDialog } from '@/shared/components'
@@ -20,6 +20,7 @@ import { GROUPS_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
 import { itemFormDefaults, itemFormSchema, sameQuantity, supplierPriceMessage } from '../schemas/item-form.schema'
 import type { ItemFormValues } from '../types'
 
+const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const { submit, isPending } = useCreateItem()
@@ -34,9 +35,12 @@ const serverErrors = ref<ItemFieldErrors>({})
 /** Name of the item just saved: the "Insumo cadastrado" dialog is open while there is one. */
 const savedName = ref<string | null>(null)
 
+/** "?nome=": the item the recipe import didn't find (Tech-spec 29). Only a start: the person can change it. */
+const givenName = typeof route.query.nome === 'string' ? route.query.nome.trim() : ''
+
 const form = useItemForm({
   schema: itemFormSchema,
-  defaultValues: itemFormDefaults(),
+  defaultValues: { ...itemFormDefaults(), name: givenName },
   onSubmit: async (values) => {
     if (isPending.value || blocked.value) return
     alert.value = null

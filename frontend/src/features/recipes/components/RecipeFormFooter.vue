@@ -4,7 +4,7 @@ import { Save } from '@lucide/vue'
 import { BaseActionBar, BaseButton } from '@/shared/components'
 
 const { saveLabel, saving = false } = defineProps<{
-  /** "Salvar Prato", "Salvar Produção" */
+  /** "Salvar prato", "Salvar preparo" */
   saveLabel: string
   saving?: boolean
 }>()

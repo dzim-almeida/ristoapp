@@ -6,7 +6,7 @@ import { instantTime } from './executions'
 /** The class of an item in the report: how the recipes use it (count decision 118). */
 export const REPORT_USE_LABELS: Record<'direct' | 'sub_recipe_only', string> = {
   direct: 'Uso direto em prato',
-  sub_recipe_only: 'Só em sub-receita',
+  sub_recipe_only: 'Só em preparos',
 }
 
 const SALES_GAP_TEXTS: Record<string, string> = {

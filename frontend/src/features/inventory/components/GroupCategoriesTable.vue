@@ -83,7 +83,7 @@ const columns = computed<TableColumn[]>(() => [
         <BaseEmptyState
           v-else-if="isSystem"
           title="Nenhuma categoria neste grupo"
-          description="As categorias deste grupo vêm das fichas técnicas de produção."
+          description="As categorias deste grupo vêm das fichas de preparo."
           as="h3"
         />
         <BaseEmptyState

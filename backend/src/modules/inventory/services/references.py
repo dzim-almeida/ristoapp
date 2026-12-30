@@ -22,8 +22,9 @@ async def hold_item_references(session: AsyncSession, ctx: TenantContext) -> Non
 
 
 async def claim_item_references(session: AsyncSession, ctx: TenantContext) -> None:
-    """Exclusive. Only the replacement of an item (Inventory 63). It gives up after 5 s: while it waits,
-    every new writer of the company waits behind it (D5)."""
+    """Exclusive. Only the replacement of an item (Inventory 63) and the deletion of a recipe
+    (Tech-spec 33). It gives up after 5 s: while it waits, every new writer of the company waits behind it
+    (D5)."""
     await session.execute(text("SET LOCAL lock_timeout = '5s'"))
     try:
         await session.execute(text(f"SELECT pg_advisory_xact_lock({_KEY})"), {"company": str(ctx.company_id)})

@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-18: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — "Produzido", "Comprado" e "Só em preparos" (Tech-spec 35)
+**Módulos afetados:** stock-count (frontend)
+### Alterado
+- Etiqueta "Semi" e cartão de medição dizem "Produzido"; o filtro de tipo diz "Comprado"; o relatório diz "Só em preparos"; o aviso da conferência diz "O insumo produzido".
+
 ## 2026-12-25 — Insumo sem categoria na Nova Contagem e saldo com entrada na conferência
 **Módulos afetados:** stock-count (frontend)
 ### Corrigido

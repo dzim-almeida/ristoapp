@@ -6,10 +6,10 @@ import RecipeGroupSwitch from './RecipeGroupSwitch.vue'
 const labels = (wrapper: ReturnType<typeof mount>) => wrapper.findAll('[role="radio"]').map((tab) => tab.text())
 
 describe('RecipeGroupSwitch', () => {
-  it('shows Pratos and Produção by name alone, and marks the chosen one', () => {
+  it('shows Pratos and Preparos by name alone, and marks the chosen one', () => {
     const wrapper = mount(RecipeGroupSwitch, { props: { modelValue: 'dish' } })
 
-    expect(labels(wrapper)).toEqual(['Pratos', 'Produção'])
+    expect(labels(wrapper)).toEqual(['Pratos', 'Preparos'])
     expect(wrapper.get('[role="radio"][aria-checked="true"]').text()).toBe('Pratos')
     expect(wrapper.get('[role="radiogroup"]').attributes('aria-label') ?? wrapper.text()).toBeTruthy()
   })

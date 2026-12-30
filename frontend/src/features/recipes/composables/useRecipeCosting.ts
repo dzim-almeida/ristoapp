@@ -9,9 +9,9 @@ import type { RecipeCosting, RecipeFormValues } from '../types'
 /**
  * Live costs of the form (Tech-spec 07 §8.2): 300 ms after the last change, the preview of the
  * backend (Tech-spec 03 D1), the older request cancelled. While it loads, the last values stay
- * (stale); a failure keeps them with a message. The cook never asks (the route is for writers).
+ * (stale); a failure keeps them with a message.
  */
-export function useRecipeCosting(values: Ref<RecipeFormValues>, enabled: Ref<boolean>) {
+export function useRecipeCosting(values: Ref<RecipeFormValues>) {
   const costing = ref<RecipeCosting | null>(null)
   const failed = ref(false)
   let controller: AbortController | null = null
@@ -40,7 +40,6 @@ export function useRecipeCosting(values: Ref<RecipeFormValues>, enabled: Ref<boo
   const inputs = computed(() => JSON.stringify(toCostingPayload(values.value)))
 
   watch(inputs, () => {
-    if (!enabled.value) return
     clearTimeout(timer)
     timer = setTimeout(() => void ask(), COSTING_DEBOUNCE_MS)
   })

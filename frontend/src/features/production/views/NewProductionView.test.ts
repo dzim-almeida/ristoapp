@@ -69,7 +69,7 @@ describe('NewProductionView', () => {
     // Production 05 · case 10
     await mountView()
 
-    expect(wrapper!.get('[data-part="empty"]').text()).toBe('Nenhum processo selecionado. Use a busca acima para começar.')
+    expect(wrapper!.get('[data-part="empty"]').text()).toBe('Nenhum preparo selecionado. Use a busca acima para começar.')
     expect(wrapper!.find('[data-part="preview"]').exists()).toBe(false)
     expect(confirmButton().attributes()).toHaveProperty('disabled')
     expect(wrapper!.text()).toContain('Ana Souza')
@@ -83,7 +83,18 @@ describe('NewProductionView', () => {
 
     expect(wrapper!.find('[data-part="confirm-hint"]').exists()).toBe(false)
     expect(confirmButton().attributes()).not.toHaveProperty('disabled')
-    expect(wrapper!.text()).toContain('Escolha os processos e as quantidades. A abertura mostra o que a ficha pede e quais lotes usar primeiro.')
+    expect(wrapper!.text()).toContain('Escolha os preparos e as quantidades. A abertura mostra o que a ficha pede e quais lotes usar primeiro.')
+  })
+
+  it('counts the chosen preparations (Tech-spec 35 · case 4)', async () => {
+    vi.spyOn(productionService, 'previewOrders').mockResolvedValue(preview([previewItem('tomate')]))
+    await mountView()
+
+    await choose(CHOSEN_MOLHO.id)
+    expect(wrapper!.get('[data-part="selected-count"]').text()).toBe('1 preparo selecionado')
+
+    await choose(CHOSEN_MASSA.id)
+    expect(wrapper!.get('[data-part="selected-count"]').text()).toBe('2 preparos selecionados')
   })
 
   it('opens two orders and goes back with their codes', async () => {

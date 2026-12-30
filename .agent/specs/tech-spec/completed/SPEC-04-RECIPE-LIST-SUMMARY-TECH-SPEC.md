@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-10-22), implementação:** (1) Cenário base da §10: Carpaccio com 185 g de insumo a R$ 0,10/g e preço R$ 52,00 (18,50 ÷ 52,00 = 35,6%, lucro R$ 33,50); Lasanha inativa com 250 g de mussarela e preço R$ 32,00 (31,3%), sem o molho, para a busca por ingrediente achar só Molho e Pizza (casos 04 e 05). Média do lucro no caso 19: (27,03 + 33,50) ÷ 2 = 30,265 → R$ 30,27. (2) `health` com `recipe_type=sub_recipe` responde lista vazia sem consultar. (3) O resumo declara um `RecipesSummaryQuery` vazio com `extra="forbid"` (caso 22). (4) O caso 27 reaproveita a montagem do caso 32 da Tech-spec 02 (fixture `volume_scenario`); as duas rotas juntas levaram 0,45 s no banco local. Fixture `panel` (cenário base) no `conftest.py`.
 
+> **Revisão 3 (2026-12-30), [Tech-spec 31](./SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md):** a linha ganha `consolidated_cost`, `yield_quantity`, `yield_unit`, `cost_per_unit` (preparo) e `shelf_lives` (preparo); o filtro `health` aceita `incomplete`; as médias do resumo deixam de fora os pratos com custo incompleto e o resumo ganha `incomplete_cost`.
+
 ---
 
 ## 1. Objetivo

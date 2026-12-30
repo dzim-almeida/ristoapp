@@ -22,6 +22,11 @@ FIELDS = {
     "cmv_percent",
     "health",
     "missing_cost",
+    "consolidated_cost",  # Tech-spec 31
+    "yield_quantity",
+    "yield_unit",
+    "cost_per_unit",
+    "shelf_lives",
 }
 
 

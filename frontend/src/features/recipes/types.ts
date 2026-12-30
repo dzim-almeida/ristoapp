@@ -14,7 +14,16 @@ import type {
   suggestedConservationModesSchema,
 } from './schemas/conservation-mode.schema'
 import type { healthSchema, recipeTypeSchema, unitSchema } from './schemas/common.schema'
-import type { recipeListItemSchema, recipesSummarySchema, recipeUsagesSchema } from './schemas/recipe-list.schema'
+import type {
+  importDishSchema,
+  importIssueSchema,
+  importPreviewSchema,
+  importProductionSchema,
+  importResultSchema,
+  importStatusSchema,
+} from './schemas/import.schema'
+import type { recipeHistoryEntrySchema } from './schemas/recipe-history.schema'
+import type { recipeListItemSchema, recipeListShelfLifeSchema, recipesSummarySchema, recipeUsagesSchema } from './schemas/recipe-list.schema'
 import type {
   finalDishFinancialsSchema,
   itemKindSchema,
@@ -26,10 +35,13 @@ import type {
   stockLevelSchema,
   subRecipeFinancialsSchema,
 } from './schemas/recipe.schema'
+import type { singleDishPreviewSchema } from './schemas/single-dish.schema'
 
 export type Unit = z.infer<typeof unitSchema>
 export type RecipeType = z.infer<typeof recipeTypeSchema>
 export type Health = z.infer<typeof healthSchema>
+/** The bands of the list filter plus the dishes with none, because a cost is missing (Tech-spec 31). */
+export type HealthFilter = Health | 'incomplete'
 
 // Same shape as the other lists: features do not import each other (frontend rule §3)
 export interface PaginationMeta {
@@ -112,6 +124,7 @@ export interface ShelfLifeLinePayload {
 // --- dashboard (Tech-spec 06) ------------------------------------------------------------------
 
 export type RecipeListItem = z.infer<typeof recipeListItemSchema>
+export type RecipeListShelfLife = z.infer<typeof recipeListShelfLifeSchema>
 export type RecipesSummary = z.infer<typeof recipesSummarySchema>
 export type RecipeUsages = z.infer<typeof recipeUsagesSchema>
 
@@ -124,12 +137,43 @@ export interface RecipesFilters {
   /** null = active and inactive (decision 26) */
   status: 'active' | 'inactive' | null
   /** Never for cooks: the API refuses it (Tech-spec 04 §4.4) */
-  health: Health | null
+  health: HealthFilter | null
   page: number
 }
 
-/** Actions of a row of the recipe table (Tech-spec 06 §9.5); "Ver" is a link. */
-export type RecipeAction = { kind: 'deactivate' } | { kind: 'reactivate' }
+/** What a cell of the table, or a line of the phone card, shows of a recipe (Tech-spec 36 §6.1). */
+export type RecipeListValueKey = 'cost' | 'price' | 'cmv' | 'total' | 'yield' | 'unitCost' | 'shelfLife' | 'type'
+
+/** What the page does with a recipe; "Ver detalhes", "Editar" and "Duplicar" are links. */
+export type RecipeAction = { kind: 'deactivate' } | { kind: 'reactivate' } | { kind: 'delete' }
+/** What the actions need: a row of the list or the recipe of the detail. */
+export type RecipeRef = Pick<RecipeListItem, 'id' | 'name' | 'recipe_type' | 'is_active'>
+
+export type RecipeHistoryEntry = z.infer<typeof recipeHistoryEntrySchema>
+
+// --- import (Tech-spec 29) -----------------------------------------------------------------------
+
+export type ImportStatus = z.infer<typeof importStatusSchema>
+export type ImportIssue = z.infer<typeof importIssueSchema>
+export type ImportProduction = z.infer<typeof importProductionSchema>
+export type ImportDish = z.infer<typeof importDishSchema>
+export type ImportRecipe = ImportProduction | ImportDish
+export type RecipeImportPreview = z.infer<typeof importPreviewSchema>
+export type RecipeImportResult = z.infer<typeof importResultSchema>
+
+// --- dish with several portions (Tech-spec 30) ---------------------------------------------------
+
+/** divide: the quantities are of N dishes; keep: they already are of 1 dish. */
+export type SingleDishMode = 'divide' | 'keep'
+export type SingleDishPreview = z.infer<typeof singleDishPreviewSchema>
+
+/** Body of both routes of /recipes/recipes/{id}/single-dish. */
+export interface SingleDishBody {
+  mode: SingleDishMode
+  /** What the person saw on the screen. */
+  portions: number
+  merge_other_fees: boolean
+}
 
 // --- recipe form (Tech-spec 07) ----------------------------------------------------------------
 
@@ -153,14 +197,21 @@ export interface CompositionLineValues {
   itemName: string
   itemUnit: Unit
   kind: ItemKind
-  /** null when the API sends none: cooks and the device (count decision 137). */
-  stockLevel: StockLevel | null
+  /** Recipe of a saved preparation; null for a bought item and for a line just added (the preview tells it). */
+  subRecipeId: string | null
   isActive: boolean
   unit: Unit
   gross: string | null
   net: string | null
   factor: string | null
   lastEdited: LastEdited
+}
+
+/** A line of the composition as the preview, or the saved recipe, answers it. */
+export interface LineCost {
+  cost: string | null
+  missingCost: boolean
+  subRecipeId: string | null
 }
 
 /** Values of the recipe form (Tech-spec 07 §6.2). Decimals as fixed-point text, null while empty. */

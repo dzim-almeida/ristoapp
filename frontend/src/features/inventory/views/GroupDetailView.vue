@@ -230,7 +230,7 @@ function viewItems(): void {
         Desvincule uma categoria sem insumos deste grupo para poder adicionar outra.
       </BaseAlert>
       <BaseAlert v-if="group && isSystem" tone="info" title="Categorias gerenciadas pelas fichas">
-        As categorias deste grupo vêm das fichas técnicas de produção e são vinculadas automaticamente. Para mudar a categoria de um insumo
+        As categorias deste grupo vêm das fichas de preparo e são vinculadas automaticamente. Para mudar a categoria de um insumo
         produzido, edite a ficha técnica.
       </BaseAlert>
 

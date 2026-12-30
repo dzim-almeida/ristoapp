@@ -14,8 +14,15 @@ from httpx import ASGITransport, AsyncClient
 from src.main import app
 from src.modules.inventory.database.model import ConservationMode, InventoryItem
 from src.modules.inventory.public import normalize_name
+from src.modules.production.database import repository as production_repository
 from src.modules.recipes.database import repository
 from src.modules.recipes.database.model import RecipeCategory, RecipeCategoryGroup
+from tests.modules.production.conftest import (  # noqa: F401
+    ORDERS_URL,
+    committed_production_company,
+    seed_committed_molho,
+    selection,
+)
 from tests.modules.recipes.conftest import RECIPES_URL, pizza_body
 
 pytestmark = pytest.mark.anyio
@@ -133,3 +140,104 @@ async def test_two_edits_cannot_close_a_cycle_together(committed_recipes_company
         )
     # No cycle saved: exactly one of the two recipes uses the other
     assert sorted(len(lines) for lines in loaded.values()) == [1, 2]
+
+
+# --- deletion (Tech-spec 33 · cases 14 and 15) ---------------------------------------------------
+#
+# Each race is run in both orders: the side that goes first pauses after it took its lock, so the
+# other one really arrives while the transaction is open.
+
+
+def _pause(monkeypatch, module, name: str) -> asyncio.Event:
+    """Makes `module.name` signal that it ran and then wait, holding the transaction open."""
+    reached = asyncio.Event()
+    original = getattr(module, name)
+
+    async def slow(*args, **kwargs):
+        result = await original(*args, **kwargs)
+        reached.set()
+        await asyncio.sleep(0.3)
+        return result
+
+    monkeypatch.setattr(module, name, slow)
+    return reached
+
+
+async def _race_overlapping(first, second, reached: asyncio.Event):
+    """`second` only starts once `first` holds its lock, and runs while it still does."""
+    leading = asyncio.create_task(first())
+    await asyncio.wait_for(reached.wait(), timeout=10)
+    following = asyncio.create_task(second())
+    return await asyncio.gather(leading, following)
+
+
+@pytest.mark.parametrize("first", ["deletion", "order"])
+async def test_deleting_and_opening_an_order_at_once(committed_production_company, monkeypatch, first):
+    """Tech-spec 33 · case 14."""
+    setup = committed_production_company
+    molho = await seed_committed_molho(setup)
+    admin = setup["admin"]
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+
+        def delete():
+            return client.delete(f"{RECIPES_URL}/{molho.id}", headers=admin)
+
+        def order():
+            return client.post(ORDERS_URL, json=selection((molho, "3")), headers=admin)
+
+        if first == "deletion":
+            reached = _pause(monkeypatch, repository, "recipes_using_item")
+            deleted, opened = await _race_overlapping(delete, order, reached)
+            assert deleted.status_code == 204, deleted.text
+            assert (opened.status_code, opened.json()["error"]["message"]) == (404, "Ficha técnica não encontrada.")
+        else:
+            reached = _pause(monkeypatch, production_repository, "next_code_number")
+            opened, deleted = await _race_overlapping(order, delete, reached)
+            assert opened.status_code == 201, opened.text
+            assert (deleted.status_code, deleted.json()["error"]["code"]) == (409, "RECIPE_IN_USE")
+
+
+@pytest.mark.parametrize("first", ["deletion", "save"])
+async def test_deleting_and_using_a_sub_recipe_at_once(committed_recipes_company, monkeypatch, first):
+    """Tech-spec 33 · case 15: one of the two is refused, never a 500."""
+    category, flour, mode = await _setup(committed_recipes_company)
+    admin = committed_recipes_company["admin"]
+    base_body = {
+        "recipe_type": "sub_recipe",
+        "name": "Base",
+        "category_id": str(category.id),
+        "control_unit": "kg",
+        "yield_quantity": "1.000",
+        "portions": 4,
+        "items": [_flour_line(flour)],
+        "min_stock": "1.000",
+        "max_stock": "5.000",
+        "shelf_lives": [{"conservation_mode_id": str(mode.id), "value": 3, "unit": "days"}],
+    }
+    pizza = pizza_body(category.id, flour.id, flour.id, items=[_flour_line(flour)])
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        base = (await client.post(RECIPES_URL, json=base_body, headers=admin)).json()["data"]
+        dish = (await client.post(RECIPES_URL, json=pizza, headers=admin)).json()["data"]
+        line = {
+            "inventory_item_id": base["inventory_item"]["id"], "unit": "kg", "gross_quantity": "0.100",
+            "correction_factor": "1.00",
+        }  # fmt: skip
+
+        def delete():
+            return client.delete(f"{RECIPES_URL}/{base['id']}", headers=admin)
+
+        def save():
+            return client.patch(f"{RECIPES_URL}/{dish['id']}", json={"items": [line]}, headers=admin)
+
+        if first == "deletion":
+            reached = _pause(monkeypatch, repository, "recipes_using_item")
+            deleted, saved = await _race_overlapping(delete, save, reached)
+            assert deleted.status_code == 204, deleted.text
+            assert saved.status_code == 422, saved.text
+        else:
+            reached = _pause(monkeypatch, repository, "replace_lines")
+            saved, deleted = await _race_overlapping(save, delete, reached)
+            assert saved.status_code == 200, saved.text
+            assert (deleted.status_code, deleted.json()["error"]["code"]) == (409, "RECIPE_USED_IN_COMPOSITION")

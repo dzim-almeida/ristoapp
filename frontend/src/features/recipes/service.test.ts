@@ -103,6 +103,7 @@ describe('recipesService category groups (Tech-spec 21 §6.1)', () => {
         average_cmv_percent: null,
         average_profit: null,
         without_shelf_life: 3,
+        incomplete_cost: 2,
         counts: { final_dish: 38, sub_recipe: 12 },
       },
     })
@@ -110,6 +111,34 @@ describe('recipesService category groups (Tech-spec 21 §6.1)', () => {
     const summary = await recipesService.getSummary('sub_recipe')
 
     expect(mock.history.get[0]!.params).toEqual({ recipe_type: 'sub_recipe' })
-    expect(summary).toMatchObject({ without_shelf_life: 3, counts: { final_dish: 38, sub_recipe: 12 } })
+    expect(summary).toMatchObject({ without_shelf_life: 3, incomplete_cost: 2, counts: { final_dish: 38, sub_recipe: 12 } })
+  })
+})
+
+describe('recipesService of a dish with several portions (Tech-spec 30)', () => {
+  const body = { mode: 'divide', portions: 4, merge_other_fees: true } as const
+  const values = { labor_cost: '12.00', additional_costs: '0.00', other_fees: '3.00', cost_per_dish: '14.20' }
+  const answer = {
+    portions: 4,
+    items: [{ name: 'Mandioca', unit_before: 'kg', gross_before: '1.200', unit_after: 'g', gross_after: '300.000' }],
+    before: values,
+    after: values,
+  }
+
+  it('sends what the person saw and validates the preview', async () => {
+    // case 12
+    const url = `/recipes/recipes/${CATEGORY_ID}/single-dish/preview`
+    mock.onPost(url).replyOnce(200, { success: true, data: answer }).onPost(url).replyOnce(200, { success: true, data: { portions: 4 } })
+
+    expect(await recipesService.previewSingleDish(CATEGORY_ID, body)).toEqual(answer)
+    expect(JSON.parse(mock.history.post[0]!.data as string)).toEqual(body)
+    await expect(recipesService.previewSingleDish(CATEGORY_ID, body)).rejects.toThrow()
+  })
+
+  it('applies with the same body and reads the recipe', async () => {
+    // case 12
+    mock.onPost(`/recipes/recipes/${CATEGORY_ID}/single-dish`).reply(200, { success: true, data: { id: 'not-a-recipe' } })
+    await expect(recipesService.applySingleDish(CATEGORY_ID, body)).rejects.toThrow()
+    expect(JSON.parse(mock.history.post[0]!.data as string)).toEqual(body)
   })
 })

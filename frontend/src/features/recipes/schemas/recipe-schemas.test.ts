@@ -20,6 +20,11 @@ const DISH = {
   health: 'balanced',
   missing_cost: false,
   has_shelf_life: null,
+  consolidated_cost: '32.30',
+  yield_quantity: '1.000',
+  yield_unit: 'un',
+  cost_per_unit: null,
+  shelf_lives: null,
 }
 
 const DEFAULTS: RecipesFilters = { search: '', categoryId: null, type: null, status: null, health: null, page: 1 }
@@ -31,6 +36,22 @@ describe('recipe list schemas', () => {
     expect(recipeListItemSchema.safeParse(sub).success).toBe(true)
     expect(recipeListItemSchema.safeParse({ ...DISH, health: 'healthy' }).success).toBe(false)
   })
+
+  it('reads the cost of the whole recipe, the yield and the shelf lives (Tech-spec 31 §5)', () => {
+    const sub = {
+      ...DISH,
+      recipe_type: 'sub_recipe',
+      consolidated_cost: '35.50',
+      yield_quantity: '2.500',
+      yield_unit: 'kg',
+      cost_per_unit: '14.2000',
+      shelf_lives: [{ name: 'Refrigerado', shelf_life: { value: 3, unit: 'days', hours: 72 } }],
+    }
+    expect(recipeListItemSchema.safeParse(sub).success).toBe(true)
+    // The backend goes first: a list without the new fields is an error, not a silent "—"
+    const { consolidated_cost: _, ...old } = sub
+    expect(recipeListItemSchema.safeParse(old).success).toBe(false)
+  })
 })
 
 describe('recipe filters in the URL', () => {
@@ -39,6 +60,9 @@ describe('recipe filters in the URL', () => {
   it('reads the known values and ignores the others', () => {
     // case 02; Tech-spec 21 case 2: the tab of the app defaults to final dishes
     expect(readRecipesQuery({ saude: 'alerta', tipo: 'x' })).toEqual({ ...APP, health: 'alert' })
+    // Tech-spec 36 case 12
+    expect(readRecipesQuery({ saude: 'custo-incompleto' })).toEqual({ ...APP, health: 'incomplete' })
+    expect(readRecipesQuery({ saude: 'ruim' })).toEqual(APP)
     expect(
       readRecipesQuery({ busca: ' molho ', categoria: UUID, tipo: 'sub-receita', status: 'inativas', pagina: '2' }),
     ).toEqual({ search: 'molho', categoryId: UUID, type: 'sub_recipe', status: 'inactive', health: null, page: 2 })
@@ -66,6 +90,7 @@ describe('recipe filters in the URL', () => {
       pagina: '3',
     })
     expect(toRecipesQuery({ ...APP, health: 'profitable' })).toEqual({ saude: 'lucrativo' })
+    expect(toRecipesQuery({ ...APP, health: 'incomplete' })).toEqual({ saude: 'custo-incompleto' })
   })
 
   it('writes tipo=prato on the device, where null is "every type"', () => {

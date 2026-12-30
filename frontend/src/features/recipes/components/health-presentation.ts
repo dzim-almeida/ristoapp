@@ -2,7 +2,7 @@
 // tone, and the color of the CMV % of the row.
 import type { BadgeTone, SelectOption } from '@/shared/components'
 
-import type { Health } from '../types'
+import type { Health, HealthFilter } from '../types'
 
 export const HEALTH_LABELS: Record<Health, string> = {
   profitable: 'Lucrativo',
@@ -10,10 +10,10 @@ export const HEALTH_LABELS: Record<Health, string> = {
   alert: 'Alerta CMV',
 }
 
-// Both healthy ones green, as the Figma (398:1676, 398:1702)
+// Equilibrado is gray, as its CMV % (review R17): green is only the Lucrativo
 export const HEALTH_BADGE_TONES: Record<Health, BadgeTone> = {
   profitable: 'success',
-  balanced: 'success',
+  balanced: 'neutral',
   alert: 'danger',
 }
 
@@ -25,9 +25,13 @@ export const HEALTH_CMV_CLASSES: Record<Health, string> = {
   alert: 'text-danger',
 }
 
-export const HEALTH_OPTIONS: SelectOption[] = [
+/** A dish with some ingredient without cost: no health, no CMV % (review R1). */
+export const INCOMPLETE_COST_LABEL = 'Custo incompleto'
+
+export const HEALTH_OPTIONS: (SelectOption & { value: HealthFilter | null })[] = [
   { value: null, label: 'Toda saúde financeira' },
   { value: 'profitable', label: HEALTH_LABELS.profitable },
   { value: 'balanced', label: HEALTH_LABELS.balanced },
   { value: 'alert', label: HEALTH_LABELS.alert },
+  { value: 'incomplete', label: INCOMPLETE_COST_LABEL },
 ]

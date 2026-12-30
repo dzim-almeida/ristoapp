@@ -772,12 +772,33 @@ def _movement_snapshot(movement: StockMovement) -> dict[str, object]:
     return {field: _text(getattr(movement, field)) for field in fields}
 
 
+class HistoryKeepsItemError(Exception):
+    """The ledger of the item has more than an initial balance and reversals."""
+
+
+class ItemReferencedError(Exception):
+    """A RESTRICT foreign key of another table still points to the item."""
+
+
 async def delete_item(session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID) -> None:
     """Physical deletion of a newly created item, the only exception to the ledger
     immutability (plan §7). One audit entry keeps the full snapshot (§6.5)."""
     item = await lock_item(session, ctx, item_id)
+    try:
+        await delete_newly_created(session, ctx, item)
+    except HistoryKeepsItemError:
+        raise errors.item_not_newly_created() from None
+    except ItemReferencedError:
+        raise errors.item_in_use() from None
+    await session.commit()
+    _log("inventory_item_deleted", ctx, item_id)
+
+
+async def delete_newly_created(session: AsyncSession, ctx: SecurityContext, item: InventoryItem) -> None:
+    """The deletion itself, shared with the item of a sub-recipe (Inventory 69 §6.1): no lock, no
+    commit and no log. A refusal leaves the session usable and nothing written."""
     if not await is_newly_created(session, ctx, item.id):
-        raise errors.item_not_newly_created()
+        raise HistoryKeepsItemError
     movements = await repository.list_movements(session, company_id=ctx.company_id, item_id=item.id)
     snapshot: dict[str, object] = item_snapshot(item) | {
         "packages": [
@@ -797,7 +818,5 @@ async def delete_item(session: AsyncSession, ctx: SecurityContext, item_id: uuid
             await repository.delete_item(session, item)
     except IntegrityError as exc:
         if _is_foreign_key_violation(exc):
-            raise errors.item_in_use() from None
+            raise ItemReferencedError from None
         raise
-    await session.commit()
-    _log("inventory_item_deleted", ctx, item_id)

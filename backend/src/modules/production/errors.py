@@ -29,7 +29,7 @@ def recipe_not_found(index: int) -> AppError:
 
 
 def recipe_not_sub_recipe(index: int) -> AppError:
-    return _unprocessable("RECIPE_NOT_SUB_RECIPE", "Só processos abrem ordem de produção.", _line_field(index))
+    return _unprocessable("RECIPE_NOT_SUB_RECIPE", "Só preparos abrem ordem de produção.", _line_field(index))
 
 
 def recipe_inactive(index: int) -> AppError:

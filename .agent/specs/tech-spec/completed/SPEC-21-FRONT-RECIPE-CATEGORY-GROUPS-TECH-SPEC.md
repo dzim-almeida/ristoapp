@@ -19,6 +19,8 @@
 > - **Testes:** os casos de `useRecipeCategoryGroupActions` e `RecipeLinkCategoryDialog` (§14, 22 e 23) ficam em `RecipeCategoriesView.test.ts`, que exercita o fluxo completo; não há arquivo separado para eles. Caso 7 (categoria fora do grupo sai da URL) usa o efeito que já existia na `RecipesView`.
 > - **Verificação:** testes (2758 passando), `vue-tsc`, lint e `check_harness.py` limpos. Navegador (Chromium, API simulada) com admin, estoquista e cozinheiro: abas, cards, colunas, vazios, categorias por aba, limite, vincular, tirar do grupo (sucesso e `409`), formulário (troca de tipo) e importação. Backend e ponta a ponta reais **não verificados** (sem Python 3.14 no ambiente). Os frames `2042:*` foram usados na Visão Geral; as outras telas seguem o §8 a §10 (sem frame).
 
+> **Revisão 2 (2026-12-30), [Tech-spec 36](./SPEC-36-FRONT-LIST-TECH-SPEC.md):** a aba Preparos mostra custo total, rendimento, custo por unidade e validade no lugar de "Custo por porção"; o aparelho tem colunas próprias (tipo, rendimento e validade); o rodapé conta "prato/pratos" e "preparo/preparos".
+
 ## 1. Objetivo
 
 Levar os dois grupos fixos de categorias de ficha (`dish`, `production`; Tech-spec 20) para as telas, como as **abas "Pratos" e "Produção"**:
@@ -293,3 +295,5 @@ Segue a Tech-spec 20 §6.7.
 
 ### Serviço (`service.test.ts`)
 27. `group` e `recipe_type` nos parâmetros; `createCategory` com `group`; `linkCategoryGroup` e `unlinkCategoryGroup` nas URLs certas.
+
+> **Revisão (2026-12-30) — §10 (importação) substituída pela [Tech-spec 29](./SPEC-29-FRONT-IMPORT-TECH-SPEC.md):** a tela foi refeita, com produções e pratos. O link "Abrir Categorias de Ficha" continua, só para o admin, e abre no grupo da aba.

@@ -17,7 +17,7 @@ from src.modules.auth.public import SecurityContext
 from src.modules.inventory import public as inventory_public
 from src.modules.recipes import errors
 from src.modules.recipes.database.model import Recipe, RecipeShelfLife
-from src.modules.recipes.schemas.recipes import ShelfLifeLineOut, ShelfLifeLineRequest
+from src.modules.recipes.schemas.recipes import RecipeListShelfLifeOut, ShelfLifeLineOut, ShelfLifeLineRequest
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,6 +79,12 @@ async def replace_shelf_lives(session: AsyncSession, recipe: Recipe, shelf_lives
     )
     # Flush the delete first: the new rows may reuse a (recipe, position) or (recipe, mode) pair
     await session.flush()
+    add_shelf_lives(session, recipe, shelf_lives)
+    await session.flush()
+
+
+def add_shelf_lives(session: AsyncSession, recipe: Recipe, shelf_lives: list[ValidShelfLife]) -> None:
+    """The shelf lives of a recipe that has none; the caller flushes."""
     session.add_all(
         RecipeShelfLife(
             company_id=recipe.company_id,
@@ -89,7 +95,6 @@ async def replace_shelf_lives(session: AsyncSession, recipe: Recipe, shelf_lives
         )
         for position, line in enumerate(shelf_lives)
     )
-    await session.flush()
 
 
 async def shelf_lives_out(
@@ -115,18 +120,27 @@ async def shelf_lives_out(
     return out
 
 
-async def has_shelf_life(
-    session: AsyncSession, *, company_id: uuid.UUID, recipe_ids: Collection[uuid.UUID]
-) -> set[uuid.UUID]:
-    """The recipes, among the given ones, with at least one shelf life (one query per page)."""
-    if not recipe_ids:
-        return set()
-    stmt = (
-        select(RecipeShelfLife.recipe_id)
-        .where(RecipeShelfLife.company_id == company_id, RecipeShelfLife.recipe_id.in_(list(recipe_ids)))
-        .distinct()
+async def list_shelf_lives(
+    session: AsyncSession, ctx: TenantContext, recipe_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, list[RecipeListShelfLifeOut]]:
+    """The shelf lives of the rows of a page, by position, with the name of the mode: two queries,
+    whatever the size of the page. Recipes without shelf lives are absent."""
+    rows = await load_shelf_lives(session, company_id=ctx.company_id, recipe_ids=recipe_ids)
+    if not rows:
+        return {}
+    modes = await inventory_public.get_conservation_modes(
+        session, ctx, [row.conservation_mode_id for lives in rows.values() for row in lives]
     )
-    return set(await session.scalars(stmt))
+    return {
+        recipe_id: [
+            RecipeListShelfLifeOut(
+                name=modes[row.conservation_mode_id].name,
+                shelf_life=inventory_public.shelf_life_out(row.shelf_life_hours),
+            )
+            for row in lives
+        ]
+        for recipe_id, lives in rows.items()
+    }
 
 
 async def conservation_mode_usage(

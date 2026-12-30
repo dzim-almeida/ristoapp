@@ -88,6 +88,17 @@ async def _load_tree(session: AsyncSession, ctx: SecurityContext, roots: Collect
     return _SavedTree({recipe.id: recipe.name for recipe in recipes.values()}, children)
 
 
+async def saved_heights(
+    session: AsyncSession, ctx: SecurityContext, item_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    """Height of the sub-recipe of each produced item; raw items are absent. Fixed number of queries."""
+    sub_recipes = await repository.recipes_by_item(session, company_id=ctx.company_id, item_ids=item_ids)
+    if not sub_recipes:
+        return {}
+    tree = await _load_tree(session, ctx, set(sub_recipes.values()))
+    return {item_id: tree.height(recipe_id) for item_id, recipe_id in sub_recipes.items()}
+
+
 async def check_cycles(
     session: AsyncSession, ctx: SecurityContext, *, recipe: RecipeRef | None, lines: Sequence[DraftLineRef]
 ) -> None:
