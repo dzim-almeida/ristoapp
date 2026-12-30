@@ -36,7 +36,7 @@ const SECOS_LINKED = { ...SECOS, is_active: true, item_count: 0 }
 let wrapper: VueWrapper | undefined
 let router: Router
 
-async function mountView(role: 'admin' | 'stockist' = 'stockist') {
+async function mountView(role: 'admin' | 'stockist' = 'stockist', path = '/estoque/insumos/novo') {
   useAuthStore().setSession({
     access_token: 't',
     token_type: 'bearer',
@@ -53,7 +53,7 @@ async function mountView(role: 'admin' | 'stockist' = 'stockist') {
       { path: '/estoque/grupos/:groupId', name: 'estoque-grupo', component: { render: () => null } },
     ],
   })
-  await router.push('/estoque/insumos/novo')
+  await router.push(path)
   wrapper = mount(
     { render: () => h(BaseTooltipProvider, () => h(AddItemView)) },
     {
@@ -131,6 +131,20 @@ describe('AddItemView', () => {
       expect(text).toContain(part)
     }
     expect(wrapper!.find('[data-field="valuationMethod"]').exists()).toBe(false)
+  })
+
+  it('starts with the name of the address, once', async () => {
+    // Verification of the recipe import, finding 9: "Cadastrar insumo" beside a missing item
+    vi.spyOn(inventoryService, 'createItem').mockResolvedValue({ name: 'Pinoli' } as Item)
+    const name = () => (wrapper!.get('input[name="name"]').element as HTMLInputElement).value
+    await mountView('stockist', '/estoque/insumos/novo?nome=%20Pinoli%20')
+    expect(name()).toBe('Pinoli')
+
+    await fillValidForm()
+    await submit()
+    ;[...document.querySelectorAll<HTMLElement>('[role="alertdialog"] button')].find((node) => node.textContent?.trim() === 'Cadastrar outro')!.click()
+    await flushPromises()
+    expect(name()).toBe('')
   })
 
   it('shows the errors of an empty submit and focuses the name', async () => {
