@@ -42,7 +42,7 @@ flowchart LR
 | 1 | [Tech-spec 31](./completed/SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md) | `tech-spec` | Backend | `tdd` | 15 casos |
 | 2 | [Tech-spec 32](./SPEC-32-RECIPE-HISTORY-TECH-SPEC.md) | `tech-spec` | Backend | `tdd`, `migration` | 16 casos; importação de 200 fichas medida de novo |
 | 3 | [Inventory 69](../inventory/completed/SPEC-69-DELETE-SEMI-PREPARED-INVENTORY.md) | `inventory` | Backend | `tdd` | 9 casos |
-| 4 | [Tech-spec 33](./SPEC-33-DELETE-RECIPE-TECH-SPEC.md) | `tech-spec` | Backend | `tdd`, `environment` | 15 casos, os 2 de concorrência com commits reais |
+| 4 | [Tech-spec 33](./completed/SPEC-33-DELETE-RECIPE-TECH-SPEC.md) | `tech-spec` | Backend | `tdd`, `environment` | 15 casos, os 2 de concorrência com commits reais |
 | 5 | [Inventory 70](../inventory/SPEC-70-PREPARO-NAMING-INVENTORY.md) | `inventory` | Backend | `tdd`, `migration` | 11 casos |
 | 6 | [Tech-spec 34](./SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md) | `tech-spec` | Backend | `tdd` | 7 casos; suíte completa do backend |
 | 7 | [Tech-spec 35](./SPEC-35-FRONT-NAMING-TECH-SPEC.md) | `tech-spec` | Frontend | `tdd` | 7 casos e as buscas da §9 limpas |

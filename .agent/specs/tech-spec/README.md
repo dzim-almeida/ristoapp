@@ -68,7 +68,7 @@ Do [acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) e da [ADR
 |------|---------|--------|----------|---------------|
 | Tech-spec 31 | [`SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md`](./completed/SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md) | Backend | Concluída (2026-12-30) | Custo incompleto sem avaliação e fora da média; custo total, rendimento, custo por unidade e validade na lista |
 | Tech-spec 32 | [`SPEC-32-RECIPE-HISTORY-TECH-SPEC.md`](./SPEC-32-RECIPE-HISTORY-TECH-SPEC.md) | Backend | Em parte (2026-12-30) | Histórico de alterações da ficha (com migração) |
-| Tech-spec 33 | [`SPEC-33-DELETE-RECIPE-TECH-SPEC.md`](./SPEC-33-DELETE-RECIPE-TECH-SPEC.md) | Backend | Backlog (aprovada) | Excluir ficha que nunca foi usada, só admin |
+| Tech-spec 33 | [`SPEC-33-DELETE-RECIPE-TECH-SPEC.md`](./completed/SPEC-33-DELETE-RECIPE-TECH-SPEC.md) | Backend | Concluída (2026-12-30) | Excluir ficha que nunca foi usada, só admin |
 | Tech-spec 34 | [`SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md`](./SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md) | Backend | Backlog (aprovada) | Nomes novos na planilha de importação, aceitando a antiga |
 | Tech-spec 35 | [`SPEC-35-FRONT-NAMING-TECH-SPEC.md`](./SPEC-35-FRONT-NAMING-TECH-SPEC.md) | Frontend | Backlog (aprovada) | Nomes de cozinha em todas as telas, inclusive Estoque |
 | Tech-spec 36 | [`SPEC-36-FRONT-LIST-TECH-SPEC.md`](./SPEC-36-FRONT-LIST-TECH-SPEC.md) | Frontend | Backlog (aprovada) | Lista: colunas, custo incompleto, cards, cartões no celular |
@@ -109,8 +109,8 @@ Prefixo `/api/v1/recipes`, todos com `Cache-Control: no-store`. Papéis pela dec
 | `GET /recipes` | todos | Tech-spec 04 |
 | `GET /recipes/summary` | todos | Tech-spec 04 |
 | `GET /recipes/by-item/{item_id}` | todos | Tech-spec 04 |
-
-**Planejados (série da revisão):** `GET /recipes/{recipe_id}/history` (admin, estoquista; Tech-spec 32) e `DELETE /recipes/{recipe_id}` (admin; Tech-spec 33).
+| `GET /recipes/{recipe_id}/history` | admin, estoquista | Tech-spec 32 |
+| `DELETE /recipes/{recipe_id}` | admin | Tech-spec 33 |
 
 Mudanças no estoque (`/api/v1/inventory`): acordo §4.1.
 

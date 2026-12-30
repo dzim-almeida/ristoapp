@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI), sem migração |
 | Dependências | Inventory 12, 47 e 62 |
-| Bloqueia     | [Tech-spec 33](../../tech-spec/SPEC-33-DELETE-RECIPE-TECH-SPEC.md) |
+| Bloqueia     | [Tech-spec 33](../../tech-spec/completed/SPEC-33-DELETE-RECIPE-TECH-SPEC.md) |
 | Referência   | [Acordo da revisão](../../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) R9 e R10 |
 
 > **Revisão 1 (2026-12-30), implementação:** (1) `_drop_unused_link` só audita o grupo quando havia o vínculo (na troca de categoria, auditava mesmo sem ele). (2) `delete_newly_created` sinaliza a recusa com `HistoryKeepsItemError` e `ItemReferencedError`, de `services/items.py`, que `delete_item` traduz. (3) Os casos 5 e 6 usam as fábricas de `tests/modules/stock_count/conftest.py`.

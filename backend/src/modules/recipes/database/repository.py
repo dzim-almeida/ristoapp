@@ -404,6 +404,29 @@ async def lines_using_item(
     return [(line, recipe) for line, recipe in (await session.execute(stmt)).all()]
 
 
+async def recipes_using_item(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID
+) -> list[Recipe]:
+    """The recipes with the item on a line of their own, inactive ones too, by name (Tech-spec 33)."""
+    stmt = (
+        select(Recipe)
+        .join(RecipeItem, RecipeItem.recipe_id == Recipe.id)
+        .where(
+            RecipeItem.company_id == company_id,
+            RecipeItem.inventory_item_id == item_id,
+            Recipe.company_id == company_id,
+        )
+        .order_by(Recipe.normalized_name, Recipe.id)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def delete_recipe(session: AsyncSession, recipe: Recipe) -> None:
+    """Lines, steps and shelf lives go by the database cascade. A plain DELETE, as the item's."""
+    await session.execute(delete(Recipe).where(Recipe.id == recipe.id, Recipe.company_id == recipe.company_id))
+    session.expunge(recipe)
+
+
 async def recipes_by_item(
     session: AsyncSession, *, company_id: uuid.UUID, item_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, uuid.UUID]:

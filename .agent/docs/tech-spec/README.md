@@ -18,7 +18,7 @@ Fora desta fase: baixa por venda, ordem de produção, rascunho, duplicação, f
 
 | Termo | O que é |
 |-------|---------|
-| Ficha técnica | Receita padronizada: composição, rendimento, porções, modo de preparo e dados financeiros. Status Ativa ou Inativa; nunca é apagada |
+| Ficha técnica | Receita padronizada: composição, rendimento, porções, modo de preparo e dados financeiros. Status Ativa ou Inativa. O admin exclui só a que nunca foi usada (Tech-spec 33) |
 | Prato Final | Ficha vendável no cardápio |
 | Sub-receita | Ficha de um preparo intermediário. Salvar cria um insumo semi-preparado (relação 1:1) com o mesmo nome |
 | Insumo semi-preparado | O "pote pronto" da sub-receita no estoque: saldo, mínimo, máximo e livro-razão como qualquer insumo, sem compra nem fardos |

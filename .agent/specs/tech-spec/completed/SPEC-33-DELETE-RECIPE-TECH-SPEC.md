@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-30) |
+| Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Inventory 69](../inventory/completed/SPEC-69-DELETE-SEMI-PREPARED-INVENTORY.md), [Tech-spec 32](./SPEC-32-RECIPE-HISTORY-TECH-SPEC.md) |
+| Dependências | [Inventory 69](../../inventory/completed/SPEC-69-DELETE-SEMI-PREPARED-INVENTORY.md), [Tech-spec 32](../SPEC-32-RECIPE-HISTORY-TECH-SPEC.md) |
 | Bloqueia     | Tech-spec 38 |
-| Referência   | [Acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) R9 a R12, que revisam a decisão 6 do [acordo](../../docs/tech-spec/ACORDO.md) |
+| Referência   | [Acordo da revisão](../../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) R9 a R12, que revisam a decisão 6 do [acordo](../../../docs/tech-spec/ACORDO.md) |
+
+> **Revisão 1 (2026-12-30), implementação:** (1) Casos 14 e 15 rodam nas duas ordens, cada uma com o primeiro lado parado depois da trava; sem `claim_item_references`, o caso 14 responde `500` (conferido). (2) O caso 7 monta a ordem concluída e cancelada direto no banco, a partir de uma ordem aberta pela rota. (3) `errors.py` passa a importar `RecipeType` do model.
 
 ---
 
@@ -85,15 +87,15 @@ A ficha sai antes do insumo porque `recipes.inventory_item_id` é `RESTRICT`.
 
 ## 8. Ajustes em outras specs
 
-Nota de revisão na [Tech-spec 03](./completed/SPEC-03-RECIPE-CRUD-SUB-RECIPE-TECH-SPEC.md). Ao concluir: `docs/tech-spec/README.md` §2 ("nunca é apagada") e a tabela de endpoints do índice.
+Nota de revisão na [Tech-spec 03](./SPEC-03-RECIPE-CRUD-SUB-RECIPE-TECH-SPEC.md). Ao concluir: `docs/tech-spec/README.md` §2 ("nunca é apagada") e a tabela de endpoints do índice.
 
 ## 9. Critérios de aceite
 
-- [ ] Depois de excluir, o mesmo nome pode ser cadastrado, com código novo, também como o outro tipo.
-- [ ] Nenhuma recusa altera ficha, insumo, saldo ou histórico.
-- [ ] Nenhum caminho concorrente devolve `500`.
-- [ ] `alembic check` sem diferença.
-- [ ] Suíte completa do backend verde.
+- [x] Depois de excluir, o mesmo nome pode ser cadastrado, com código novo, também como o outro tipo.
+- [x] Nenhuma recusa altera ficha, insumo, saldo ou histórico.
+- [x] Nenhum caminho concorrente devolve `500`.
+- [x] `alembic check` sem diferença.
+- [x] Suíte completa do backend verde.
 
 ## 10. Casos de teste
 

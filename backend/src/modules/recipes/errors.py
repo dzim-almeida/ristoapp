@@ -9,6 +9,7 @@ from src.modules.recipes.constants import (
     CATEGORY_LIMIT_PER_COMPANY,
     MAX_SUB_RECIPE_LEVELS,
 )
+from src.modules.recipes.database.model import RecipeType
 
 
 def _unprocessable(code: str, message: str, field: str) -> AppError:
@@ -119,6 +120,50 @@ def max_depth_exceeded() -> AppError:
 def recipe_not_found() -> AppError:
     # Also for a recipe of another company: nothing about it is revealed
     return NotFoundError(code="RECIPE_NOT_FOUND", message="Ficha técnica não encontrada.")
+
+
+# --- deletion (Tech-spec 33) ------------------------------------------------------------------
+
+_NAMES_SHOWN = 3
+
+
+def _listed(names: list[str]) -> str:
+    """"A", "A e B", "A, B e C"; above three, "A, B, C e mais 2"."""
+    if len(names) > _NAMES_SHOWN:
+        return f"{', '.join(names[:_NAMES_SHOWN])} e mais {len(names) - _NAMES_SHOWN}"
+    if len(names) == 1:
+        return names[0]
+    return f"{', '.join(names[:-1])} e {names[-1]}"
+
+
+def recipe_used_in_composition(names: list[str]) -> AppError:
+    return ConflictError(
+        code="RECIPE_USED_IN_COMPOSITION",
+        message=(
+            f"Este preparo está na composição de {_listed(names)} e não pode ser excluído."
+            " Tire-o dessas fichas ou inative-o."
+        ),
+    )
+
+
+def recipe_in_use(recipe_type: RecipeType) -> AppError:
+    """Only a preparation opens orders and only a dish is sold: the type says why (D1)."""
+    message = (
+        "Este preparo já teve ordem de produção e não pode ser excluído. Inative-o."
+        if recipe_type == RecipeType.SUB_RECIPE
+        else "Este prato já entrou em vendas ou está ligado a um produto do caixa e não pode ser excluído. Inative-o."
+    )
+    return ConflictError(code="RECIPE_IN_USE", message=message)
+
+
+def recipe_item_in_use() -> AppError:
+    return ConflictError(
+        code="RECIPE_ITEM_IN_USE",
+        message=(
+            "O insumo deste preparo já tem movimentação, lote ou contagem no Estoque."
+            " A ficha não pode ser excluída. Inative-a."
+        ),
+    )
 
 
 def recipe_already_exists(*, inactive: bool) -> AppError:

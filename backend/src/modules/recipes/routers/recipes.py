@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.database.session import get_db
 from src.core.errors import BadRequestError
 from src.core.schemas import PaginatedResponse, PaginationParams, SuccessResponse
-from src.modules.auth.public import CurrentContext
+from src.modules.auth.public import AdminContext, CurrentContext
 from src.modules.recipes.dependencies import RecipeWriterContext
 from src.modules.recipes.schemas.history import RecipeHistoryEntryOut
 from src.modules.recipes.schemas.recipes import (
@@ -32,7 +32,7 @@ from src.modules.recipes.schemas.recipes import (
     UpdateRecipeRequest,
     UpdateRecipeStatusRequest,
 )
-from src.modules.recipes.services import history, imports, listing, recipes
+from src.modules.recipes.services import deletion, history, imports, listing, recipes
 
 # The resource "recipe" of the module recipes: /api/v1/recipes/recipes (Tech-spec 03 §4)
 router = APIRouter(prefix="/api/v1/recipes", tags=["recipes"])
@@ -197,6 +197,14 @@ async def set_recipe_status(
     session: AsyncSession = Depends(get_db),
 ) -> SuccessResponse[RecipeOut]:
     return SuccessResponse(data=await recipes.set_recipe_status(session, ctx, recipe_id, payload))
+
+
+@router.delete("/recipes/{recipe_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_recipe(
+    recipe_id: uuid.UUID, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> Response:
+    await deletion.delete_recipe(session, ctx, recipe_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # Admin and stockist: the entries have values in R$

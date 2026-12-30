@@ -2,6 +2,12 @@
 
 > Entradas anteriores a 2026-12-11: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Tech-spec 33: excluir ficha nunca usada (backend)
+**Módulos afetados:** tech-spec (backend, `recipes`). Sem migração.
+### Adicionado
+- `DELETE /recipes/recipes/{id}` (só admin): apaga a ficha e, no preparo, o insumo produzido com o saldo inicial. O nome fica livre; o código não volta.
+- Recusas `409`: `RECIPE_USED_IN_COMPOSITION`, `RECIPE_IN_USE` (ordem de produção, venda ou produto do caixa) e `RECIPE_ITEM_IN_USE` (movimentação, lote ou contagem).
+
 ## 2026-12-30 — Tech-spec 32: histórico de alterações da ficha (backend, em parte)
 **Módulos afetados:** tech-spec (backend, `recipes`). Migração `6b805a432c9b`.
 ### Adicionado
