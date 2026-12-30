@@ -77,7 +77,7 @@ Ordem de grandeza: ~35 MB/ano por restaurante no ritmo diário (linhas e índice
 **Sinais para fazer:** uma ação em lote passando de 5 s no Neon; um restaurante com mais de 500 pratos ativos ou relatórios acima de 1.000 produtos; o banco passando de 70% do limite do plano do Neon. As melhorias 1 a 4 não mudam a API nem a tela: uma spec só de backend (Sales 20).
 
 ## Pendências conhecidas
-- **Vendas ainda não alimentam o CMV nem o relatório da contagem** (`SALES_COMPARISON_ENABLED = False`). O caminho para religar está no [acordo das vendas e do CMV](./ACORDO-VENDAS-E-CMV.md), decisões 205 a 228; specs a escrever.
+- **Vendas ainda não alimentam o CMV nem o relatório da contagem** (`SALES_COMPARISON_ENABLED = False`). O caminho para religar está no [acordo das vendas e do CMV](./ACORDO-VENDAS-E-CMV.md), decisões 205 a 228; specs aprovadas (Sales 25 a 29 e Stock-Count 59 a 62).
 - Pareamento v2 visto no app local com o relatório real (Pendentes, "Escolher", aceitar e "Selecionar grupo" em Pareados), sem confirmar o diálogo de "Desfazer selecionados" nem o de "Ignorar restantes" contra o backend: os dois estão cobertos por testes da tela e da API.
 - "Aceitar sugestões" na barra de seleção dos pendentes ficou para depois (decisão do usuário, 2026-11-22).
 - Suíte do backend com as Sales 16 e 18 rodada só com `TEST_DB=local` (2120 testes); a do Neon fica para antes do PR.

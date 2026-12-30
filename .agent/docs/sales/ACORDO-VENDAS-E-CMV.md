@@ -4,6 +4,8 @@ _Última atualização: 2026-12-30 · Status: **fechado**. As recomendações [U
 
 > **Revisão 1 (2026-12-30), decidida pelo usuário:** (a) a **222** muda: o CMV % do período é calculado só com os ciclos de faturamento confiável, e a tela diz quantos entraram. Na versão anterior, um só ciclo sem faturamento confiável escondia a porcentagem do período; como a tela lista os últimos 12 meses, ela poderia ficar meses vazia. (b) **P5**: as telas novas seguem sem frame no Figma.
 
+> **Revisão 2 (2026-12-30), numeração:** as specs de vendas desta série passam a ser **Sales 25 a 29**. A 23 e a 24 já existem na `feat/dashboard`, e a 24 dela ("uma venda é uma porção") é pré-requisito para religar ([roteiro](../../specs/sales/ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md) §1.1).
+
 As vendas foram desligadas da contagem de propósito enquanto o módulo era remodelado (decisão 147 do [acordo da contagem e da etiqueta](../stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md)). A tela de vendas continua funcionando e gravando lançamentos, mas o CMV e o relatório da contagem não leem nada deles. Esta série corrige o que daria número errado e só então religa a leitura.
 
 **Numeração:** começa na **205**, depois da 204 do [acordo da remodelagem](../stock-count/ACORDO-REMODELAGEM-CONTAGEM.md), porque a série revisa decisões da contagem. As decisões 1 a 36 do [acordo de vendas](./ACORDO.md) têm numeração própria e são citadas como "Vendas 24". **Origem:** `[U]` aprovada pelo usuário em 2026-12-30; `[P]` proposta do agente.
@@ -124,8 +126,8 @@ As specs fixam os corpos. Tudo com `AdminContext`.
 |--------|--------|
 | `409 DAY_HAS_SALES` | Marcar dia coberto por lançamento confirmado |
 | `422 SALES_DAY_INVALID` | Dia fora dos limites da 208, ou contagem que não é fechamento |
-| `422 CLOSED_DAYS_INVALID` / `404 CLOSED_DAY_NOT_FOUND` | Dia fora dos limites da 215 / desmarcar dia não marcado (Sales 24) |
-| `422 OVERLAP_INVALID` | Confirmar par sem dia em comum (Sales 25) |
+| `422 CLOSED_DAYS_INVALID` / `404 CLOSED_DAY_NOT_FOUND` | Dia fora dos limites da 215 / desmarcar dia não marcado (Sales 26) |
+| `422 OVERLAP_INVALID` | Confirmar par sem dia em comum (Sales 27) |
 | `404` / `403` | Recurso de outra empresa ou inexistente / papel sem permissão |
 
 **Motivos na tela no lugar do CMV %:** dia de vendas não confirmado; dias sem lançamento (com a lista); lançamento que atravessa o fechamento; período repetido a confirmar (com os códigos); registro sem valor (com os códigos); nenhum dia de venda entre os fechamentos. Textos exatos na spec de frontend.
@@ -136,13 +138,13 @@ Specs escritas em 2026-12-30. Uma branch para a série (`feat/sales-cmv`), um co
 
 | Ordem | Spec | Camada | Conteúdo | Decisões | Depende de |
 |-------|------|--------|----------|----------|------------|
-| 1 | [Sales 23](../../specs/sales/SPEC-23-MANUAL-REVENUE-SALES.md) | Backend | Valor opcional no registro manual | 219 | — |
-| 2 | [Sales 24](../../specs/sales/SPEC-24-CLOSED-DAYS-SALES.md) | Backend + migração | Dias sem vendas | 212 a 215 | — |
-| 3 | [Sales 25](../../specs/sales/SPEC-25-OVERLAP-CONFIRMATION-SALES.md) | Backend + migração | Confirmação de período repetido | 216, 217 | Sales 24 (cadeia de migração) |
-| 4 | [Sales 26](../../specs/sales/SPEC-26-WINDOW-SUMMARY-SALES.md) | Backend | Leitura única das vendas para a contagem: motivos, cobertura, faturamento e valor esperado de várias janelas numa consulta | 216, 218, 219, 221, 226 | Sales 23, 24, 25 |
-| 5 | [Stock-Count 59](../../specs/stock-count/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) | Backend + migração | Último dia de vendas no fechamento | 205, 207 a 211 | Sales 25 (cadeia de migração) |
-| 6 | [Stock-Count 60](../../specs/stock-count/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) | Backend | CMV % e relatório com a mesma data, vendas na composição, troca de unidade | 206, 211, 218, 221, 222, 224 a 226 | Sales 26, Stock-Count 59 |
-| 7 | [Sales 27](../../specs/sales/SPEC-27-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) | Frontend | Valor no manual, dias sem vendas, período repetido | 212 a 219 | Sales 23, 24, 25 |
+| 1 | [Sales 25](../../specs/sales/SPEC-25-MANUAL-REVENUE-SALES.md) | Backend | Valor opcional no registro manual | 219 | — |
+| 2 | [Sales 26](../../specs/sales/SPEC-26-CLOSED-DAYS-SALES.md) | Backend + migração | Dias sem vendas | 212 a 215 | — |
+| 3 | [Sales 27](../../specs/sales/SPEC-27-OVERLAP-CONFIRMATION-SALES.md) | Backend + migração | Confirmação de período repetido | 216, 217 | Sales 26 (cadeia de migração) |
+| 4 | [Sales 28](../../specs/sales/SPEC-28-WINDOW-SUMMARY-SALES.md) | Backend | Leitura única das vendas para a contagem: motivos, cobertura, faturamento e valor esperado de várias janelas numa consulta | 216, 218, 219, 221, 226 | Sales 25, 26, 27 |
+| 5 | [Stock-Count 59](../../specs/stock-count/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) | Backend + migração | Último dia de vendas no fechamento | 205, 207 a 211 | Sales 27 (cadeia de migração) |
+| 6 | [Stock-Count 60](../../specs/stock-count/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) | Backend | CMV % e relatório com a mesma data, vendas na composição, troca de unidade | 206, 211, 218, 221, 222, 224 a 226 | Sales 28, Stock-Count 59 |
+| 7 | [Sales 29](../../specs/sales/SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) | Frontend | Valor no manual, dias sem vendas, período repetido | 212 a 219 | Sales 25, 26, 27 |
 | 8 | [Stock-Count 61](../../specs/stock-count/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | Frontend | Dia de vendas na finalização e depois; faturamento, CMV %, motivos e esperado, escondidos enquanto a leitura estiver desligada | 205 a 211, 218, 221, 222, 224 | Stock-Count 60 |
 | 9 | [Stock-Count 62](../../specs/stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Religar: constante, os 4 testes que afirmam o contrário, documentação, verificação no navegador | 228 | todas |
 

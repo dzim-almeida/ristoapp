@@ -1,10 +1,10 @@
-# Sales 27 — Valor no registro manual, dias sem vendas e período repetido (telas)
+# Sales 29 — Valor no registro manual, dias sem vendas e período repetido (telas)
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Sales 23](./SPEC-23-MANUAL-REVENUE-SALES.md), [Sales 24](./SPEC-24-CLOSED-DAYS-SALES.md), [Sales 25](./SPEC-25-OVERLAP-CONFIRMATION-SALES.md) |
+| Dependências | [Sales 25](./SPEC-25-MANUAL-REVENUE-SALES.md), [Sales 26](./SPEC-26-CLOSED-DAYS-SALES.md), [Sales 27](./SPEC-27-OVERLAP-CONFIRMATION-SALES.md) |
 | Bloqueia     | [Stock-Count 61](../stock-count/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) (liga para "Dias sem vendas"), [Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões 212 a 219, 227 e P5. **Sem frame no Figma** |
 
@@ -22,7 +22,7 @@ O admin informa o total vendido no registro manual, marca e desmarca dias sem ve
 
 **Fora do escopo**
 - CMV %, motivos e dia de vendas: Stock-Count 61.
-- Selo de pendência na lista do histórico e lembrete que considera dia sem vendas: registrados como sugestão (Sales 24 §2 e 25 §2).
+- Selo de pendência na lista do histórico e lembrete que considera dia sem vendas: registrados como sugestão (Sales 26 §2 e 27 §2).
 - Componente base novo: nenhum.
 
 ## 3. Inventário do Figma
@@ -73,7 +73,7 @@ pending_overlaps_total: z.number().int().default(0),
 // closed-days.schema.ts
 export const closedDaySchema = z.object({ day: daySchema, created_at: z.iso.datetime({ offset: true }), created_by_name: z.string() })
 
-// manual.schema.ts: null or blank is fine; "0" is not (Sales 23 D2)
+// manual.schema.ts: null or blank is fine; "0" is not (Sales 25 D2)
 export const manualRevenueSchema = z.string().nullable().superRefine(...)
 ```
 

@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Sales 26](../sales/SPEC-26-WINDOW-SUMMARY-SALES.md), [Stock-Count 59](./SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) |
+| Dependências | [Sales 28](../sales/SPEC-28-WINDOW-SUMMARY-SALES.md), [Stock-Count 59](./SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) |
 | Bloqueia     | [Stock-Count 61](./SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md), [Stock-Count 62](./SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões **206**, 209, **211**, 216, **218**, 219, **221**, **222**, 223, **224**, **225**, **226**, 220, 227; §1.3 (medições); fatos F2, F3, F8 e F9 |
 
@@ -319,4 +319,4 @@ A constante é ligada por `monkeypatch` em `cmv`, `report` e `executions.reading
 | 34 | Período repetido sem confirmar | `unconfirmed_overlap`; `expected` nulo; uso direto não julgado |
 | 35 | Estoquista; admin da B | `403`; `404` |
 
-**Concorrência (decisão 220):** a spec só lê. As corridas que mudam o dado estão nas Sales 24 e 25 e na Stock-Count 59.
+**Concorrência (decisão 220):** a spec só lê. As corridas que mudam o dado estão nas Sales 26 e 27 e na Stock-Count 59.

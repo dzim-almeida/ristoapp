@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |-------|-------|
-| Série | Nove specs: Sales 23 a 27 e Stock-Count 59 a 62 |
+| Série | Nove specs: Sales 25 a 29 e Stock-Count 59 a 62 |
 | Acordo | [Vendas de volta à contagem e ao CMV](../../docs/sales/ACORDO-VENDAS-E-CMV.md), decisões 205 a 228 |
 | ADR | [ADR-003](../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md) |
 | Branch | `feat/sales-cmv` (uma para a série, um commit por spec, PR único para a `develop` no fim, só a pedido do usuário) |
@@ -16,26 +16,35 @@ Este roteiro fixa a ordem, os cuidados e a verificação. A regra está na spec.
 
 | Passo | Spec | Módulo (skill `doc`) | Camada | Depende de | Skills |
 |-------|------|----------------------|--------|------------|--------|
-| 1 | [Sales 23 — Valor no registro manual](./SPEC-23-MANUAL-REVENUE-SALES.md) | `sales` | Backend | — | `tdd` |
-| 2 | [Sales 24 — Dias sem vendas](./SPEC-24-CLOSED-DAYS-SALES.md) | `sales` | Backend + migração | — | `tdd`, `migration` |
-| 3 | [Sales 25 — Período repetido](./SPEC-25-OVERLAP-CONFIRMATION-SALES.md) | `sales` | Backend + migração | 2 | `tdd`, `migration` |
-| 4 | [Sales 26 — Leitura única](./SPEC-26-WINDOW-SUMMARY-SALES.md) | `sales` | Backend | 1, 2, 3 | `tdd` |
+| 1 | [Sales 25 — Valor no registro manual](./SPEC-25-MANUAL-REVENUE-SALES.md) | `sales` | Backend | — | `tdd` |
+| 2 | [Sales 26 — Dias sem vendas](./SPEC-26-CLOSED-DAYS-SALES.md) | `sales` | Backend + migração | — | `tdd`, `migration` |
+| 3 | [Sales 27 — Período repetido](./SPEC-27-OVERLAP-CONFIRMATION-SALES.md) | `sales` | Backend + migração | 2 | `tdd`, `migration` |
+| 4 | [Sales 28 — Leitura única](./SPEC-28-WINDOW-SUMMARY-SALES.md) | `sales` | Backend | 1, 2, 3 | `tdd` |
 | 5 | [Stock-Count 59 — Último dia de vendas](../stock-count/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) | `stock-count` | Backend + migração | 3 (cadeia de migração) | `tdd`, `migration` |
 | 6 | [Stock-Count 60 — Vendas no CMV e no relatório](../stock-count/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) | `stock-count` | Backend | 4, 5 | `tdd` |
-| 7 | [Sales 27 — Telas de vendas](./SPEC-27-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) | `sales` | Frontend | 1, 2, 3 | `tdd`, `design` |
+| 7 | [Sales 29 — Telas de vendas](./SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) | `sales` | Frontend | 1, 2, 3 | `tdd`, `design` |
 | 8 | [Stock-Count 61 — Telas da contagem e do CMV](../stock-count/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | `stock-count` | Frontend | 6, 7 | `tdd`, `design` |
-| 9 | [Stock-Count 62 — Religar](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | `stock-count` | Backend + docs | todas | `tdd`, `verify` |
+| 9 | [Stock-Count 62 — Religar](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | `stock-count` | Backend + docs | todas, **e a Sales 24 do Painel na `develop`** (§1.1) | `tdd`, `verify` |
 
 ```mermaid
 flowchart LR
-  S23["Sales 23"] --> S26["Sales 26"]
-  S24["Sales 24"] --> S25["Sales 25"] --> S26
-  S25 --> C59["Stock-Count 59"] --> C60["Stock-Count 60"]
-  S26 --> C60 --> C61["Stock-Count 61"] --> C62["Stock-Count 62"]
-  S23 & S24 & S25 --> S27["Sales 27"] --> C61
+  S25["Sales 25"] --> S28["Sales 28"]
+  S26["Sales 26"] --> S27["Sales 27"] --> S28
+  S27 --> C59["Stock-Count 59"] --> C60["Stock-Count 60"]
+  S28 --> C60 --> C61["Stock-Count 61"] --> C62["Stock-Count 62"]
+  S25 & S26 & S27 --> S29["Sales 29"] --> C61
 ```
 
-**Cadeia de migração:** `f119b0841ec0` (head em 2026-12-30) → Sales 24 → Sales 25 → Stock-Count 59. Antes de gerar cada uma, `uv run alembic heads`. Se a `develop` ganhou migração nova, parar e avisar (skill `migration` §1.3).
+**Cadeia de migração:** `d953578246e2` (head em 2026-12-30, já com a `develop` unida) → Sales 26 → Sales 27 → Stock-Count 59. Antes de gerar cada uma, `uv run alembic heads`. Se a `develop` ganhou migração nova, parar e avisar (skill `migration` §1.3).
+
+### 1.1. Trabalho paralelo: a `feat/dashboard`
+
+A `feat/dashboard`, ainda fora da `develop` em 2026-12-30, tem as **Sales 23** (custo do prato gravado na venda) e **Sales 24** (uma venda é uma porção). Por isso esta série começa na 25.
+
+- **Bloqueia só o passo 9.** Sem a Sales 24, o esperado de um prato com 4 porções sai 4 vezes maior, e "Vendas" e "não explicado" sairiam errados na tela. Os passos 1 a 8 não dependem dela, porque a leitura continua desligada.
+- **Ao chegar no passo 9:** conferir se a Sales 24 está na `develop`. Se estiver, unir a `develop` à série e seguir. Se não, parar e avisar o usuário. Não unir a `feat/dashboard` por conta própria.
+- **Lançamentos anteriores à Sales 24** guardam o consumo da conta antiga e não são recalculados (§6.4 dela). Afeta só pratos com porções ou rendimento diferentes de 1. O faturamento e o CMV % não mudam.
+- **Arquivos em comum:** `sales/database/model.py`, `services/confirming.py`, `services/planning.py`, `tests/test_architecture.py` e as migrações (`5d2b8e60f1a4`, `e6a3c91d7f52`). Quem unir por último confere `alembic heads` com uma ponta só.
 
 ## 2. Pontos de atenção e "pronto quando"
 
@@ -64,7 +73,7 @@ flowchart LR
 | 1 | As telas sem frame no Figma (P5 do acordo) seguem sem design, com os componentes que já existem? | **Sim**, como na remodelagem da contagem | 7 e 8 |
 | 2 | O CMV % do período exige **todos** os ciclos dos últimos 12 meses confiáveis? | **Não** (222 corrigida): usa só os ciclos confiáveis, os mesmos no CMV e no faturamento, e a tela diz quantos entraram | 6 e 8 |
 
-Respondidas por regra do projeto, só para ciência: a rota do dia de vendas é `PATCH`, não `PUT` (Stock-Count 59 §4.2); `POST /closed-days` aceita um intervalo (Sales 24 D1).
+Respondidas por regra do projeto, só para ciência: a rota do dia de vendas é `PATCH`, não `PUT` (Stock-Count 59 §4.2); `POST /closed-days` aceita um intervalo (Sales 26 D1).
 
 ## 4. Verificação de cada passo
 

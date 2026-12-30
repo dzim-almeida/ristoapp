@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md), [Sales 27](../sales/SPEC-27-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) |
+| Dependências | [Stock-Count 60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md), [Sales 29](../sales/SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) |
 | Bloqueia     | [Stock-Count 62](./SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões 205 a 211, 216, **218**, 219, 221, 222, 224, 227 e P5. **Sem frame no Figma** |
 

@@ -4,9 +4,11 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (uma constante e testes) + documentação + verificação no navegador |
-| Dependências | Sales [23](../sales/SPEC-23-MANUAL-REVENUE-SALES.md), [24](../sales/SPEC-24-CLOSED-DAYS-SALES.md), [25](../sales/SPEC-25-OVERLAP-CONFIRMATION-SALES.md), [26](../sales/SPEC-26-WINDOW-SUMMARY-SALES.md) e [27](../sales/SPEC-27-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md); Stock-Count [59](./SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md), [60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) e [61](./SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) |
+| Dependências | Sales [25](../sales/SPEC-25-MANUAL-REVENUE-SALES.md), [26](../sales/SPEC-26-CLOSED-DAYS-SALES.md), [27](../sales/SPEC-27-OVERLAP-CONFIRMATION-SALES.md), [28](../sales/SPEC-28-WINDOW-SUMMARY-SALES.md) e [29](../sales/SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md); Stock-Count [59](./SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md), [60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) e [61](./SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) |
 | Bloqueia     | — (fecha a série) |
 | Referência   | [Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisão **228** e §5; [ADR-003 de vendas](../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md); decisão 147 do [acordo da contagem](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) |
+
+> **Pré-requisito fora da série:** a Sales 24 do Painel ("uma venda é uma porção", hoje na `feat/dashboard`) precisa estar na `develop` antes de religar. Sem ela, o esperado de pratos com mais de uma porção sai errado, contra a decisão 218. Ver o [roteiro](../sales/ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md) §1.1.
 
 ---
 
@@ -40,7 +42,7 @@ Antes de editar: `grep -rn "SALES_COMPARISON_ENABLED\|switched off\|decision 147
 
 Nenhuma mudança de formato. Os campos `sales`, `composition.sales`, `revenue`, `cmv_percent`, `sales_day`, `expected` e `sales_gaps` passam a ter valor.
 
-**Ordem de publicação:** o frontend da série precisa estar no ar junto ou antes do backend. Os schemas toleram a falta dos campos novos (Sales 27 D5, Stock-Count 61 D6), então os dois saem no mesmo PR, sem passo manual além da migração.
+**Ordem de publicação:** o frontend da série precisa estar no ar junto ou antes do backend. Os schemas toleram a falta dos campos novos (Sales 29 D5, Stock-Count 61 D6), então os dois saem no mesmo PR, sem passo manual além da migração.
 
 ## 5. Schemas
 
@@ -74,7 +76,7 @@ Os testes da Stock-Count 60 que ligam a constante por `monkeypatch` continuam co
 | `specs/README.md` | Linha do `sales` |
 | `.agent/AGENT.md` §1 | `sales` ("vendas, só para análise") e `stock-count`, com as últimas specs |
 | `.agent/CODEMAP.md` | A dependência de `stock-count` na tabela não cita `sales`, `production` nem `recipes`: conferir com `tests/test_architecture.py` e completar. O caminho `features/inventory/composables/useSalesStatus.ts` não existe mais: apontar para quem lê `GET /sales/status` hoje, ou tirar a frase |
-| `rules/backend-architecture.md` | Conferir que o contrato do `sales` é o da Sales 26 |
+| `rules/backend-architecture.md` | Conferir que o contrato do `sales` é o da Sales 28 |
 | `docs/sales/README.md` | **É do time: só propor.** Trocar "Cada prato vendido dá baixa nos insumos" e o passo 4 ("o `inventory` baixa…") pelo texto da análise. Editar só com o aval do usuário |
 
 ### 6.3. Verificação no navegador
@@ -94,6 +96,7 @@ As notas de revisão da §8 de cada spec da série já devem ter sido aplicadas 
 
 ## 9. Critérios de aceite
 
+- [ ] A Sales 24 do Painel está na branch: vender 1 de um prato de 4 porções espera um quarto da ficha.
 - [ ] `SALES_COMPARISON_ENABLED = True`, e a suíte inteira do backend verde com `TEST_DB=local uv run pytest`.
 - [ ] Os casos com a constante desligada continuam passando por `monkeypatch`.
 - [ ] `grep -rn "switched off\|while SALES_COMPARISON_ENABLED is off"` só acha o que descreve o desligamento por escolha.

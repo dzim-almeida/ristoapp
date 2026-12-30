@@ -1,18 +1,18 @@
-# Sales 25 — Confirmação de período repetido (backend)
+# Sales 27 — Confirmação de período repetido (backend)
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI) + migração |
-| Dependências | [Sales 24](./SPEC-24-CLOSED-DAYS-SALES.md) (cadeia de migração e trava por empresa) |
-| Bloqueia     | [Sales 26](./SPEC-26-WINDOW-SUMMARY-SALES.md), [Sales 27](./SPEC-27-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md), [Stock-Count 59](../stock-count/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) (cadeia de migração) |
+| Dependências | [Sales 26](./SPEC-26-CLOSED-DAYS-SALES.md) (cadeia de migração e trava por empresa) |
+| Bloqueia     | [Sales 28](./SPEC-28-WINDOW-SUMMARY-SALES.md), [Sales 29](./SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md), [Stock-Count 59](../stock-count/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) (cadeia de migração) |
 | Referência   | [Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões **216** e **217**, 220, 227; fato F7; Vendas 24 do [acordo de vendas](../../docs/sales/ACORDO.md) |
 
 ---
 
 ## 1. Objetivo
 
-Guardar que o admin confirmou que dois lançamentos com dias em comum são **vendas diferentes** (salão e delivery, por exemplo). Enquanto o par não é confirmado, ele fica pendente. O bloqueio do CMV % por par pendente é da Sales 26: aqui nasce o dado.
+Guardar que o admin confirmou que dois lançamentos com dias em comum são **vendas diferentes** (salão e delivery, por exemplo). Enquanto o par não é confirmado, ele fica pendente. O bloqueio do CMV % por par pendente é da Sales 28: aqui nasce o dado.
 
 ## 2. Escopo
 
@@ -33,7 +33,7 @@ Conferidos no código em 2026-12-30. Caminhos em `backend/`.
 | Arquivo | Ação | O quê |
 |---------|------|-------|
 | `src/modules/sales/database/model.py` | alterar | `SaleOverlapConfirmation` |
-| `alembic/versions/<rev>_sales_create_overlap_confirmations.py` | criar | `down_revision` = revisão da Sales 24 |
+| `alembic/versions/<rev>_sales_create_overlap_confirmations.py` | criar | `down_revision` = revisão da Sales 26 |
 | `src/modules/sales/database/repository.py` | alterar | §6.2 |
 | `src/modules/sales/services/overlaps.py` | criar | §6.3 |
 | `src/modules/sales/services/periods.py` | alterar | `overlap_out(posting)` sai de dentro de `find_overlaps`, para as duas telas usarem o mesmo formato |
@@ -162,7 +162,7 @@ Em `confirm_posting`, dentro do `begin_nested` externo, depois de `add_posting`:
         await overlaps.confirm_pairs(session, ctx, posting, request.overlap_confirmations)
 ```
 
-Um erro desfaz tudo, inclusive o contador e as marcações da Sales 24. **O par que surgiu entre a conferência e a confirmação continua pendente** porque o servidor grava só os ids que vieram no corpo, nunca "todos os que se sobrepõem".
+Um erro desfaz tudo, inclusive o contador e as marcações da Sales 26. **O par que surgiu entre a conferência e a confirmação continua pendente** porque o servidor grava só os ids que vieram no corpo, nunca "todos os que se sobrepõem".
 
 ### 6.5. Conferência e detalhe
 

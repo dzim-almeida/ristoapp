@@ -1,10 +1,10 @@
-# Sales 26 — Leitura única das vendas para a contagem (backend)
+# Sales 28 — Leitura única das vendas para a contagem (backend)
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI), sem migração e sem rota |
-| Dependências | [Sales 23](./SPEC-23-MANUAL-REVENUE-SALES.md), [Sales 24](./SPEC-24-CLOSED-DAYS-SALES.md), [Sales 25](./SPEC-25-OVERLAP-CONFIRMATION-SALES.md) |
+| Dependências | [Sales 25](./SPEC-25-MANUAL-REVENUE-SALES.md), [Sales 26](./SPEC-26-CLOSED-DAYS-SALES.md), [Sales 27](./SPEC-27-OVERLAP-CONFIRMATION-SALES.md) |
 | Bloqueia     | [Stock-Count 60](../stock-count/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões 212, **216**, **218**, 219, **221**, **226**, 220, 227; fatos F5 a F7, F9, F10; [Sales 20](./completed/SPEC-20-ANALYTIC-SALES-SALES.md) §6.8 |
 
@@ -112,7 +112,7 @@ async def get_sales_summaries[K: Hashable](
 
 Consultas, nesta ordem, todas com `company_id` do contexto:
 1. Lançamentos confirmados entre o menor início e o maior fim das janelas não vazias (`postings_in_window`).
-2. Dias marcados ativos no mesmo intervalo (`closed_days_between`, Sales 24).
+2. Dias marcados ativos no mesmo intervalo (`closed_days_between`, Sales 26).
 3. Pares confirmados entre esses lançamentos (`confirmed_pairs`), só quando algum par se sobrepõe.
 4. Linhas dos lançamentos das janelas sem impedimento (`lines_of_postings`).
 
@@ -202,4 +202,4 @@ Ao concluir: nota de revisão na [Sales 20](./completed/SPEC-20-ANALYTIC-SALES-S
 | 20 | 30 chaves com 3 janelas distintas, com sobreposição | No máximo 4 comandos SQL, os mesmos de uma chave |
 | 21 | Nenhuma janela; só janelas vazias | `{}`; zero consultas |
 
-**Permissão e concorrência (decisão 220):** a função não tem rota nem grava. A permissão é da rota que a chama (Stock-Count 60), e as corridas que mudam o dado estão nas Sales 24 e 25.
+**Permissão e concorrência (decisão 220):** a função não tem rota nem grava. A permissão é da rota que a chama (Stock-Count 60), e as corridas que mudam o dado estão nas Sales 26 e 27.

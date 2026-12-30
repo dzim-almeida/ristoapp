@@ -1,11 +1,11 @@
-# Sales 23 — Valor opcional no registro manual (backend)
+# Sales 25 — Valor opcional no registro manual (backend)
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI), sem migração |
 | Dependências | [Sales 20](./completed/SPEC-20-ANALYTIC-SALES-SALES.md) (concluída) |
-| Bloqueia     | [Sales 26](./SPEC-26-WINDOW-SUMMARY-SALES.md), [Sales 27](./SPEC-27-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) |
+| Bloqueia     | [Sales 28](./SPEC-28-WINDOW-SUMMARY-SALES.md), [Sales 29](./SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) |
 | Referência   | [Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões **219**, 220, 221, 227; fatos F6 e F10; Vendas 29 do [acordo de vendas](../../docs/sales/ACORDO.md) |
 
 ---
@@ -23,8 +23,8 @@ O registro manual passa a aceitar o **total vendido no período**. Hoje ele grav
 **Fora do escopo**
 - Valor por item do registro manual: a decisão 219 é um total por registro.
 - Editar o valor de um lançamento já confirmado: lançamento não é editado (F10). Cancela e registra de novo.
-- Motivo "registro sem valor" na leitura: Sales 26 e [Stock-Count 60](../stock-count/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md).
-- Tela: Sales 27.
+- Motivo "registro sem valor" na leitura: Sales 28 e [Stock-Count 60](../stock-count/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md).
+- Tela: Sales 29.
 
 ## 3. Arquivos afetados
 
@@ -97,7 +97,7 @@ def compute_coverage(products: list[PlanProduct], revenue: Decimal | None = None
 | # | Decisão | Motivo |
 |---|---------|--------|
 | D1 | Cobertura de 100% com valor | O registro manual não tem "Ignorar": toda linha é ficha ou revenda. O total pode incluir itens que a pessoa não digitou, e a tela pede o total do caixa. Não há como medir essa diferença sem inventar dado |
-| D2 | Zero é recusado, não tratado como "sem valor" | O `CHECK` grava nulo para faturamento zero (F10). Aceitar zero e mostrar "sem valor" confundiria. Dia sem venda é marcação própria (Sales 24) |
+| D2 | Zero é recusado, não tratado como "sem valor" | O `CHECK` grava nulo para faturamento zero (F10). Aceitar zero e mostrar "sem valor" confundiria. Dia sem venda é marcação própria (Sales 26) |
 | D3 | Nenhum campo novo na saída | `coverage.revenue.total` já carrega o valor |
 
 ## 8. Ajustes em outras specs

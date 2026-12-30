@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI) + migração |
-| Dependências | [Sales 25](../sales/SPEC-25-OVERLAP-CONFIRMATION-SALES.md) (só a cadeia de migração), [Stock-Count 51](./completed/SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (concluída) |
+| Dependências | [Sales 27](../sales/SPEC-27-OVERLAP-CONFIRMATION-SALES.md) (só a cadeia de migração), [Stock-Count 51](./completed/SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (concluída) |
 | Bloqueia     | [Stock-Count 60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md), [Stock-Count 61](./SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões **205**, **207 a 211**, 220, 227; [ADR-003 de vendas](../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md); fatos F2 a F4 e F12 |
 
@@ -34,7 +34,7 @@ Conferidos no código em 2026-12-30. Caminhos em `backend/`, com `sc/` = `src/mo
 | Arquivo | Ação | O quê |
 |---------|------|-------|
 | `sc/database/model/executions.py`, `enums.py` | alterar | Coluna, `CHECK` e `EventType.SALES_DAY_SET` |
-| `alembic/versions/<rev>_stock_count_last_sales_day.py` | criar | §6.1. `down_revision` = revisão da Sales 25 |
+| `alembic/versions/<rev>_stock_count_last_sales_day.py` | criar | §6.1. `down_revision` = revisão da Sales 27 |
 | `sc/constants.py` | alterar | `SALES_DAY_SPLIT_HOUR = 12` |
 | `sc/services/sales_day.py` | criar | §6.2 e §6.4 |
 | `sc/services/cmv.py` | alterar | `operational_day` sai daqui e é importada de `sales_day` (continua acessível como `cmv.operational_day`, que `cycle_world.py` usa) |

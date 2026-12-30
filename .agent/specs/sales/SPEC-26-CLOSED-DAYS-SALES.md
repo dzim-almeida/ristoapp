@@ -1,11 +1,11 @@
-# Sales 24 — Dias sem vendas (backend)
+# Sales 26 — Dias sem vendas (backend)
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI) + migração |
 | Dependências | [Sales 20](./completed/SPEC-20-ANALYTIC-SALES-SALES.md) (concluída) |
-| Bloqueia     | [Sales 25](./SPEC-25-OVERLAP-CONFIRMATION-SALES.md) (cadeia de migração), [Sales 26](./SPEC-26-WINDOW-SUMMARY-SALES.md), [Sales 27](./SPEC-27-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) |
+| Bloqueia     | [Sales 27](./SPEC-27-OVERLAP-CONFIRMATION-SALES.md) (cadeia de migração), [Sales 28](./SPEC-28-WINDOW-SUMMARY-SALES.md), [Sales 29](./SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) |
 | Referência   | [Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões **212 a 215**, 220, 227; [ADR-003](../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md) §2 item 3 |
 
 ---
@@ -22,7 +22,7 @@ O admin declara os dias em que não houve venda. Um dia marcado conta como cober
 - Trava por empresa entre marcar, desmarcar e confirmar.
 
 **Fora do escopo**
-- Usar a marcação na leitura da contagem: Sales 26.
+- Usar a marcação na leitura da contagem: Sales 28.
 - Lembrete de vendas atrasadas (`GET /sales/status`): `posted_until` continua só com lançamentos. Registrado como sugestão.
 - Dia fixo de folga por empresa (toda segunda): registrado como sugestão, não pedido.
 - Mostrar as marcações desfeitas: ficam no banco com autor e data, sem rota.
@@ -34,7 +34,7 @@ Conferidos no código em 2026-12-30. Caminhos em `backend/`.
 | Arquivo | Ação | O quê |
 |---------|------|-------|
 | `src/modules/sales/database/model.py` | alterar | `SaleClosedDay`, `CLOSED_DAY_UNIQUE_INDEX` |
-| `alembic/versions/<rev>_sales_create_closed_days.py` | criar | §6.1. `down_revision` = head no momento (hoje `f119b0841ec0`, conferido: head único) |
+| `alembic/versions/<rev>_sales_create_closed_days.py` | criar | §6.1. `down_revision` = head no momento (hoje `d953578246e2`, depois da união com a `develop` em 2026-12-30) |
 | `src/modules/sales/database/repository.py` | alterar | §6.2 |
 | `src/modules/sales/services/closed_days.py` | criar | §6.3 |
 | `src/modules/sales/services/confirming.py` | alterar | §6.4 |

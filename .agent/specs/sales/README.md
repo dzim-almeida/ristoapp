@@ -60,13 +60,13 @@ Acordo: [vendas de volta à contagem e ao CMV](../../docs/sales/ACORDO-VENDAS-E-
 
 | Ordem | Spec | Camada | Situação | O que entrega |
 |-------|------|--------|----------|---------------|
-| 1 | [Sales 23](./SPEC-23-MANUAL-REVENUE-SALES.md) | Backend | Backlog | Total vendido opcional no registro manual |
-| 2 | [Sales 24](./SPEC-24-CLOSED-DAYS-SALES.md) | Backend + migração | Backlog | Dias sem vendas: marcar, listar, desmarcar e desfazer ao lançar |
-| 3 | [Sales 25](./SPEC-25-OVERLAP-CONFIRMATION-SALES.md) | Backend + migração | Backlog | Confirmar que lançamentos com dias em comum são vendas diferentes |
-| 4 | [Sales 26](./SPEC-26-WINDOW-SUMMARY-SALES.md) | Backend | Backlog | Leitura única para a contagem: motivos, faturamento, cobertura e esperado de várias janelas |
+| 1 | [Sales 25](./SPEC-25-MANUAL-REVENUE-SALES.md) | Backend | Backlog | Total vendido opcional no registro manual |
+| 2 | [Sales 26](./SPEC-26-CLOSED-DAYS-SALES.md) | Backend + migração | Backlog | Dias sem vendas: marcar, listar, desmarcar e desfazer ao lançar |
+| 3 | [Sales 27](./SPEC-27-OVERLAP-CONFIRMATION-SALES.md) | Backend + migração | Backlog | Confirmar que lançamentos com dias em comum são vendas diferentes |
+| 4 | [Sales 28](./SPEC-28-WINDOW-SUMMARY-SALES.md) | Backend | Backlog | Leitura única para a contagem: motivos, faturamento, cobertura e esperado de várias janelas |
 | 5 | [Stock-Count 59](../stock-count/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) | Backend + migração | Backlog | Último dia de vendas no fechamento |
 | 6 | [Stock-Count 60](../stock-count/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) | Backend | Backlog | CMV %, motivos e composição com vendas; relatório pela mesma data |
-| 7 | [Sales 27](./SPEC-27-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) | Frontend | Backlog | Valor no manual, dias sem vendas e período repetido nas telas |
+| 7 | [Sales 29](./SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) | Frontend | Backlog | Valor no manual, dias sem vendas e período repetido nas telas |
 | 8 | [Stock-Count 61](../stock-count/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | Frontend | Backlog | Dia de vendas na finalização e no resultado; faturamento, CMV % e motivos |
 | 9 | [Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Backlog | Religar a leitura, documentos e verificação no navegador |
 
@@ -124,8 +124,8 @@ Prefixo `/api/v1/sales`, `Cache-Control: no-store`, `AdminContext` (exceto `GET 
 | `GET /status`, `GET /settings`, `PATCH /settings` | Sales 09 |
 | `POST /links/ignore` | Sales 16 |
 | `POST /links/undo` | Sales 18 |
-| `GET /closed-days`, `POST /closed-days`, `DELETE /closed-days/{day}` | Sales 24 (backlog) |
-| `POST /postings/{posting_id}/overlap-confirmation` | Sales 25 (backlog) |
+| `GET /closed-days`, `POST /closed-days`, `DELETE /closed-days/{day}` | Sales 26 (backlog) |
+| `POST /postings/{posting_id}/overlap-confirmation` | Sales 27 (backlog) |
 
 ## 4. Referências
 
