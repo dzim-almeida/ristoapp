@@ -154,12 +154,21 @@ async def _flush_name(session: AsyncSession, write) -> None:
         raise
 
 
+_NEEDS_FULL_COST = ("suggested_price", "profit", "margin_percent", "margin_band", "cmv_percent", "health")
+
+
+def _without_verdict(out: FinalDishFinancialsOut) -> FinalDishFinancialsOut:
+    """With a missing cost these would read better than the truth (review R1)."""
+    return out.model_copy(update=dict.fromkeys(_NEEDS_FULL_COST))
+
+
 def _financials_out(
-    financials: FinalDishFinancials | SubRecipeFinancials,
+    financials: FinalDishFinancials | SubRecipeFinancials, *, missing_cost: bool
 ) -> FinalDishFinancialsOut | SubRecipeFinancialsOut:
     values = asdict(financials)
     if isinstance(financials, FinalDishFinancials):
-        return FinalDishFinancialsOut(**values)
+        out = FinalDishFinancialsOut(**values)
+        return _without_verdict(out) if missing_cost else out
     values.pop("unit_cost_base")  # internal: what it passes on to other recipes
     return SubRecipeFinancialsOut(**values)
 
@@ -239,7 +248,7 @@ async def get_recipe_out(
         steps=[RecipeStepOut(position=step.position, text=step.text) for step in steps],
         shelf_lives=await shelf_lives_out(session, ctx, shelf_lives),
         missing_cost=cost.missing_cost,
-        financials=_financials_out(cost.financials) if shows_values else None,
+        financials=_financials_out(cost.financials, missing_cost=cost.missing_cost) if shows_values else None,
         created_at=recipe.created_at,
         updated_at=recipe.updated_at,
     )
@@ -563,11 +572,13 @@ async def costing_preview(
         for index, line in enumerate(payload.items)
     ]
     ingredients = sum((cost.cost for cost in costs.values()), _ZERO)
-    financials = (
-        _preview_final_dish(ingredients, payload)
-        if payload.recipe_type == RecipeType.FINAL_DISH
-        else _preview_sub_recipe(ingredients, payload)
-    )
+    if payload.recipe_type == RecipeType.FINAL_DISH:
+        financials = _preview_final_dish(ingredients, payload)
+        # A line with cost null is a filling mistake, not a missing cost
+        if any(cost.missing_cost for cost in costs.values()):
+            financials = _without_verdict(financials)
+    else:
+        financials = _preview_sub_recipe(ingredients, payload)
     return RecipeCostingOut(items=items, ingredients_cost=ingredients, financials=financials)
 
 

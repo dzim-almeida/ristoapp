@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada pelo usuário em 2026-12-30) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | Tech-spec [31](./SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md), [32](./SPEC-32-RECIPE-HISTORY-TECH-SPEC.md), [33](./SPEC-33-DELETE-RECIPE-TECH-SPEC.md), [36](./SPEC-36-FRONT-LIST-TECH-SPEC.md) e [37](./SPEC-37-FRONT-FORM-TECH-SPEC.md) |
+| Dependências | Tech-spec [31](./completed/SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md), [32](./SPEC-32-RECIPE-HISTORY-TECH-SPEC.md), [33](./SPEC-33-DELETE-RECIPE-TECH-SPEC.md), [36](./SPEC-36-FRONT-LIST-TECH-SPEC.md) e [37](./SPEC-37-FRONT-FORM-TECH-SPEC.md) |
 | Bloqueia     | — |
 | Referência   | [Acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) R9 a R15 |
 

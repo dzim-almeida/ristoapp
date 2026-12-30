@@ -8,6 +8,8 @@ Série do [acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md), c
 
 ## 1. Antes de começar
 
+> **Revisão 1 (2026-12-30), ordem do usuário:** a série começou **sem esperar** `feat/recipes-import-remodel` e `feat/dashboard` (ainda fora da `develop`, e a importação sendo implementada em outra sessão). Ela parte da `develop` em `45f0734e` mais a branch das specs, na `feat/recipes-review`. Os itens 1 e 2 abaixo passam para a integração. Ficam **fora** desta implementação e vão para o relatório da importação (`docs/tech-spec/RELATORIO-AJUSTES-IMPORTACAO.md`): a Tech-spec 34 inteira, a Tech-spec 35 §6.3, a Tech-spec 37 §6.7 e o que na Tech-spec 32 e 38 depende de `write_recipe`, `single_dish.py` e `SingleDishNotice`. Os passos 5, 6 e 7 continuam sem poder chegar separados à `develop`: a `feat/recipes-review` não é integrada sem a importação com os nomes novos.
+
 1. **Integrar na `develop`** `feat/recipes-import-remodel` (Inventory 68, Tech-spec 25 a 30) e `feat/dashboard` (Sales 23 e 24, Tech-spec 24, Inventory 66 e 67, Production 27). As duas resolvem o erro de custo do prato com rendimento maior que 1 e mexem nos mesmos arquivos desta série. Depois: `uv run alembic heads` tem de dar **uma** head ([aprendizado](../../docs/_shared/learn/2026-12-10-alembic-merge-point-downgrade-ambiguous.md)).
 2. **Reconferir** arquivos e linhas das specs no código integrado. As specs foram escritas sobre a `develop` em `45f0734e`, lendo as duas branches.
 3. **Importação em andamento:** ela termina e entra na `develop` com os nomes atuais. Não mexa na branch dela; os passos 6 e 7 corrigem os nomes depois, inclusive o que tiver mudado até lá (repetir as buscas da Tech-spec 35 §9).
@@ -37,7 +39,7 @@ flowchart LR
 
 | # | Spec | Módulo | Camada | Skills | Pronto quando |
 |---|------|--------|--------|--------|---------------|
-| 1 | [Tech-spec 31](./SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md) | `tech-spec` | Backend | `tdd` | 15 casos |
+| 1 | [Tech-spec 31](./completed/SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md) | `tech-spec` | Backend | `tdd` | 15 casos |
 | 2 | [Tech-spec 32](./SPEC-32-RECIPE-HISTORY-TECH-SPEC.md) | `tech-spec` | Backend | `tdd`, `migration` | 16 casos; importação de 200 fichas medida de novo |
 | 3 | [Inventory 69](../inventory/SPEC-69-DELETE-SEMI-PREPARED-INVENTORY.md) | `inventory` | Backend | `tdd` | 9 casos |
 | 4 | [Tech-spec 33](./SPEC-33-DELETE-RECIPE-TECH-SPEC.md) | `tech-spec` | Backend | `tdd`, `environment` | 15 casos, os 2 de concorrência com commits reais |

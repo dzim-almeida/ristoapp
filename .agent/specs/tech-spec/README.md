@@ -66,7 +66,7 @@ Do [acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) e da [ADR
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| Tech-spec 31 | [`SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md`](./SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md) | Backend | Backlog (aprovada) | Custo incompleto sem avaliação e fora da média; custo total, rendimento, custo por unidade e validade na lista |
+| Tech-spec 31 | [`SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md`](./completed/SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md) | Backend | Concluída (2026-12-30) | Custo incompleto sem avaliação e fora da média; custo total, rendimento, custo por unidade e validade na lista |
 | Tech-spec 32 | [`SPEC-32-RECIPE-HISTORY-TECH-SPEC.md`](./SPEC-32-RECIPE-HISTORY-TECH-SPEC.md) | Backend | Backlog (aprovada) | Histórico de alterações da ficha (com migração) |
 | Tech-spec 33 | [`SPEC-33-DELETE-RECIPE-TECH-SPEC.md`](./SPEC-33-DELETE-RECIPE-TECH-SPEC.md) | Backend | Backlog (aprovada) | Excluir ficha que nunca foi usada, só admin |
 | Tech-spec 34 | [`SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md`](./SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md) | Backend | Backlog (aprovada) | Nomes novos na planilha de importação, aceitando a antiga |

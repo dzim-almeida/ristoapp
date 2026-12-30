@@ -2,11 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-30) |
+| Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | `feat/recipes-import-remodel` e `feat/dashboard` na `develop` ([roteiro](./ROTEIRO-REVISAO-FICHAS.md) §1); Tech-spec 03, 04, 10 e 20 |
+| Dependências | `feat/recipes-import-remodel` e `feat/dashboard` na `develop` ([roteiro](../ROTEIRO-REVISAO-FICHAS.md) §1); Tech-spec 03, 04, 10 e 20 |
 | Bloqueia     | Tech-spec 36, 37 e 38 |
-| Referência   | [Acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) R1, R2, R4 e R5 |
+| Referência   | [Acordo da revisão](../../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) R1, R2, R4 e R5 |
+
+> **Revisão 1 (2026-12-30), ordem do usuário:** implementada sem esperar `feat/recipes-import-remodel` e `feat/dashboard` ([roteiro](../ROTEIRO-REVISAO-FICHAS.md) §1, revisão 1). O conteúdo não muda.
+
+> **Revisão 2 (2026-12-30), implementação:** (1) `repository.active_final_dish_ids` ficou (o `recipes/public.py` da `feat/dashboard` o usa), ao lado de `active_recipe_ids`. (2) O resumo custeia as fichas ativas do tipo pedido uma vez só, para a contagem e as médias. (3) Fora da lista: `tests/modules/inventory/test_ledger.py`, com a mesma correção que a `feat/recipes-import-remodel` já traz (`77e585ae`), porque a suíte da `develop` falhava nele antes desta série.
 
 ---
 
@@ -125,16 +129,16 @@ def _without_verdict(out: FinalDishFinancialsOut) -> FinalDishFinancialsOut:
 
 ## 8. Ajustes em outras specs
 
-Ao concluir, notas de revisão na [Tech-spec 02](./completed/SPEC-02-RECIPE-TREE-COSTING-TECH-SPEC.md) (decisão 21: o zero vale para a soma, não para a avaliação) e na [Tech-spec 04](./completed/SPEC-04-RECIPE-LIST-SUMMARY-TECH-SPEC.md) (campos, filtro e médias).
+Ao concluir, notas de revisão na [Tech-spec 02](./SPEC-02-RECIPE-TREE-COSTING-TECH-SPEC.md) (decisão 21: o zero vale para a soma, não para a avaliação) e na [Tech-spec 04](./SPEC-04-RECIPE-LIST-SUMMARY-TECH-SPEC.md) (campos, filtro e médias).
 
 ## 9. Critérios de aceite
 
-- [ ] Prato com um insumo sem custo nunca devolve faixa de saúde, em nenhuma rota.
-- [ ] O mesmo prato não muda as médias do resumo.
-- [ ] O custo por kg da lista é igual ao `cost_per_unit` do detalhe e ao `by-item` do Estoque.
-- [ ] A lista sem filtro de saúde faz no máximo 1 consulta a mais que hoje, com 1 ou 20 fichas.
-- [ ] O cozinheiro e o aparelho não recebem nenhum valor em R$.
-- [ ] Suíte completa do backend verde.
+- [x] Prato com um insumo sem custo nunca devolve faixa de saúde, em nenhuma rota.
+- [x] O mesmo prato não muda as médias do resumo.
+- [x] O custo por kg da lista é igual ao `cost_per_unit` do detalhe e ao `by-item` do Estoque.
+- [x] A lista sem filtro de saúde faz no máximo 1 consulta a mais que hoje, com 1 ou 20 fichas.
+- [x] O cozinheiro e o aparelho não recebem nenhum valor em R$.
+- [x] Suíte completa do backend verde.
 
 ## 10. Casos de teste
 

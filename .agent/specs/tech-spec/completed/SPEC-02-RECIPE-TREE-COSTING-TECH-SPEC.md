@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-10-22), desvios aprovados em 2026-10-23:** (1) **Níveis acima pela cadeia mais longa:** `where_used` devolve a menor distância, mas um atalho (S0 usa S1 e S4) subestimaria os níveis acima de S4; a CTE devolve menor e maior distância (uma linha por par ficha × profundidade) e o repositório ganha `where_used_longest`, usada só por `check_depth`; teste extra em `test_recipe_tree.py`. (2) `DraftLine` (`item_id`, `gross_base`) é `dataclass` de `services/costing.py`; `RecipeRef` e `DraftLineRef`, de `services/tree.py`. (3) `services/costing.financials_of(recipe, ingredients)` monta o financeiro pelo tipo (ponto contado no caso 20). (4) Fixtures no `conftest.py`: `security_ctx`, `ctx` (admin A), `reference` (exemplos da §10), `item_ref`. (5) Migração `10a128b0c920`, validada (`upgrade` → `downgrade -1` → `upgrade`, `alembic check` limpo). Caso 32 roda em cerca de 1 s.
 
+> **Revisão 3 (2026-12-30), [Tech-spec 31](./SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md):** a decisão 21 (insumo sem custo conta como zero) vale para a **soma**, não para a **avaliação**: prato com `missing_cost` devolve `null` em preço sugerido, lucro, margem, faixa, CMV % e saúde, no detalhe, na prévia e na lista. Custo médio R$ 0,00 gravado continua sendo custo conhecido.
+
 ---
 
 ## 1. Objetivo

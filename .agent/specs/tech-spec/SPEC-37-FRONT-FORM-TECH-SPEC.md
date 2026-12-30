@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada pelo usuário em 2026-12-30) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Tech-spec 31](./SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md), [Tech-spec 35](./SPEC-35-FRONT-NAMING-TECH-SPEC.md); `feat/recipes-import-remodel` e `feat/dashboard` na `develop` |
+| Dependências | [Tech-spec 31](./completed/SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md), [Tech-spec 35](./SPEC-35-FRONT-NAMING-TECH-SPEC.md); `feat/recipes-import-remodel` e `feat/dashboard` na `develop` |
 | Bloqueia     | Tech-spec 38 |
 | Referência   | [Acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) R1, R3, R6, R7, R8, R14 e R18 |
 

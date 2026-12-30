@@ -106,7 +106,7 @@ Códigos novos: `RECIPE_USED_IN_COMPOSITION`, `RECIPE_ITEM_IN_USE`, `RECIPE_IN_U
 
 | Ordem | Spec | Camada | Decisões |
 |-------|------|--------|----------|
-| 1 | [Tech-spec 31](../../specs/tech-spec/SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md) | Backend | R1, R2, R4, R5 |
+| 1 | [Tech-spec 31](../../specs/tech-spec/completed/SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md) | Backend | R1, R2, R4, R5 |
 | 2 | [Tech-spec 32](../../specs/tech-spec/SPEC-32-RECIPE-HISTORY-TECH-SPEC.md) | Backend, com migração | R13 |
 | 3 | [Inventory 69](../../specs/inventory/SPEC-69-DELETE-SEMI-PREPARED-INVENTORY.md) | Backend | R9, R10 |
 | 4 | [Tech-spec 33](../../specs/tech-spec/SPEC-33-DELETE-RECIPE-TECH-SPEC.md) | Backend | R9 a R12 |

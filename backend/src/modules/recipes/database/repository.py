@@ -557,6 +557,16 @@ async def active_final_dish_ids(session: AsyncSession, *, company_id: uuid.UUID)
     return list(await session.scalars(stmt))
 
 
+async def active_recipe_ids(
+    session: AsyncSession, *, company_id: uuid.UUID, recipe_type: RecipeType | None = None
+) -> list[uuid.UUID]:
+    """Of one type, or every one."""
+    stmt = select(Recipe.id).where(Recipe.company_id == company_id, Recipe.is_active.is_(True))
+    if recipe_type is not None:
+        stmt = stmt.where(Recipe.recipe_type == recipe_type)
+    return list(await session.scalars(stmt))
+
+
 async def recipe_ids_in_category(
     session: AsyncSession, *, company_id: uuid.UUID, category_id: uuid.UUID
 ) -> list[uuid.UUID]:

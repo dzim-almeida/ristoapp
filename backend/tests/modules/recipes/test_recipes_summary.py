@@ -15,7 +15,7 @@ async def test_a_company_without_recipes(client, as_admin):
 
     assert response.json()["data"] == {
         "total_recipes": 0, "average_cmv_percent": None, "average_profit": None,
-        "without_shelf_life": 0, "counts": {"final_dish": 0, "sub_recipe": 0},
+        "without_shelf_life": 0, "incomplete_cost": 0, "counts": {"final_dish": 0, "sub_recipe": 0},
     }  # fmt: skip
 
 
@@ -28,6 +28,7 @@ async def test_the_base_scenario(client, as_admin, panel):
         "average_cmv_percent": "27.9",
         "average_profit": "30.27",  # (27.03 + 33.50) / 2 = 30.265
         "without_shelf_life": 0,
+        "incomplete_cost": 0,
         "counts": {"final_dish": 3, "sub_recipe": 1},
     }
 
@@ -41,7 +42,7 @@ async def test_only_sub_recipes(client, as_admin, make_recipe):
 
     assert response.json()["data"] == {
         "total_recipes": 2, "average_cmv_percent": None, "average_profit": None,
-        "without_shelf_life": 0, "counts": {"final_dish": 0, "sub_recipe": 2},
+        "without_shelf_life": 0, "incomplete_cost": 0, "counts": {"final_dish": 0, "sub_recipe": 2},
     }  # fmt: skip
 
 
@@ -51,7 +52,7 @@ async def test_the_cook(client, as_cook, panel):
 
     assert response.json()["data"] == {
         "total_recipes": 3, "average_cmv_percent": None, "average_profit": None,
-        "without_shelf_life": 0, "counts": {"final_dish": 3, "sub_recipe": 1},
+        "without_shelf_life": 0, "incomplete_cost": None, "counts": {"final_dish": 3, "sub_recipe": 1},
     }  # fmt: skip
 
 

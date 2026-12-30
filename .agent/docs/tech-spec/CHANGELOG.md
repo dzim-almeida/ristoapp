@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-12-11: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Tech-spec 31: custo incompleto e dados da lista de fichas (backend)
+**Módulos afetados:** tech-spec (backend, `recipes`). Sem migração.
+### Adicionado
+- Lista: custo total, rendimento, custo por kg/L/un (preparo) e prazos de validade por modo; filtro `health=incomplete`; `incomplete_cost` no resumo.
+### Alterado
+- Prato com insumo sem custo não é mais avaliado: preço sugerido, lucro, margem, faixa, CMV % e saúde vêm `null` (lista, detalhe, prévia e aparelho) e ele sai das médias. Custo médio R$ 0,00 continua valendo como custo.
+
 ## 2026-12-25 — Busca de insumo sem categoria na composição
 **Módulos afetados:** tech-spec (frontend, `recipes`)
 ### Corrigido

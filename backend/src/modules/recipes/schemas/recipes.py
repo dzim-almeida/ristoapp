@@ -445,6 +445,15 @@ class RecipeStatusFilter(StrEnum):
     INACTIVE = "inactive"
 
 
+class HealthFilter(StrEnum):
+    """The health bands plus the dishes that have none because a cost is missing."""
+
+    PROFITABLE = "profitable"
+    BALANCED = "balanced"
+    ALERT = "alert"
+    INCOMPLETE = "incomplete"
+
+
 class ListRecipesQuery(PaginationParams):
     """Filters of GET /recipes (decision 27). FastAPI takes a single query model, so it
     carries the page too."""
@@ -457,7 +466,7 @@ class ListRecipesQuery(PaginationParams):
     category_id: uuid.UUID | None = None
     recipe_type: RecipeType | None = None
     status: RecipeStatusFilter | None = None
-    health: Health | None = None
+    health: HealthFilter | None = None
 
     @field_validator("search")
     @classmethod
@@ -474,6 +483,11 @@ class RecipesSummaryQuery(BaseModel):
     recipe_type: RecipeType | None = None
 
 
+class RecipeListShelfLifeOut(BaseModel):
+    name: str  # conservation mode
+    shelf_life: ShelfLifeOut
+
+
 class RecipeListOut(BaseModel):
     id: uuid.UUID
     code: str
@@ -487,6 +501,11 @@ class RecipeListOut(BaseModel):
     health: Health | None
     missing_cost: bool
     has_shelf_life: bool | None  # null for a final dish; false shows "Sem validade" (decision 56)
+    consolidated_cost: Decimal | None  # the whole recipe, every cost; null for cooks
+    yield_quantity: Decimal
+    yield_unit: Unit
+    cost_per_unit: Decimal | None  # sub-recipe only, consolidated / yield, 4 places; null for cooks
+    shelf_lives: list[RecipeListShelfLifeOut] | None  # by position, the first is the default; null on a dish
 
 
 class RecipeTypeCountsOut(BaseModel):
@@ -499,6 +518,7 @@ class RecipesSummaryOut(BaseModel):
     average_cmv_percent: Decimal | None
     average_profit: Decimal | None
     without_shelf_life: int | None  # active sub-recipes without a shelf life; null for final dishes
+    incomplete_cost: int | None  # active recipes of the type with a missing cost; null for cooks
     counts: RecipeTypeCountsOut  # active and inactive, both types always (the tabs)
 
 
