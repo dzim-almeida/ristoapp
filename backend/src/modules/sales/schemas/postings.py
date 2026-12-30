@@ -149,6 +149,7 @@ class PreviewOut(BaseModel):
     summary: PreviewSummaryOut
     warnings: list[PreviewWarningOut]  # decision 12: inactive recipes still count
     items: list[PreviewItemOut]  # by name
+    closed_days: list[date]  # marked as without sales: the confirmation undoes them (decision 214)
 
 
 # --- the confirmed posting (Sales 06 §5) -------------------------------------------------------

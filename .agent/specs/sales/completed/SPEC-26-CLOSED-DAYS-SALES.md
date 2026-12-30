@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI) + migração |
-| Dependências | [Sales 20](./completed/SPEC-20-ANALYTIC-SALES-SALES.md) (concluída) |
-| Bloqueia     | [Sales 27](./SPEC-27-OVERLAP-CONFIRMATION-SALES.md) (cadeia de migração), [Sales 28](./SPEC-28-WINDOW-SUMMARY-SALES.md), [Sales 29](./SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) |
-| Referência   | [Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões **212 a 215**, 220, 227; [ADR-003](../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md) §2 item 3 |
+| Dependências | [Sales 20](./SPEC-20-ANALYTIC-SALES-SALES.md) (concluída) |
+| Bloqueia     | [Sales 27](../SPEC-27-OVERLAP-CONFIRMATION-SALES.md) (cadeia de migração), [Sales 28](../SPEC-28-WINDOW-SUMMARY-SALES.md), [Sales 29](../SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) |
+| Referência   | [Acordo](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões **212 a 215**, 220, 227; [ADR-003](../../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md) §2 item 3 |
 
 ---
 
@@ -233,17 +233,17 @@ A mensagem de `day_has_sales` cita até 3 códigos e "e mais N". `details` traz 
 
 ## 8. Ajustes em outras specs
 
-Ao concluir: nota na [Sales 05](./completed/SPEC-05-REVIEW-SALES.md) (`closed_days`) e na [Sales 06](./completed/SPEC-06-CONFIRM-POSTING-SALES.md) (trava e desfazer). Decisão 61 da contagem: nota na [Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md), que fecha a série.
+Ao concluir: nota na [Sales 05](./SPEC-05-REVIEW-SALES.md) (`closed_days`) e na [Sales 06](./SPEC-06-CONFIRM-POSTING-SALES.md) (trava e desfazer). Decisão 61 da contagem: nota na [Stock-Count 62](../../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md), que fecha a série.
 
 ## 9. Critérios de aceite
 
-- [ ] Só o admin marca, lista e desmarca; a marcação guarda autor e data, e a desfeita guarda quem desfez e quando.
-- [ ] Dia com venda confirmada não é marcado, e nada do intervalo é gravado.
-- [ ] Confirmar um lançamento desfaz as marcações do período na mesma transação; confirmação que falha não desfaz nada.
-- [ ] A conferência lista os dias que serão desfeitos, sem gravar.
-- [ ] Sob corrida real, nunca sobra dia marcado com venda confirmada (casos 18 e 19), e os dois casos falham com `lock_sale_days` trocada por um no-op (registrar a prova no relatório).
-- [ ] Migração sobe do zero, `alembic heads` tem uma head e `alembic check` não acha diferença.
-- [ ] `TEST_DB=local uv run pytest` verde.
+- [x] Só o admin marca, lista e desmarca; a marcação guarda autor e data, e a desfeita guarda quem desfez e quando.
+- [x] Dia com venda confirmada não é marcado, e nada do intervalo é gravado.
+- [x] Confirmar um lançamento desfaz as marcações do período na mesma transação; confirmação que falha não desfaz nada.
+- [x] A conferência lista os dias que serão desfeitos, sem gravar.
+- [x] Sob corrida real, nunca sobra dia marcado com venda confirmada (casos 18 e 19), e os dois casos falham com `lock_sale_days` trocada por um no-op (registrar a prova no relatório).
+- [x] Migração sobe do zero, `alembic heads` tem uma head e `alembic check` não acha diferença.
+- [x] `TEST_DB=local uv run pytest` verde.
 
 ## 10. Casos de teste
 
@@ -279,7 +279,7 @@ Relógio fixo por `monkeypatch` de `closed_days.now_utc` em todo caso que compar
 | 19 | A confirmação começa antes: `next_code_number` pausa 0,3 s, e a marcação é enviada durante a pausa | Confirmação `201`, marcação `409 DAY_HAS_SALES` |
 | 20 | Dois pedidos marcam o mesmo dia ao mesmo tempo, o primeiro pausado depois da trava | Dois `201`, uma linha ativa |
 
-Os casos 18 e 19 esperam um evento (`asyncio.Event` disparado na pausa) antes de enviar o segundo pedido, para a corrida acontecer sempre ([aprendizado](../../docs/_shared/learn/2026-12-23-concurrent-test-that-never-races.md)).
+Os casos 18 e 19 esperam um evento (`asyncio.Event` disparado na pausa) antes de enviar o segundo pedido, para a corrida acontecer sempre ([aprendizado](../../../docs/_shared/learn/2026-12-23-concurrent-test-that-never-races.md)).
 
 `tests/modules/sales/test_sales_closed_days_api.py`, também:
 

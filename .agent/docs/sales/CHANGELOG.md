@@ -1,5 +1,12 @@
 # Sales — Histórico de alterações
 
+## 2026-12-30 — Sales 26: dias sem vendas (backend)
+**Módulos afetados:** sales (backend). Migração `1634bed524c8` (tabela `sale_closed_days`).
+### Adicionado
+- `GET`, `POST` e `DELETE /sales/closed-days`, do admin: um dia ou um intervalo de até 31 dias, só dias até hoje (dia operacional, vira às 4 h) e até 366 dias atrás. Dia com venda confirmada recusa (`409 DAY_HAS_SALES`); desmarcar guarda quem e quando.
+- Confirmar um lançamento desfaz, na mesma transação, as marcações do período; a conferência avisa antes (`closed_days`).
+- Trava consultiva por empresa entre marcar, desmarcar e confirmar.
+
 ## 2026-12-30 — Sales 25: total vendido no registro manual (backend)
 **Módulos afetados:** sales (backend). Sem migração.
 ### Adicionado

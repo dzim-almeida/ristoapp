@@ -6,11 +6,12 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Protocol
 
-from sqlalchemy import String, cast, func, select
+from sqlalchemy import String, cast, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.sales.database.model import (
+    SaleClosedDay,
     SaleColumnProfile,
     SalePosting,
     SalePostingCounter,
@@ -366,3 +367,60 @@ async def upsert_settings(session: AsyncSession, *, company_id: uuid.UUID, actor
         .on_conflict_do_update(constraint="uq_sales_settings_company", set_=values | {"updated_at": func.now()})
     )
     await session.execute(stmt)
+
+
+# --- days without sales (Sales 26) ----------------------------------------------------------------
+
+
+async def lock_sale_days(session: AsyncSession, *, company_id: uuid.UUID) -> None:
+    """Serializes marking, unmarking and confirming of one company until the commit (decision 215)."""
+    key = f"sale_days:{company_id}"
+    await session.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(key, 0))))
+
+
+async def closed_days_between(
+    session: AsyncSession, *, company_id: uuid.UUID, start: date, end: date
+) -> list[SaleClosedDay]:
+    """The active marks of [start, end], by day."""
+    stmt = (
+        select(SaleClosedDay)
+        .where(
+            SaleClosedDay.company_id == company_id,
+            SaleClosedDay.removed_at.is_(None),
+            SaleClosedDay.day >= start,
+            SaleClosedDay.day <= end,
+        )
+        .order_by(SaleClosedDay.day)
+        .execution_options(populate_existing=True)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def add_closed_days(session: AsyncSession, rows: list[SaleClosedDay]) -> None:
+    session.add_all(rows)
+    await session.flush()
+
+
+async def remove_closed_days(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    start: date,
+    end: date,
+    actor_id: uuid.UUID,
+    actor_name: str,
+) -> list[date]:
+    """Undo the active marks of [start, end]; the rows stay. clock_timestamp: now() is the start of the
+    transaction, and after waiting for the lock it could be earlier than the marking (D6)."""
+    stmt = (
+        update(SaleClosedDay)
+        .where(
+            SaleClosedDay.company_id == company_id,
+            SaleClosedDay.removed_at.is_(None),
+            SaleClosedDay.day >= start,
+            SaleClosedDay.day <= end,
+        )
+        .values(removed_at=func.clock_timestamp(), removed_by=actor_id, removed_by_name=actor_name, updated_at=func.now())
+        .returning(SaleClosedDay.day)
+    )
+    return list(await session.scalars(stmt))

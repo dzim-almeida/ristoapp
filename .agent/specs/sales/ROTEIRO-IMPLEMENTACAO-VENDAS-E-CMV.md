@@ -17,7 +17,7 @@ Este roteiro fixa a ordem, os cuidados e a verificação. A regra está na spec.
 | Passo | Spec | Módulo (skill `doc`) | Camada | Depende de | Skills |
 |-------|------|----------------------|--------|------------|--------|
 | 1 | [Sales 25 — Valor no registro manual](./completed/SPEC-25-MANUAL-REVENUE-SALES.md) | `sales` | Backend | — | `tdd` |
-| 2 | [Sales 26 — Dias sem vendas](./SPEC-26-CLOSED-DAYS-SALES.md) | `sales` | Backend + migração | — | `tdd`, `migration` |
+| 2 | [Sales 26 — Dias sem vendas](./completed/SPEC-26-CLOSED-DAYS-SALES.md) | `sales` | Backend + migração | — | `tdd`, `migration` |
 | 3 | [Sales 27 — Período repetido](./SPEC-27-OVERLAP-CONFIRMATION-SALES.md) | `sales` | Backend + migração | 2 | `tdd`, `migration` |
 | 4 | [Sales 28 — Leitura única](./SPEC-28-WINDOW-SUMMARY-SALES.md) | `sales` | Backend | 1, 2, 3 | `tdd` |
 | 5 | [Stock-Count 59 — Último dia de vendas](../stock-count/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) | `stock-count` | Backend + migração | 3 (cadeia de migração) | `tdd`, `migration` |

@@ -139,7 +139,7 @@ Specs escritas em 2026-12-30. Uma branch para a série (`feat/sales-cmv`), um co
 | Ordem | Spec | Camada | Conteúdo | Decisões | Depende de |
 |-------|------|--------|----------|----------|------------|
 | 1 | [Sales 25](../../specs/sales/completed/SPEC-25-MANUAL-REVENUE-SALES.md) | Backend | Valor opcional no registro manual | 219 | — |
-| 2 | [Sales 26](../../specs/sales/SPEC-26-CLOSED-DAYS-SALES.md) | Backend + migração | Dias sem vendas | 212 a 215 | — |
+| 2 | [Sales 26](../../specs/sales/completed/SPEC-26-CLOSED-DAYS-SALES.md) | Backend + migração | Dias sem vendas | 212 a 215 | — |
 | 3 | [Sales 27](../../specs/sales/SPEC-27-OVERLAP-CONFIRMATION-SALES.md) | Backend + migração | Confirmação de período repetido | 216, 217 | Sales 26 (cadeia de migração) |
 | 4 | [Sales 28](../../specs/sales/SPEC-28-WINDOW-SUMMARY-SALES.md) | Backend | Leitura única das vendas para a contagem: motivos, cobertura, faturamento e valor esperado de várias janelas numa consulta | 216, 218, 219, 221, 226 | Sales 25, 26, 27 |
 | 5 | [Stock-Count 59](../../specs/stock-count/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) | Backend + migração | Último dia de vendas no fechamento | 205, 207 a 211 | Sales 27 (cadeia de migração) |

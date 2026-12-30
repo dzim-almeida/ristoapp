@@ -8,6 +8,8 @@
 | Bloqueia     | Sales 07, Sales 08, Sales 09 |
 | Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 5 a 10, 14, 15, 17, 23 e 32; fatos F2, F5, F9 e F15; [ADR-001](../../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md); [ADR-002](../../../docs/sales/adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
+> **Revisão 4 (2026-12-30):** a confirmação pega a trava de dias da empresa antes do contador e desfaz, na mesma transação, as marcações de dia sem vendas que o período cobre ([Sales 26](./SPEC-26-CLOSED-DAYS-SALES.md) §6.4).
+>
 > **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** confirmar não baixa o estoque; as linhas guardam só o esperado e o valor pelo custo médio do momento ([Sales 20](./SPEC-20-ANALYTIC-SALES-SALES.md)). O texto abaixo é o contrato original.
 >
 > **Revisão 1 (2026-11-18) — colunas do resultado (Sales 14):** `PostingItemOut` ganha `category`, `kind`, `is_resale`, `min_stock` (de `get_stock_items`) e `balance_after` (gravado em `sale_posting_lines.balance_after`, Sales 01 revisão 2). O lote do semi-preparado **não** é guardado: o resultado mostra só "Semi-preparado" (o lote aparece na conferência).
