@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |-------|-------|
-| Status | Proposta (2026-12-30): trocas aceitas pelo usuário; redação e as perguntas P1 e P2 do [acordo](../../tech-spec/ACORDO-REVISAO-FICHAS.md) §6 em aprovação |
+| Status | Proposta (2026-12-30): trocas aceitas pelo usuário, inclusive na importação e "Situação" no lugar de "Status" ([acordo](../../tech-spec/ACORDO-REVISAO-FICHAS.md) §6); redação em aprovação |
 | Módulos | `inventory`, `tech-spec` (`recipes`), `production`, `purchasing`, `sales`, `stock-count`; `transactions` avaliado, sem troca |
 | Substitui | Em parte a [ADR-002](./ADR-002-NOMENCLATURA-DE-INSUMOS-E-FICHAS.md): §2.2 (tipo "Produção" e coluna "Receita"), §2.4 ("Processo") e §2.5; e §3 no que toca o nome do grupo de sistema. Muda o **nome** do grupo da [ADR-003](./ADR-003-GRUPOS-DE-INSUMO.md) §2.4, não a regra |
 | Specs | [Inventory 70](../../../specs/inventory/SPEC-70-PREPARO-NAMING-INVENTORY.md), [Tech-spec 34](../../../specs/tech-spec/SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md) e [35](../../../specs/tech-spec/SPEC-35-FRONT-NAMING-TECH-SPEC.md) |
@@ -38,6 +38,7 @@ A ADR-002 deixou "Produção" com três sentidos (a ordem, o tipo de ficha e o "
 | Custo total consolidado | **Custo total** | Formulário | — | — |
 | Margem real, de lucro real, de contribuição | **Margem de lucro** | Formulário, barra | — | — |
 | Tipo de embalagem | **Recipiente de serviço** | Formulário, mensagem de tamanho | — | Planilha: "Embalagem" → "Recipiente de serviço" |
+| Status (rótulo de tela) | **Situação** | Lista, filtros, categorias, modos de conservação | Insumos e categorias | Ordens de produção, Equipe e Dispositivos. Compras, Vendas, Lotes, Contagem e importações já usam |
 | Voltar ao painel | **Voltar para Fichas Técnicas** | Não encontrada, diálogo de salvo | — | — |
 
 ### 2.2. Avaliado e mantido
@@ -60,7 +61,7 @@ A ADR-002 deixou "Produção" com três sentidos (a ordem, o tipo de ficha e o "
 
 - **Migração de dados** no nome do grupo (Inventory 70). Empresa que já tem um grupo comum chamado "Preparos" o vê virar "Preparos (comprados)", a mesma regra que a Inventory 46 usou com "Produção".
 - Contagens abertas ou fechadas antes da troca mostram "Produção" no cartão, porque copiam o nome.
-- As telas de importação aprovadas em 2026-12-30 mudam de texto (P2). O Figma não precisa ser refeito: vale esta tabela.
+- As telas de importação aprovadas em 2026-12-30 mudam de texto depois de integradas (P2). O Figma não precisa ser refeito: vale esta tabela.
 - "Preparo" passa a nomear a ficha e, em "modo de preparo", o ato. O contexto separa os dois.
 
 ## 5. Alternativas descartadas

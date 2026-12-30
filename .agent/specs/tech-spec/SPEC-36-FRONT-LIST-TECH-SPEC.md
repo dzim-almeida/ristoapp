@@ -58,26 +58,25 @@ Em `frontend/src/features/recipes/`.
 | Custo do prato (CMV) | Custo total | Tipo ("Prato", "Preparo") |
 | Preço de venda | Rendimento | Rendimento |
 | CMV % | Custo por unidade | Validade |
-| Saúde | Validade | Status |
-| Status | Status | Ações |
+| Saúde | Validade | Situação |
+| Situação | Situação | Ações |
 | Ações | Ações | |
 
 - **Ficha técnica:** nome em 14 px, uma linha, truncado com `title`; embaixo, o código em `font-mono text-xs`. Largura máxima `max-w-72`. O nome fica fixo na rolagem lateral, como hoje.
 - **Categoria:** 14 px, uma linha, truncada, `title` com o nome (inativa: "{nome} (categoria inativa)").
 - **Custo total:** `consolidated_cost`. **Rendimento:** "2,5 kg". **Custo por unidade:** `cost_per_unit` como "R$ 14,20 / kg". Números em `tabular-nums`, à direita, 14 px.
 - **Validade:** o modo padrão, "Refrigerado · 72 h"; com mais modos, "+ 1" com os outros no `title` e em texto para leitor de tela. Sem prazo, o selo "Sem validade", que sai do lado do nome.
-- **Quem não vê valores:** saem Custo, Preço, CMV %, Saúde e Custo por unidade; em Pratos ficam Ficha técnica, Categoria, Status e Ações.
-- "Status" segue a resposta de P1 (Tech-spec 35 §6.4).
+- **Quem não vê valores:** saem Custo, Preço, CMV %, Saúde e Custo por unidade; em Pratos ficam Ficha técnica, Categoria, Situação e Ações.
 
 ### 6.2. Custo incompleto
 
 - Prato: CMV % "—" e selo **"Custo incompleto"** (`amber`) na coluna Saúde. O custo aparece com o ícone de alerta e a dica "Algum insumo está sem custo: o valor real é maior."
 - Preparo: o mesmo ícone em Custo total e Custo por unidade.
 
-### 6.3. Saúde, status e celular
+### 6.3. Saúde, situação e celular
 
 - Saúde: Lucrativo `success`, Equilibrado `neutral`, Alerta CMV `danger`. Ficha inativa mostra a saúde, com a linha esmaecida.
-- Status: "Ativa" `success` com ponto; "Inativa" `neutral`, no formato do `SuppliersTable`.
+- Situação: "Ativa" `success` com ponto; "Inativa" `neutral`, no formato do `SuppliersTable`.
 - Abaixo de 640 px, `stacked` com o `card`: nome e menu na primeira linha; código e categoria; os selos; e os pares rótulo e valor da aba, em duas colunas.
 - Falha de carga: dentro da tabela, "Não foi possível carregar as fichas técnicas", a mensagem da API e "Tentar novamente". Sai o alerta de cima.
 
@@ -104,7 +103,7 @@ O decorator ganha as rotas `fichas-tecnicas-modos-conservacao` e `fichas-tecnica
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | Código embaixo do nome, em vez de coluna. Revisa a coluna "Código" da ADR-002 §2.2 | Com Saúde e Status separados seriam nove colunas, e a de ações sairia da tela em 1280 px ([aprendizado](../../docs/sales/learn/2026-11-21-wide-table-hides-actions-column.md)) |
+| D1 | Código embaixo do nome, em vez de coluna. Revisa a coluna "Código" da ADR-002 §2.2 | Com Saúde e Situação separadas seriam nove colunas, e a de ações sairia da tela em 1280 px ([aprendizado](../../docs/sales/learn/2026-11-21-wide-table-hides-actions-column.md)) |
 | D2 | "Custo por unidade" no título e a unidade na célula | Cada preparo tem a sua: kg, L ou un |
 | D3 | Só o modo padrão visível | É o que a conclusão da ordem marca; os outros ficam a um toque, no detalhe |
 
@@ -129,7 +128,7 @@ Notas de revisão nas [Tech-spec 06](./completed/SPEC-06-FRONT-DASHBOARD-TECH-SP
 2. Preparo de R$ 35,50 que rende 2,5 kg: "R$ 35,50", "2,5 kg" e "R$ 14,20 / kg".
 3. Prato incompleto: "—" no CMV, selo "Custo incompleto", dica no custo.
 4. Tons de Lucrativo e Equilibrado diferentes.
-5. Prato inativo: "Inativa" no status e a saúde na coluna dela.
+5. Prato inativo: "Inativa" na situação e a saúde na coluna dela.
 6. Validade: um modo; dois modos com "+ 1"; nenhum, "Sem validade".
 7. Nome longo: truncado, com `title`.
 8. Rodapé "Exibindo 1 a 20 de 38 pratos"; com 1, "prato"; no aparelho, "fichas".

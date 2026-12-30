@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (em aprovação; depende da pergunta P3 do [acordo](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) §6) |
+| Status       | Backlog (em aprovação) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Tech-spec [31](./SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md), [32](./SPEC-32-RECIPE-HISTORY-TECH-SPEC.md), [33](./SPEC-33-DELETE-RECIPE-TECH-SPEC.md), [36](./SPEC-36-FRONT-LIST-TECH-SPEC.md) e [37](./SPEC-37-FRONT-FORM-TECH-SPEC.md) |
 | Bloqueia     | — |
@@ -22,7 +22,7 @@
 
 ## 3. Inventário do Figma
 
-**Não há frame** (busca por nome em todo o arquivo, 2026-12-30). Referências: `ItemDetailView.vue` e `OrderDetailView.vue` para a estrutura, e a tabela "Insumos da ficha" do frame `2271:6030` ("Ficha do prato 08").
+**Não há frame** (busca por nome em todo o arquivo, 2026-12-30), e o usuário decidiu seguir sem desenho (P3 do acordo). Referências: `ItemDetailView.vue` e `OrderDetailView.vue` para a estrutura, e a tabela "Insumos da ficha" do frame `2271:6030` ("Ficha do prato 08").
 
 ## 4. Estrutura de arquivos
 

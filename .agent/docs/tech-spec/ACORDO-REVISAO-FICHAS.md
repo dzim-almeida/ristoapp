@@ -1,6 +1,6 @@
 # Acordo — Revisão das fichas técnicas (`tech-spec`, `inventory` e telas dos demais módulos)
 
-_Última atualização: 2026-12-30 · Status: recomendações da análise aceitas pelo usuário em 2026-12-30; specs em aprovação. Perguntas abertas em §6._
+_Última atualização: 2026-12-30 · Status: recomendações da análise aceitas pelo usuário em 2026-12-30; perguntas da §6 respondidas no mesmo dia; specs em aprovação._
 
 Complementa o [acordo do módulo](./ACORDO.md). Ordem e passos no [roteiro](../../specs/tech-spec/ROTEIRO-REVISAO-FICHAS.md). Nomes na [ADR-005](../inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md).
 
@@ -117,13 +117,13 @@ Códigos novos: `RECIPE_USED_IN_COMPOSITION`, `RECIPE_ITEM_IN_USE`, `RECIPE_IN_U
 | 9 | [Tech-spec 37](../../specs/tech-spec/SPEC-37-FRONT-FORM-TECH-SPEC.md) | Frontend | R1, R3, R6, R7, R8, R14, R18 |
 | 10 | [Tech-spec 38](../../specs/tech-spec/SPEC-38-FRONT-DETAIL-TECH-SPEC.md) | Frontend | R9 a R15 |
 
-## 6. Perguntas abertas
+## 6. Perguntas respondidas pelo usuário (2026-12-30)
 
-| # | Pergunta | Recomendação | Trava |
-|---|----------|--------------|-------|
-| P1 | "Status" ou "Situação" em todo o sistema? | **Situação**: já é o texto de Compras, Fornecedores, Vendas, Lotes, Contagem e das importações | Tech-spec 35 §6.4 |
-| P2 | A planilha e as telas de importação, aprovadas em 2026-12-30 com "Produções", "Ingredientes" e "Preço no cardápio", mudam para os nomes novos? | **Sim.** Senão a importação fala uma língua e a ficha outra. A planilha já baixada continua aceita | Tech-spec 34 e 35 §6.3 |
-| P3 | O detalhe da ficha passa antes pelo Figma? | **Não**: seguir o detalhe do insumo e da ordem, como descrito na spec | Tech-spec 38 |
+| # | Pergunta | Resposta | Onde |
+|---|----------|----------|------|
+| P1 | "Status" ou "Situação" em todo o sistema? | **Situação** | Tech-spec 35 §6.4, 36 e 38 |
+| P2 | A planilha e as telas de importação, aprovadas com "Produções", "Ingredientes" e "Preço no cardápio", mudam para os nomes novos? | **Sim, depois.** A importação está sendo implementada agora com os nomes atuais; esta série corrige tudo quando ela estiver na `develop`. A planilha já baixada continua aceita | Tech-spec 34 e 35 §6.3 |
+| P3 | O detalhe da ficha passa antes pelo Figma? | **Não.** Segue o detalhe do insumo e o da ordem | Tech-spec 38 |
 
 ## 7. Fora do escopo
 

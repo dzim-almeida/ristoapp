@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (em aprovação; §6.3 e §6.4 dependem das perguntas P2 e P1 do [acordo](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) §6) |
-| Camada       | Frontend (Vue 3 + TypeScript), features `recipes`, `inventory`, `production`, `stock-count` e `purchasing` |
+| Status       | Backlog (em aprovação) |
+| Camada       | Frontend (Vue 3 + TypeScript), features `recipes`, `inventory`, `production`, `stock-count`, `purchasing`, `team` e `operational` |
 | Dependências | [Inventory 70](../inventory/SPEC-70-PREPARO-NAMING-INVENTORY.md) e [Tech-spec 34](./SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md), no mesmo PR |
 | Bloqueia     | Tech-spec 36, 37 e 38 |
-| Referência   | [ADR-005](../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md) §2.1 e §2.2 |
+| Referência   | [ADR-005](../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md) §2.1 e §2.2; [acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) P1 e P2 |
 
 ---
 
@@ -74,16 +74,16 @@ As tabelas da §6, mais os testes e stories ao lado de cada arquivo. O inventár
 
 Em `ImportRecipesView.vue` e `components/RecipeImport*.vue`, a mesma tabela: Produções → Preparos (aba, contagem "4 preparos e 8 pratos", colunas, "Esta produção tem…" → "Este preparo tem…"), Ingredientes → Insumos (nome da aba), Preço no cardápio → Preço de venda, "A receita rende {n} pratos" → "A ficha rende {n} pratos". O nome da aba num erro vem da API. A fixture `import-recipes.fixture.ts` é refeita a partir de uma resposta real.
 
-### 6.4. "Status" e "Situação" (P1)
+### 6.4. "Status" → "Situação" (P1)
 
-Só se a resposta for **Situação** (recomendada). Trocam o título de coluna, "Todos os status" → "Todas as situações" e "Filtrar por status" → "Filtrar por situação" em:
+Trocam o título de coluna, "Todos os status" → "Todas as situações" e "Filtrar por status" → "Filtrar por situação" em:
 
 - `recipes`: `RecipesTable`, `RecipesFilters`, `RecipeCategoryFilters`, `ConservationModesTable`, `ConservationModeFilters`;
 - `inventory`: `CategoryFilters`, `InventoryFilters`, `stock-level-presentation.ts`;
 - `production`: `OrdersTable`, `OrdersFilters`, `order-status-presentation.ts`;
 - `team`: `TeamMembersTable`, `TeamFilters`; `operational`: `DeviceTable`.
 
-Os parâmetros de URL (`?status=`) não mudam. Se a resposta for "Status", a troca é a inversa, nas telas de Compras, Vendas, Lotes, Contagem e importações, e esta lista é refeita por nota de revisão.
+Os parâmetros de URL (`?status=`) não mudam. As telas de Compras, Vendas, Lotes, Contagem e importações já dizem "Situação".
 
 ## 7. Decisões desta spec
 
@@ -99,6 +99,7 @@ Os parâmetros de URL (`?status=`) não mudam. Se a resposta for "Status", a tro
   - `[Dd]oses?\b`, `[Pp]rocessos?\b`, `[Ss]ub-receita`, `[Ss]emi-preparad`, `[Pp]reparaç`
   - `[Ii]ngrediente`, `no cardápio`, `[Cc]onsolidado`, `[Mm]argem.*[Rr]eal`, `ao painel`
   - `[Rr]eceita`: só `features/sales` e URL
+  - `Status` e `status` em rótulo de tela: nenhum
   - `Produção|produção`: cada linha é ato, ordem ou origem
 - [ ] A mesma tela nunca mostra "Produção" e "Preparo" para a mesma coisa; o Estoque mostra o grupo "Preparos" e as Fichas a aba "Preparos".
 - [ ] Vitest completo, `vue-tsc` e lint limpos.

@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (em aprovação; depende da pergunta P2 do [acordo](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) §6) |
+| Status       | Backlog (em aprovação) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | `feat/recipes-import-remodel` na `develop` (Tech-spec 25 a 27) |
+| Dependências | `feat/recipes-import-remodel` na `develop` (Tech-spec 25 a 27): a importação termina com os nomes atuais e esta spec os corrige depois |
 | Bloqueia     | Tech-spec 35 (§6.3) |
-| Referência   | [ADR-005](../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md) |
+| Referência   | [ADR-005](../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md); [acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) P2 |
 
 > Os caminhos abaixo existem na branch `feat/recipes-import-remodel`, lida em 2026-12-30 (`3ef0f7a6`). Reconferir depois da integração.
 

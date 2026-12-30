@@ -10,7 +10,7 @@ Série do [acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md), c
 
 1. **Integrar na `develop`** `feat/recipes-import-remodel` (Inventory 68, Tech-spec 25 a 30) e `feat/dashboard` (Sales 23 e 24, Tech-spec 24, Inventory 66 e 67, Production 27). As duas resolvem o erro de custo do prato com rendimento maior que 1 e mexem nos mesmos arquivos desta série. Depois: `uv run alembic heads` tem de dar **uma** head ([aprendizado](../../docs/_shared/learn/2026-12-10-alembic-merge-point-downgrade-ambiguous.md)).
 2. **Reconferir** arquivos e linhas das specs no código integrado. As specs foram escritas sobre a `develop` em `45f0734e`, lendo as duas branches.
-3. **Respostas do usuário:** P1 (antes do passo 7), P2 (antes do passo 6), P3 (antes do passo 10).
+3. **Importação em andamento:** ela termina e entra na `develop` com os nomes atuais. Não mexa na branch dela; os passos 6 e 7 corrigem os nomes depois, inclusive o que tiver mudado até lá (repetir as buscas da Tech-spec 35 §9).
 4. **`feat/settings`**, se entrar antes, usa os números Tech-spec 17 e 18 e Inventory 27 e 28, que já existem aqui, e passa `HealthBands` ao custeio. As specs desta série não escrevem faixas em número, então só há conflito de código.
 
 ## 2. Branch e entrega
