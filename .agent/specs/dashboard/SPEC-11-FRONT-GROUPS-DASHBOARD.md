@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada pelo usuário em 2026-12-31) |
 | Camada       | Frontend (`features/dashboard`) |
-| Dependências | [Dashboard 09](./SPEC-09-FRONT-PAGE-NUMBERS-STOCK-DASHBOARD.md) |
+| Dependências | [Dashboard 09](./completed/SPEC-09-FRONT-PAGE-NUMBERS-STOCK-DASHBOARD.md) |
 | Bloqueia     | [Dashboard 15](./SPEC-15-FRONT-LIST-PAGES-DASHBOARD.md) (usa `flowText`) |
 | Referência   | [Especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.1; Figma 1, 4, 13 e [14](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-8538) (grupo aberto, CMV negativo, ajuste de custo) |
 

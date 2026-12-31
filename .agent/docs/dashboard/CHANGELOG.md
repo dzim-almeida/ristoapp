@@ -1,5 +1,12 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-31 — Dashboard 09: a página, os números, os avisos e o Estoque contado (frontend)
+**Módulos afetados:** dashboard (frontend).
+### Adicionado
+- `/painel` deixou de ser provisória: título, período, quatro números e o estoque contado por grupo, em lista e em mapa.
+- Avisos: ciclo em aberto, primeira contagem, ciclos fora dos dados e o motivo de faltar o CMV %, com o botão que resolve.
+- Estados de carregando, erro da página, erro de um bloco e período sem ciclo completo.
+
 ## 2026-12-31 — Dashboard 08: campo do período (frontend)
 **Módulos afetados:** dashboard (frontend). O campo ainda não aparece em `/painel`: entra na Dashboard 09.
 ### Adicionado

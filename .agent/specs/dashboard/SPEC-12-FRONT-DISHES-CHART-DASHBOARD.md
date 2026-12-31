@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada pelo usuário em 2026-12-31) |
 | Camada       | Frontend (`features/dashboard`) |
-| Dependências | [Dashboard 09](./SPEC-09-FRONT-PAGE-NUMBERS-STOCK-DASHBOARD.md) |
+| Dependências | [Dashboard 09](./completed/SPEC-09-FRONT-PAGE-NUMBERS-STOCK-DASHBOARD.md) |
 | Bloqueia     | — |
 | Referência   | [Especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.3; decisão B do [índice](./README.md) §3; Figma [14-1 · Mouse e toque](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-9275), 1, 4, 5 e 13 |
 

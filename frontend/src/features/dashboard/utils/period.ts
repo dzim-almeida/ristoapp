@@ -30,3 +30,10 @@ export function periodDates({ stage, start_day: start, end_day: end }: SelectedP
   if (start === null || end === null) return ''
   return stage === 'closed' ? dayRange(start, end) : `desde ${shortDate(start)}`
 }
+
+/** What an empty period is called in a sentence: "em outubro", "em 2025", "entre as duas contagens". */
+export function periodInSentence({ period, first_month: month, year }: SelectedPeriod): string {
+  if (period === 'month') return `em ${monthName(month!).toLowerCase()}`
+  if (period === 'year') return `em ${year}`
+  return period === 'custom' ? 'entre as duas contagens' : 'nos últimos 3 meses'
+}

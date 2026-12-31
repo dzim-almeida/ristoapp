@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-31) |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Frontend (`features/dashboard`) |
-| Dependências | [UI-22](../components/completed/SPEC-22-DASHBOARD-BASE-UI.md), [NAV-03](../nav/completed/SPEC-03-HOME-BY-ROLE-NAV.md), Dashboard [07](./completed/SPEC-07-FRONT-FOUNDATION-DASHBOARD.md) e [08](./completed/SPEC-08-FRONT-PERIOD-FIELD-DASHBOARD.md) |
+| Dependências | [UI-22](../../components/completed/SPEC-22-DASHBOARD-BASE-UI.md), [NAV-03](../../nav/completed/SPEC-03-HOME-BY-ROLE-NAV.md), Dashboard [07](./SPEC-07-FRONT-FOUNDATION-DASHBOARD.md) e [08](./SPEC-08-FRONT-PERIOD-FIELD-DASHBOARD.md) |
 | Bloqueia     | Dashboard 10 a 14 (cada uma põe os blocos dela na página) |
 | Referência   | Figma [1](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2196-2530), [4](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-5844), [6](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-4603), 7 a 9, [12](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-10296), [13](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-11211) e [14](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-8538) |
+
+> **Revisão 1 (2026-12-31, implementação):** lançamento que atravessa uma contagem entre dois ciclos do período não termina nem começa fora dele: o aviso diz só "Ele vai de 07/11 a 12/11." e o que não aparece. Período vazio de últimos 3 meses: "Nenhum ciclo completo nos últimos 3 meses.". Vários lançamentos que atravessam: "2 lançamentos de vendas cobrem dias de dois períodos" e os códigos. No mapa, o valor que não cabe inteiro não aparece (fica o nome), além dos tamanhos mínimos da §8.1. O caso 08 com `/purchases` fica na Dashboard 13, a primeira spec que usa essa rota; aqui o erro por bloco é testado com `/cmv`. A cor e o nome do grupo ficaram em `utils/group.ts`. Diferenças entre esta spec e o Figma, seguindo a spec: em 768 px o frame 12 empilha mapa e lista (aqui, lado a lado); o mapa do celular tem 230 px no frame 13 (aqui, 208); as seções têm 22 px entre si no frame 1 (aqui, 28).
 
 ---
 
@@ -46,7 +48,7 @@ Título "Painel" (28/36, Plus Jakarta) e "Como o restaurante foi no período e o
 | `no_count` | Números · Estoque contado (vazio) · Perdas · Pratos · Por que encareceu |
 | `empty` | Aviso de ciclos fora, se houver · estado vazio da §6 |
 
-Os textos das seções são os do Figma ([especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4): "Estoque contado — Onde está o dinheiro parado, por grupo de insumos"; os outros ficam na spec de cada bloco.
+Os textos das seções são os do Figma ([especificação](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4): "Estoque contado — Onde está o dinheiro parado, por grupo de insumos"; os outros ficam na spec de cada bloco.
 
 ## 5. Números
 
@@ -115,11 +117,11 @@ O tamanho vem de `useElementSize`, com 590×268 antes de medir (e nos testes).
 
 ## 10. Critérios de aceite
 
-- [ ] `/painel` abre no último ciclo, com os quatro números e o estoque do exemplo.
-- [ ] Cada situação da §4 mostra as seções dela, e cada aviso da §6, o texto e o destino dele.
-- [ ] Uma rota com erro não esconde as outras, e "Tentar novamente" refaz só ela.
-- [ ] 11 grupos com nomes longos (frame 4) cabem na lista e no mapa, sem texto cortado no meio.
-- [ ] 1280, 768 e 390 px comparados com os frames 1, 12 e 13, sem rolagem horizontal.
+- [x] `/painel` abre no último ciclo, com os quatro números e o estoque do exemplo.
+- [x] Cada situação da §4 mostra as seções dela, e cada aviso da §6, o texto e o destino dele.
+- [x] Uma rota com erro não esconde as outras, e "Tentar novamente" refaz só ela.
+- [x] 11 grupos com nomes longos (frame 4) cabem na lista e no mapa, sem texto cortado no meio.
+- [x] 1280, 768 e 390 px comparados com os frames 1, 12 e 13, sem rolagem horizontal.
 
 ## 11. Casos de teste
 
