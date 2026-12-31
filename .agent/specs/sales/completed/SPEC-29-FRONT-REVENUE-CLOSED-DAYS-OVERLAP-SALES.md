@@ -16,6 +16,8 @@
 
 ---
 
+> **Revisão 2 (2026-12-30), navegador:** V2 a V5 feitos em 1.280 px, com Chromium, backend e banco locais; em 390 px, a conferência com o período repetido, o diálogo dos dias (marcar, recusar e desmarcar) e o par pendente nos dois lançamentos. A tabela do histórico e a do consumo esperado rolam de lado no celular; a série não mexeu nelas.
+
 ## 1. Objetivo
 
 O admin informa o total vendido no registro manual, marca e desmarca dias sem vendas, e diz quando dois lançamentos do mesmo período são vendas diferentes.
@@ -179,7 +181,7 @@ Decisão sempre pelo `code`.
 - [x] Teclado e leitor de tela: rótulo em todos os campos, avisos com `live`.
 - [x] Vendas continua só do admin (guarda atual).
 - [x] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` verdes.
-- [ ] (no fim da série) No navegador (skill `verify`, junto com a série): os fluxos V2 a V5 do [roteiro](../ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md), também em 390 px.
+- [x] No navegador (skill `verify`, junto com a série): os fluxos V2 a V5 do [roteiro](../ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md), também em 390 px.
 
 ## 12. Casos de teste
 

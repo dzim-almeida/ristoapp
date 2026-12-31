@@ -1,8 +1,8 @@
 # Stock-Count — Resumo da implementação
 
-_Última atualização: 2026-12-23 (Stock-Count 44: contagem, CMV e consumo na troca de unidade do insumo); 2026-12-22 (Stock-Count 42 e 43, ajuste de custo fora do CMV do ciclo: parcela própria na conta, no anel e na tabela); 2026-12-21 (remodelagem da contagem, Stock-Count 49 a 58 e Inventory 65); 2026-12-19 (Stock-Count 39, leitura pública do consumo por ciclo validado); 2026-12-14 (Stock-Count 37, cartões Completa e Parcial); 2026-12-13 (Stock-Count 35 e 36 dos grupos CMV, backend; Stock-Count 33 e 34: cartão "CMV do ciclo" com os anéis). Estado do código conferido com as specs concluídas e com o [CHANGELOG](./CHANGELOG.md) até 2026-12-07; o cartão, em 2026-12-13._
+_Última atualização: 2026-12-30 (Stock-Count 59 a 61, dia de vendas e CMV %, com a leitura ainda desligada); 2026-12-23 (Stock-Count 44: contagem, CMV e consumo na troca de unidade do insumo); 2026-12-22 (Stock-Count 42 e 43, ajuste de custo fora do CMV do ciclo: parcela própria na conta, no anel e na tabela); 2026-12-21 (remodelagem da contagem, Stock-Count 49 a 58 e Inventory 65); 2026-12-19 (Stock-Count 39, leitura pública do consumo por ciclo validado); 2026-12-14 (Stock-Count 37, cartões Completa e Parcial); 2026-12-13 (Stock-Count 35 e 36 dos grupos CMV, backend; Stock-Count 33 e 34: cartão "CMV do ciclo" com os anéis). Estado do código conferido com as specs concluídas e com o [CHANGELOG](./CHANGELOG.md) até 2026-12-07; o cartão, em 2026-12-13._
 
-**Implementado: backend e frontend**, incluindo a baixa pela contagem e pela etiqueta e o CMV por ciclo de fechamento ([ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md)). Specs 01 a 44 e 49 a 58 do módulo concluídas, em `specs/stock-count/completed/` (a remodelagem é a 49 a 58).
+**Implementado: backend e frontend**, incluindo a baixa pela contagem e pela etiqueta e o CMV por ciclo de fechamento ([ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md)). Specs 01 a 44, 49 a 61 do módulo concluídas, em `specs/stock-count/completed/` (a remodelagem é a 49 a 58).
 
 ## O que está pronto
 
@@ -12,6 +12,7 @@ _Última atualização: 2026-12-23 (Stock-Count 44: contagem, CMV e consumo na t
 | Remodelagem (frontend) | Visão Geral sem rotinas, "Nova Contagem" com nome e responsável por cartão, progresso e envio por cartão, "Finalizar contagem" do admin, "Minhas contagens" do cozinheiro (sem valores), conferência e resultado com o bloco "Cartões" e a recontagem por cartão | 54 a 58 |
 | Leitura pública | `get_item_consumption` e `ItemConsumption` (consumo por ciclo validado, com e sem perdas) em `public.py`; o relatório passou a usar os mesmos auxiliares | 39 |
 | Base | Módulo no backend, tabelas `stock_count_*`, contador `CT-NNNN` por empresa | 01 |
+| Vendas no CMV (desligado) | Último dia de vendas confirmado no fechamento, faturamento, CMV % ou o motivo de não haver, "vendas" na composição e esperado por insumo. Só aparece com `SALES_COMPARISON_ENABLED` ligado | 59 a 61 |
 | CMV por grupo (divisão) | A contagem completa é dividida em um cartão por grupo de insumo que conta no CMV (`inventory_group_id` no grupo congelado, migração `da9b1aaa41cd`) | 38 |
 | CMV por grupo (frontend) | Cartões Completa · Parcial na contagem avulsa e na rotina, aviso dos grupos que contam no CMV (com link para os grupos de insumo) e `COUNT_NO_CMV_GROUPS` | 37 |
 | CMV por grupo (backend) | Contagem completa, fechamento de ciclo e CMV pelos grupos de insumo que contam no CMV (Inventory 50); `COUNT_NO_CMV_GROUPS` | 35 e 36 (série dos grupos CMV) |
@@ -39,6 +40,9 @@ Mudanças em outros módulos que a série pede estão nas specs deles (`inventor
 - API em `/api/v1/stock-count`. Papéis: admin e estoquista entram; escrita de rotinas, atribuir, recontar, validar e corrigir é do admin. O estoquista não vê valores.
 
 ## Pendências conhecidas
+
+- **Religar as vendas** ([Stock-Count 62](../../specs/stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md)): espera a Sales 24 do Painel chegar à `develop`.
+- **Seeds de verificação desatualizados:** `seed_count_and_label.py` para nas fichas (a categoria pede `group`). Ver o [aprendizado](./learn/2026-12-30-closed-cycles-for-browser-checks.md).
 
 Vêm do [CHANGELOG](./CHANGELOG.md) (entradas de 2026-12-07) e das revisões das specs. Nada aqui bloqueia o uso.
 

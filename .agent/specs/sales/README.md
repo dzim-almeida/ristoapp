@@ -126,8 +126,6 @@ Prefixo `/api/v1/sales`, `Cache-Control: no-store`, `AdminContext` (exceto `GET 
 | `POST /links/undo` | Sales 18 |
 | `GET /closed-days`, `POST /closed-days`, `DELETE /closed-days/{day}` | Sales 26 |
 | `POST /postings/{posting_id}/overlap-confirmation` | Sales 27 |
-| `GET /closed-days`, `POST /closed-days`, `DELETE /closed-days/{day}` | Sales 26 (backlog) |
-| `POST /postings/{posting_id}/overlap-confirmation` | Sales 27 (backlog) |
 
 ## 4. Referências
 

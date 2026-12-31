@@ -16,6 +16,8 @@
 
 > **Revisão 2 (2026-12-30, implementação; divergências sem mudança de contrato):** (a) com dois fechamentos sem dia confirmado, os botões dizem "Confirmar o dia de CT-0036" e "Confirmar o dia de CT-0041", porque dois botões iguais não dizem qual abre o quê (§8.4); (b) o campo do dia só começa no dia confirmado quando ele ainda está dentro dos limites; fora deles (medição refeita), começa no sugerido (§8.2); (c) um motivo conhecido que chegue sem o detalhe, ou um ciclo sem CMV % e sem motivo, mostra o texto geral; (d) entraram `useSetSalesDay`, `utils/sales.ts` e o `README.md` da feature, como na §5; o teste `CmvSummaryCards.test.ts` é novo.
 
+> **Revisão 3 (2026-12-30), navegador:** CMV por período, ciclo, relatório e resultado conferidos em 390, 768 e 1.280 px, sem rolagem lateral. Os fluxos do roteiro foram ensaiados com a leitura ligada **só na memória** de um servidor local, sem religar: V6, V7, V9, V10 (estoquista e outra empresa) e V8 passaram; do V1, só a sugestão do próprio dia e "Confirmar depois" (a véspera depende da hora). O critério continua com a Stock-Count 62.
+
 ## 1. Objetivo
 
 O admin confirma o último dia de vendas ao finalizar um fechamento, ou corrige depois. As telas de CMV e do relatório mostram faturamento, CMV % e quanto dele tem ficha. Quando não há CMV %, mostram o motivo e o caminho para resolver.
@@ -203,7 +205,7 @@ Coluna "Esperado das vendas", só com a leitura ligada (§3): `quantityText(expe
 - [x] O CMV % do período calculado com parte dos ciclos sempre diz quantos entraram.
 - [x] Todo motivo da API tem texto e, quando há o que fazer, a ação.
 - [x] Nada aparece para estoquista e cozinheiro.
-- [ ] Tabelas sem corte em 390 px, 768 px e 1.280 px. (no fim da série)
+- [x] Tabelas sem corte em 390 px, 768 px e 1.280 px.
 - [x] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` verdes.
 - [ ] No navegador (skill `verify`, na Stock-Count 62, com a leitura ligada): fluxos V1 a V8 do [roteiro](../../sales/ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md). (no fim da série)
 

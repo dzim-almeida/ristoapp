@@ -6,7 +6,7 @@
 | Acordo | [Vendas de volta à contagem e ao CMV](../../docs/sales/ACORDO-VENDAS-E-CMV.md), decisões 205 a 228 |
 | ADR | [ADR-003](../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md) |
 | Branch | `feat/sales-cmv` (uma para a série, um commit por spec, PR único para a `develop` no fim, só a pedido do usuário) |
-| Situação | Specs aprovadas pelo usuário em 2026-12-30. Nada implementado |
+| Situação | Passos 1 a 8 implementados em 2026-12-30. Passo 9 (religar) parado: a Sales 24 ainda não está na `develop` |
 
 Este roteiro fixa a ordem, os cuidados e a verificação. A regra está na spec.
 
