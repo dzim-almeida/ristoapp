@@ -1,22 +1,22 @@
-# Dashboard 06 — O exemplo completo e o fechamento do lote (testes)
+# Dashboard 06 — O exemplo completo (testes)
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (só testes e documentos) |
 | Dependências | Dashboard [01](./SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md), [02](./SPEC-02-CMV-DASHBOARD.md), [03](./SPEC-03-ITEMS-LIST-DASHBOARD.md), [04](./SPEC-04-DISHES-DASHBOARD.md) e [05](./SPEC-05-PURCHASES-DASHBOARD.md) |
-| Bloqueia     | Lote 3 (telas) |
+| Bloqueia     | [Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md), que fecha o lote |
 | Referência   | [Especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §10; Figma telas 1, 2 e 5 |
 
 ---
 
 ## 1. Objetivo
 
-Provar que o Painel responde os números do exemplo que o usuário aprovou. Um restaurante de teste com o mês de novembro do exemplo, no banco, e as respostas da API comparadas com a tabela, com e sem vendas. Depois, a suíte inteira do backend, uma vez.
+Provar que o Painel responde os números do exemplo que o usuário aprovou. Um restaurante de teste com o mês de novembro do exemplo, no banco, e as respostas da API comparadas com a tabela, com e sem vendas. A suíte inteira do backend roda na spec seguinte, com as vendas ligadas.
 
 ## 2. Escopo
 
-**Dentro do escopo:** o cenário, os testes, a suíte do lote e os documentos do módulo.
+**Dentro do escopo:** o cenário, os testes e os documentos do módulo.
 **Fora do escopo:** código de produção. Defeito achado aqui se corrige na spec dona, com teste e nota de revisão.
 
 ## 3. Arquivos afetados
@@ -99,8 +99,8 @@ Nenhum.
 ## 9. Critérios de aceite
 
 - [ ] Todos os números da especificação §10 iguais aos das respostas, com 1 casa nos percentuais.
-- [ ] `TEST_DB=local uv run pytest` verde: a suíte inteira do backend, uma vez, depois da última mudança de código do lote.
-- [ ] Revisão no formato da skill `code-review` entregue sobre o lote.
+- [ ] Os casos com e sem vendas fixam a chave (Stock-Count 70 §6.4).
+- [ ] Só este arquivo de teste roda aqui; a suíte completa é da Stock-Count 62.
 - [ ] `python3 .agent/tools/check_harness.py` sem achados.
 
 ## 10. Casos de teste

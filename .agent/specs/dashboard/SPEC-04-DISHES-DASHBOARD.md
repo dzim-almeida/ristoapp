@@ -135,7 +135,7 @@ Nenhum.
 ## 9. Critérios de aceite
 
 - [ ] Sem vendas, os números de cada prato são os da tela da ficha.
-- [ ] Ligar `SALES_COMPARISON_ENABLED` muda o conteúdo, não a forma da resposta.
+- [ ] Com a chave das vendas ligada ou desligada, muda o conteúdo, não a forma da resposta.
 - [ ] Casos da §10 verdes (só os arquivos desta spec; a suíte completa roda no fim do lote).
 
 ## 10. Casos de teste

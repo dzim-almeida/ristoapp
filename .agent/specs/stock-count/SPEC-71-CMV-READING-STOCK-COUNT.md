@@ -17,7 +17,7 @@ Entregar ao Painel, numa leitura só, o que cada ciclo completo gastou: por insu
 ## 2. Escopo
 
 **Dentro do escopo:** `get_cmv_reading` no `public.py` e o previsto pelas fichas.
-**Fora do escopo:** somar ciclos, agrupar e calcular percentuais (Dashboard 02); mudar o que a Contagem mostra (Stock-Count 72); revisões do ciclo ("revisado em"), que o Painel não mostra; religar as vendas (Stock-Count 62).
+**Fora do escopo:** somar ciclos, agrupar e calcular percentuais (Dashboard 02); mudar o que a Contagem mostra (Stock-Count 72); revisões do ciclo ("revisado em"), que o Painel não mostra; religar as vendas, que é a última spec do lote (Stock-Count 62).
 
 ## 3. Arquivos afetados
 
@@ -130,7 +130,7 @@ A soma dos quatro é o `total`. As vendas saem de `unexplained` em quem lê, por
 
 ### 6.4. Vendas e previsto pelas fichas
 
-Só com `SALES_COMPARISON_ENABLED`. Mesma janela (`cycle_window`), mesmo julgamento (`get_sales_summaries`) e mesmos motivos (`cycle_sales`) da Contagem. A diferença é ler **todos** os insumos vendidos (`item_ids=None`), porque o previsto inclui os preparos.
+Só com `sales_comparison_on()`. Mesma janela (`cycle_window`), mesmo julgamento (`get_sales_summaries`) e mesmos motivos (`cycle_sales`) da Contagem. A diferença é ler **todos** os insumos vendidos (`item_ids=None`), porque o previsto inclui os preparos.
 
 - `expected_raw` = `sales_value(...)`, sem mudança: insumos comprados que a contagem do fim exigiu.
 - `forecast` = `expected_raw` + o valor dos preparos vendidos nos pratos (`forecast_value`). O tipo de cada insumo vendido fora do ciclo vem de uma chamada de `get_stock_items`.

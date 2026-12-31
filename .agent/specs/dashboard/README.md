@@ -4,6 +4,8 @@ Módulo `dashboard`, só de leitura. Base: [especificação](../../docs/dashboar
 
 **Situação (2026-12-31):** specs do lote 2 escritas, **esperando a aprovação do usuário** e as decisões da §3. Nada implementado.
 
+A volta das vendas ([Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md)) foi liberada pelo usuário em 2026-12-31 e fecha o lote.
+
 ## 1. Lote 2 — backend, na ordem
 
 | Ordem | Spec | O que entrega, em uma linha | Situação | Depende de |
@@ -20,9 +22,10 @@ Módulo `dashboard`, só de leitura. Base: [especificação](../../docs/dashboar
 | 10 | [Dashboard 03](./SPEC-03-ITEMS-LIST-DASHBOARD.md) | Os insumos de cada grupo e a página "Ver todos" | Backlog | 9 |
 | 11 | [Dashboard 04](./SPEC-04-DISHES-DASHBOARD.md) | O gráfico e a lista de pratos | Backlog | 6, 7, 8 |
 | 12 | [Dashboard 05](./SPEC-05-PURCHASES-DASHBOARD.md) | O que encareceu, de quem se comprou mais e onde se pagou mais caro | Backlog | 5, 8 |
-| 13 | [Dashboard 06](./SPEC-06-FULL-EXAMPLE-DASHBOARD.md) | O novembro do exemplo conferido número a número, e a suíte do backend uma vez | Backlog | todas |
+| 13 | [Dashboard 06](./SPEC-06-FULL-EXAMPLE-DASHBOARD.md) | O novembro do exemplo conferido número a número, com e sem vendas | Backlog | 1 a 12 |
+| 14 | [Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | As vendas voltam ao CMV: CMV %, "Vendas" e gasto acima do previsto. Commit próprio, fácil de desfazer; a suíte do backend uma vez | Backlog, liberada | todas |
 
-Um commit por spec, na `feat/dashboard`. Por spec, só os testes dos arquivos dela; a suíte do backend roda uma vez, na 13 ([plano](../../docs/dashboard/PLANO-DOS-LOTES.md) §2). Religar as vendas é a [Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md), fora deste lote.
+Um commit por spec, na `feat/dashboard`. Por spec, só os testes dos arquivos dela; a suíte do backend roda uma vez, na 14, com as vendas ligadas ([plano](../../docs/dashboard/PLANO-DOS-LOTES.md) §2). O Painel funciona com a chave ligada ou desligada: ela é o caminho de volta.
 
 ## 2. Rotas
 
@@ -48,6 +51,7 @@ As specs foram escritas com a recomendação. A coluna da direita diz o que muda
 | **A** | Um caldo usado num molho conta duas vezes em "Produção". Quem corrige? | **Contagem e Painel, com o mesmo valor.** Quem clica no CMV do Painel cai na Contagem: dois valores para "Produção" tirariam a confiança. O total do CMV não muda | *Só o Painel:* a Contagem fica como está e os dois números diferem quando há preparo dentro de preparo. A Stock-Count 72 é descartada |
 | **B** | O que o gráfico de Pratos mostra quando faltam vendas em parte do período? | **As quantidades dos ciclos com vendas confiáveis, dizendo quantos** ("vendas de 1 de 2 ciclos"). Sem nenhum, a ficha de hoje. É a mesma regra do CMV % (decisão 222) e mantém o desenho aprovado (tela 6) | *Tudo ou nada:* um dia faltando tira as quantidades do período inteiro. Muda uma condição na Dashboard 04 §6.1. *Somar o que foi lançado:* conta em dobro uma semana lançada duas vezes. Muda a Sales 44 e a Dashboard 04 |
 | **C** | O sistema já grava "Vencida" como causa de perda, e o desenho tem seis causas sem ela. Onde ela aparece? | **Causa própria, "Vencida", só quando existir.** É a perda que mais se evita comprando menos, e somá-la a outra a esconde. O desenho ganha uma sétima cor | *Dentro de "Estragou":* mantém as seis causas do desenho. Muda uma linha na Dashboard 02 §6.5. *Dentro de "Sem causa informada":* diz que falta uma causa que foi informada |
+| **D** | O que fazer com vendas antigas de pratos com mais de uma porção? O consumo delas foi gravado por uma conta que podia esperar os insumos da receita inteira | **Começar do ciclo atual:** confirmar o dia de vendas só da última contagem completa em diante e relançar, desde ela, só os lançamentos com esses pratos. Pouco trabalho, e nenhum número errado aparece | *Relançar todo o histórico:* muito trabalho, e usa a ficha e o custo de hoje, não os do dia. *Deixar como está:* "Vendas" e "Não explicado" errados nesses ciclos, sem aviso. O CMV em R$ e o CMV % não mudam em nenhuma. Detalhe e tarefas do admin na [Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) §6.4 |
 
 ## 4. Bloco da tela → campo → rota
 
@@ -105,7 +109,7 @@ Textos para o usuário aprovar no lote 3. O dado existe em todos os casos.
 |----------|-------|
 | Insumo cadastrado com saldo no meio do ciclo: "+ saldo inicial" na conta do grupo | `initial_balance_value` |
 | Período que pula um ciclo incompleto: o estoque mudou nos ciclos que ficaram de fora | `outside_change_value` |
-| Vendas lançadas, mas a comparação ainda desligada: "Não lançadas" seria falso | `sales.status = "off"` |
+| Comparação desligada, se um dia for preciso voltar atrás: "Não lançadas" seria falso para quem lançou | `sales.status = "off"` |
 | Quantos ciclos entraram no CMV %, no previsto e nos pratos | `cycles_with_revenue`, `cycles_with_quantities`, `cycles_with_sales` |
 | Outros motivos de falta de vendas: dia não confirmado, período repetido, lançamento sem valor | `sales.reasons` e as listas |
 | "Acima do previsto" pode estar maior que o real | `ignored_products`, `missing_cost_products` |

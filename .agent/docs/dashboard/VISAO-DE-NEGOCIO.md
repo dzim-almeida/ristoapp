@@ -2,7 +2,7 @@
 
 _2026-12-26 · Status: dados, filtro, nomes e organização da tela decididos com o usuário; design em andamento; relatório adiado. Não é acordo nem spec._
 
-> **Revisão (2026-12-31):** corrigidos os trechos que a `develop` e o código mudaram (§2.1, §3.1 e §5). Nenhuma decisão da §7 mudou.
+> **Revisão (2026-12-31):** corrigidos os trechos que a `develop` e o código mudaram (§2.1, §3.1 e §5). Na §7, só a decisão 20 mudou, pelo usuário.
 
 O que o módulo entrega, em detalhe: [`ESPECIFICACAO-DO-MODULO.md`](./ESPECIFICACAO-DO-MODULO.md). Este documento guarda os motivos.
 
@@ -137,7 +137,7 @@ Os avisos atuais eram um pedido do piloto: **avisar a equipe** de que não entra
 | 17 | Gráficos em SVG próprio, sem biblioteca nova (2026-12-27) | D3, Unovis e ECharts: as partes difíceis seriam código próprio de qualquer forma |
 | 18 | Conformidade com o Figma no conteúdo do Painel. No menu, no topo e no rodapé, só os textos | Copiar tudo: o sino e o "Servidor Online" não têm função real por trás |
 | 19 | O custo do prato na venda sai antes do resto, como entrega separada | Junto com o Painel: mais vendas ficariam "estimadas" |
-| 20 | A comparação com vendas será religada no futuro. Até lá, o Painel abre na versão "Sem vendas" para todos | Religar junto com o Painel |
+| 20 | A comparação com vendas volta no fim do lote 2 ([Stock-Count 62](../../specs/stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md)), junto com o Painel. **Liberada pelo usuário em 2026-12-31** ("Sim eu libero a religacao"); muda a decisão de 2026-12-27, que a deixava para o futuro. A versão "Sem vendas" continua para quem não lança vendas ou não confirmou os dias | Painel sem vendas para todos no começo |
 | 21 | O dia sem funcionamento é marcado em Vendas. **Pronto** como "Dias sem vendas" (Sales 26) | Cadastrar as folgas fixas da semana |
 | 22 | O grupo de cada insumo no passado vem do que a contagem completa já grava. Nas contagens antigas, vale o grupo atual. **Substitui a tabela das decisões 5 e 6** | Tabela nova com a foto do estoque |
 

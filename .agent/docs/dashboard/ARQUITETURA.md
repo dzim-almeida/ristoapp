@@ -82,6 +82,14 @@ Se uma rota falhar, só os blocos dela mostram erro.
 
 Não importa de outra feature: os atalhos usam a rota pelo nome.
 
-## 5. Vendas desligadas
+## 5. Vendas ligadas e a forma "Sem vendas"
 
-Até a comparação com vendas voltar, o Painel abre para todos na versão "Sem vendas" (tela 5 do Figma): "Saída sem registro" no caminho, pratos pelas fichas e CMV em R$ por ciclo. Religar acrescenta `dashboard → sales`, sem refazer o que já existe.
+A comparação com vendas volta no fim do lote 2 ([Stock-Count 62](../../specs/stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md), liberada pelo usuário em 2026-12-31). A API responde sempre no mesmo formato.
+
+A forma "Sem vendas" (tela 5 do Figma) continua existindo: "Saída sem registro" no caminho, pratos pelas fichas e CMV em R$ por ciclo. Ela aparece quando:
+
+| Situação | O que a API diz |
+|----------|-----------------|
+| O restaurante nunca lançou vendas | `sales.status = "never_posted"` |
+| Faltam dias, ou o dia de vendas de uma contagem não foi confirmado | `incomplete`, com os motivos. O CMV % dos outros ciclos aparece |
+| A chave foi desligada de novo (`git revert` da Stock-Count 62) | `off`. O Painel segue funcionando |

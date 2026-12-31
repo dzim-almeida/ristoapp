@@ -29,6 +29,7 @@ O Painel precisa saber quais contagens completas existem, quais ficaram sem medi
 | `backend/src/modules/stock_count/public.py`, `README.md` | alterar | Exporta os nomes da §5; índice |
 | `backend/tests/test_architecture.py` | alterar | `STOCK_COUNT_PUBLIC_API` |
 | `.agent/rules/backend-architecture.md` | alterar | §4, contrato do `stock_count` |
+| `backend/tests/modules/stock_count/cycle_world.py` | alterar | `switch_sales(monkeypatch, on)` (§6.4) |
 | `backend/tests/modules/stock_count/test_closings_public.py` | criar | §10 |
 
 ## 4. Contrato da API
@@ -91,6 +92,10 @@ Para cada contagem, os insumos que ela exigiu (`stock_count_closing_items`), pel
 - `open_sales_window(start, until)`: do dia seguinte ao último dia de vendas da contagem até `until`. É o ciclo em aberto.
 - `sales_comparison_on()` devolve `SALES_COMPARISON_ENABLED`. É o único jeito de o Painel saber se a leitura das vendas está ligada: ninguém fora do módulo lê a constante.
 
+### 6.4. A chave das vendas nos testes
+
+A [Stock-Count 62](./SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) liga `SALES_COMPARISON_ENABLED` no fim do lote. Por isso, **todo teste novo do lote que dependa das vendas fixa a chave**, ligada ou desligada, com `switch_sales`, que troca o valor nos módulos que importam a constante. Assim nada quebra quando ela mudar, e o caminho de volta continua provado. O código novo do lote pergunta por `sales_comparison_on()`, sem importar a constante em mais nenhum arquivo.
+
 ## 7. Decisões desta spec
 
 | # | Decisão | Motivo |
@@ -131,3 +136,4 @@ Nenhum. Nenhum teste existente muda: `cycle_window` responde o mesmo.
 | 14 | `open_sales_window` até um dia anterior ao começo | Janela com fim antes do início |
 | 15 | Contagens da empresa B | Nada aparece para A, nem pelo id |
 | 16 | 2 e 20 contagens, nas duas leituras | Mesmo número de consultas, sem `FOR UPDATE` |
+| 17 | `sales_comparison_on()` com a chave ligada e desligada | Verdadeiro; falso |

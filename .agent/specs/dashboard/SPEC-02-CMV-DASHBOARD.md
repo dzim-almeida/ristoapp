@@ -17,7 +17,7 @@ Uma rota entrega tudo o que sai dos ciclos: os quatro números do topo, o estoqu
 ## 2. Escopo
 
 **Dentro do escopo:** `GET /dashboard/cmv`.
-**Fora do escopo:** insumos de um grupo (Dashboard 03); pratos (04); preços e fornecedores (05); frases prontas; religar as vendas.
+**Fora do escopo:** insumos de um grupo (Dashboard 03); pratos (04); preços e fornecedores (05); frases prontas; religar as vendas (Stock-Count 62).
 
 ## 3. Arquivos afetados
 

@@ -7,7 +7,7 @@ _2026-12-31 · Plano pedido pelo usuário. Tudo acontece na `feat/dashboard`._
 | Lote | Entrega | Situação |
 |------|---------|----------|
 | 1 | Dados que faltavam nos outros módulos: Tech-spec 24, Sales 23 e 24, Inventory 66 e 67, Production 27 | Concluído. Unido à `develop` em 2026-12-31 (migração `3bfe3babe9a6`) |
-| 2 | Backend do Painel: leituras que faltam e o módulo `dashboard` ([arquitetura](./ARQUITETURA.md)) | [13 specs](../../specs/dashboard/README.md) escritas em 2026-12-31, esperando aprovação e as decisões A, B e C |
+| 2 | Backend do Painel: leituras que faltam e o módulo `dashboard` ([arquitetura](./ARQUITETURA.md)) | [14 specs](../../specs/dashboard/README.md): 13 escritas em 2026-12-31, esperando aprovação e as decisões A a D. A última, a [Stock-Count 62](../../specs/stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md), que religa as vendas, já está liberada pelo usuário |
 | 3 | Telas do Painel, conforme o [Figma](./figma/LINKS.md) | Depois do lote 2 |
 | 4 | Revisão de UX e UI do que os lotes anteriores produziram | Depois do lote 3 |
 | — | Suíte completa dos dois lados e um único PR para a `develop` | No fim de tudo |
@@ -17,7 +17,7 @@ _2026-12-31 · Plano pedido pelo usuário. Tudo acontece na `feat/dashboard`._
 1. **Uma sessão por lote**, em Opus 5.6 com esforço alto. A coordenação valida o que ela entrega.
 2. **Spec antes de código:** a sessão escreve as specs do lote, o usuário aprova, e só então ela implementa.
 3. **Testes por spec:** só os dos arquivos alterados naquela spec. Nada de suíte por spec.
-4. **Suíte por lote:** no fim do lote 2, a do backend; no fim do lote 3, a do frontend; antes do PR, as duas.
+4. **Suíte por lote:** no fim do lote 2, a do backend, já com as vendas ligadas; no fim do lote 3, a do frontend; antes do PR, as duas.
 5. **PR só no fim**, com tudo pronto.
 
 As regras 3 e 4 substituem, nesta série, a suíte por spec do `AGENT.md` §7.
@@ -44,4 +44,5 @@ A revisão não substitui a conferência com o Figma do lote 3: cada tela já sa
 | Leitura nova em `sales`: quanto cada prato vendeu no período, com o mesmo julgamento de `get_sales_summaries` | 2 |
 | "Produção" com valor diferente na Contagem e no Painel, por causa do preparo usado em outro preparo (Production 27 §6.4) | 2, a decidir |
 | O que o gráfico de Pratos mostra quando as vendas do período têm problema | 2, a decidir |
-| Religar a comparação com vendas ([Stock-Count 62](../../specs/stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md)) | A decidir |
+| Religar a comparação com vendas ([Stock-Count 62](../../specs/stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md)) | 2, última spec, em commit próprio. Liberada pelo usuário em 2026-12-31 |
+| O que o admin faz com as vendas já lançadas (Stock-Count 62 §6.4) | 2, a decidir (D); as tarefas são antes e depois da publicação |
