@@ -10,9 +10,9 @@ O módulo escolhe o período (ciclos entre contagens completas), pede os número
 
 | Entrada | Responsabilidade |
 |---------|------------------|
-| `router.py` | Rotas de `/api/v1/dashboard`, todas `GET`: `periods` |
-| `schemas/` | Período e referências comuns (`common`) e a resposta de cada rota (`periods`) |
-| `services/` | `clock` (o único relógio do módulo), `timeline` (ciclos, meses, período escolhido e o anterior; funções puras) e `periods` (`resolve`, o primeiro passo de toda rota, e as opções do campo) |
+| `router.py` | Rotas de `/api/v1/dashboard`, todas `GET`: `periods` e `cmv` |
+| `schemas/` | Período e referências comuns (`common`) e a resposta de cada rota (`periods`, `cmv`) |
+| `services/` | `clock` (o único relógio do módulo), `timeline` (ciclos, meses, período escolhido e o anterior; funções puras), `periods` (`resolve`, o primeiro passo de toda rota, e as opções do campo), `numbers` (arredondamento e percentual), `groups` (conta por insumo e por grupo) e `results` (caminho do CMV, resultado por ciclo e por mês, vendas do período), puras, e `cmv` (lê os módulos e monta o `GET /cmv`) |
 | `constants.py` | Limites das listas e da busca |
 | `errors.py` | Fábricas dos erros do módulo |
 | `__init__.py` | Marca o pacote |
@@ -21,7 +21,7 @@ O módulo escolhe o período (ciclos entre contagens completas), pede os número
 
 - Camadas: `router → service → public.py dos outros módulos` ([regras do backend](../../../../.agent/rules/backend-architecture.md)). Sem `database/` e sem `public.py`: ninguém consome o módulo.
 - Usa `src/core` (envelopes, erros, sessão do banco).
-- Depende de `auth` e `stock_count`, sempre por `public.py`.
+- Depende de `auth`, `inventory`, `sales` e `stock_count`, sempre por `public.py`.
 
 ## Testes
 

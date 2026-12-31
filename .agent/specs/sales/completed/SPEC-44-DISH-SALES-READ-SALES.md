@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração e sem rota |
 | Dependências | [Sales 23](./SPEC-23-DISH-COST-ON-SALE-SALES.md), [Sales 28](./SPEC-28-WINDOW-SUMMARY-SALES.md) |
-| Bloqueia     | [Dashboard 02](../../dashboard/SPEC-02-CMV-DASHBOARD.md), [Dashboard 04](../../dashboard/SPEC-04-DISHES-DASHBOARD.md) |
+| Bloqueia     | [Dashboard 02](../../dashboard/completed/SPEC-02-CMV-DASHBOARD.md), [Dashboard 04](../../dashboard/SPEC-04-DISHES-DASHBOARD.md) |
 | Referência   | [Especificação do Painel](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.3 e §5; [acordo](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões 216, 218, 219 e 221 |
 
 > **Revisão 1 (2026-12-31), implementação:** `get_posted_days` usa as consultas que já existiam (`first_period_start` e `posting_status_figures`), sem `posted_range`. `missing_cost_products` conta pratos e itens distintos, não linhas.

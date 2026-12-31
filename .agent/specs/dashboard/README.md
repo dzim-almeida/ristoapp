@@ -18,7 +18,7 @@ A volta das vendas ([Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARI
 | 6 | [Sales 44](../sales/completed/SPEC-44-DISH-SALES-READ-SALES.md) | Quanto cada prato e cada bebida vendeu, sem contar em dobro uma semana lançada duas vezes | Concluída (2026-12-31) | — |
 | 7 | [Tech-spec 39](../tech-spec/completed/SPEC-39-DISH-HEALTH-TECH-SPEC.md) | O selo Lucrativo, Equilibrado ou Alerta com a mesma régua da ficha | Concluída (2026-12-31) | — |
 | 8 | [Dashboard 01](./completed/SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md) | O módulo e o campo de período: último ciclo, novembro, ciclo em aberto, e o que ficou de fora | Concluída (2026-12-31) | 1 |
-| 9 | [Dashboard 02](./SPEC-02-CMV-DASHBOARD.md) | Números do topo, estoque, caminho do CMV, perdas, grupos e resultado por ciclo | Backlog | 2, 4, 5, 6, 8 |
+| 9 | [Dashboard 02](./completed/SPEC-02-CMV-DASHBOARD.md) | Números do topo, estoque, caminho do CMV, perdas, grupos e resultado por ciclo | Concluída (2026-12-31) | 2, 4, 5, 6, 8 |
 | 10 | [Dashboard 03](./SPEC-03-ITEMS-LIST-DASHBOARD.md) | Os insumos de cada grupo e a página "Ver todos" | Backlog | 9 |
 | 11 | [Dashboard 04](./SPEC-04-DISHES-DASHBOARD.md) | O gráfico e a lista de pratos | Backlog | 6, 7, 8 |
 | 12 | [Dashboard 05](./SPEC-05-PURCHASES-DASHBOARD.md) | O que encareceu, de quem se comprou mais e onde se pagou mais caro | Backlog | 5, 8 |

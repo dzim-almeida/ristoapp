@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from itertools import pairwise
 
-from src.modules.dashboard.schemas.common import PeriodKind
+from src.modules.dashboard.schemas.common import CountRefOut, IncompleteCountOut, PeriodKind
 from src.modules.dashboard.schemas.periods import PeriodStage
 from src.modules.stock_count.public import ClosingRef
 
@@ -19,6 +19,14 @@ def month_of(day: date) -> str:
 def shift_month(month: str, by: int) -> str:
     index = int(month[:4]) * 12 + int(month[5:]) - 1 + by
     return f"{index // 12:04d}-{index % 12 + 1:02d}"
+
+
+def count_ref(closing: ClosingRef) -> CountRefOut:
+    return CountRefOut(id=closing.execution_id, code=closing.code, day=closing.day)
+
+
+def incomplete_ref(closing: ClosingRef) -> IncompleteCountOut:
+    return IncompleteCountOut(**count_ref(closing).model_dump(), missing_items=closing.missing_items)
 
 
 @dataclass(frozen=True, slots=True)

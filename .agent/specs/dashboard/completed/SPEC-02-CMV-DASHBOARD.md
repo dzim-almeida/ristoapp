@@ -2,11 +2,19 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Dashboard 01](./completed/SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md), [Stock-Count 71](../stock-count/completed/SPEC-71-CMV-READING-STOCK-COUNT.md), [Inventory 71](../inventory/completed/SPEC-71-LOSSES-BY-CAUSE-INVENTORY.md) e [72](../inventory/completed/SPEC-72-DASHBOARD-READS-INVENTORY.md), [Sales 44](../sales/completed/SPEC-44-DISH-SALES-READ-SALES.md) |
-| Bloqueia     | [Dashboard 03](./SPEC-03-ITEMS-LIST-DASHBOARD.md), [Dashboard 06](./SPEC-06-FULL-EXAMPLE-DASHBOARD.md) |
-| Referência   | [Especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §3, §4.1, §4.2, §4.6, §4.7 e §5; Figma telas 1 a 9 e 14 a 14-3; [visão](../../docs/dashboard/VISAO-DE-NEGOCIO.md) decisão 25 |
+| Dependências | [Dashboard 01](./SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md), [Stock-Count 71](../../stock-count/completed/SPEC-71-CMV-READING-STOCK-COUNT.md), [Inventory 71](../../inventory/completed/SPEC-71-LOSSES-BY-CAUSE-INVENTORY.md) e [72](../../inventory/completed/SPEC-72-DASHBOARD-READS-INVENTORY.md), [Sales 44](../../sales/completed/SPEC-44-DISH-SALES-READ-SALES.md) |
+| Bloqueia     | [Dashboard 03](../SPEC-03-ITEMS-LIST-DASHBOARD.md), [Dashboard 06](../SPEC-06-FULL-EXAMPLE-DASHBOARD.md) |
+| Referência   | [Especificação](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §3, §4.1, §4.2, §4.6, §4.7 e §5; Figma telas 1 a 9 e 14 a 14-3; [visão](../../../docs/dashboard/VISAO-DE-NEGOCIO.md) decisão 25 |
+
+> **Revisão 1 (2026-12-31, implementação):**
+> - Empresa que nunca lançou vendas (`never_posted`): os motivos e as listas vêm vazios também em cada ciclo (`sales` nulo), porque a tela usa a forma sem vendas, sem aviso (§6.7).
+> - `stock_value` de um mês e do total é o da última contagem da linha, não a soma.
+> - `cycles_with_revenue` conta os ciclos com faturamento confiável, mesmo zero, como o `cycles_used` da Contagem.
+> - `ignored_products` e `missing_cost_products` são o maior número entre os ciclos: somar contaria duas vezes o mesmo produto.
+> - `months` traz também os meses do período anterior, com `previous`, quando ele entra no gráfico.
+> - O caso 29 compara 1 e 4 ciclos.
 
 ---
 
@@ -292,11 +300,11 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] As duas igualdades de `FlowOut` e a de `PathOut` valem em todos os casos, também com ciclo pulado.
-- [ ] CMV de cada ciclo igual ao de `GET /stock-count/cmv/cycles/{id}`.
-- [ ] Com as vendas desligadas e ligadas, a mesma forma de resposta: só mudam os campos de vendas.
-- [ ] Casos da §10 verdes (só os arquivos desta spec; a suíte completa roda no fim do lote).
-- [ ] Mesmo número de consultas com 2 e com 12 ciclos.
+- [x] As duas igualdades de `FlowOut` e a de `PathOut` valem em todos os casos, também com ciclo pulado.
+- [x] CMV de cada ciclo igual ao de `GET /stock-count/cmv/cycles/{id}`.
+- [x] Com as vendas desligadas e ligadas, a mesma forma de resposta: só mudam os campos de vendas.
+- [x] Casos da §10 verdes (só os arquivos desta spec; a suíte completa roda no fim do lote).
+- [x] Mesmo número de consultas com 2 e com 12 ciclos.
 
 ## 10. Casos de teste
 

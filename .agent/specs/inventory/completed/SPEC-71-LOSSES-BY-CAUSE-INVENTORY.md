@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração e sem rota |
 | Dependências | [Inventory 39](./SPEC-39-LOSSES-IN-LEDGER-INVENTORY.md), [Inventory 62](./SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) |
-| Bloqueia     | [Dashboard 02](../../dashboard/SPEC-02-CMV-DASHBOARD.md) |
+| Bloqueia     | [Dashboard 02](../../dashboard/completed/SPEC-02-CMV-DASHBOARD.md) |
 | Referência   | [Especificação do Painel](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.2; decisão C do lote 2 ([visão](../../../docs/dashboard/VISAO-DE-NEGOCIO.md) 25) |
 
 ---

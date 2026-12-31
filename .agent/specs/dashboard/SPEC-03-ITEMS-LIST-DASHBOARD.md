@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Dashboard 02](./SPEC-02-CMV-DASHBOARD.md) |
+| Dependências | [Dashboard 02](./completed/SPEC-02-CMV-DASHBOARD.md) |
 | Bloqueia     | — |
 | Referência   | [Especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.1 e §4.7; Figma telas 11 e 14 (grupo aberto) |
 

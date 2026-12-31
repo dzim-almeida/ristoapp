@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração e sem rota |
 | Dependências | [Stock-Count 70](./SPEC-70-CLOSINGS-READ-STOCK-COUNT.md), [Production 27](../../production/completed/SPEC-27-NESTED-SEMI-USE-PRODUCTION.md), [Sales 28](../../sales/completed/SPEC-28-WINDOW-SUMMARY-SALES.md) |
-| Bloqueia     | [Stock-Count 72](./SPEC-72-NESTED-PRODUCTION-STOCK-COUNT.md), [Dashboard 02](../../dashboard/SPEC-02-CMV-DASHBOARD.md), [Dashboard 03](../../dashboard/SPEC-03-ITEMS-LIST-DASHBOARD.md) |
+| Bloqueia     | [Stock-Count 72](./SPEC-72-NESTED-PRODUCTION-STOCK-COUNT.md), [Dashboard 02](../../dashboard/completed/SPEC-02-CMV-DASHBOARD.md), [Dashboard 03](../../dashboard/SPEC-03-ITEMS-LIST-DASHBOARD.md) |
 | Referência   | [Especificação do Painel](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §3.2, §4.1, §4.2 e §4.6; [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) |
 
 > **Revisão 1 (2026-12-31), implementação:** `_build` e `_Built` viraram `read_book` e `CycleBook`, porque outro arquivo passou a usá-los. O previsto é calculado em `cmv_reading.py`, sem a função `forecast_value`. `nested_of` fica em `cmv.py`, para a Stock-Count 72.

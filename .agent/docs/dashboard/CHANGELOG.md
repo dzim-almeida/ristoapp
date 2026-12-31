@@ -1,5 +1,11 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-31 — Dashboard 02: `GET /dashboard/cmv` (backend)
+**Módulos afetados:** dashboard (backend). Sem migração.
+### Adicionado
+- Os quatro números do topo, o estoque contado, o caminho do CMV, as perdas por causa, os grupos e o resultado por ciclo, por mês e do período.
+- As vendas do período, com o que falta. Enquanto a comparação está desligada, a resposta é a forma sem vendas.
+
 ## 2026-12-31 — Dashboard 01: módulo do Painel e `GET /dashboard/periods` (backend)
 **Módulos afetados:** dashboard (backend). Sem migração.
 ### Adicionado

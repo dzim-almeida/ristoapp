@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.modules.auth.public import SecurityContext
 from src.modules.dashboard import errors
 from src.modules.dashboard.constants import COUNT_OPTIONS_MAX, MONTH_OPTIONS_MAX
-from src.modules.dashboard.schemas.common import CountRefOut, IncompleteCountOut, PeriodKind, PeriodQuery
+from src.modules.dashboard.schemas.common import PeriodKind, PeriodQuery
 from src.modules.dashboard.schemas.periods import (
     CountOptionOut,
     CyclesOptionOut,
@@ -28,6 +28,8 @@ from src.modules.dashboard.services.timeline import (
     Timeline,
     TimelineCycle,
     build_timeline,
+    count_ref,
+    incomplete_ref,
     last_three_months,
     select_period,
 )
@@ -38,10 +40,6 @@ from src.modules.stock_count.public import ClosingRef, get_closings
 class Period:
     timeline: Timeline
     selection: Selection
-
-
-def count_ref(closing: ClosingRef) -> CountRefOut:
-    return CountRefOut(id=closing.execution_id, code=closing.code, day=closing.day)
 
 
 def _count(timeline: Timeline, count_id: uuid.UUID | None, field: str) -> ClosingRef:
@@ -84,11 +82,7 @@ def _run_out(run: tuple[TimelineCycle, ...]) -> ExcludedRunOut:
     ends = [run[0].start, *(cycle.end for cycle in run)]
     return ExcludedRunOut(
         cycles=len(run), start_day=ends[0].day, end_day=ends[-1].day,
-        counts=[
-            IncompleteCountOut(**count_ref(closing).model_dump(), missing_items=closing.missing_items)
-            for closing in ends
-            if not closing.complete
-        ],
+        counts=[incomplete_ref(closing) for closing in ends if not closing.complete],
     )  # fmt: skip
 
 

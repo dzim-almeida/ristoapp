@@ -1,7 +1,7 @@
 """The cycles, their months and which of them a period holds (Dashboard 01 §10, cases 01 to 13). Pure."""
 
 import uuid
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 
 import pytest
 
