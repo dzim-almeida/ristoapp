@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-31) |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Frontend (`features/dashboard`) |
-| Dependências | [Dashboard 09](./completed/SPEC-09-FRONT-PAGE-NUMBERS-STOCK-DASHBOARD.md) |
+| Dependências | [Dashboard 09](./SPEC-09-FRONT-PAGE-NUMBERS-STOCK-DASHBOARD.md) |
 | Bloqueia     | — |
-| Referência   | [Especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.2; Figma [14-2 · Computador e tablet](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2211-2607), [14-3 · Celular](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2215-2607), [6-1](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-4834), 14 (negativo) |
+| Referência   | [Especificação](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.2; Figma [14-2 · Computador e tablet](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2211-2607), [14-3 · Celular](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2215-2607), [6-1](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-4834), 14 (negativo) |
+
+> **Revisão 1 (2026-12-31, implementação):** o total dos cartões virou `components/BlockTotal.vue`. Com total zero, "0 causas" não aparece. Dois ou mais lançamentos que cruzam usam o texto do "outro motivo", porque o aprovado fala de um só. O motivo mostrado em Vendas é o primeiro de `reasons`, o mesmo do aviso da página. O total e o título ficam lado a lado no celular, com o título em duas linhas (frame 14-3). O link foi conferido no app: abre Movimentações com tipo, período e datas. Limite: Movimentações filtra pela data de gravação e o Painel pela data do fato; elas só diferem em lançamento retroativo.
 
 ---
 
@@ -87,14 +89,14 @@ Rodapé: "Ver perdas em Movimentações ›" e "Cores identificam causas, não g
 |---|---------|
 | D1 | A escala usa a soma dos valores positivos. Com "Não explicado" negativo, a pilha à esquerda continua com 232 px |
 | D2 | Faixa mínima de 2 px, para uma perda pequena não sumir |
-| D3 | O link das perdas mostra todos os grupos, inclusive os fora do CMV. A diferença existe só quando há perda de Limpeza, por exemplo ([índice](./README.md) §4.1) |
+| D3 | O link das perdas mostra todos os grupos, inclusive os fora do CMV. A diferença existe só quando há perda de Limpeza, por exemplo ([índice](../README.md) §4.1) |
 
 ## 7. Critérios de aceite
 
-- [ ] Os três casos do frame 14-2 e do 14-3, e o "Não explicado negativo" do 14, iguais ao desenho.
-- [ ] As linhas somam o total com e sem vendas (os números da API, sem conta na tela).
-- [ ] Vendas incompletas nunca mostram valor em Vendas.
-- [ ] O link abre Movimentações já filtrada, com as datas do período.
+- [x] Os três casos do frame 14-2 e do 14-3, e o "Não explicado negativo" do 14, iguais ao desenho.
+- [x] As linhas somam o total com e sem vendas (os números da API, sem conta na tela).
+- [x] Vendas incompletas nunca mostram valor em Vendas.
+- [x] O link abre Movimentações já filtrada, com as datas do período.
 
 ## 8. Casos de teste
 

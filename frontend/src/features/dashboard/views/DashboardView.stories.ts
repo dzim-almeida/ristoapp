@@ -6,7 +6,7 @@ import { BaseTooltipProvider } from '@/shared/components'
 
 import { ROUTES } from '../constants'
 import { dashboardService } from '../service'
-import { EMPTY_CMV, EMPTY_PERIODS, NOVEMBER_CMV, NOVEMBER_PERIODS, OPEN_CMV, OPEN_PERIODS } from '../test-support/fixtures'
+import { EMPTY_CMV, EMPTY_PERIODS, NOVEMBER_CMV, NOVEMBER_CMV_WITHOUT_SALES, NOVEMBER_PERIODS, OPEN_CMV, OPEN_PERIODS } from '../test-support/fixtures'
 import type { Cmv, GroupRef, Periods } from '../types'
 import DashboardView from './DashboardView.vue'
 
@@ -70,6 +70,7 @@ const MANY: [string, string, string, GroupRef['kind'], number | null][] = [
 export const ManyGroups = screen({
   cmv: {
     ...NOVEMBER_CMV,
+    path: { sales: '148900.00', production: '41500.00', losses: '7600.00', adjustments: '4200.00', unexplained: '14300.00', total: '216500.00' },
     summary: { cmv: '216500.00', stock_value: '117400.00', purchases_value: '216200.00', losses_value: '7600.00' },
     stock: {
       ...NOVEMBER_CMV.stock!,
@@ -84,6 +85,13 @@ export const ManyGroups = screen({
 })
 
 const COUNT = NOVEMBER_PERIODS.counts[1]!
+/** Frame 14: less went out than what was recorded. */
+export const NegativeRest = screen({
+  cmv: { ...NOVEMBER_CMV, path: { ...NOVEMBER_CMV.path!, sales: '32700.00', unexplained: '-400.00' }, losses: { total: '0.00', causes: [] } },
+})
+/** Frame 6-1. */
+export const WithoutSales = screen({ cmv: { ...NOVEMBER_CMV_WITHOUT_SALES, sales: { ...NOVEMBER_CMV_WITHOUT_SALES.sales!, status: 'never_posted' } } })
+
 /** Frame 6 with the notice of frame 14: sales missing and cycles left out. */
 export const Alerts = screen({
   periods: {
@@ -93,14 +101,14 @@ export const Alerts = screen({
       excluded: [{ cycles: 2, start_day: '2026-10-26', end_day: '2026-12-03', counts: [{ id: COUNT.id, code: COUNT.code, day: COUNT.day, missing_items: 3 }] }],
     },
   },
-  cmv: { ...NOVEMBER_CMV, sales: { ...NOVEMBER_CMV.sales!, status: 'incomplete', reasons: ['missing_days'], missing_days_count: 4 } },
+  cmv: { ...NOVEMBER_CMV_WITHOUT_SALES, sales: { ...NOVEMBER_CMV.sales!, status: 'incomplete', reasons: ['missing_days'], missing_days_count: 4 } },
 })
 
 /** Frame 7. */
 export const OpenCycle = screen({ periods: OPEN_PERIODS, cmv: OPEN_CMV })
 /** Frame 9. */
 export const NoCount = screen({
-  periods: { ...OPEN_PERIODS, selected: { ...OPEN_PERIODS.selected, stage: 'no_count', start_day: null, end_day: null, first_count: null, last_count: null } },
+  periods: { ...OPEN_PERIODS, selected: { ...OPEN_PERIODS.selected, stage: 'no_count', start_day: null, first_count: null, last_count: null } },
   cmv: { ...OPEN_CMV, summary: { ...OPEN_CMV.summary, stock_value: null }, stock: null },
 })
 export const EmptyMonth = screen({ periods: EMPTY_PERIODS, cmv: EMPTY_CMV })

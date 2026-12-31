@@ -7,6 +7,8 @@ import { BaseButton, BaseEmptyState } from '@/shared/components'
 import BlockCard from '../components/BlockCard.vue'
 import BlockError from '../components/BlockError.vue'
 import DashboardHeader from '../components/DashboardHeader.vue'
+import LossesBlock from '../components/LossesBlock.vue'
+import PathBlock from '../components/PathBlock.vue'
 import PeriodAlerts from '../components/PeriodAlerts.vue'
 import SectionTitle from '../components/SectionTitle.vue'
 import StockBlock from '../components/StockBlock.vue'
@@ -24,6 +26,8 @@ const cmv = useCmv(period)
 watch([periods.error, cmv.error], (errors) => errors.forEach((error) => error && dropRefused(error)))
 
 const selected = computed(() => periods.data.value?.selected)
+/** With closed cycles there is a CMV to explain; the page loads as if there were. */
+const closed = computed(() => !selected.value || selected.value.stage === 'closed')
 /** Data already on screen stays when only asking again fails. */
 const periodsFailed = computed(() => periods.isError.value && !periods.data.value)
 const cmvFailed = computed(() => cmv.isError.value && !cmv.data.value)
@@ -60,6 +64,12 @@ function retryAll(): void {
         <section class="flex flex-col gap-3.5">
           <SectionTitle title="Estoque contado" description="Onde está o dinheiro parado, por grupo de insumos" />
           <StockBlock :stock="cmv.data.value?.stock" />
+        </section>
+        <section class="flex flex-col gap-3.5">
+          <SectionTitle v-if="closed" title="Onde foi gasto" description="Por onde o CMV do período saiu do estoque, e quanto foi perda" />
+          <SectionTitle v-else title="Perdas" description="O que foi registrado como perda até agora" />
+          <PathBlock v-if="closed && cmv.data.value?.path !== null" :path="cmv.data.value?.path" :sales="cmv.data.value?.sales" />
+          <LossesBlock v-if="cmv.data.value?.losses !== null" :losses="cmv.data.value?.losses" :selected="selected" />
         </section>
       </template>
     </div>

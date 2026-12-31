@@ -43,15 +43,17 @@ afterEach(() => {
 })
 
 const FIRST_COUNT: Periods = { ...OPEN_PERIODS, selected: { ...OPEN_PERIODS.selected, stage: 'first_count' } }
-const NO_COUNT: Periods = { ...OPEN_PERIODS, selected: { ...OPEN_PERIODS.selected, stage: 'no_count', start_day: null, end_day: null, first_count: null, last_count: null } }
+const NO_COUNT: Periods = { ...OPEN_PERIODS, selected: { ...OPEN_PERIODS.selected, stage: 'no_count', start_day: null, first_count: null, last_count: null } }
 const NO_COUNT_CMV: Cmv = { ...OPEN_CMV, summary: { ...OPEN_CMV.summary, stock_value: null }, stock: null }
+
+const CLOSED = ['summary', 'Estoque contado', 'Onde foi gasto']
 
 describe('DashboardView', () => {
   it.each([
-    ['closed', NOVEMBER_PERIODS, NOVEMBER_CMV, ['summary', 'Estoque contado']],
-    ['open', OPEN_PERIODS, OPEN_CMV, ['alert', 'summary', 'Estoque contado']],
-    ['first_count', FIRST_COUNT, OPEN_CMV, ['alert', 'summary', 'Estoque contado']],
-    ['no_count', NO_COUNT, NO_COUNT_CMV, ['summary', 'Estoque contado']],
+    ['closed', NOVEMBER_PERIODS, NOVEMBER_CMV, CLOSED],
+    ['open', OPEN_PERIODS, OPEN_CMV, ['alert', 'summary', 'Estoque contado', 'Perdas']],
+    ['first_count', FIRST_COUNT, OPEN_CMV, ['alert', 'summary', 'Estoque contado', 'Perdas']],
+    ['no_count', NO_COUNT, NO_COUNT_CMV, ['summary', 'Estoque contado', 'Perdas']],
     ['empty', EMPTY_PERIODS, EMPTY_CMV, ['empty']],
   ])('shows the sections of a period that is %s', async (_stage, periods, cmv, expected) => {
     // case 07
@@ -73,7 +75,7 @@ describe('DashboardView', () => {
     getCmv.mockReturnValue(new Promise(() => {}))
     const { wrapper } = await mountView()
 
-    expect(outline(wrapper)).toEqual(['summary', 'Estoque contado'])
+    expect(outline(wrapper)).toEqual(CLOSED)
     expect(wrapper.get('[data-part="content"]').attributes('aria-busy')).toBe('true')
     expect(wrapper.text()).not.toContain('R$')
   })
@@ -92,7 +94,7 @@ describe('DashboardView', () => {
     await flushPromises()
 
     expect(getCmv).toHaveBeenCalledTimes(2)
-    expect(outline(wrapper)).toEqual(['summary', 'Estoque contado'])
+    expect(outline(wrapper)).toEqual(CLOSED)
   })
 
   it('shows one error in place of the blocks of /cmv, and asks only it again', async () => {
@@ -108,7 +110,7 @@ describe('DashboardView', () => {
     await flushPromises()
 
     expect(getPeriods).toHaveBeenCalledTimes(1)
-    expect(outline(wrapper)).toEqual(['summary', 'Estoque contado'])
+    expect(outline(wrapper)).toEqual(CLOSED)
   })
 
   it('offers the last cycle when the period has none', async () => {

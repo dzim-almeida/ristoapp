@@ -1,5 +1,12 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-31 — Dashboard 10: Onde foi gasto (frontend)
+**Módulos afetados:** dashboard (frontend).
+### Adicionado
+- "CMV do período por caminho": as faixas de vendas, produção, perdas, ajustes e do que ninguém explicou; no celular, uma barra dividida com a lista.
+- Sem vendas para comparar, a linha de Vendas diz o motivo e o resto vira "Saída sem registro".
+- "Perdas por causa", com o link para Movimentações já filtrada; com o ciclo em aberto, na seção "Perdas".
+
 ## 2026-12-31 — Dashboard 09: a página, os números, os avisos e o Estoque contado (frontend)
 **Módulos afetados:** dashboard (frontend).
 ### Adicionado
