@@ -3,7 +3,7 @@ and none of them commits: the transaction belongs to the use case."""
 
 import re
 import uuid
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -1202,6 +1202,45 @@ async def cycle_ledger_totals(
         ]
         stmt = stmt.where(or_(*limited, StockMovement.item_id.not_in(list(entries_until))))
     return [tuple(row) for row in (await session.execute(stmt)).all()]
+
+
+async def loss_totals(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    breaks: list[datetime],
+    expired_reason: str,
+    count_labels: Mapping[str, str],
+    expired: str,
+    unknown: str,
+) -> list[tuple[int, uuid.UUID, str, Decimal]]:
+    """(segment, item, cause, R$ lost) of the `waste` lines and their reversals up to the last break
+    (Inventory 71 §6). The cause is read on the original line: the declared one, the fixed reason of an
+    expired lot, or the label a count writes before the text. One query: a line has one declared loss at most."""
+    original = aliased(StockMovement)
+    is_reversal = original.id.is_not(None)
+    reason = case((is_reversal, original.reason), else_=StockMovement.reason)
+    origin = case((is_reversal, original.origin), else_=StockMovement.origin)
+    label = func.split_part(reason, ": ", 1)
+    cause = case(
+        (StockDeclaredLoss.cause.is_not(None), StockDeclaredLoss.cause),
+        (reason == expired_reason, expired),
+        *((and_(origin == StockOrigin.STOCK_COUNT, label == text), code) for text, code in count_labels.items()),
+        else_=unknown,
+    )
+    segment = _segment_of(breaks)
+    stmt = (
+        select(segment, StockMovement.item_id, cause, func.coalesce(-func.sum(StockMovement.total_value), 0))
+        .outerjoin(original, original.id == StockMovement.reversal_of_id)
+        .outerjoin(StockDeclaredLoss, StockDeclaredLoss.movement_id == func.coalesce(original.id, StockMovement.id))
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.effective_at <= breaks[-1],
+            func.coalesce(original.movement_type, StockMovement.movement_type) == MovementType.WASTE,
+        )
+        .group_by(segment, StockMovement.item_id, cause)
+    )
+    return list((await session.execute(stmt)).tuples())
 
 
 async def dated_reversals(

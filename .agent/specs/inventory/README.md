@@ -252,5 +252,5 @@ Leituras que o [Painel](../dashboard/README.md) precisa. Escritas e aprovadas pe
 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
-| [Inventory 71](./SPEC-71-LOSSES-BY-CAUSE-INVENTORY.md) | Backend | Backlog | `get_loss_totals`: perdas por causa e intervalo de datas |
+| [Inventory 71](./completed/SPEC-71-LOSSES-BY-CAUSE-INVENTORY.md) | Backend | Concluída (2026-12-31) | `get_loss_totals`: perdas por causa e intervalo de datas |
 | [Inventory 72](./SPEC-72-DASHBOARD-READS-INVENTORY.md) | Backend | Backlog | Grupo que conta no CMV, número de compras e as duas últimas compras de cada insumo |

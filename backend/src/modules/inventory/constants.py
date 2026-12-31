@@ -79,6 +79,7 @@ LOT_SEARCH_MAX_LENGTH = 120
 LABEL_USES_SHOWN = 20  # readings a label shows, not reversed, for the admin to reverse (Inventory 38)
 
 EXPIRED_LOSS_REASON = "Validade vencida"  # fixed reason of "Descartar lote" (decision 69)
+COUNT_DISCARD_EXPIRED_LABEL = "Vencida"  # the cause of an expired label discarded by a count (count decision 171)
 
 # --- suppliers (Inventory 52) ---
 SUPPLIER_NAME_MAX_LENGTH = 120  # 2 to 120 characters (original doc §3)

@@ -328,6 +328,10 @@ INVENTORY_PUBLIC_API = {
     "get_item_supplier_links",
     "get_last_purchases",
     "get_supplier_summaries",
+    # Losses by cause, for the dashboard (Inventory 71)
+    "LossReason",
+    "LossTotal",
+    "get_loss_totals",
     # Purchases by item and supplier, for the dashboard (Inventory 67)
     "PurchaseTotal",
     "SupplierLastPurchase",

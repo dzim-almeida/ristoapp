@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração e sem rota |
-| Dependências | [Inventory 39](./completed/SPEC-39-LOSSES-IN-LEDGER-INVENTORY.md), [Inventory 62](./completed/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) |
-| Bloqueia     | [Dashboard 02](../dashboard/SPEC-02-CMV-DASHBOARD.md) |
-| Referência   | [Especificação do Painel](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.2; decisão C do lote 2 ([visão](../../docs/dashboard/VISAO-DE-NEGOCIO.md) 25) |
+| Dependências | [Inventory 39](./SPEC-39-LOSSES-IN-LEDGER-INVENTORY.md), [Inventory 62](./SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) |
+| Bloqueia     | [Dashboard 02](../../dashboard/SPEC-02-CMV-DASHBOARD.md) |
+| Referência   | [Especificação do Painel](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.2; decisão C do lote 2 ([visão](../../../docs/dashboard/VISAO-DE-NEGOCIO.md) 25) |
 
 ---
 
@@ -91,9 +91,9 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] A soma por segmento e insumo é igual à do tipo `waste` em `get_cycle_ledger_totals` (caso 9).
-- [ ] Mesmo número de consultas com 3 e com 40 insumos, nenhuma com trava.
-- [ ] Casos da §10 e `test_architecture.py` verdes (só estes; a suíte completa roda no fim do lote).
+- [x] A soma por segmento e insumo é igual à do tipo `waste` em `get_cycle_ledger_totals` (caso 9).
+- [x] Mesmo número de consultas com 3 e com 40 insumos, nenhuma com trava.
+- [x] Casos da §10 e `test_architecture.py` verdes (só estes; a suíte completa roda no fim do lote).
 
 ## 10. Casos de teste
 

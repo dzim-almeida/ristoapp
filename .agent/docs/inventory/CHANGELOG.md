@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-18: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Inventory 71: perdas por causa (backend)
+**Módulos afetados:** inventory (backend). Sem rota, sem migração.
+### Adicionado
+- `get_loss_totals` no `public.py`, para o Painel: quanto se perdeu por intervalo de datas, insumo e causa, com o mesmo total que o CMV chama de perdas. "Vencida" vem do descarte de lote vencido e da etiqueta descartada na contagem; perda manual, com texto livre, fica sem causa.
+
 ## 2026-12-31 — União da `develop` com a `feat/dashboard` (backend)
 **Módulos afetados:** inventory (backend). Migração de união `3bfe3babe9a6`, sem operação.
 ### Corrigido

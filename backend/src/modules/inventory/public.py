@@ -104,6 +104,7 @@ from src.modules.inventory.services.declared_losses import (
     post_order_loss,
     register_declared_loss,
 )
+from src.modules.inventory.services.loss_reads import LossReason, LossTotal, get_loss_totals
 from src.modules.inventory.services.production_output import (
     EstimatedLine,
     EstimateLine,
@@ -426,6 +427,10 @@ __all__ = [
     "SupplierLastPurchase",
     "get_purchase_totals",
     "get_supplier_last_purchases",
+    # Losses by cause, for the dashboard (Inventory 71)
+    "LossReason",
+    "LossTotal",
+    "get_loss_totals",
     # The change of the unit of an item (Inventory 62)
     "ItemLineage",
     "NewItem",
