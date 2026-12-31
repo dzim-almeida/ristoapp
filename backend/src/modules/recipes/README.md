@@ -26,7 +26,7 @@ Módulo das fichas técnicas (`tech-spec`). O custo não é gravado: é calculad
 - Camadas: `router → service → repository → model` ([regras do backend](../../../../.agent/rules/backend-architecture.md)).
 - Usa `src/core` (envelopes, erros, sessão do banco, mixins de model).
 - Depende de `auth` e `inventory`, sempre por `public.py`.
-- Quem usa, por `public.py`: `production`, `sales`, `operational` e, a partir da Stock-Count 18, `stock_count`.
+- Quem usa, por `public.py`: `production`, `sales`, `operational` e, a partir da Stock-Count 18, `stock_count`; e o `dashboard`.
 
 ## Testes
 

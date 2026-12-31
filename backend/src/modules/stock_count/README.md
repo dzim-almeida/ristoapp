@@ -25,7 +25,7 @@ O módulo registra as contagens físicas dos restaurantes e mostra a divergênci
 - Camadas: `router → service → repository → model` ([regras do backend](../../../../.agent/rules/backend-architecture.md)).
 - Usa `src/core` (envelopes, erros, sessão do banco, mixins de model).
 - Depende de `auth`, `inventory`, `production`, `recipes` e `sales`, sempre por `public.py`.
-- Quem usa, por `public.py`: `purchasing` (consumo por ciclo, Stock-Count 39).
+- Quem usa, por `public.py`: `purchasing` (consumo por ciclo, Stock-Count 39) e `dashboard` (contagens completas e CMV dos ciclos, Stock-Count 70 e 71).
 
 ## Testes
 

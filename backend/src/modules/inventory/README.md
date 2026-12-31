@@ -28,7 +28,7 @@ Também abriga o motor de movimentações (`transactions`): o livro-razão é gr
 - Camadas: `router → service → repository → model` ([regras do backend](../../../../.agent/rules/backend-architecture.md)).
 - Usa `src/core` (envelopes, erros, sessão do banco, mixins de model).
 - Depende só de `auth` (via `auth.public`).
-- Quem usa, por `public.py`: `recipes`, `production`, `operational` e `sales`.
+- Quem usa, por `public.py`: `recipes`, `production`, `operational`, `sales`, `stock_count`, `purchasing` e `dashboard`.
 - Outros módulos só entram por `public.py` (verificado por `backend/tests/test_architecture.py`).
 
 ## Testes
