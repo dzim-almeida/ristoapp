@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Sales 31](./completed/SPEC-31-INCOMPLETE-REVENUE-SALES.md), [Sales 33](./completed/SPEC-33-OPERATIONAL-DAY-SALES.md) |
-| Bloqueia     | [Sales 41](./SPEC-41-FRONT-HISTORY-SALES.md) |
-| Referência   | [Acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **258, 261 a 263**, 269 |
+| Dependências | [Sales 31](./SPEC-31-INCOMPLETE-REVENUE-SALES.md), [Sales 33](./SPEC-33-OPERATIONAL-DAY-SALES.md) |
+| Bloqueia     | [Sales 41](../SPEC-41-FRONT-HISTORY-SALES.md) |
+| Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **258, 261 a 263**, 269 |
+
+> **Revisão 1 (2026-12-31), implementação.** (1) `month_postings`, o último período e a cobertura do último seguem como antes; os cartões novos saem de uma consulta só (`postings_figures`), e `consumption_value` usa a mesma consulta, menos quando só os parâmetros antigos (`confirmed_from`/`confirmed_to`) vêm. (2) Intervalo invertido usa a mensagem do período ("O fim do período deve ser depois do início."), em `sales_to`, na lista e no resumo. (3) Medido no banco local, 400 lançamentos × 170 produtos: busca em 220 a 240 ms. (4) A suíte completa fica para o fim do grupo C ([roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md) §4).
 
 ---
 
@@ -87,12 +89,12 @@ Os códigos e o status `reversed` não mudam.
 
 ## 8. Ajustes em outras specs e testes
 
-Nota já aplicada na [Sales 08](./completed/SPEC-08-REVERSAL-HISTORY-SALES.md). `test_sales_history_api.py`: a ordem dos casos com `confirmed_at` diferente e período igual não muda; os outros são revistos.
+Nota já aplicada na [Sales 08](./SPEC-08-REVERSAL-HISTORY-SALES.md). `test_sales_history_api.py`: a ordem dos casos com `confirmed_at` diferente e período igual não muda; os outros são revistos.
 
 ## 9. Critérios de aceite
 
-- [ ] Sem os parâmetros novos, lista e resumo respondem os mesmos itens e valores de hoje (só a ordem muda).
-- [ ] Buscar produto em 400 lançamentos de 170 produtos responde em até 300 ms no banco local.
+- [x] Sem os parâmetros novos, lista e resumo respondem os mesmos itens e valores de hoje (só a ordem muda).
+- [x] Buscar produto em 400 lançamentos de 170 produtos responde em até 300 ms no banco local.
 - [ ] Suíte inteira verde com `TEST_DB=local`.
 
 ## 10. Casos de teste

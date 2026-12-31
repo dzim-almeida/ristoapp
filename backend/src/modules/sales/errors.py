@@ -109,7 +109,7 @@ def link_target_invalid(field: str, message: str) -> AppError:
 
 
 def link_not_found() -> AppError:
-    return NotFoundError(code="LINK_NOT_FOUND", message="Vínculo não encontrado.")
+    return NotFoundError(code="LINK_NOT_FOUND", message="Ligação não encontrada.")
 
 
 # --- period and manual entry (Sales 04) ---------------------------------------------------------
@@ -181,7 +181,7 @@ PRODUCTS_NOT_LINKED_SHOWN = 20
 def product_not_linked(codes: Iterable[str]) -> AppError:
     return ConflictError(
         code="PRODUCT_NOT_LINKED",
-        message="Há produtos sem vínculo. Volte ao pareamento.",
+        message="Há produtos a ligar.",
         details=[ErrorDetail(field="code", message=code) for code in list(codes)[:PRODUCTS_NOT_LINKED_SHOWN]],
     )
 
@@ -209,4 +209,4 @@ def posting_not_found() -> AppError:
 
 
 def posting_already_reversed() -> AppError:
-    return ConflictError(code="POSTING_ALREADY_REVERSED", message="Este lançamento já foi estornado.")
+    return ConflictError(code="POSTING_ALREADY_REVERSED", message="Este lançamento já foi cancelado.")

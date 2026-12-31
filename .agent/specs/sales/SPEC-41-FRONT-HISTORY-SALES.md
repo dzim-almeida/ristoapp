@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Sales 37](./completed/SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md), [Sales 39](./SPEC-39-HISTORY-FILTERS-SALES.md), [Sales 40](./SPEC-40-MISSING-DAYS-SALES.md) |
+| Dependências | [Sales 37](./completed/SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md), [Sales 39](./completed/SPEC-39-HISTORY-FILTERS-SALES.md), [Sales 40](./SPEC-40-MISSING-DAYS-SALES.md) |
 | Bloqueia     | — |
 | Referência   | [Acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **256 a 259, 261 a 264**; fato F10. Sem frame no Figma |
 

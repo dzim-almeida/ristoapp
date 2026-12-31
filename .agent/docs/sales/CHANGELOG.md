@@ -2,6 +2,15 @@
 
 > Entradas anteriores a 2026-12-13: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Sales 39: histórico pela data das vendas, cartões num recorte só e busca (backend)
+**Módulos afetados:** sales (backend). Sem migração.
+### Adicionado
+- `sales_from` e `sales_to` em `GET /postings` e `/postings/summary`: entra o lançamento com algum dia no período. O resumo ganha `postings`, `total_revenue`, `covered_percent`, `postings_without_value` e `postings_value_pending`.
+- A busca acha também produto vendido (nome e código) e quem lançou.
+### Alterado
+- A lista vem pelo período das vendas, do mais novo ao mais velho; antes, pela data do lançamento.
+- Mensagens da API: "cancelado" e "ligar", no lugar de "estornado" e "vínculo".
+
 ## 2026-12-31 — Sales 38: resultado do lançamento na mesma página (frontend)
 **Módulos afetados:** sales (frontend).
 ### Adicionado

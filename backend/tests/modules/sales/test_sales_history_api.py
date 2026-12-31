@@ -1,13 +1,14 @@
 """History, cards and result of the postings (Sales 08 §10, cases 01 to 18)."""
 
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
 from sqlalchemy import event, update
 
-from src.modules.sales.database.model import SalePosting
+from src.modules.sales import errors
+from src.modules.sales.database.model import SalePosting, SalePostingProduct
 from src.modules.sales.services import clock
 from tests.modules.sales.conftest import SALES_URL, file_body, manual_body, recipe_line, sold
 
@@ -38,6 +39,24 @@ async def _list(client, headers, **params) -> dict:
 
 async def _set_confirmed_at(db_session, posting_id: str, when: datetime) -> None:
     await db_session.execute(update(SalePosting).where(SalePosting.id == uuid.UUID(posting_id)).values(confirmed_at=when))
+
+
+@pytest.fixture
+def add_product(db_session):
+    """A product row of a posting inserted by make_posting, ignored so it needs no recipe."""
+    positions: dict = {}
+
+    async def factory(posting: SalePosting, code: str, name: str) -> None:
+        positions[posting.id] = positions.get(posting.id, 0) + 1
+        db_session.add(
+            SalePostingProduct(
+                company_id=posting.company_id, posting_id=posting.id, position=positions[posting.id], product_code=code,
+                product_key=code, product_name=name, quantity=Decimal(1), target_kind="ignore",
+            )  # fmt: skip
+        )
+        await db_session.flush()
+
+    return factory
 
 
 @pytest.fixture
@@ -220,3 +239,164 @@ async def test_like_wildcards_are_literal(client, as_admin, three):
     """Code review: "%" and "_" in the search are plain characters."""
     for search in ("%", "_"):
         assert (await _list(client, as_admin, search=search))["data"] == [], search
+
+
+# --- Sales 39: the range of the sales days, the cards and the search ------------------------------
+
+
+async def _ids(client, headers, **params) -> list[str]:
+    return [row["id"] for row in (await _list(client, headers, **params))["data"]]
+
+
+async def _summary(client, headers, **params) -> dict:
+    response = await client.get(f"{URL}/summary", params=params, headers=headers)
+    assert response.status_code == 200, response.text
+    return response.json()["data"]
+
+
+async def test_the_range_is_of_the_sales_days(client, as_admin, make_posting):
+    """Sales 39 case 01: posted today, sales of last month, filter of this month."""
+    old = await make_posting(period_start=date(2026, 10, 5), period_end=date(2026, 10, 11))
+
+    assert await _ids(client, as_admin, sales_from="2026-11-01", sales_to="2026-11-30") == []
+    assert await _ids(client, as_admin, sales_from="2026-10-01", sales_to="2026-10-31") == [str(old.id)]
+
+
+async def test_a_week_that_turns_the_month_is_in_both(client, as_admin, make_posting):
+    """Sales 39 case 02 (D1: some day in the range)."""
+    week = await make_posting(period_start=date(2026, 11, 28), period_end=date(2026, 12, 4))
+
+    november = await _ids(client, as_admin, sales_from="2026-11-01", sales_to="2026-11-30")
+    december = await _ids(client, as_admin, sales_from="2026-12-01", sales_to="2026-12-31")
+
+    assert november == december == [str(week.id)]
+
+
+async def test_each_side_of_the_range(client, as_admin, make_posting):
+    """Sales 39 case 03."""
+    first = str((await make_posting(period_start=date(2026, 11, 2), period_end=date(2026, 11, 8))).id)
+    second = str((await make_posting(period_start=date(2026, 11, 16), period_end=date(2026, 11, 22))).id)
+
+    assert await _ids(client, as_admin, sales_from="2026-11-09") == [second]
+    assert await _ids(client, as_admin, sales_to="2026-11-09") == [first]
+    assert await _ids(client, as_admin, sales_from="2026-11-08", sales_to="2026-11-08") == [first]
+    for url in (URL, f"{URL}/summary"):
+        response = await client.get(url, params={"sales_from": "2026-11-10", "sales_to": "2026-11-09"}, headers=as_admin)
+        assert response.status_code == 422, url
+        assert (error(response)["code"], error(response)["field"]) == ("PERIOD_INVALID", "sales_to"), url
+
+
+async def test_the_old_range_still_works(client, as_admin, three):
+    """Sales 39 case 04: confirmed_from of the screen in the air, together with the new parameters."""
+    start = three["base"] + timedelta(minutes=2)
+
+    assert await _ids(client, as_admin, confirmed_from=start.isoformat()) == [three["manual"]["id"]]
+    assert await _ids(client, as_admin, confirmed_from=start.isoformat(), sales_to="2020-01-01") == []
+
+
+async def test_search_by_product_and_person(client, as_admin, admin_a, make_posting, add_product):
+    """Sales 39 case 05: name and code of a product, without accent; who posted; "%" is literal."""
+    bread = await make_posting(created_by_name="José Silva")
+    await add_product(bread, "001577", "PÃO DE ALHO")
+    other = await make_posting()
+    await add_product(other, "50", "DESCONTO 50%")
+    plain = await make_posting()
+    await add_product(plain, "9", "PIZZA 500")
+
+    assert await _ids(client, as_admin, search="pao de alho") == [str(bread.id)]
+    assert await _ids(client, as_admin, search="Alhó") == [str(bread.id)]
+    assert await _ids(client, as_admin, search="001577") == [str(bread.id)]
+    assert await _ids(client, as_admin, search="jose") == [str(bread.id)]
+    assert await _ids(client, as_admin, search="50%") == [str(other.id)]
+
+
+async def test_a_product_in_two_postings_is_listed_once(client, as_admin, make_posting, add_product):
+    """Sales 39 case 06: with pages."""
+    for _ in range(3):
+        posting = await make_posting()
+        await add_product(posting, "1", "PIZZA CALABRESA")
+        await add_product(posting, "2", "PIZZA CALABRESA G")
+
+    pages = [await _list(client, as_admin, search="calabresa", page=page, page_size=2) for page in (1, 2)]
+
+    assert [page["meta"]["total_items"] for page in pages] == [3, 3]
+    assert len({row["id"] for page in pages for row in page["data"]}) == 3
+
+
+async def test_the_order_is_by_the_period(client, as_admin, make_posting):
+    """Sales 39 case 07 (D3): a late posting sits where its period is."""
+    recent = await make_posting(period_start=date(2026, 11, 16), period_end=date(2026, 11, 22))
+    late = await make_posting(period_start=date(2026, 11, 2), period_end=date(2026, 11, 8))
+    longer = await make_posting(period_start=date(2026, 11, 9), period_end=date(2026, 11, 22))
+
+    assert await _ids(client, as_admin) == [str(recent.id), str(longer.id), str(late.id)]
+
+
+async def test_the_cards_of_a_range(client, as_admin, admin_a, make_posting):
+    """Sales 39 case 08: a cancelled one, one without value and one to be confirmed."""
+    week = {"period_start": date(2026, 11, 2), "period_end": date(2026, 11, 8)}
+    await make_posting(**week, total_revenue=Decimal("300.00"), covered_revenue=Decimal("200.00"), consumption_value=Decimal("30.00"))
+    await make_posting(
+        **week, source="file", file_name="a.csv", file_size=1, file_hash="a" * 64, uploaded_at=datetime.now(UTC),
+        total_revenue=Decimal("100.00"), covered_revenue=Decimal("100.00"), missing_value_products=2,
+        consumption_value=Decimal("10.00"),
+    )  # fmt: skip
+    await make_posting(**week)  # no value
+    await make_posting(
+        **week, status="reversed", reversed_at=datetime.now(UTC), reversed_by=admin_a[0].id, reversed_by_name="Admin A",
+        reversal_reason="Arquivo errado", total_revenue=Decimal("999.00"), covered_revenue=Decimal("999.00"),
+        consumption_value=Decimal("99.00"),
+    )  # fmt: skip
+    await make_posting(period_start=date(2026, 10, 5), period_end=date(2026, 10, 11), consumption_value=Decimal("7.00"))
+
+    november = await _summary(client, as_admin, sales_from="2026-11-01", sales_to="2026-11-30")
+    everything = await _summary(client, as_admin)
+
+    assert (november["postings"], november["total_revenue"], november["covered_percent"]) == (3, "400.00", "75.0")
+    assert (november["postings_without_value"], november["postings_value_pending"]) == (1, 1)
+    assert november["consumption_value"] == "40.00"
+    assert (everything["postings"], everything["postings_without_value"], everything["consumption_value"]) == (4, 2, "47.00")
+
+
+async def test_the_cards_without_any_value(client, as_admin, make_posting):
+    """Sales 39 case 09."""
+    empty = await _summary(client, as_admin)
+    await make_posting()
+    data = await _summary(client, as_admin)
+
+    assert (empty["postings"], empty["total_revenue"], empty["covered_percent"]) == (0, None, None)
+    assert (data["postings"], data["total_revenue"], data["covered_percent"]) == (1, None, None)
+    assert data["postings_without_value"] == 1
+
+
+async def test_another_company_is_never_searched_or_summed(
+    client, as_admin, as_admin_b, company_b, admin_b, make_posting, add_product
+):
+    """Sales 39 case 10."""
+    mine = await make_posting(total_revenue=Decimal("10.00"), covered_revenue=Decimal("10.00"))
+    await add_product(mine, "1", "PIZZA")
+    theirs = await make_posting(company_b, created_by=admin_b[0].id, total_revenue=Decimal("500.00"), covered_revenue=Decimal("500.00"))
+    await add_product(theirs, "1", "PRATO DA CASA B")
+
+    assert await _ids(client, as_admin, search="casa b") == []
+    assert await _ids(client, as_admin_b, search="casa b") == [str(theirs.id)]
+    assert (await _summary(client, as_admin))["total_revenue"] == "10.00"
+
+
+async def test_the_new_parameters_are_admin_only(client, as_stockist, as_cook):
+    """Sales 39 case 11."""
+    for url in (URL, f"{URL}/summary"):
+        for headers in (as_stockist, as_cook):
+            response = await client.get(url, params={"sales_from": "2026-11-01"}, headers=headers)
+            assert (response.status_code, error(response)["code"]) == (403, "FORBIDDEN_ROLE"), url
+
+
+async def test_the_messages_say_cancelled_and_link():
+    """Sales 39 case 12: new text, same code."""
+    cases = {
+        errors.posting_already_reversed(): ("POSTING_ALREADY_REVERSED", "Este lançamento já foi cancelado."),
+        errors.product_not_linked(["1"]): ("PRODUCT_NOT_LINKED", "Há produtos a ligar."),
+        errors.link_not_found(): ("LINK_NOT_FOUND", "Ligação não encontrada."),
+    }
+    for raised, expected in cases.items():
+        assert (raised.code, raised.message) == expected
