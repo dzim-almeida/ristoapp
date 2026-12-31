@@ -5,6 +5,7 @@ from decimal import Decimal as D
 import pytest
 
 from src.modules.recipes.public import Health, dish_cmv, get_dish_financials
+from tests.modules.inventory.conftest import with_cost  # noqa: F401
 
 
 @pytest.mark.parametrize(
@@ -34,7 +35,7 @@ def test_the_band_is_of_the_rounded_percent(cost, health):
 
 
 @pytest.mark.anyio
-async def test_the_same_as_the_recipe(db_session, ctx, make_item, with_cost, make_recipe):
+async def test_the_same_as_the_recipe(db_session, ctx, make_item, with_cost, make_recipe):  # noqa: F811
     """Case 03."""
     flour = await make_item(name="Farinha")
     await with_cost(flour, 10000, "0.0123")
