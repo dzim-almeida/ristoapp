@@ -9,6 +9,7 @@ import { formatMoney } from '@/shared/utils/decimal'
 import { DESTINATION_OPTIONS, SEARCH_MAX, SOLD_PAGE_SIZE } from '../constants'
 import type { PostingDetail, PostingProduct } from '../types'
 import { averagePrice, formatQuantity, matchesSold, shortShare, soldDestination, sortSold, sumRevenues } from '../utils'
+import WholeText from './WholeText.vue'
 
 /** The products of a stored posting: a record, nothing to link or undo here (Sales 42 D3). */
 const { products, items, manual } = defineProps<{
@@ -97,7 +98,7 @@ const price = (product: PostingProduct) =>
           </div>
         </template>
         <template #cell-destination="{ row }">
-          <span data-part="destination" class="text-text-body">{{ soldDestination(row, itemNames) }}</span>
+          <span data-part="destination" class="text-text-body"><WholeText :text="soldDestination(row, itemNames)" /></span>
         </template>
 
         <template #card="{ row }">
@@ -116,7 +117,7 @@ const price = (product: PostingProduct) =>
               </dd>
             </template>
             <dt class="text-text-muted">Ligado a</dt>
-            <dd data-part="destination" class="text-right break-words text-text-body">{{ soldDestination(row, itemNames) }}</dd>
+            <dd data-part="destination" class="text-right break-words text-text-body"><WholeText :text="soldDestination(row, itemNames)" /></dd>
           </dl>
         </template>
 

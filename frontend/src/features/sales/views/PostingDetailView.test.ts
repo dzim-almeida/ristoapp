@@ -259,6 +259,9 @@ describe('PostingDetailView', () => {
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ['stock-count'] })
       expect(alert().exists()).toBe(false)
       expect(wrapper!.get('[data-part="notice"]').text()).toBe('Faturamento de VD-2026-007 confirmado.')
+      // The button used is gone: the title takes the focus
+      await new Promise((resolve) => setTimeout(resolve, 120))
+      expect(document.activeElement?.id).toBe('posting-title')
       expect(wrapper!.get('[data-part="value-confirmed"]').text()).toBe(
         'Faturamento confirmado por Rafael Souza em 30/12/2026 às 09:12, com 3 produtos sem valor.',
       )

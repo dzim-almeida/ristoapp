@@ -14,12 +14,13 @@ import PostingHeader from '../components/PostingHeader.vue'
 import PostingResultCards from '../components/PostingResultCards.vue'
 import ReversePostingDialog from '../components/ReversePostingDialog.vue'
 import SoldProductsTable from '../components/SoldProductsTable.vue'
+import WholeText from '../components/WholeText.vue'
 import { useConfirmOverlap } from '../composables/useConfirmOverlap'
 import { useConfirmValue } from '../composables/useConfirmValue'
 import { usePosting } from '../composables/usePosting'
 import { POSTING_FAILED, POSTING_GONE, SALES_ROUTE_NAME, TAB_QUERY } from '../constants'
 import type { Overlap } from '../types'
-import { formatDateAt, toConsumptionRows } from '../utils'
+import { focusWhenFree, formatDateAt, toConsumptionRows } from '../utils'
 
 const route = useRoute()
 const postingId = computed(() => String(route.params.postingId ?? ''))
@@ -49,7 +50,14 @@ const tabs = computed(() => [
 
 // --- cancellation (Sales 21) ------------------------------------------------------------------------
 const cancelling = ref(false)
-const notice = ref<{ tone: 'info' | 'warning'; text: string } | null>(null)
+const notice = ref<{ tone: 'success' | 'info' | 'warning'; text: string; count?: number } | null>(null)
+/** Every action here takes its own button away: the title takes the focus. */
+const focusTitle = () => focusWhenFree(() => document.getElementById('posting-title'))
+/** Floats and leaves: what was confirmed is already written on the page. */
+function done(text: string): void {
+  notice.value = { tone: 'success', text, count: (notice.value?.count ?? 0) + 1 }
+  focusTitle()
+}
 const cancelTarget = computed(() =>
   posting.value
     ? {
@@ -64,6 +72,7 @@ const cancelTarget = computed(() =>
 
 function onReversed(reversed: { code: string }): void {
   notice.value = { tone: 'info', text: `Lançamento ${reversed.code} cancelado. O estoque não mudou.` }
+  focusTitle()
 }
 
 // The cancellation already reloaded ['sales'] (useReversePosting): the posting is read again
@@ -78,9 +87,8 @@ async function declare(overlap: Overlap): Promise<void> {
   if (!posting.value) return
   const { id, code } = posting.value
   const failure = await pairs.confirm(id, overlap.posting_id)
-  notice.value = failure
-    ? { tone: 'warning', text: failure }
-    : { tone: 'info', text: `Confirmado: ${code} e ${overlap.code} são vendas diferentes.` }
+  if (failure) notice.value = { tone: 'warning', text: failure }
+  else done(`Confirmado: ${code} e ${overlap.code} são vendas diferentes.`)
 }
 
 // --- revenue of part of the products (Sales 32 §8.4) -------------------------------------------------
@@ -90,7 +98,8 @@ async function confirmRevenue(): Promise<void> {
   if (!posting.value) return
   const { id, code } = posting.value
   const failure = await values.confirm(id)
-  notice.value = failure ? { tone: 'warning', text: failure } : { tone: 'info', text: `Faturamento de ${code} confirmado.` }
+  if (failure) notice.value = { tone: 'warning', text: failure }
+  else done(`Faturamento de ${code} confirmado.`)
 }
 
 const pendingText = computed(() => {
@@ -144,7 +153,9 @@ const reversalText = computed(() => {
       <PostingHeader :posting="posting" @cancel="cancelling = true" />
       <BaseAlert
         v-if="notice"
-        :tone="notice.tone === 'info' ? 'neutral' : 'warning'"
+        :key="notice.count"
+        :tone="notice.tone === 'info' ? 'neutral' : notice.tone"
+        :floating="notice.tone === 'success'"
         :icon="notice.tone === 'info' ? Info : undefined"
         live
         data-part="notice"
@@ -152,18 +163,16 @@ const reversalText = computed(() => {
         {{ notice.text }}
       </BaseAlert>
       <BaseAlert v-if="reversalText" tone="neutral" data-part="reversed">{{ reversalText }}</BaseAlert>
-      <BaseAlert v-else tone="neutral" :icon="Info" data-part="no-write-off">
-        Este lançamento não mudou o estoque. O consumo esperado é o que as fichas do dia pedem para esses produtos.
-      </BaseAlert>
       <template v-if="posting.status === 'confirmed'">
         <PendingOverlaps :posting="posting" :busy="pairs.confirming.value" @confirm="declare" />
         <BaseAlert v-if="pendingText" tone="warning" title="Faturamento a confirmar" data-part="value-pending">
-          {{ pendingText }}
-          <template #actions>
-            <BaseButton variant="secondary" size="sm" :loading="values.confirming.value" @click="confirmRevenue">
+          <!-- Under the text on a phone, where the actions slot would squeeze it -->
+          <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <WholeText :text="pendingText" />
+            <BaseButton variant="secondary" size="sm" class="shrink-0" :loading="values.confirming.value" @click="confirmRevenue">
               O faturamento está certo
             </BaseButton>
-          </template>
+          </div>
         </BaseAlert>
         <BaseAlert v-if="posting.coverage.revenue.percent === null" tone="neutral" :icon="Info" live data-part="no-value">
           Este lançamento não tem faturamento. Para incluir, cancele e lance de novo com o valor.
@@ -171,8 +180,12 @@ const reversalText = computed(() => {
       </template>
       <p v-if="confirmedText" data-part="value-confirmed" class="text-sm text-text-muted">{{ confirmedText }}</p>
       <PostingResultCards :posting="posting" />
-      <div data-part="content-tabs">
-        <BaseSegmentedControl v-model="tab" :options="tabs" legend="Conteúdo do lançamento" tone="brand" wrap :block="phone" />
+      <div data-part="content-tabs" class="flex flex-col gap-3">
+        <BaseSegmentedControl v-model="tab" :options="tabs" legend="Conteúdo do lançamento" tone="brand" wrap :block="phone" class="self-start max-sm:self-stretch" />
+        <!-- About the content, and nothing to do: a line, not a box above the figures -->
+        <p v-if="!reversalText" data-part="no-write-off" class="text-xs text-text-muted">
+          Este lançamento não mudou o estoque. O consumo esperado é o que as fichas do dia pedem para esses produtos.
+        </p>
       </div>
       <SoldProductsTable
         v-if="tab === 'produtos'"

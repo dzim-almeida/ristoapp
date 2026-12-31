@@ -31,7 +31,7 @@ const productsCaption = computed(() => {
   <div class="@container">
     <ul data-part="result-cards" class="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
       <li>
-        <BaseStatCard label="Faturamento" :value="revenue.value" :caption="revenue.caption" :icon="Banknote" compact />
+        <BaseStatCard label="Faturamento" :value="revenue.value" :caption="revenue.caption" :icon="Banknote" compact fit />
       </li>
       <li>
         <BaseStatCard
@@ -40,6 +40,7 @@ const productsCaption = computed(() => {
           :caption="itemsLabel(posting.items.length)"
           :icon="ReceiptText"
           compact
+          fit
         />
       </li>
       <li>
