@@ -1,5 +1,11 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-31 — Dashboard 05: `GET /dashboard/purchases`, `/prices` e `/suppliers` (backend)
+**Módulos afetados:** dashboard (backend). Sem migração.
+### Adicionado
+- Preço dos insumos, agora e antes, com a diferença paga na quantidade do período.
+- Fornecedores do período, com o que foi pago acima do menor preço de outro. O total é o das "Compras recebidas" de `GET /cmv`.
+
 ## 2026-12-31 — Dashboard 04: `GET /dashboard/dishes/chart` e `GET /dashboard/dishes` (backend)
 **Módulos afetados:** dashboard (backend). Sem migração.
 ### Adicionado

@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração e sem rota |
 | Dependências | [Inventory 66](./SPEC-66-GROUP-COLOR-POSITION-INVENTORY.md), [Inventory 67](./SPEC-67-PURCHASE-TOTALS-REFERENCE-PRICE-INVENTORY.md) |
-| Bloqueia     | [Dashboard 02](../../dashboard/completed/SPEC-02-CMV-DASHBOARD.md), [Dashboard 05](../../dashboard/SPEC-05-PURCHASES-DASHBOARD.md) |
+| Bloqueia     | [Dashboard 02](../../dashboard/completed/SPEC-02-CMV-DASHBOARD.md), [Dashboard 05](../../dashboard/completed/SPEC-05-PURCHASES-DASHBOARD.md) |
 | Referência   | [Especificação do Painel](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.1, §4.4 e §5; Figma telas 3, 4 e 9 ([`LINKS.md`](../../../docs/dashboard/figma/LINKS.md)) |
 
 ---

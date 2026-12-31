@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Dashboard 01](./completed/SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md), [Inventory 67](../inventory/completed/SPEC-67-PURCHASE-TOTALS-REFERENCE-PRICE-INVENTORY.md) e [72](../inventory/completed/SPEC-72-DASHBOARD-READS-INVENTORY.md) |
-| Bloqueia     | [Dashboard 06](./SPEC-06-FULL-EXAMPLE-DASHBOARD.md) |
-| Referência   | [Especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.4, §4.5 e §4.7; Inventory 67 §6.4 (regras); Figma telas 1, 3, 4, 7, 8, 9, 11-1 e 14 |
+| Dependências | [Dashboard 01](./SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md), [Inventory 67](../../inventory/completed/SPEC-67-PURCHASE-TOTALS-REFERENCE-PRICE-INVENTORY.md) e [72](../../inventory/completed/SPEC-72-DASHBOARD-READS-INVENTORY.md) |
+| Bloqueia     | [Dashboard 06](../SPEC-06-FULL-EXAMPLE-DASHBOARD.md) |
+| Referência   | [Especificação](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.4, §4.5 e §4.7; Inventory 67 §6.4 (regras); Figma telas 1, 3, 4, 7, 8, 9, 11-1 e 14 |
+
+> **Revisão 1 (2026-12-31, implementação):** a regra do escopo saiu de `services/cmv.py` para `services/scope.py`, usada pelas duas rotas. `last_purchase` vale também para o ciclo em aberto sem nenhum ciclo completo antes, mesmo com duas contagens completas. Insumo que antes veio de graça fica fora dos preços: não há percentual sobre zero. Os casos 11 e 12 têm a parte dos períodos em `test_prices.py`, pura; o 21 compara 1 e 16 insumos.
 
 ---
 
@@ -167,9 +169,9 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] Fornecedores + outros + sem fornecedor = `suppliers.total` = "Compras recebidas" de `GET /cmv`, em todos os casos.
-- [ ] Casos da §10 verdes (só os arquivos desta spec; a suíte completa roda no fim do lote).
-- [ ] Mesmo número de consultas com 3 e com 40 insumos.
+- [x] Fornecedores + outros + sem fornecedor = `suppliers.total` = "Compras recebidas" de `GET /cmv`, em todos os casos.
+- [x] Casos da §10 verdes (só os arquivos desta spec; a suíte completa roda no fim do lote).
+- [x] Mesmo número de consultas com 3 e com 40 insumos.
 
 ## 10. Casos de teste
 

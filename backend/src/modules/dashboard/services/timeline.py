@@ -29,6 +29,15 @@ def incomplete_ref(closing: ClosingRef) -> IncompleteCountOut:
     return IncompleteCountOut(**count_ref(closing).model_dump(), missing_items=closing.missing_items)
 
 
+def _months_in(first: str, last: str) -> int:
+    return (int(last[:4]) - int(first[:4])) * 12 + int(last[5:]) - int(first[5:]) + 1
+
+
+def months_before(first: str, last: str) -> tuple[str, str]:
+    """The same number of months, right before these."""
+    return shift_month(first, -_months_in(first, last)), shift_month(first, -1)
+
+
 @dataclass(frozen=True, slots=True)
 class TimelineCycle:
     start: ClosingRef
@@ -128,10 +137,9 @@ def _of_months(timeline: Timeline, period: PeriodKind, first: str, last: str, ye
     """The cycles of the months, and the same number of months before them."""
     inside = timeline.in_months(first, last)
     chosen = tuple(cycle for cycle in inside if cycle.closed)
-    length = (int(last[:4]) - int(first[:4])) * 12 + int(last[5:]) - int(first[5:]) + 1
-    before = timeline.in_months(shift_month(first, -length), shift_month(first, -1))
+    before = timeline.in_months(*months_before(first, last))
     previous = tuple(cycle for cycle in before if cycle.closed)
-    whole = len(previous) == len(before) and len({cycle.month for cycle in previous}) == length
+    whole = len(previous) == len(before) and len({cycle.month for cycle in previous}) == _months_in(first, last)
     return Selection(
         period, PeriodStage.CLOSED if chosen else PeriodStage.EMPTY, segments=tuple(cycle.segment for cycle in chosen),
         cycles=chosen, excluded=_runs(inside), previous=previous, previous_is_whole=whole, first_month=first, last_month=last,

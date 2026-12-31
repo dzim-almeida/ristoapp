@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (só testes e documentos) |
-| Dependências | Dashboard [01](./completed/SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md), [02](./completed/SPEC-02-CMV-DASHBOARD.md), [03](./completed/SPEC-03-ITEMS-LIST-DASHBOARD.md), [04](./completed/SPEC-04-DISHES-DASHBOARD.md) e [05](./SPEC-05-PURCHASES-DASHBOARD.md) |
+| Dependências | Dashboard [01](./completed/SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md), [02](./completed/SPEC-02-CMV-DASHBOARD.md), [03](./completed/SPEC-03-ITEMS-LIST-DASHBOARD.md), [04](./completed/SPEC-04-DISHES-DASHBOARD.md) e [05](./completed/SPEC-05-PURCHASES-DASHBOARD.md) |
 | Bloqueia     | [Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md), que fecha o lote |
 | Referência   | [Especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §10; Figma telas 1, 2 e 5 |
 

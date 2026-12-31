@@ -13,7 +13,14 @@ from src.modules.dashboard.schemas.common import PeriodQuery
 from src.modules.dashboard.schemas.dishes import DishChartOut, DishesQuery, DishRowOut
 from src.modules.dashboard.schemas.items import ItemRowOut, ItemsQuery
 from src.modules.dashboard.schemas.periods import PeriodsOut
-from src.modules.dashboard.services import cmv, dishes, items, periods
+from src.modules.dashboard.schemas.purchases import (
+    PriceRowOut,
+    PricesQuery,
+    PurchasesOut,
+    SupplierRowOut,
+    SuppliersQuery,
+)
+from src.modules.dashboard.services import cmv, dishes, items, periods, purchases
 
 router = APIRouter(prefix="/api/v1/dashboard", tags=["dashboard"])
 
@@ -57,4 +64,30 @@ async def list_dishes(
 ) -> PaginatedResponse[DishRowOut]:
     """Every active dish and resale item sold, with why some have no CMV %."""
     rows, found = await dishes.list_dishes(session, ctx, query)
+    return PaginatedResponse.build(rows, found, query)
+
+
+@router.get("/purchases", response_model=SuccessResponse[PurchasesOut])
+async def get_purchases(
+    ctx: AdminContext, query: Annotated[PeriodQuery, Query()], session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[PurchasesOut]:
+    """The items whose price changed the most and the suppliers of the period."""
+    return SuccessResponse(data=await purchases.get_purchases(session, ctx, query))
+
+
+@router.get("/prices", response_model=PaginatedResponse[PriceRowOut])
+async def list_prices(
+    ctx: AdminContext, query: Annotated[PricesQuery, Query()], session: AsyncSession = Depends(get_db)
+) -> PaginatedResponse[PriceRowOut]:
+    """Every item whose price changed, up or down."""
+    rows, found = await purchases.list_prices(session, ctx, query)
+    return PaginatedResponse.build(rows, found, query)
+
+
+@router.get("/suppliers", response_model=PaginatedResponse[SupplierRowOut])
+async def list_suppliers(
+    ctx: AdminContext, query: Annotated[SuppliersQuery, Query()], session: AsyncSession = Depends(get_db)
+) -> PaginatedResponse[SupplierRowOut]:
+    """Every supplier of the period, with what was paid above the lowest price of the others."""
+    rows, found = await purchases.list_suppliers(session, ctx, query)
     return PaginatedResponse.build(rows, found, query)

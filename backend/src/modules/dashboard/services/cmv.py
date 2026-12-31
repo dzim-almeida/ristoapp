@@ -26,12 +26,11 @@ from src.modules.dashboard.services import periods
 from src.modules.dashboard.services.groups import build_groups, groups_of, item_flows, newest_records, outside_groups
 from src.modules.dashboard.services.numbers import ZERO, money, percent, total
 from src.modules.dashboard.services.results import Point, build_path, build_results, build_sales, previous_of, rows_of
+from src.modules.dashboard.services.scope import Scope, scope_of
 from src.modules.dashboard.services.timeline import Selection, TimelineCycle, count_ref
 from src.modules.inventory.public import (
-    ItemGroupRef,
     LossReason,
     LossTotal,
-    PurchaseTotal,
     get_group_refs,
     get_item_groups,
     get_loss_totals,
@@ -100,19 +99,6 @@ def _stock(closing: ClosingRef, reading: Reading) -> StockOut:
     )  # fmt: skip
 
 
-@dataclass(frozen=True, slots=True)
-class Scope:
-    """Which purchases and losses belong to the CMV of the period: by segment, the items its final count
-    required, or None for the ones of the groups that count in the CMV now (§6.1)."""
-
-    items: Mapping[int, Collection[uuid.UUID] | None]
-    current: Mapping[uuid.UUID, ItemGroupRef]
-
-    def has(self, row: PurchaseTotal | LossTotal) -> bool:
-        items = self.items[row.segment]
-        return self.current[row.item_id].counts_in_cmv if items is None else row.item_id in items
-
-
 def _losses(rows: Iterable[LossTotal], scope: Scope) -> LossesOut:
     sums: dict[LossReason, Decimal] = {}
     for row in rows:
@@ -171,8 +157,7 @@ async def get_cmv(session: AsyncSession, ctx: SecurityContext, query: PeriodQuer
     bought = [row for row in await get_purchase_totals(session, ctx, breaks=breaks) if row.segment in inside]
     lost = [row for row in await get_loss_totals(session, ctx, breaks=breaks) if row.segment in inside]
     current = await get_item_groups(session, ctx, {row.item_id for row in (*bought, *lost)})
-    required = {cycle.segment: reading.items.get(cycle.end.execution_id, ()) for cycle in selection.cycles}
-    scope = Scope(required or dict.fromkeys(inside), current)
+    scope = scope_of(selection, reading.items, current)
 
     stock = _stock(counted, reading) if counted else None
     losses = _losses(lost, scope)
