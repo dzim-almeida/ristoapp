@@ -36,7 +36,7 @@ from src.modules.sales.schemas.imports import (
     SkippedRowOut,
     ValueQuestionOut,
 )
-from src.modules.sales.services import readers
+from src.modules.sales.services import clock, readers
 from src.modules.sales.services.codes import normalize_product_code
 from src.modules.sales.services.numbers import DecimalMark, Unread, decimal_mark, read_number
 
@@ -342,7 +342,7 @@ async def import_file(
     reversed_postings = []
     for posting in await repository.postings_by_hash(session, company_id=ctx.company_id, file_hash=sha256):
         if posting.status == PostingStatus.CONFIRMED:
-            raise errors.file_already_posted(posting.id, posting.code, posting.confirmed_at)
+            raise errors.file_already_posted(posting.id, posting.code, clock.local_date(posting.confirmed_at))
         reversed_postings.append(
             PostingNoticeOut(
                 posting_id=posting.id, code=posting.code, confirmed_at=posting.confirmed_at, reversed_at=posting.reversed_at

@@ -17,6 +17,7 @@ from src.modules.sales.database.model import (
     SalePostingLine,
     SalePostingProduct,
 )
+from src.modules.sales.services import clock
 
 pytestmark = pytest.mark.anyio
 
@@ -243,7 +244,7 @@ async def test_cascades_and_restricts(db_session, make_posting, make_item, make_
 
 async def test_the_dates_are_plain_dates(db_session, make_posting):
     """D5: the period carries only dates."""
-    posting = await make_posting(period_start=(datetime.now(UTC) - timedelta(days=6)).date())
+    posting = await make_posting(period_start=clock.operational_today() - timedelta(days=6))
 
     await db_session.refresh(posting)
     assert (posting.period_end - posting.period_start).days == 6

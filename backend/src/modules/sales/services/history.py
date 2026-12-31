@@ -1,7 +1,6 @@
 """History, cards and result of the sale postings (Sales 08 §6.3; decision 34)."""
 
 import uuid
-from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
@@ -21,7 +20,7 @@ from src.modules.sales.schemas.history import (
     PostingsSummaryOut,
     PostingsSummaryQuery,
 )
-from src.modules.sales.services import confirming, periods
+from src.modules.sales.services import clock, confirming, periods
 
 _PERCENT = Decimal("0.1")
 
@@ -79,9 +78,8 @@ async def list_postings(session: AsyncSession, ctx: TenantContext, query: Postin
 
 
 async def get_summary(session: AsyncSession, ctx: TenantContext, query: PostingsSummaryQuery) -> PostingsSummaryOut:
-    """Reversed postings never count (Sales 08 case 12). The month is the UTC one (D6)."""
-    now = datetime.now(UTC)
-    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    """Reversed postings never count (Sales 08 case 12). The month starts with its first operational day."""
+    month_start = clock.day_start(clock.operational_today().replace(day=1))
     last = await repository.last_confirmed(session, company_id=ctx.company_id)
     return PostingsSummaryOut(
         month_postings=await repository.confirmed_count_since(session, company_id=ctx.company_id, since=month_start),

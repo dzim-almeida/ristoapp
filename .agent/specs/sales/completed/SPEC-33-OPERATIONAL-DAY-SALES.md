@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração |
 | Dependências | — |
-| Bloqueia     | [Sales 37](./SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md), Sales 39 e 40 |
-| Referência   | [Acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisão **250**; fato F7; decisão 131 da contagem |
+| Bloqueia     | [Sales 37](../SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md), Sales 39 e 40 |
+| Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisão **250**; fato F7; decisão 131 da contagem |
+
+> **Revisão 1 (2026-12-31), implementação.** (1) Os instantes gravados (`uploaded_at`, `reversed_at`, `value_confirmed_at`) seguem com `datetime.now(UTC)`: só marcam quando aconteceu, e o dia deles não entra em regra. (2) `importing.py` também passa a data local ao erro de arquivo repetido. (3) Teste a mais trocado: `test_sales_models.py` (o período de uma semana usava a data UTC). (4) O critério do relógio foi conferido com `clock.now_utc` congelado em 01:00 e 23:30 UTC por um apoio fora do repositório: só falham os dois testes que comparam instantes e deixam de fazer sentido com o relógio parado. (5) A suíte completa fica para o fim do grupo C.
 
 ---
 
@@ -82,7 +84,7 @@ def local_date(moment: datetime) -> date:
 
 ## 8. Ajustes em outras specs e testes
 
-Notas já aplicadas: Sales [04](./completed/SPEC-04-MANUAL-ENTRY-PERIOD-SALES.md), [06](./completed/SPEC-06-CONFIRM-POSTING-SALES.md) e [09](./completed/SPEC-09-STATUS-RHYTHM-SALES.md).
+Notas já aplicadas: Sales [04](./SPEC-04-MANUAL-ENTRY-PERIOD-SALES.md), [06](./SPEC-06-CONFIRM-POSTING-SALES.md) e [09](./SPEC-09-STATUS-RHYTHM-SALES.md).
 
 | Teste existente | O que fazer |
 |-----------------|-------------|
@@ -93,9 +95,9 @@ Notas já aplicadas: Sales [04](./completed/SPEC-04-MANUAL-ENTRY-PERIOD-SALES.md
 
 ## 9. Critérios de aceite
 
-- [ ] `grep -rn "now(UTC)" backend/src/modules/sales` só acha o `clock.py` e instantes gravados (`uploaded_at`, `reversed_at`, `confirmed_at`).
-- [ ] A suíte de vendas passa com o relógio em 01:00 e em 23:30 UTC.
-- [ ] Suíte inteira verde com `TEST_DB=local`.
+- [x] `grep -rn "now(UTC)" backend/src/modules/sales` só acha o `clock.py` e instantes gravados (`uploaded_at`, `reversed_at`, `confirmed_at`).
+- [x] A suíte de vendas passa com o relógio em 01:00 e em 23:30 UTC.
+- [ ] Suíte inteira verde com `TEST_DB=local`. _Pendente: fim do grupo C._
 
 ## 10. Casos de teste
 

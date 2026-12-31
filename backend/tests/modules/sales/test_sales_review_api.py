@@ -14,7 +14,7 @@ from src.modules.sales.database.model import (
     SalePostingLine,
     SaleProductLink,
 )
-from src.modules.sales.services import planning
+from src.modules.sales.services import clock, planning
 from tests.modules.sales.conftest import SALES_URL, file_body, manual_body, recipe_line, resale_line, sold
 
 pytestmark = pytest.mark.anyio
@@ -82,11 +82,11 @@ async def test_items_by_name(client, as_admin, kitchen, make_recipe):
 
 @pytest.mark.parametrize(
     ("start", "end", "code"),
-    [(5, 0, "PERIOD_INVALID"), (-100, 0, "PERIOD_TOO_LONG"), (0, 3, "PERIOD_INVALID")],
+    [(5, 0, "PERIOD_INVALID"), (-100, 0, "PERIOD_TOO_LONG"), (0, 1, "PERIOD_INVALID")],
 )
 async def test_period_errors(client, as_admin, pizza_file, start, end, code):
     """Case 20."""
-    today = datetime.now(UTC).date()
+    today = clock.operational_today()
     body = pizza_file | {"period_start": (today + timedelta(days=start)).isoformat(), "period_end": (today + timedelta(days=end)).isoformat()}
 
     response = await client.post(URL, json=body, headers=as_admin)
@@ -120,7 +120,7 @@ async def test_a_reversed_file_is_a_notice(client, as_admin, pizza_file, make_po
 
 async def test_overlaps(client, as_admin, pizza_file, make_posting, admin_a):
     """Case 23."""
-    today = datetime.now(UTC).date()
+    today = clock.operational_today()
     confirmed = await make_posting(period_start=today, period_end=today)
     await make_posting(
         period_start=today, period_end=today, status="reversed", reversed_at=datetime.now(UTC),

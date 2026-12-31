@@ -8,7 +8,7 @@
 | Bloqueia     | Sales 10, Inventory 26 |
 | Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 22, 30 e 31 e itens fora do escopo (§7: aparelho da cozinha); Figma "Ritmo de Lançamento - Diálogo" (`663:558`); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
-> **Revisão (2026-12-31) — planejada, ainda não implementada ([acordo da remodelagem](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md)):** o atraso usa o dia operacional ([Sales 33](../SPEC-33-OPERATIONAL-DAY-SALES.md)) e desconta os dias marcados sem vendas; os dias faltantes ganham rota própria ([Sales 40](../SPEC-40-MISSING-DAYS-SALES.md), 264 e 265).
+> **Revisão (2026-12-31) — planejada, ainda não implementada ([acordo da remodelagem](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md)):** o atraso usa o dia operacional ([Sales 33](./SPEC-33-OPERATIONAL-DAY-SALES.md)) e desconta os dias marcados sem vendas; os dias faltantes ganham rota própria ([Sales 40](../SPEC-40-MISSING-DAYS-SALES.md), 264 e 265).
 
 > **Revisão 1 (2026-11-19) — implementação:** (1) Migração `6eefddedecbd`, validada com `upgrade`, `downgrade -1`, `upgrade` e `alembic check`. (2) Os casos 16/17 pegaram um defeito: o upsert por SQL não atualiza a linha já carregada na sessão; `repository.get_settings` passou a usar `populate_existing`, e a mesma proteção entrou em `get_column_profile` (Sales 02). (3) "Hoje" sai de `status.today_utc()`, trocada nos testes. (4) O caso 21 confere também que nenhum arquivo de `src/modules/operational` cita `src.modules.sales` e que o aparelho não tem rota de vendas (`404`). (5) Fora da lista: `sales/database/repository.py` (`get_column_profile`).
 

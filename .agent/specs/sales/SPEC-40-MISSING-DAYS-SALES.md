@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Sales 33](./SPEC-33-OPERATIONAL-DAY-SALES.md), [Sales 26](./completed/SPEC-26-CLOSED-DAYS-SALES.md) |
+| Dependências | [Sales 33](./completed/SPEC-33-OPERATIONAL-DAY-SALES.md), [Sales 26](./completed/SPEC-26-CLOSED-DAYS-SALES.md) |
 | Bloqueia     | [Sales 41](./SPEC-41-FRONT-HISTORY-SALES.md) |
 | Referência   | [Acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **264, 265**, 269; fato F6; decisões 212 e 227 |
 

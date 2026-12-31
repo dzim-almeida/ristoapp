@@ -15,7 +15,7 @@ from sqlalchemy import select
 from src.main import app
 from src.modules.sales.database import repository
 from src.modules.sales.database.model import SaleClosedDay
-from src.modules.sales.services import closed_days
+from src.modules.sales.services import clock as sales_clock
 from tests.modules.sales.conftest import SALES_URL, committed_raw_item, manual_body, recipe_line
 from tests.modules.sales.test_sales_confirm_concurrency import _recipe
 
@@ -30,7 +30,7 @@ MARK = {"start": DAY.isoformat(), "end": DAY.isoformat()}
 
 @pytest.fixture(autouse=True)
 def clock(monkeypatch):
-    monkeypatch.setattr(closed_days, "now_utc", lambda: NOW)
+    monkeypatch.setattr(sales_clock, "now_utc", lambda: NOW)
 
 
 @pytest.fixture

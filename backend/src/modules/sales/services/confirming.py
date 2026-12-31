@@ -8,7 +8,7 @@ no item is locked: the sales only compare (count decision 118).
 
 import logging
 import uuid
-from datetime import UTC, datetime
+from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy.exc import IntegrityError
@@ -43,14 +43,9 @@ from src.modules.sales.schemas.postings import (
     PostingProductOut,
     PostingRequest,
 )
-from src.modules.sales.services import overlaps, pairing, periods, planning, review
+from src.modules.sales.services import clock, overlaps, pairing, periods, planning, review
 
 logger = logging.getLogger(__name__)
-
-
-def now_utc() -> datetime:
-    """The confirmation instant; its UTC year names the code (D4)."""
-    return datetime.now(UTC)
 
 
 def _constraint_name(exc: IntegrityError) -> str | None:
@@ -189,20 +184,21 @@ async def confirm_posting(session: AsyncSession, ctx: SecurityContext, request: 
     periods.validate_period(request.period)
     await review.reversed_notices(session, ctx, request)  # FILE_ALREADY_POSTED before any write
     plan = await planning.build_plan(session, ctx, request)
-    confirmed_at = now_utc()
+    confirmed_at = clock.now_utc()
+    year = clock.operational_day(confirmed_at).year  # names the code (decision 250)
     async with session.begin_nested():  # any failure below undoes everything, the counter included (D1)
         # Against marking a day as without sales; taken before the counter, as every use case does
         await repository.lock_sale_days(session, company_id=ctx.company_id)
-        number = await repository.next_code_number(session, company_id=ctx.company_id, year=confirmed_at.year)
-        code = format_code(confirmed_at.year, number)
-        posting = _posting_row(ctx, request, plan, code_year=confirmed_at.year, code_number=number, confirmed_at=confirmed_at)
+        number = await repository.next_code_number(session, company_id=ctx.company_id, year=year)
+        code = format_code(year, number)
+        posting = _posting_row(ctx, request, plan, code_year=year, code_number=number, confirmed_at=confirmed_at)
         try:
             async with session.begin_nested():
                 await repository.add_posting(session, posting)
         except IntegrityError as exc:
             # The double click lost the race on the partial unique index (decision 23; D3)
             if _constraint_name(exc) == POSTING_UNIQUE_FILE_CONSTRAINT:
-                raise errors.file_already_posted(posting.id, code, confirmed_at) from None
+                raise errors.file_already_posted(posting.id, code, clock.local_date(confirmed_at)) from None
             raise
         # Only the ids sent: a pair that appeared after the review stays pending (decision 217)
         await overlaps.confirm_pairs(session, ctx, posting, request.overlap_confirmations)

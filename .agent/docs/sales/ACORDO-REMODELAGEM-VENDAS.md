@@ -170,7 +170,7 @@ Branch `feat/sales-remodel`. Ordem, cuidados, deploy e verificação no [roteiro
 | A3 | [Stock-Count 63](../../specs/stock-count/completed/SPEC-63-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) | Backend | Motivo no CMV | 239 | A2 |
 | A4 | [Sales 32](../../specs/sales/completed/SPEC-32-FRONT-READ-REVENUE-SALES.md) | Frontend | Pergunta, valores e faturamento nas telas de hoje | 229 a 238 | A1, A2 |
 | A5 | [Stock-Count 64](../../specs/stock-count/completed/SPEC-64-FRONT-REVENUE-LABELS-STOCK-COUNT.md) | Frontend | Texto do motivo e nome da cobertura | 239, 258 | A3 |
-| B1 | [Sales 33](../../specs/sales/SPEC-33-OPERATIONAL-DAY-SALES.md) | Backend | Dia operacional | 250 | — |
+| B1 | [Sales 33](../../specs/sales/completed/SPEC-33-OPERATIONAL-DAY-SALES.md) | Backend | Dia operacional | 250 | — |
 | B2 | [Sales 34](../../specs/sales/SPEC-34-RESALE-SUGGESTIONS-SALES.md) | Backend | Sugestão de revenda e ficha inativa | 252, 253 | A4 no ar |
 | B3 | [Sales 35](../../specs/sales/SPEC-35-PARTIAL-PREVIEW-COLUMNS-SALES.md) | Backend | Consumo com pendências; colunas reconhecidas no erro | 242, 249 | A2 |
 | B4 | [UI 21](../../specs/components/SPEC-21-IMPORT-FILE-UPLOAD-SLOTS-UI.md) | Frontend | Espaços opcionais no `ImportFileUpload` | 257 | — |

@@ -2,6 +2,12 @@
 
 > Entradas anteriores a 2026-12-13: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Sales 33: o dia operacional em todo o módulo (backend)
+**Módulos afetados:** sales (backend). Sem migração.
+### Alterado
+- "Hoje" vira às 4 h de São Paulo no ano do código, no mês do cartão, no atraso e no período, por um relógio só (`services/clock.py`).
+- `PERIOD_INVALID` recusa início ou fim depois de hoje (antes, depois de amanhã). A data do aviso de arquivo repetido é a de São Paulo.
+
 ## 2026-12-31 — Sales 32: faturamento lido nas telas de hoje (frontend)
 **Módulos afetados:** sales (frontend). Sem frame no Figma. Verificação no navegador pendente.
 ### Adicionado

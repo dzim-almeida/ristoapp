@@ -2,7 +2,7 @@
 # shown to the end user, hence PT-BR. Each factory arrives with the spec that uses it (Sales 01 §6.4).
 import uuid
 from collections.abc import Iterable, Sequence
-from datetime import datetime
+from datetime import date
 
 from fastapi import status
 
@@ -69,10 +69,10 @@ def import_numbers_ambiguous(text: str, as_thousands: str, as_decimal: str) -> A
     )
 
 
-def file_already_posted(posting_id: uuid.UUID, code: str, confirmed_at: datetime) -> AppError:
+def file_already_posted(posting_id: uuid.UUID, code: str, posted_on: date) -> AppError:
     return ConflictError(
         code="FILE_ALREADY_POSTED",
-        message=f"Este arquivo já foi lançado em {confirmed_at:%d/%m/%Y} ({code}).",
+        message=f"Este arquivo já foi lançado em {posted_on:%d/%m/%Y} ({code}).",
         details=[ErrorDetail(field=str(posting_id), message=code)],
     )
 
@@ -96,8 +96,8 @@ def link_not_found() -> AppError:
 # --- period and manual entry (Sales 04) ---------------------------------------------------------
 
 PERIOD_END_BEFORE_START = "O fim do período deve ser depois do início."
-PERIOD_END_AFTER_TOMORROW = "O fim do período não pode passar de amanhã."
-PERIOD_START_AFTER_TOMORROW = "O início do período não pode passar de amanhã."
+PERIOD_END_AFTER_TODAY = "O fim do período não pode passar de hoje."
+PERIOD_START_AFTER_TODAY = "O início do período não pode passar de hoje."
 
 
 def period_invalid(field: str, message: str) -> AppError:

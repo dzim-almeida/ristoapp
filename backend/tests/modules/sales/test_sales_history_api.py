@@ -8,6 +8,7 @@ import pytest
 from sqlalchemy import event, update
 
 from src.modules.sales.database.model import SalePosting
+from src.modules.sales.services import clock
 from tests.modules.sales.conftest import SALES_URL, file_body, manual_body, recipe_line, sold
 
 pytestmark = pytest.mark.anyio
@@ -136,7 +137,7 @@ async def test_the_summary(client, as_admin, three, db_session, make_recipe, mak
     ranged = (await client.get(f"{URL}/summary", params={"confirmed_to": three["base"].isoformat()}, headers=as_admin)).json()["data"]
 
     confirmed = [three["xlsx"], three["manual"], short]
-    month_start = datetime.now(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    month_start = clock.day_start(clock.operational_today().replace(day=1))
     in_month = [three["base"] + timedelta(minutes=1), three["base"] + timedelta(minutes=2), datetime.fromisoformat(short["confirmed_at"])]
     assert data["month_postings"] == sum(1 for when in in_month if when >= month_start)
     assert Decimal(data["consumption_value"]) == sum(Decimal(p["consumption_value"]) for p in confirmed)

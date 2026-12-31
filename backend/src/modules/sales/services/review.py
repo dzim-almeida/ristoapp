@@ -21,7 +21,7 @@ from src.modules.sales.schemas.postings import (
     PreviewPeriodOut,
     PreviewSummaryOut,
 )
-from src.modules.sales.services import closed_days, periods, planning
+from src.modules.sales.services import clock, closed_days, periods, planning
 from src.modules.sales.services.missing_values import Missing
 
 logger = logging.getLogger(__name__)
@@ -36,7 +36,7 @@ async def reversed_notices(session: AsyncSession, ctx: TenantContext, request: P
     notices = []
     for posting in await repository.postings_by_hash(session, company_id=ctx.company_id, file_hash=request.file.sha256):
         if posting.status == PostingStatus.CONFIRMED:
-            raise errors.file_already_posted(posting.id, posting.code, posting.confirmed_at)
+            raise errors.file_already_posted(posting.id, posting.code, clock.local_date(posting.confirmed_at))
         notices.append(
             PostingNoticeOut(
                 posting_id=posting.id, code=posting.code, confirmed_at=posting.confirmed_at, reversed_at=posting.reversed_at

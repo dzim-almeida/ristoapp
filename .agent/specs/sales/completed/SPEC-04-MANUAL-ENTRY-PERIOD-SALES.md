@@ -8,7 +8,7 @@
 | Bloqueia     | Sales 05 |
 | Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 10, 22, 24, 28 e 29; Figma "Registro Manual" (`653:2`); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
-> **Revisão (2026-12-31) — planejada, ainda não implementada ([acordo da remodelagem](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md)):** o período vai até o dia operacional de hoje, e não mais até amanhã ([Sales 33](../SPEC-33-OPERATIONAL-DAY-SALES.md), 250).
+> **Revisão (2026-12-31) — planejada, ainda não implementada ([acordo da remodelagem](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md)):** o período vai até o dia operacional de hoje, e não mais até amanhã ([Sales 33](./SPEC-33-OPERATIONAL-DAY-SALES.md), 250).
 
 > **Revisão 6 (2026-12-30):** o corpo aceita `revenue`, o total vendido no período, só no registro manual ([Sales 25](./SPEC-25-MANUAL-REVENUE-SALES.md), decisão 219).
 >
