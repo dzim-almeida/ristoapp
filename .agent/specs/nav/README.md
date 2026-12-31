@@ -24,6 +24,14 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 |------|---------|--------|----------|---------------|
 | NAV-02 | [`SPEC-02-DEVICE-AREA-NAV.md`](./completed/SPEC-02-DEVICE-AREA-NAV.md) | Frontend | Concluída | Cliente HTTP do aparelho em `shared/api` e rota-mãe `/dispositivo` |
 
+### Série do `dashboard`
+
+Ordem no [índice do Painel](../dashboard/README.md) §1.1.
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| NAV-03 | [`SPEC-03-HOME-BY-ROLE-NAV.md`](./SPEC-03-HOME-BY-ROLE-NAV.md) | Frontend | Backlog (aguarda aprovação) | Página inicial por perfil e Painel só do admin |
+
 ## 2. Dependências
 
 ```mermaid

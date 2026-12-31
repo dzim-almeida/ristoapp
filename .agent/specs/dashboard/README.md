@@ -27,6 +27,26 @@ A volta das vendas ([Stock-Count 62](../stock-count/completed/SPEC-62-ENABLE-SAL
 
 Um commit por spec, na `feat/dashboard`. Por spec, só os testes dos arquivos dela; a suíte do backend roda uma vez, na 14, com as vendas ligadas ([plano](../../docs/dashboard/PLANO-DOS-LOTES.md) §2). O Painel funciona com a chave ligada ou desligada: ela é o caminho de volta.
 
+## 1.1. Lote 3 — telas, na ordem
+
+**Situação (2026-12-31):** escritas, **aguardando a aprovação do usuário**. Nenhum código antes dela ([plano](../../docs/dashboard/PLANO-DOS-LOTES.md) §2, regra 2).
+
+| Ordem | Spec | O que entrega, em uma linha | Situação | Depende de |
+|-------|------|-----------------------------|----------|------------|
+| 1 | [UI 22](../components/SPEC-22-DASHBOARD-BASE-UI.md) | Cores de gráfico, número grande, painel suspenso e painel inferior nos componentes base | Backlog | — |
+| 2 | [Dashboard 07](./SPEC-07-FRONT-FOUNDATION-DASHBOARD.md) | Ler as rotas, guardar o período no endereço e escrever valores e datas sempre igual | Backlog | 1 |
+| 3 | [Dashboard 08](./SPEC-08-FRONT-PERIOD-FIELD-DASHBOARD.md) | O campo do período, com meses, anos e Personalizado | Backlog | 1, 2 |
+| 4 | [NAV-03](../nav/SPEC-03-HOME-BY-ROLE-NAV.md) | Admin abre no Painel, estoquista em Estoque, cozinheiro em Produções | Backlog | — |
+| 5 | [Dashboard 09](./SPEC-09-FRONT-PAGE-NUMBERS-STOCK-DASHBOARD.md) | A página: os quatro números, os avisos, os estados e o Estoque contado | Backlog | 1 a 4 |
+| 6 | [Dashboard 10](./SPEC-10-FRONT-PATH-LOSSES-DASHBOARD.md) | Onde foi gasto: CMV por caminho e perdas por causa | Backlog | 5 |
+| 7 | [Dashboard 11](./SPEC-11-FRONT-GROUPS-DASHBOARD.md) | Grupos e insumos, com a conta de cada um | Backlog | 5 |
+| 8 | [Dashboard 12](./SPEC-12-FRONT-DISHES-CHART-DASHBOARD.md) | O gráfico de pratos | Backlog | 5 |
+| 9 | [Dashboard 13](./SPEC-13-FRONT-PRICES-SUPPLIERS-DASHBOARD.md) | O que encareceu e de quem se comprou | Backlog | 5 |
+| 10 | [Dashboard 14](./SPEC-14-FRONT-CYCLE-RESULTS-DASHBOARD.md) | O resultado de cada ciclo | Backlog | 5, 8 |
+| 11 | [Dashboard 15](./SPEC-15-FRONT-LIST-PAGES-DASHBOARD.md) | As quatro páginas "Ver todos" e a conferência do lote | Backlog | 3 a 10 |
+
+Por spec, só os testes dos arquivos dela; a suíte do frontend roda uma vez, na última.
+
 ## 2. Rotas
 
 Todas `GET /api/v1/dashboard/...`, só admin, com os mesmos parâmetros de período.
