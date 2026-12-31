@@ -181,4 +181,19 @@ describe('BaseSelect', () => {
 
     expect(trigger().textContent).toContain('Selecione')
   })
+
+  it('keeps the chosen label up to date when the options change', async () => {
+    // "A ligar (169)" of the sales products stayed after linking them
+    const options = ref<SelectOption[]>([{ value: 'pending', label: 'A ligar (169)' }])
+    mounted = mount(
+      { components: { BaseSelect }, setup: () => ({ options }), template: '<BaseSelect model-value="pending" :options="options" label="Situação" />' },
+      { attachTo: document.body },
+    )
+    await flushPromises()
+    expect(trigger().textContent).toContain('A ligar (169)')
+
+    options.value = [{ value: 'pending', label: 'A ligar (64)' }]
+    await flushPromises()
+    expect(trigger().textContent?.trim()).toBe('A ligar (64)')
+  })
 })

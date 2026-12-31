@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-11-20: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Rótulo do select e valor longo no cartão
+**Módulos afetados:** components (`BaseSelect`, `BaseStatCard`). Achados da revisão de UX de vendas.
+### Corrigido
+- `BaseSelect`: a opção escolhida acompanha o rótulo novo ("A ligar (64)"). Com rótulo fixo, nada muda.
+### Adicionado
+- `BaseStatCard` com `fit` (opcional): o valor não quebra, e passando de 13 caracteres fica menor. Só Vendas usa.
+
 ## 2026-12-31 — Sales 43: fim do aviso de saldo desatualizado
 **Módulos afetados:** components (`shared/components`).
 ### Removido

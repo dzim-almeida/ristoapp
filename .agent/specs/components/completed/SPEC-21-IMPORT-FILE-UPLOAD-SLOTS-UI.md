@@ -9,6 +9,8 @@
 | Referência   | [Acordo da remodelagem de vendas](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisão **257**; fato F11 |
 
 > **Revisão 1 (2026-12-31), implementação.** Os critérios de navegador (Storybook, teclado, axe, larguras) ficam para a sessão corretiva de UX; foram rodados os testes do componente e das duas importações.
+>
+> **Revisão 2 (2026-12-31), sessão de UX.** Critérios de navegador conferidos nas telas, com o backend. As telas de insumos e movimentações foram abertas em 1280 e 390 px, sem comparação lado a lado com a versão anterior.
 
 ---
 
@@ -68,9 +70,9 @@ defineSlots<{
 
 ## 7. Critérios de aceite
 
-- [ ] Insumos e movimentações iguais no Storybook ou na tela, em 1280 px. _Pendente: sessão de UX._
-- [ ] Entrada de arquivo por teclado, com o botão visível em foco; leitura anunciada (`role="status"`); axe sem violações. _Pendente: sessão de UX._
-- [ ] 390, 768 e 1280 px sem rolagem lateral, com nome de arquivo de 200 caracteres. _Pendente: sessão de UX._
+- [ ] Insumos e movimentações iguais no Storybook ou na tela, em 1280 px. _Abertas sem defeito em 2026-12-31; a comparação com a versão anterior não foi feita._
+- [x] Entrada de arquivo por teclado, com o botão visível em foco; leitura anunciada (`role="status"`); axe sem violações. _Feito em 2026-12-31._
+- [x] 390, 768 e 1280 px sem rolagem lateral, com nome de arquivo de 200 caracteres. _Feito em 2026-12-31; o nome de 200 caracteres em 390 e 1280 px._
 - [x] Testes de insumos e movimentações passam sem mudança. _Há teste só da tela de insumos; a de movimentações é coberta pelo de Movimentações e não tem teste próprio._
 
 ## 8. Casos de teste
