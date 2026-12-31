@@ -10,9 +10,9 @@ O módulo escolhe o período (ciclos entre contagens completas), pede os número
 
 | Entrada | Responsabilidade |
 |---------|------------------|
-| `router.py` | Rotas de `/api/v1/dashboard`, todas `GET`: `periods` e `cmv` |
-| `schemas/` | Período e referências comuns (`common`) e a resposta de cada rota (`periods`, `cmv`) |
-| `services/` | `clock` (o único relógio do módulo), `timeline` (ciclos, meses, período escolhido e o anterior; funções puras), `periods` (`resolve`, o primeiro passo de toda rota, e as opções do campo), `numbers` (arredondamento e percentual), `groups` (conta por insumo e por grupo) e `results` (caminho do CMV, resultado por ciclo e por mês, vendas do período), puras, e `cmv` (lê os módulos e monta o `GET /cmv`) |
+| `router.py` | Rotas de `/api/v1/dashboard`, todas `GET`: `periods`, `cmv` e `items` |
+| `schemas/` | Período e referências comuns (`common`) e a resposta de cada rota (`periods`, `cmv`, `items`) |
+| `services/` | `clock` (o único relógio do módulo), `timeline` (ciclos, meses, período escolhido e o anterior; funções puras), `periods` (`resolve`, o primeiro passo de toda rota, e as opções do campo), `numbers` (arredondamento, percentual e página), `groups` (conta por insumo e por grupo) e `results` (caminho do CMV, resultado por ciclo e por mês, vendas do período), puras, `cmv` (lê os módulos e monta o `GET /cmv`) e `items` (as mesmas contas, por insumo) |
 | `constants.py` | Limites das listas e da busca |
 | `errors.py` | Fábricas dos erros do módulo |
 | `__init__.py` | Marca o pacote |

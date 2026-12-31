@@ -45,7 +45,7 @@ class Flow:
 
 
 def item_flows(cycles: Sequence[CycleReading]) -> dict[uuid.UUID, Flow]:
-    """The account of each item over the chosen cycles, oldest first."""
+    """The account of each item over the chosen cycles, oldest first. An item with nothing in it is absent."""
     flows: dict[uuid.UUID, Flow] = {}
 
     def add(item_id: uuid.UUID, flow: Flow) -> None:
@@ -66,7 +66,7 @@ def item_flows(cycles: Sequence[CycleReading]) -> dict[uuid.UUID, Flow]:
             add(item.item_id, Flow(outside_change=-item.closing))
         for item in after.items:
             add(item.item_id, Flow(outside_change=item.opening))
-    return flows
+    return {item_id: flow for item_id, flow in flows.items() if flow != Flow()}
 
 
 # --- the group of each item -----------------------------------------------------------------------

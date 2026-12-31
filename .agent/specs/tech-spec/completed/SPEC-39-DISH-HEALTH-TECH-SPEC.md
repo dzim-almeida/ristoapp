@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração e sem rota |
 | Dependências | [Tech-spec 24](./SPEC-24-DISH-FINANCIALS-CONTRACT-TECH-SPEC.md) |
-| Bloqueia     | [Dashboard 04](../../dashboard/SPEC-04-DISHES-DASHBOARD.md) |
+| Bloqueia     | [Dashboard 04](../../active/SPEC-04-DISHES-DASHBOARD.md) |
 | Referência   | [Especificação do Painel](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.3 |
 
 ---

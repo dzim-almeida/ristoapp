@@ -6,12 +6,13 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
-from src.core.schemas import SuccessResponse
+from src.core.schemas import PaginatedResponse, SuccessResponse
 from src.modules.auth.public import AdminContext
 from src.modules.dashboard.schemas.cmv import CmvOut
 from src.modules.dashboard.schemas.common import PeriodQuery
+from src.modules.dashboard.schemas.items import ItemRowOut, ItemsQuery
 from src.modules.dashboard.schemas.periods import PeriodsOut
-from src.modules.dashboard.services import cmv, periods
+from src.modules.dashboard.services import cmv, items, periods
 
 router = APIRouter(prefix="/api/v1/dashboard", tags=["dashboard"])
 
@@ -30,3 +31,12 @@ async def get_cmv(
 ) -> SuccessResponse[CmvOut]:
     """The CMV of the period: totals, counted stock, path, losses, groups and the result of each cycle."""
     return SuccessResponse(data=await cmv.get_cmv(session, ctx, query))
+
+
+@router.get("/items", response_model=PaginatedResponse[ItemRowOut])
+async def list_items(
+    ctx: AdminContext, query: Annotated[ItemsQuery, Query()], session: AsyncSession = Depends(get_db)
+) -> PaginatedResponse[ItemRowOut]:
+    """The items of the period, or of one group, with the account of each one."""
+    rows, found = await items.list_items(session, ctx, query)
+    return PaginatedResponse.build(rows, found, query)

@@ -1,5 +1,10 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-31 — Dashboard 03: `GET /dashboard/items` (backend)
+**Módulos afetados:** dashboard (backend). Sem migração.
+### Adicionado
+- Os insumos do período ou de um grupo, com busca, ordem e página. A soma dos insumos é a linha do grupo em `GET /cmv`.
+
 ## 2026-12-31 — Dashboard 02: `GET /dashboard/cmv` (backend)
 **Módulos afetados:** dashboard (backend). Sem migração.
 ### Adicionado

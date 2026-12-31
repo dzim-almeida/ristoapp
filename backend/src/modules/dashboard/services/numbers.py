@@ -1,7 +1,10 @@
-"""The numbers as the API answers them: money with 2 decimals and percents with 1, both from the exact value."""
+"""The numbers as the API answers them: money with 2 decimals and percents with 1, both from the exact value;
+and the page of a list ordered in memory."""
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from decimal import ROUND_HALF_UP, Decimal
+
+from src.core.schemas import PaginationParams
 
 ZERO = Decimal(0)
 _CENTS = Decimal("0.01")
@@ -21,3 +24,7 @@ def percent(part: Decimal, whole: Decimal) -> Decimal | None:
     if whole <= 0:
         return None
     return (part / whole * 100).quantize(_TENTH, rounding=ROUND_HALF_UP) + ZERO
+
+
+def page_of[T](rows: Sequence[T], query: PaginationParams) -> Sequence[T]:
+    return rows[query.offset : query.offset + query.page_size]

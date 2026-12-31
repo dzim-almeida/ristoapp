@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Dashboard 02](./completed/SPEC-02-CMV-DASHBOARD.md) |
+| Dependências | [Dashboard 02](./SPEC-02-CMV-DASHBOARD.md) |
 | Bloqueia     | — |
-| Referência   | [Especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.1 e §4.7; Figma telas 11 e 14 (grupo aberto) |
+| Referência   | [Especificação](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.1 e §4.7; Figma telas 11 e 14 (grupo aberto) |
 
 ---
 
@@ -80,8 +80,8 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] A soma dos insumos de cada grupo é igual à linha dele em `GET /cmv`.
-- [ ] Casos da §10 verdes (só este arquivo; a suíte completa roda no fim do lote).
+- [x] A soma dos insumos de cada grupo é igual à linha dele em `GET /cmv`.
+- [x] Casos da §10 verdes (só este arquivo; a suíte completa roda no fim do lote).
 
 ## 10. Casos de teste
 
