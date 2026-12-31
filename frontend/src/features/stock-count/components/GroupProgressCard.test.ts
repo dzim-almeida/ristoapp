@@ -1,6 +1,8 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
+import { BaseBadge, BaseProgress } from '@/shared/components'
+
 import { CARLA, DAVI } from '../test-support/fixtures'
 import GroupProgressCard from './GroupProgressCard.vue'
 
@@ -32,6 +34,16 @@ describe('GroupProgressCard', () => {
     expect(sent.get('[data-part="card-submitted"]').text()).toContain('Enviado por Carla Lima')
 
     expect(mountCard({ responsible: null }).get('[data-part="card-responsible"]').text()).toBe('Sem responsável gravado')
+  })
+
+  it('turns the badge, the bar and the sent line green once the card is sent (Stock-Count 56, Revisão 3)', () => {
+    const sent = mountCard({ counted: 6, submitted_at: '2026-12-21T14:32:00', submitted_by_name: 'Carla Lima' })
+    expect(sent.getComponent(BaseBadge).props('tone')).toBe('success')
+    expect(sent.getComponent(BaseProgress).props('tone')).toBe('success')
+    expect(sent.get('[data-part="card-submitted"]').classes()).toContain('text-success-text')
+
+    expect(mountCard({ counted: 6 }).getComponent(BaseProgress).props('tone')).toBe('brand')
+    expect(mountCard().getComponent(BaseBadge).props('tone')).toBe('amber')
   })
 
   it('offers "Enviar cartão" or "Enviar no lugar de {nome}" and "Atribuir" outside the opening button', async () => {

@@ -208,7 +208,11 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
         <div class="flex min-w-0 flex-col gap-1">
           <div class="flex flex-wrap items-center gap-3">
             <h1 id="cook-card-title" class="text-2xl font-bold tracking-tight text-text">{{ card.name }}</h1>
-            <span data-part="card-state" class="rounded-md border border-border bg-surface-muted px-2 py-0.5 text-xs font-semibold text-text-body">{{ stateBadge }}</span>
+            <span
+              data-part="card-state"
+              :class="['rounded-md border px-2 py-0.5 text-xs font-semibold', sent ? 'border-success-border bg-success-soft text-success-text' : 'border-border bg-surface-muted text-text-body']"
+              >{{ stateBadge }}</span
+            >
           </div>
           <p data-part="count-title" class="text-sm text-text-muted">{{ execution.display_name }} · {{ execution.code }}</p>
         </div>
@@ -233,7 +237,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
         <p data-part="card-progress" class="text-sm text-text-muted">
           <span class="text-base font-semibold text-text">{{ card.counted }} de {{ card.total }}</span> insumos
         </p>
-        <BaseProgress :value="card.counted + card.excluded" :max="card.total" size="sm" :label="`Progresso de ${card.name}`" class="w-full max-w-xs" />
+        <BaseProgress :value="card.counted + card.excluded" :max="card.total" size="sm" :tone="sent ? 'success' : 'brand'" :label="`Progresso de ${card.name}`" class="w-full max-w-xs" />
       </div>
 
       <section data-part="items-card" aria-labelledby="items-title" class="flex flex-col overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">

@@ -314,7 +314,7 @@ const progressRoute = computed<RouteLocationRaw>(() =>
             <span data-part="group-progress" class="text-sm text-text-muted"
               ><span class="text-base font-semibold text-text">{{ group.counted }} de {{ group.total }}</span> insumos</span
             >
-            <BaseProgress :value="group.counted + group.excluded" :max="group.total" size="sm" :label="`Progresso de ${group.name}`" class="w-32" />
+            <BaseProgress :value="group.counted + group.excluded" :max="group.total" size="sm" :tone="submitted ? 'success' : 'brand'" :label="`Progresso de ${group.name}`" class="w-32" />
           </span>
         </template>
       </ExecutionHeaderCard>

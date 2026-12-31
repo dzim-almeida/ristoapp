@@ -6,7 +6,7 @@ import { h } from 'vue'
 import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router'
 
 import { ApiError } from '@/shared/api/errors'
-import { BaseDecimalInput, BaseSegmentedControl, BaseTooltipProvider } from '@/shared/components'
+import { BaseDecimalInput, BaseProgress, BaseSegmentedControl, BaseTooltipProvider } from '@/shared/components'
 
 import { COOK_CARD_ROUTE_NAME, MY_COUNTS_ROUTE_NAME } from '../constants'
 import { stockCountService } from '../service'
@@ -182,6 +182,8 @@ describe('CookCardView', () => {
     await mountView(cookExecution({ cards: [cookCard({ counted: 6, ...SENT })] }))
     expect(wrapper!.get('[data-part="sent-banner"]').text()).toContain('Enviado por você às')
     expect(wrapper!.get('[data-part="card-state"]').text()).toBe('ENVIADO')
+    expect(wrapper!.get('[data-part="card-state"]').classes()).toContain('text-success-text')
+    expect(wrapper!.getComponent(BaseProgress).props('tone')).toBe('success')
     expect(button('Enviar cartão')).toBeUndefined()
     wrapper!.unmount()
 

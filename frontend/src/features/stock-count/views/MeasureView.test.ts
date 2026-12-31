@@ -6,7 +6,7 @@ import { h } from 'vue'
 import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router'
 
 import type { Role } from '@/features/auth/types'
-import { BaseDecimalInput, BaseIconButton, BaseInput, BaseSegmentedControl, BaseTooltipProvider } from '@/shared/components'
+import { BaseDecimalInput, BaseIconButton, BaseInput, BaseProgress, BaseSegmentedControl, BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME } from '../constants'
 import { executionInProgress, executionItem, ITEM_LABELS, SEMI_ITEM, NOW, page, PENDING_ITEM } from '../test-support/fixtures'
@@ -225,6 +225,8 @@ describe('MeasureView', () => {
     await mountView(sent)
     expect(inputs().every((input) => input.props('disabled'))).toBe(true)
     expect(wrapper!.get('[data-part="card-banner"]').text()).toContain('Enviado por Rafael Souza')
+    await wrapper!.get('[data-part="toggle-details"]').trigger('click')
+    expect(wrapper!.getComponent(BaseProgress).props('tone')).toBe('success')
     expect(wrapper!.get('[data-part="card-banner"]').text()).toContain('O cartão está só para leitura. Para corrigir, o administrador pede a recontagem.')
     expect(wrapper!.find('[data-part="submit-card"]').exists()).toBe(false)
     wrapper!.unmount()

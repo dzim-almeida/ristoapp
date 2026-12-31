@@ -18,6 +18,8 @@
 
 > **Revisão 3 (2026-12-31):** o cartão do cozinheiro segue a [Stock-Count 10](./SPEC-10-FRONT-PROGRESS-MEASUREMENT-STOCK-COUNT.md) Revisão 9: "Pendentes" sem o item já medido ao voltar, esqueleto na troca de aba e salvamento aplicado mesmo depois que o cartão sai da tela.
 
+> **Revisão 4 (2026-12-31), pedido do usuário:** o cartão enviado fica verde em "Minhas contagens" (selo, barra e "Enviado por") e na tela do cartão (barra e selo), como na [Stock-Count 56](./SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) Revisão 3. A situação da contagem não muda.
+
 ---
 
 ## 1. Objetivo
