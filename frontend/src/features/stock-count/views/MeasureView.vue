@@ -309,12 +309,14 @@ const progressRoute = computed<RouteLocationRaw>(() =>
           <h1 id="measure-title" class="text-2xl font-bold tracking-tight text-text">{{ group.name }}</h1>
           <span data-part="code" class="rounded-md border border-border bg-surface-muted px-2 py-0.5 font-mono text-xs text-text-body">{{ execution.code }}</span>
         </div>
+        <!-- Right under the title: lower on a phone, the bar at the foot covers it (Stock-Count 70, Revisão 2) -->
+        <MeasureModeEntry v-if="mode.offered.value" :focused="mode.returned.value" class="w-full" @enter="mode.enter()" />
         <div class="flex flex-wrap items-center gap-4">
           <div v-if="!phone" class="flex flex-col items-start gap-0.5 sm:items-end">
             <SaveIndicator :state="tracker.indicator.value" :saved-at="tracker.lastSavedAt.value" />
             <p class="text-xs text-text-muted">As medições são salvas automaticamente.</p>
           </div>
-          <BaseButton v-if="canReadLabels || readingOpen" :leading-icon="ScanLine" @click="readingOpen = true">Ler etiquetas da contagem</BaseButton>
+          <BaseButton v-if="canReadLabels || readingOpen" :variant="mode.offered.value ? 'secondary' : 'primary'" :leading-icon="ScanLine" @click="readingOpen = true">Ler etiquetas da contagem</BaseButton>
         </div>
       </header>
       <!-- Phones: the save state stays in sight under the top bar while the items scroll (frame 20) -->
@@ -339,8 +341,6 @@ const progressRoute = computed<RouteLocationRaw>(() =>
         </template>
       </BaseAlert>
 
-      <!-- High on the screen: the bar at the foot covers what comes lower on a phone -->
-      <MeasureModeEntry v-if="mode.offered.value" :missing="groupPending" :focused="mode.returned.value" @enter="mode.enter()" />
       <ExecutionHeaderCard :execution="execution" :now="now" compact collapsible :summary="stripSummary">
         <template #progress>
           <span class="flex flex-col gap-1.5">

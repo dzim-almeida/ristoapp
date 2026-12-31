@@ -247,12 +247,14 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
           </div>
           <p data-part="count-title" class="text-sm text-text-muted">{{ execution.display_name }} · {{ execution.code }}</p>
         </div>
+        <!-- Right under the title: lower on a phone, the bar at the foot covers it (Stock-Count 70, Revisão 2) -->
+        <MeasureModeEntry v-if="mode.offered.value" :focused="mode.returned.value" class="w-full" @enter="mode.enter()" />
         <div class="flex flex-wrap items-center gap-4">
           <div class="flex flex-col items-start gap-0.5 sm:items-end">
             <SaveIndicator :state="tracker.indicator.value" :saved-at="tracker.lastSavedAt.value" />
             <p v-if="editable" class="text-xs text-text-muted">As medições são salvas automaticamente.</p>
           </div>
-          <BaseButton v-if="canReadLabels || readingOpen" :leading-icon="ScanLine" @click="readingOpen = true">Ler etiquetas</BaseButton>
+          <BaseButton v-if="canReadLabels || readingOpen" :variant="mode.offered.value ? 'secondary' : 'primary'" :leading-icon="ScanLine" @click="readingOpen = true">Ler etiquetas</BaseButton>
         </div>
       </header>
 
@@ -263,8 +265,6 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
       <BaseAlert v-else-if="execution.status !== 'in_progress'" data-part="status-banner" tone="info">
         Contagem enviada ao administrador. As medições não podem mais ser alteradas.
       </BaseAlert>
-
-      <MeasureModeEntry v-if="mode.offered.value" :missing="missing" :focused="mode.returned.value" @enter="mode.enter()" />
 
       <div class="flex flex-col gap-1.5">
         <p data-part="card-progress" class="text-sm text-text-muted">

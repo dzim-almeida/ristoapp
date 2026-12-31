@@ -260,6 +260,7 @@ describe('CookCardView', () => {
       await flushPromises()
     }
 
+    expect(wrapper!.get('header').find('[data-part="measure-mode-entry"]').exists()).toBe(true)
     await button('Medir um por vez')!.trigger('click')
     await flushPromises()
     expect(stockCountService.listAllExecutionItems).toHaveBeenCalledWith(ID, CARD.id)

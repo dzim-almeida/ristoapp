@@ -21,6 +21,8 @@ No celular, o teclado do sistema sobe e cobre a lista de medição. O modo medi�
 > 4. `retry` do autosave limpa a mensagem de erro ao reenviar.
 > 5. Em telas menores que o previsto (320×568, 360×560) só a parte do meio rola; teclado e botões ficam fixos.
 
+> **Revisão 2 (2026-12-31), revisão da coordenadora:** (1) em 360×640 a barra do rodapé ainda cobria "Medir um por vez". O botão vai logo abaixo do título, sem cartão nem texto, e "Ler etiquetas" fica secundário enquanto o modo é oferecido (substitui o item 1 da Revisão 1). (2) A barra do rodapé fica como está: duas ações de avanço ocupam uma linha cada por regra do `BaseActionBar`, de `shared`. (3) "Não há etiquetas" perde o ícone, que encostava na borda em 640×360.
+
 ## 2. Escopo
 
 **Dentro:** `MeasureView` (admin e estoquista) e `CookCardView` (cozinheiro); insumo bruto, revenda e semi-preparado; fim do grupo, envio e próximo grupo; correção do "Medir de novo" do insumo que não é semi-preparado (§6.6).

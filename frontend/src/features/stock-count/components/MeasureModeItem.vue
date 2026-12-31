@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // One item of the measure mode (Stock-Count 70 §6.1): its name, the value, the units, the pad and the way on.
-import { ArrowLeft, ArrowRight, Check, CircleAlert, ListPlus, Minus, Plus, ScanLine, Tag } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, CircleAlert, ListPlus, Minus, Plus, ScanLine, Tag } from '@lucide/vue'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 
 import { BaseButton, BaseDialog } from '@/shared/components'
@@ -160,7 +160,7 @@ const neutral = 'border-border text-text-body'
             <Tag class="size-4 shrink-0" aria-hidden="true" />Ver etiquetas
           </button>
           <button v-if="session.canSayNoLabels.value" type="button" :class="[link, neutral, 'flex-1 justify-center']" @click="session.noLabels()">
-            <Check class="size-4 shrink-0" aria-hidden="true" />Não há etiquetas
+            Não há etiquetas
           </button>
           <button type="button" :class="[link, 'flex-1 justify-center border-primary text-primary']" @click="emit('readLabels')">
             <ScanLine class="size-4 shrink-0" aria-hidden="true" />Ler etiquetas
