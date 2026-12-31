@@ -4,7 +4,7 @@
 import { ArrowLeft, ListChecks, RefreshCw, ScanLine, Search, SearchX, Send, TriangleAlert, UserRound } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useEventListener } from '@vueuse/core'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { onBeforeRouteLeave, RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
@@ -122,9 +122,13 @@ async function confirmSend(): Promise<void> {
   }
   if (message) notice.value = message
 }
-function viewPending(): void {
+const itemsCard = useTemplateRef<HTMLElement>('itemsCard')
+/** The filter keeps the position (NAV-01, Revisão 8), and the dialog opens from the foot: the screen goes to the list. */
+async function viewPending(): Promise<void> {
   pendingOpen.value = false
-  setFilter({ tab: 'pending' })
+  await setFilter({ tab: 'pending' })
+  await nextTick()
+  itemsCard.value?.scrollIntoView({ block: 'start' })
 }
 
 // --- leaving with a measurement not saved -----------------------------------------------------------
@@ -240,7 +244,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
         <BaseProgress :value="card.counted + card.excluded" :max="card.total" size="sm" :tone="sent ? 'success' : 'brand'" :label="`Progresso de ${card.name}`" class="w-full max-w-xs" />
       </div>
 
-      <section data-part="items-card" aria-labelledby="items-title" class="flex flex-col overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
+      <section ref="itemsCard" data-part="items-card" aria-labelledby="items-title" class="flex scroll-mt-28 flex-col overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
         <h2 id="items-title" class="sr-only">Itens do cartão</h2>
         <div data-part="items-toolbar" class="flex flex-col gap-3 border-b border-divider p-4 md:flex-row md:items-center">
           <div class="shrink-0">

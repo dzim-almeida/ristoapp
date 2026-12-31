@@ -10,6 +10,7 @@
 - Medição: os filtros por situação acompanham o que foi salvo (o medido sai de "Pendentes" ao voltar e aparece em "Contados"), a troca de aba não mostra a lista da aba anterior e o salvamento de quem já saiu da tela atualiza lista e contadores.
 ### Alterado
 - Cartão enviado em verde (selo, barra de progresso e "Enviado por"), no progresso, na medição e nas telas do cozinheiro.
+- Clicar num cartão ou filtro (Visão Geral, medição, Conferência, Resultado, cartão do cozinheiro) não leva mais a tela ao topo; "Ver itens pendentes" rola até a lista.
 
 ## 2026-12-30 — "Produzido", "Comprado" e "Só em preparos" (Tech-spec 35)
 **Módulos afetados:** stock-count (frontend)

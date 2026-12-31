@@ -262,9 +262,12 @@ describe('MeasureView', () => {
     await flushPromises()
     expect(submit).not.toHaveBeenCalled()
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Ainda há insumos sem medição neste cartão')
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView')
     ;[...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((node) => node.textContent?.trim() === 'Ver itens pendentes')!.click()
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ aba: 'pendentes' })
+    // The router keeps the position on a filter of the count, so the screen goes to the list itself
+    expect(scrolled.mock.contexts).toContain(wrapper!.get('[data-part="items-card"]').element)
   })
 
   it.each(['awaiting_validation', 'cancelled'] as const)('keeps a %s count read only', async (status) => {

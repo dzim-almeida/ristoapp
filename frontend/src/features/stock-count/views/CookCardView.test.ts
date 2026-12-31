@@ -150,9 +150,12 @@ describe('CookCardView', () => {
     await flushPromises()
     expect(submit).not.toHaveBeenCalled()
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Ainda há insumos sem medição neste cartão')
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView')
     dialogButton('Ver itens pendentes').click()
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ aba: 'pendentes' })
+    // The router keeps the position on a filter of the count, so the screen goes to the list itself
+    expect(scrolled.mock.contexts).toContain(wrapper!.get('[data-part="items-card"]').element)
   })
 
   it('sends the card after the confirmation, shows the notice and turns read only', async () => {

@@ -46,7 +46,7 @@ export const stockCountRoutes: RouteRecordRaw[] = [
     redirect: () => ({ name: auth().hasRole('cook') ? MY_COUNTS_ROUTE_NAME : OVERVIEW_ROUTE_NAME }),
     meta: { title: 'Contagem', nav: { icon: ClipboardList, order: 40 }, roles: ['admin', 'stockist', 'cook'] },
     children: [
-      { path: '', name: OVERVIEW_ROUTE_NAME, component: () => import('./views/StockCountView.vue'), beforeEnter: requireMember },
+      { path: '', name: OVERVIEW_ROUTE_NAME, component: () => import('./views/StockCountView.vue'), meta: { keepScrollOnFilter: true }, beforeEnter: requireMember },
       // Static titles: the breadcrumb reads only meta.title (Stock-Count 07 D2)
       { path: 'nova', name: NEW_COUNT_ROUTE_NAME, component: () => import('./views/NewCountView.vue'), meta: { title: 'Nova Contagem' }, beforeEnter: requireMember },
       // Progress and measurement (Stock-Count 10): admin and stockist; who measures is the API's rule
@@ -61,7 +61,7 @@ export const stockCountRoutes: RouteRecordRaw[] = [
         path: 'execucoes/:executionId/grupos/:groupId',
         name: MEASURE_ROUTE_NAME,
         component: () => import('./views/MeasureView.vue'),
-        meta: { title: 'Medição' },
+        meta: { title: 'Medição', keepScrollOnFilter: true },
         beforeEnter: requireMember,
       },
       // The review of the admin (Stock-Count 11): the stockist sees the result after the submission
@@ -69,7 +69,7 @@ export const stockCountRoutes: RouteRecordRaw[] = [
         path: 'execucoes/:executionId/conferencia',
         name: REVIEW_ROUTE_NAME,
         component: () => import('./views/ReviewView.vue'),
-        meta: { title: 'Conferência' },
+        meta: { title: 'Conferência', keepScrollOnFilter: true },
         beforeEnter: requireAdmin,
       },
       // The result (Stock-Count 12): the admin of a completed count, the stockist from the submission on
@@ -77,7 +77,7 @@ export const stockCountRoutes: RouteRecordRaw[] = [
         path: 'execucoes/:executionId/resultado',
         name: RESULT_ROUTE_NAME,
         component: () => import('./views/ResultView.vue'),
-        meta: { title: 'Resultado' },
+        meta: { title: 'Resultado', keepScrollOnFilter: true },
         beforeEnter: requireMember,
       },
       // The report and the cycle CMV (Stock-Count 21 and 32): money, admin only (D4)
@@ -103,7 +103,7 @@ export const stockCountRoutes: RouteRecordRaw[] = [
         path: 'minhas/:executionId/cartoes/:cardId',
         name: COOK_CARD_ROUTE_NAME,
         component: () => import('./views/CookCardView.vue'),
-        meta: { title: 'Cartão' },
+        meta: { title: 'Cartão', keepScrollOnFilter: true },
         beforeEnter: requireCook,
       },
     ],

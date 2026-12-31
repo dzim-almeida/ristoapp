@@ -2,7 +2,7 @@
 import { ArrowLeft, ArrowRight, Info, ListChecks, RefreshCw, ScanLine, Search, SearchX, Send, TriangleAlert, UserRound } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useEventListener } from '@vueuse/core'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
@@ -188,9 +188,13 @@ async function confirmSend(): Promise<void> {
   }
   if (message) void router.push({ name: EXECUTION_ROUTE_NAME, params: { executionId: executionId.value }, state: { notice: message } })
 }
-function viewPendingItems(): void {
+const itemsCard = useTemplateRef<HTMLElement>('itemsCard')
+/** The filter keeps the position (NAV-01, Revisão 8), and the dialog opens from the foot: the screen goes to the list. */
+async function viewPendingItems(): Promise<void> {
   pendingOpen.value = false
-  setFilter({ tab: 'pending' })
+  await setFilter({ tab: 'pending' })
+  await nextTick()
+  itemsCard.value?.scrollIntoView({ block: 'start' })
 }
 
 // --- leaving with a measurement not saved -----------------------------------------------------------
@@ -329,7 +333,7 @@ const progressRoute = computed<RouteLocationRaw>(() =>
 
       <!-- One card: the tabs and the search at the top, the items under them (option B2 of the Figma,
            Stock-Count 14 item 8). The search takes all the room left in the row; on phones it goes under the tabs -->
-      <section data-part="items-card" aria-labelledby="items-title" class="flex flex-col overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
+      <section ref="itemsCard" data-part="items-card" aria-labelledby="items-title" class="flex scroll-mt-28 flex-col overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
         <h2 id="items-title" class="sr-only">Itens do grupo</h2>
         <div data-part="items-toolbar" class="flex flex-col gap-3 border-b border-divider p-4 md:flex-row md:items-center">
           <!-- On a phone the three tabs share the width and wrap into two lines when they must: a sideways scroll
