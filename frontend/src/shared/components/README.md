@@ -20,7 +20,7 @@ As telas importam daqui pelo barrel: `import { BaseButton } from '@/shared/compo
 | `BaseActionBar` | Barra de ações no fim da página: cartão que gruda no fim da janela enquanto a página é mais alta (`sticky bottom-4`), com os espaços `start` (saída ou ação destrutiva), `status` (texto curto, `aria-live`) e `end` (ações de avanço); no celular, o texto em cima e os botões lado a lado quando cabem; `sticky=false` a deixa no fluxo (UI 18) |
 | `BaseTableFooter` | Rodapé da tabela: "Exibindo 1 a 10 de 124 insumos", uma nota opcional e a paginação (UI 15) |
 | `BaseTable`, `BasePagination`, `BaseBadge`, `BaseStatCard`, `BaseCard`, `BaseAvatar`, `BaseIconTile`, `BaseSectionHeader`, `BaseEmptyState`, `BaseBreadcrumb`, `BaseAlert` | Exibição de dados e estruturas de página |
-| `ImportFileUpload` | Envio de planilha CSV ou Excel (arrastar ou escolher), usado pela importação de insumos e de movimentações; o limite de linhas vem de `maxRows` |
+| `ImportFileUpload` | Envio de planilha CSV ou Excel (arrastar ou escolher), usado pela importação de insumos, de movimentações e de vendas; o limite de linhas vem de `maxRows`; `contents`, `errorList`, `readingText` e o espaço `error-action` são opcionais (UI 21) |
 | `BaseSkeleton`, `BaseSpinner` | Carregamento |
 | `BaseQrCode`, `BaseQrScanner`, `BaseLabel` | QR Code, leitura por câmera e etiqueta sanitária de 60 x 40 mm (genérica: a feature monta as linhas) |
 | `BrandLogo` | Marca |

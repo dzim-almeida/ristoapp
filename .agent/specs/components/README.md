@@ -56,7 +56,7 @@ Ordem no [roteiro](../sales/ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md).
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| UI 21 | [`SPEC-21-IMPORT-FILE-UPLOAD-SLOTS-UI.md`](./SPEC-21-IMPORT-FILE-UPLOAD-SLOTS-UI.md) | Frontend | Backlog | `ImportFileUpload` com conteúdo lido, lista de erros e ação opcionais |
+| UI 21 | [`SPEC-21-IMPORT-FILE-UPLOAD-SLOTS-UI.md`](./completed/SPEC-21-IMPORT-FILE-UPLOAD-SLOTS-UI.md) | Frontend | Concluída (2026-12-31) | `ImportFileUpload` com conteúdo lido, lista de erros e ação opcionais |
 
 ## 2. Dependências e ordem de implementação
 

@@ -173,7 +173,7 @@ Branch `feat/sales-remodel`. Ordem, cuidados, deploy e verificação no [roteiro
 | B1 | [Sales 33](../../specs/sales/completed/SPEC-33-OPERATIONAL-DAY-SALES.md) | Backend | Dia operacional | 250 | — |
 | B2 | [Sales 34](../../specs/sales/completed/SPEC-34-RESALE-SUGGESTIONS-SALES.md) | Backend | Sugestão de revenda e ficha inativa | 252, 253 | A4 no ar |
 | B3 | [Sales 35](../../specs/sales/completed/SPEC-35-PARTIAL-PREVIEW-COLUMNS-SALES.md) | Backend | Consumo com pendências; colunas reconhecidas no erro | 242, 249 | A2 |
-| B4 | [UI 21](../../specs/components/SPEC-21-IMPORT-FILE-UPLOAD-SLOTS-UI.md) | Frontend | Espaços opcionais no `ImportFileUpload` | 257 | — |
+| B4 | [UI 21](../../specs/components/completed/SPEC-21-IMPORT-FILE-UPLOAD-SLOTS-UI.md) | Frontend | Espaços opcionais no `ImportFileUpload` | 257 | — |
 | B5 | [Sales 36](../../specs/sales/SPEC-36-FRONT-PRODUCTS-CONSUMPTION-TABLES-SALES.md) | Frontend | Tabelas de produtos e de consumo, com cartões | 244, 252 a 254, 256, 258 | A4, B2 |
 | B6 | [Sales 37](../../specs/sales/SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md) | Frontend | A página única | 240 a 246, 248 a 251, 255, 257 a 259 | B1, B3, B4, B5 |
 | B7 | [Sales 38](../../specs/sales/SPEC-38-FRONT-POSTING-RESULT-SALES.md) | Frontend | O resultado na página | 247 | B6 |

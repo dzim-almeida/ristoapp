@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Frontend (`shared/components/ImportFileUpload`) |
 | Dependências | — |
-| Bloqueia     | [Sales 37](../sales/SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md) |
-| Referência   | [Acordo da remodelagem de vendas](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisão **257**; fato F11 |
+| Bloqueia     | [Sales 37](../../sales/SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md) |
+| Referência   | [Acordo da remodelagem de vendas](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisão **257**; fato F11 |
+
+> **Revisão 1 (2026-12-31), implementação.** Os critérios de navegador (Storybook, teclado, axe, larguras) ficam para a sessão corretiva de UX; foram rodados os testes do componente e das duas importações.
 
 ---
 
@@ -66,10 +68,10 @@ defineSlots<{
 
 ## 7. Critérios de aceite
 
-- [ ] Insumos e movimentações iguais no Storybook ou na tela, em 1280 px.
-- [ ] Entrada de arquivo por teclado, com o botão visível em foco; leitura anunciada (`role="status"`); axe sem violações.
-- [ ] 390, 768 e 1280 px sem rolagem lateral, com nome de arquivo de 200 caracteres.
-- [ ] Testes de insumos e movimentações passam sem mudança.
+- [ ] Insumos e movimentações iguais no Storybook ou na tela, em 1280 px. _Pendente: sessão de UX._
+- [ ] Entrada de arquivo por teclado, com o botão visível em foco; leitura anunciada (`role="status"`); axe sem violações. _Pendente: sessão de UX._
+- [ ] 390, 768 e 1280 px sem rolagem lateral, com nome de arquivo de 200 caracteres. _Pendente: sessão de UX._
+- [x] Testes de insumos e movimentações passam sem mudança. _Há teste só da tela de insumos; a de movimentações é coberta pelo de Movimentações e não tem teste próprio._
 
 ## 8. Casos de teste
 

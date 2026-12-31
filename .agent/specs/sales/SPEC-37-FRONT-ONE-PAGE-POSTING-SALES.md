@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Sales 33](./completed/SPEC-33-OPERATIONAL-DAY-SALES.md), [Sales 35](./completed/SPEC-35-PARTIAL-PREVIEW-COLUMNS-SALES.md), [UI 21](../components/SPEC-21-IMPORT-FILE-UPLOAD-SLOTS-UI.md), [Sales 36](./SPEC-36-FRONT-PRODUCTS-CONSUMPTION-TABLES-SALES.md) |
+| Dependências | [Sales 33](./completed/SPEC-33-OPERATIONAL-DAY-SALES.md), [Sales 35](./completed/SPEC-35-PARTIAL-PREVIEW-COLUMNS-SALES.md), [UI 21](../components/completed/SPEC-21-IMPORT-FILE-UPLOAD-SLOTS-UI.md), [Sales 36](./SPEC-36-FRONT-PRODUCTS-CONSUMPTION-TABLES-SALES.md) |
 | Bloqueia     | [Sales 38](./SPEC-38-FRONT-POSTING-RESULT-SALES.md), [Sales 41](./SPEC-41-FRONT-HISTORY-SALES.md) |
 | Referência   | [Acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **240 a 246, 248 a 251, 255, 257 a 259**. Sem frame no Figma. Referência de tela: [Tech-spec 29](../tech-spec/completed/SPEC-29-FRONT-IMPORT-TECH-SPEC.md) e `ImportRecipesView.vue` |
 
