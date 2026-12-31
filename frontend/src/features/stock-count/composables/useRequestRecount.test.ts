@@ -69,14 +69,14 @@ describe('useRequestRecount', () => {
     expect(await api.batch.recount(ID, ids, 'Diferença grande demais.', null, null, ['Laticínios', 'Hortifruti'])).toBe(true)
     await flushPromises()
     expect(batch).toHaveBeenLastCalledWith(ID, { items: ids.map((item_id) => ({ item_id, version: ITEM.version })), reason: 'Diferença grande demais.' })
-    expect(router.options.history.state.notice).toBe('Recontagem de 3 itens pedida. Os cartões Laticínios e Hortifruti voltaram para os responsáveis.')
+    expect(router.options.history.state.notice).toBe('Recontagem de 3 itens pedida. Os grupos Laticínios e Hortifruti voltaram para os responsáveis.')
 
     // Giving the cards to someone
     await router.push(`/contagem/execucoes/${ID}/conferencia`)
     expect(await api.batch.recount(ID, [ITEM.id], 'Diferença grande demais.', DAVI.id, DAVI.name, ['Laticínios'])).toBe(true)
     await flushPromises()
     expect(batch).toHaveBeenLastCalledWith(ID, { items: [{ item_id: ITEM.id, version: ITEM.version }], reason: 'Diferença grande demais.', responsible_id: DAVI.id })
-    expect(router.options.history.state.notice).toBe('Recontagem de 1 item pedida. O cartão Laticínios voltou para Davi Santos.')
+    expect(router.options.history.state.notice).toBe('Recontagem de 1 item pedida. O grupo Laticínios voltou para Davi Santos.')
   })
 
   it('keeps the text of before the cards on a count without them', async () => {

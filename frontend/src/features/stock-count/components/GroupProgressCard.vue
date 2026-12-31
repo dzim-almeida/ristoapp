@@ -25,7 +25,7 @@ const {
   labels?: LabelTotals | null
   /** The next card to measure ("Continuar em ..."): red border (Figma 1880). */
   highlighted?: boolean
-  /** The user is the responsible of the card: "Seu cartão". */
+  /** The user is the responsible of the card: "Seu grupo". */
   mine?: boolean
   canSubmit?: boolean
   canAssign?: boolean
@@ -45,7 +45,7 @@ const chip = computed(() => {
 })
 const submittedText = computed(() => cardSubmittedText(full.value, now))
 const submitLabel = computed(() =>
-  !mine && card.responsible ? `Enviar no lugar de ${firstName(card.responsible.name)}` : 'Enviar cartão',
+  !mine && card.responsible ? `Enviar no lugar de ${firstName(card.responsible.name)}` : 'Enviar grupo',
 )
 </script>
 
@@ -85,7 +85,7 @@ const submitLabel = computed(() =>
         <p data-part="card-responsible" class="inline-flex min-w-0 items-center gap-1.5 text-sm text-text-body">
           <UserRound class="size-4 shrink-0 text-text-muted" aria-hidden="true" />{{ cardResponsibleText(full) }}
         </p>
-        <BaseBadge v-if="mine" data-part="card-mine" tone="brand" shape="pill" size="sm">Seu cartão</BaseBadge>
+        <BaseBadge v-if="mine" data-part="card-mine" tone="brand" shape="pill" size="sm">Seu grupo</BaseBadge>
       </div>
       <p v-if="submittedText" data-part="card-submitted" class="text-sm font-medium text-success-text">{{ submittedText }}</p>
       <div v-if="canSubmit || canAssign" data-part="card-actions" class="flex flex-wrap items-center gap-2">

@@ -86,8 +86,8 @@ const settle = async (ms = 450) => {
   await flushPromises()
 }
 /** The selects of the cards section; the count's responsible has no accessible `label` prop. */
-const cardSelects = () => wrapper!.findAllComponents(BaseSelect).filter((select) => String(select.props('label') ?? '').startsWith('Responsável do cartão'))
-const countSelect = () => wrapper!.findAllComponents(BaseSelect).find((select) => !String(select.props('label') ?? '').startsWith('Responsável do cartão'))!
+const cardSelects = () => wrapper!.findAllComponents(BaseSelect).filter((select) => String(select.props('label') ?? '').startsWith('Responsável do grupo'))
+const countSelect = () => wrapper!.findAllComponents(BaseSelect).find((select) => !String(select.props('label') ?? '').startsWith('Responsável do grupo'))!
 const clickStart = async () => {
   await button('Iniciar contagem').trigger('click')
   await flushPromises()
@@ -99,7 +99,7 @@ describe('NewCountView', () => {
     const create = vi.spyOn(stockCountService, 'createExecution').mockResolvedValue(executionDetail())
     await mountView()
     expect(wrapper!.get('h1').text()).toBe('Nova Contagem')
-    expect(wrapper!.text()).toContain('Dê um nome, escolha o que contar e quem conta cada cartão.')
+    expect(wrapper!.text()).toContain('Dê um nome, escolha o que contar e quem conta cada grupo.')
     // F15 (2026-12-04): it opens on the complete count
     expect(wrapper!.getComponent(CountKindCards).props('modelValue')).toBe('complete')
 
@@ -216,7 +216,7 @@ describe('NewCountView: cards and responsibles (Stock-Count 55 §8.5)', () => {
     expect(cardSelects()).toHaveLength(3)
     expect(cardSelects()[0]!.props('modelValue')).toBeNull()
     expect(cardSelects()[0]!.props('options')[0]).toMatchObject({ value: null, label: expect.stringContaining('Mesmo da contagem (') })
-    expect(wrapper!.text()).toContain('3 cartões')
+    expect(wrapper!.text()).toContain('3 grupos')
   })
 
   it('sends the card handed to the cook and leaves the others out', async () => {
@@ -266,7 +266,7 @@ describe('NewCountView: cards and responsibles (Stock-Count 55 §8.5)', () => {
 
     expect(cardSelects()).toHaveLength(0)
     expect(wrapper!.findAll('[data-part="card-self"]').map((node) => node.text())).toEqual(['Você', 'Você', 'Você'])
-    expect(wrapper!.get('[data-part="cards-note"]').text()).toBe('Você fica com todos os cartões. Só o administrador distribui os cartões.')
+    expect(wrapper!.get('[data-part="cards-note"]').text()).toBe('Você fica com todos os grupos. Só o administrador distribui os grupos.')
     await clickStart()
     expect(create.mock.lastCall![0]).toMatchObject({ responsible_id: null, modality: null })
     expect(create.mock.lastCall![0].cards).toBeUndefined()
@@ -277,7 +277,7 @@ describe('NewCountView: cards and responsibles (Stock-Count 55 §8.5)', () => {
     await mountView()
     await scope('item_groups')
 
-    expect(wrapper!.get('[data-part="cards-empty"]').text()).toBe('Os cartões aparecem quando você escolher o que contar.')
+    expect(wrapper!.get('[data-part="cards-empty"]').text()).toBe('Os grupos aparecem quando você escolher o que contar.')
   })
 
   it('names the chosen item groups that have nothing to count', async () => {
@@ -302,7 +302,7 @@ describe('NewCountView: cards and responsibles (Stock-Count 55 §8.5)', () => {
 
     await clickStart()
     await settle(50)
-    expect(wrapper!.get('[data-part="cards-error"]').text()).toBe('Os cartões mudaram desde a prévia. Confira os responsáveis e tente de novo.')
+    expect(wrapper!.get('[data-part="cards-error"]').text()).toBe('Os grupos desta contagem mudaram desde a prévia. Confira os responsáveis e tente de novo.')
     expect(vi.mocked(stockCountService.previewSelection).mock.calls.length).toBeGreaterThan(calls)
   })
 
@@ -314,7 +314,7 @@ describe('NewCountView: cards and responsibles (Stock-Count 55 §8.5)', () => {
     await settle()
 
     await clickStart()
-    expect(wrapper!.get('[data-part="cards-error"]').text()).toBe('Escolha um responsável ativo para cada cartão (administrador, estoquista ou cozinheiro).')
+    expect(wrapper!.get('[data-part="cards-error"]').text()).toBe('Escolha um responsável ativo para cada grupo (administrador, estoquista ou cozinheiro).')
   })
 })
 

@@ -63,7 +63,7 @@ function screen(execution: CookExecution, items: ExecutionItem[] = ITEMS): Story
   }
 }
 
-/** The card in progress: blind, no balance, "Enviar cartão" at the foot. */
+/** The card in progress: blind, no balance, "Enviar grupo" at the foot. */
 export const MedindoOCartao = screen(cookExecution())
 /** The card sent by the cook, read only. */
 export const CartaoEnviado = screen(

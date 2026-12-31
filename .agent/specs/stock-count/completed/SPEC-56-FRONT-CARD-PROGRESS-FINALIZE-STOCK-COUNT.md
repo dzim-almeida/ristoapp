@@ -20,6 +20,8 @@
 
 > **Revisão 3 (2026-12-31), pedido do usuário:** cartão enviado em verde: selo "ENVIADO", barra de progresso e "Enviado por" (no cartão do progresso e a barra na medição). A barra de um cartão não enviado não muda. A D9 separava "ENVIADO" de "CONTADO" pela cor; os dois passam a ser verdes a pedido do usuário, e o texto do selo os distingue.
 
+> **Revisão (2026-12-31):** nos textos de tela, "cartão" passa a ser "grupo" (a parte da contagem que alguém mede e envia). Identificadores, códigos `CARD_*`, rotas e contrato não mudam.
+
 ---
 
 ## 1. Objetivo

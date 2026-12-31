@@ -35,7 +35,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 // The cards submitted of the cards in the count (Stock-Count 56 §8.3); none without cards
 const submittedCards = computed(() => groups.filter((group) => group.submitted_at !== null).length)
-const cardsText = computed(() => `${submittedCards.value} de ${groups.length} ${groups.length === 1 ? 'cartão enviado' : 'cartões enviados'}`)
+const cardsText = computed(() => `${submittedCards.value} de ${groups.length} ${groups.length === 1 ? 'grupo enviado' : 'grupos enviados'}`)
 
 const detail = computed(() => `de ${plural(progress.total, 'insumo contado', 'insumos contados')}`)
 // An item in two groups counts in both: the sum of the groups passes the total by it
@@ -59,7 +59,7 @@ const sharedText = computed(() =>
       {{ progress.total === 1 ? 'insumo contado' : 'insumos contados' }}
     </p>
     <BaseProgress :value="progress.counted" :max="progress.total" size="sm" :label="`Progresso da contagem: ${progress.counted} de ${plural(progress.total, 'insumo', 'insumos')}`" />
-    <p v-if="groups.length > 0" data-part="cards-submitted-bar" class="text-xs text-text-muted">{{ submittedCards }}/{{ groups.length }} {{ groups.length === 1 ? 'cartão' : 'cartões' }}</p>
+    <p v-if="groups.length > 0" data-part="cards-submitted-bar" class="text-xs text-text-muted">{{ submittedCards }}/{{ groups.length }} {{ groups.length === 1 ? 'grupo' : 'grupos' }}</p>
   </div>
   <section v-else aria-labelledby="progress-title" class="flex flex-col gap-4 rounded-2xl border border-border/90 bg-surface p-5 shadow-field sm:p-6">
     <h2 id="progress-title" class="sr-only">Progresso</h2>

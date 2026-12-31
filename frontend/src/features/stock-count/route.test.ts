@@ -112,7 +112,7 @@ describe('stock-count route', () => {
     expect(children.find((child) => child.name === MY_COUNTS_ROUTE_NAME)).toMatchObject({ path: 'minhas', meta: { title: 'Minhas contagens' }, beforeEnter: requireCook })
     expect(children.find((child) => child.name === COOK_CARD_ROUTE_NAME)).toMatchObject({
       path: 'minhas/:executionId/cartoes/:cardId',
-      meta: { title: 'Cartão' },
+      meta: { title: 'Grupo da contagem' },
       beforeEnter: requireCook,
     })
   })

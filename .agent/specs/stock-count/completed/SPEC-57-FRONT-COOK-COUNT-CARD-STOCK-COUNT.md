@@ -20,6 +20,8 @@
 
 > **Revisão 4 (2026-12-31), pedido do usuário:** o cartão enviado fica verde em "Minhas contagens" (selo, barra e "Enviado por") e na tela do cartão (barra e selo), como na [Stock-Count 56](./SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) Revisão 3. A situação da contagem não muda.
 
+> **Revisão (2026-12-31):** nos textos de tela, "cartão" passa a ser "grupo" (a parte da contagem que alguém mede e envia). Identificadores, códigos `CARD_*`, rotas e contrato não mudam.
+
 ---
 
 ## 1. Objetivo

@@ -66,7 +66,7 @@ describe('useCountLabelReading', () => {
     const reading = useCountLabelReading(ID)
     await reading.read({ code: 'L-0231-1' })
     expect(reading.rows.value).toHaveLength(1)
-    expect(reading.rows.value[0]).toMatchObject({ status: 'refused', message: 'Este insumo é do cartão de outra pessoa. Só o responsável do cartão lê as etiquetas dele.' })
+    expect(reading.rows.value[0]).toMatchObject({ status: 'refused', message: 'Este insumo é do grupo de outra pessoa. Só o responsável do grupo lê as etiquetas dele.' })
   })
 
   it('asks the weight of a pot and reads it again with the weight; "Não ler" drops it', async () => {

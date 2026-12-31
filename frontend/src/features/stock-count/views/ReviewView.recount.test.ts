@@ -91,7 +91,7 @@ describe('ReviewView', () => {
     await markItems(0, 1)
     await openBatch()
     const dialog = document.querySelector('[role="dialog"]')!
-    expect(dialog.textContent).toContain('Os cartões destes itens voltam para medição.')
+    expect(dialog.textContent).toContain('Os grupos destes itens voltam para medição.')
     expect([...dialog.querySelectorAll('[data-part="item-card"]')].map((node) => node.textContent)).toEqual(['Bebidas do Salão', 'Bebidas do Salão'])
     await type('Diferença grande demais')
     dialogButton('Pedir recontagem de 2 itens').click()
@@ -100,7 +100,7 @@ describe('ReviewView', () => {
     expect(recount).toHaveBeenCalledWith(executionWithCards().id, expect.objectContaining({ reason: 'Diferença grande demais' }))
     expect(recount.mock.calls[0]![1]).not.toHaveProperty('responsible_id')
     expect(router.currentRoute.value.name).toBe(EXECUTION_ROUTE_NAME)
-    expect(router.options.history.state.notice).toBe('Recontagem de 2 itens pedida. O cartão Bebidas do Salão voltou para o responsável.')
+    expect(router.options.history.state.notice).toBe('Recontagem de 2 itens pedida. O grupo Bebidas do Salão voltou para o responsável.')
   })
 
   it('keeps the recount of a count without cards on the whole count (Stock-Count 58 · case 10)', async () => {

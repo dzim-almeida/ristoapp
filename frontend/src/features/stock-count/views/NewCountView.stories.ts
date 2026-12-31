@@ -79,7 +79,7 @@ export const Grupos: Story = {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole('radio', { name: /Parcial/ }))
     for (const group of GROUPS) await userEvent.click(await canvas.findByRole('checkbox', { name: group.name }))
-    await expect(await canvas.findByText('3 cartões')).toBeVisible()
+    await expect(await canvas.findByText('3 grupos')).toBeVisible()
   },
 }
 /** The complete count: every CMV item, one card per item group. */

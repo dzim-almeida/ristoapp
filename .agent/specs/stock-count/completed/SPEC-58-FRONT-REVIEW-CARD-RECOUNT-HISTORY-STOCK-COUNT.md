@@ -19,6 +19,8 @@
 
 > **Revisão (2026-12-31):** o pedido de recontagem em lote também sai do rodapé da gaveta de pendências ("Pedir recontagem (N)"); o diálogo e o corpo não mudam.
 
+> **Revisão (2026-12-31):** nos textos de tela, "cartão" passa a ser "grupo" (a parte da contagem que alguém mede e envia). Identificadores, códigos `CARD_*`, rotas e contrato não mudam.
+
 ---
 
 ## 1. Objetivo

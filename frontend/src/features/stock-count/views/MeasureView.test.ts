@@ -191,7 +191,7 @@ describe('MeasureView', () => {
     await mountView(other)
 
     expect(inputs().every((input) => input.props('disabled'))).toBe(true)
-    expect(wrapper!.get('[data-part="card-banner"]').text()).toBe('Este cartão é de Carla Lima. Só o responsável mede. Peça ao administrador para atribuí-lo a você.')
+    expect(wrapper!.get('[data-part="card-banner"]').text()).toBe('Este grupo é de Carla Lima. Só o responsável mede. Peça ao administrador para atribuí-lo a você.')
     expect(wrapper!.find('[data-part="status-banner"]').exists()).toBe(false)
     expect(wrapper!.find('[data-part="submit-card"]').exists()).toBe(false)
     wrapper!.unmount()
@@ -199,12 +199,12 @@ describe('MeasureView', () => {
     // The admin can assume the card
     const assign = vi.spyOn(stockCountService, 'assignCard').mockResolvedValue(MINE)
     await mountView(other, [executionItem(), PENDING_ITEM], 'admin')
-    expect(wrapper!.get('[data-part="card-banner"]').text()).toContain('Este cartão é de Carla Lima. Só o responsável mede.')
+    expect(wrapper!.get('[data-part="card-banner"]').text()).toContain('Este grupo é de Carla Lima. Só o responsável mede.')
     expect(inputs().every((input) => input.props('disabled'))).toBe(true)
-    await wrapper!.findAll('button').find((node) => node.text() === 'Assumir cartão')!.trigger('click')
+    await wrapper!.findAll('button').find((node) => node.text() === 'Assumir grupo')!.trigger('click')
     await flushPromises()
     expect(assign).toHaveBeenCalledWith(other.id, GROUP.id, SELF.id)
-    expect(wrapper!.text()).toContain(`Você assumiu o cartão ${GROUP.name}.`)
+    expect(wrapper!.text()).toContain(`Você assumiu o grupo ${GROUP.name}.`)
   })
 
   it('lets the responsible of the card measure even when the count is of another person', async () => {
@@ -227,14 +227,14 @@ describe('MeasureView', () => {
     expect(wrapper!.get('[data-part="card-banner"]').text()).toContain('Enviado por Rafael Souza')
     await wrapper!.get('[data-part="toggle-details"]').trigger('click')
     expect(wrapper!.getComponent(BaseProgress).props('tone')).toBe('success')
-    expect(wrapper!.get('[data-part="card-banner"]').text()).toContain('O cartão está só para leitura. Para corrigir, o administrador pede a recontagem.')
+    expect(wrapper!.get('[data-part="card-banner"]').text()).toContain('O grupo está só para leitura. Para corrigir, o administrador pede a recontagem.')
     expect(wrapper!.find('[data-part="submit-card"]').exists()).toBe(false)
     wrapper!.unmount()
 
     const old = executionInProgress({ responsible: SELF, groups: MINE.groups.map((group) => (group.id === GROUP.id ? { ...group, responsible: null } : group)) })
     await mountView(old)
     expect(inputs().every((input) => input.props('disabled'))).toBe(true)
-    expect(wrapper!.get('[data-part="card-banner"]').text()).toBe('Sem responsável gravado. Este cartão é de uma contagem anterior à divisão por responsável.')
+    expect(wrapper!.get('[data-part="card-banner"]').text()).toBe('Sem responsável gravado. Este grupo é de uma contagem anterior à divisão por responsável.')
   })
 
   it('sends the card from the foot: the dialog, the call and the way back to the progress with the notice', async () => {
@@ -245,12 +245,12 @@ describe('MeasureView', () => {
     await wrapper!.get('[data-part="submit-card"]').trigger('click')
     await flushPromises()
     expect(submit).not.toHaveBeenCalled()
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain(`Enviar o cartão ${GROUP.name}?`)
-    ;[...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((node) => node.textContent?.trim() === 'Enviar cartão')!.click()
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain(`Enviar o grupo ${GROUP.name}?`)
+    ;[...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((node) => node.textContent?.trim() === 'Enviar grupo')!.click()
     await flushPromises()
     expect(submit).toHaveBeenCalledWith(MINE.id, GROUP.id)
     expect(router.currentRoute.value.name).toBe(EXECUTION_ROUTE_NAME)
-    expect(router.options.history.state.notice).toBe(`Cartão ${GROUP.name} enviado.`)
+    expect(router.options.history.state.notice).toBe(`Grupo ${GROUP.name} enviado.`)
   })
 
   it('names the pending items instead of sending a card that is not complete', async () => {
@@ -261,7 +261,7 @@ describe('MeasureView', () => {
     await wrapper!.get('[data-part="submit-card"]').trigger('click')
     await flushPromises()
     expect(submit).not.toHaveBeenCalled()
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Ainda há insumos sem medição neste cartão')
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Ainda há insumos sem medição neste grupo')
     const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView')
     ;[...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((node) => node.textContent?.trim() === 'Ver itens pendentes')!.click()
     await flushPromises()
@@ -503,7 +503,7 @@ describe('MeasureView · the foot of the group (Stock-Count 41)', () => {
     await mountView(withGroups([{ counted: 6 }, { counted: 6 }, { counted: 0 }], [1, 3, 2]))
     expect(wrapper!.find('[data-part="next-group"]').exists()).toBe(false)
     expect(back()).toHaveLength(1)
-    expect(wrapper!.get('[data-part="submit-card"]').text()).toBe('Enviar cartão')
+    expect(wrapper!.get('[data-part="submit-card"]').text()).toBe('Enviar grupo')
     wrapper!.unmount()
 
     // Someone else's card (or sent): the way back is the primary action as before

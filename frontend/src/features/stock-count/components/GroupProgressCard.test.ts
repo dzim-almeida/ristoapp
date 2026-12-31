@@ -22,11 +22,11 @@ describe('GroupProgressCard', () => {
     expect(partial.emitted('open')).toHaveLength(1)
   })
 
-  it('shows the responsible, the "Seu cartão" badge and the sent line, with ENVIADO', () => {
+  it('shows the responsible, the "Seu grupo" badge and the sent line, with ENVIADO', () => {
     // Stock-Count 56 · case 21
     const mine = mountCard({}, { mine: true })
     expect(mine.get('[data-part="card-responsible"]').text()).toContain('Responsável: Carla Lima')
-    expect(mine.get('[data-part="card-mine"]').text()).toBe('Seu cartão')
+    expect(mine.get('[data-part="card-mine"]').text()).toBe('Seu grupo')
     expect(mountCard().find('[data-part="card-mine"]').exists()).toBe(false)
 
     const sent = mountCard({ counted: 6, submitted_at: '2026-12-21T14:32:00', submitted_by_name: 'Carla Lima' })
@@ -46,10 +46,10 @@ describe('GroupProgressCard', () => {
     expect(mountCard().getComponent(BaseBadge).props('tone')).toBe('amber')
   })
 
-  it('offers "Enviar cartão" or "Enviar no lugar de {nome}" and "Atribuir" outside the opening button', async () => {
+  it('offers "Enviar grupo" or "Enviar no lugar de {nome}" and "Atribuir" outside the opening button', async () => {
     // Stock-Count 56 · case 22
     const own = mountCard({ counted: 6 }, { mine: true, canSubmit: true })
-    expect(own.get('[data-part="card-actions"]').text()).toContain('Enviar cartão')
+    expect(own.get('[data-part="card-actions"]').text()).toContain('Enviar grupo')
     await own.get('[data-part="card-actions"] button').trigger('click')
     expect(own.emitted('submit')).toHaveLength(1)
 

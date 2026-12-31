@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// "Enviar o cartão {nome}?" (Stock-Count 56 §8.6): the card turns read only; to fix it, the admin asks a recount.
+// "Enviar o grupo {nome}?" (Stock-Count 56 §8.6): the card turns read only; to fix it, the admin asks a recount.
 import { Send } from '@lucide/vue'
 
 import { BaseAlert, BaseButton, BaseDialog } from '@/shared/components'
@@ -24,22 +24,22 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 <template>
   <BaseDialog
     v-model:open="open"
-    :title="`Enviar o cartão ${card.name}?`"
+    :title="`Enviar o grupo ${card.name}?`"
     :description="`${plural(card.counted, 'insumo', 'insumos')} · ${plural(card.excluded, 'excluído', 'excluídos')}`"
     :icon="Send"
   >
     <div class="flex flex-col gap-3">
       <BaseAlert v-if="self" data-part="self-notice" tone="info">
-        Depois de enviado, o cartão fica só para leitura. Se precisar corrigir, avise o administrador: ele pede a recontagem.
+        Depois de enviado, o grupo fica só para leitura. Se precisar corrigir, avise o administrador: ele pede a recontagem.
       </BaseAlert>
-      <BaseAlert v-else tone="info">Depois de enviado, o cartão fica só para leitura. Para corrigir, o administrador pede a recontagem dos itens.</BaseAlert>
+      <BaseAlert v-else tone="info">Depois de enviado, o grupo fica só para leitura. Para corrigir, o administrador pede a recontagem dos itens.</BaseAlert>
       <BaseAlert v-if="foreign && card.responsible" data-part="foreign-warning" tone="warning">
-        Este cartão é de {{ card.responsible.name }}. Você vai enviá-lo no lugar dele.
+        Este grupo é de {{ card.responsible.name }}. Você vai enviá-lo no lugar dele.
       </BaseAlert>
     </div>
     <template #footer>
       <BaseButton variant="secondary" :disabled="pending" @click="open = false">Voltar</BaseButton>
-      <BaseButton :loading="pending" @click="emit('confirm')">Enviar cartão</BaseButton>
+      <BaseButton :loading="pending" @click="emit('confirm')">Enviar grupo</BaseButton>
     </template>
   </BaseDialog>
 </template>

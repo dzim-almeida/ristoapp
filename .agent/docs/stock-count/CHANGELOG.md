@@ -13,6 +13,7 @@
 
 ### Alterado
 - Conferência: o pote não encontrado pode ser "Descartada"; sai como perda pelo saldo do lote, e não como consumo (Stock-Count 63, acordo 205).
+- Na tela, a parte da contagem que alguém mede e envia passa a se chamar "grupo" no lugar de "cartão" (frontend e mensagens da API). Identificadores, códigos `CARD_*`, rotas e contrato não mudam; "grupo de insumo" continua sendo o cadastro do estoque.
 
 ## 2026-12-31 — Correções da contagem: erros e visual
 **Módulos afetados:** stock-count (frontend)

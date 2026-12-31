@@ -10,7 +10,7 @@ import { cutText, type LabelTotals } from '../utils'
 
 const { code, subtitle, items, labels = null, cutAt, now, pending = false } = defineProps<{
   code: string
-  /** "Contagem da semana · 3 cartões · 148 insumos". */
+  /** "Contagem da semana · 3 grupos · 148 insumos". */
   subtitle: string
   items: number
   labels?: LabelTotals | null
@@ -45,7 +45,7 @@ const cards = computed(() => [
         </div>
       </dl>
       <BaseAlert tone="warning" :icon="TriangleAlert" title="A finalização é o corte do ciclo">
-        Cada cartão é levado ao corte pelo livro: as compras, produções e outros lançamentos com data entre o envio do cartão e agora entram na conta. Um movimento
+        Cada grupo é levado ao corte pelo livro: as compras, produções e outros lançamentos com data entre o envio do grupo e agora entram na conta. Um movimento
         que ninguém lançou aparece na próxima contagem, como falta ou sobra. Finalizar de novo, depois de uma recontagem, não muda o corte.
       </BaseAlert>
       <p data-part="cut" class="text-sm text-text-muted">Corte: <span class="font-semibold text-text">{{ cut }}</span></p>

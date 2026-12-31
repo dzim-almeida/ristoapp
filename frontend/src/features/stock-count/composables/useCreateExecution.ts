@@ -19,7 +19,7 @@ const INVALID_FIELD_MESSAGES: Record<string, string> = {
   item_group_ids: 'Algum grupo escolhido não existe mais. Atualize a página e escolha de novo.',
   item_ids: 'Algum insumo da seleção não existe ou está inativo.',
 }
-const CARDS_CHANGED_MESSAGE = 'Os cartões mudaram desde a prévia. Confira os responsáveis e tente de novo.'
+const CARDS_CHANGED_MESSAGE = 'Os grupos desta contagem mudaram desde a prévia. Confira os responsáveis e tente de novo.'
 const NAME_MESSAGE = 'Dê um nome à contagem, com até 80 caracteres.'
 
 /**
@@ -78,10 +78,10 @@ export function useCreateExecution(onCreated?: () => void) {
           previewStale.value = true
         } else selectionError.value = INVALID_FIELD_MESSAGES[fields.find((field) => field && field in INVALID_FIELD_MESSAGES) ?? ''] ?? INVALID_FIELD_MESSAGES.item_ids!
       } else if (code in SELECTION_MESSAGES) selectionError.value = SELECTION_MESSAGES[code]!
-      else if (code === 'CARD_RESPONSIBLE_INVALID') cardsError.value = 'Escolha um responsável ativo para cada cartão (administrador, estoquista ou cozinheiro).'
+      else if (code === 'CARD_RESPONSIBLE_INVALID') cardsError.value = 'Escolha um responsável ativo para cada grupo (administrador, estoquista ou cozinheiro).'
       else if (code === 'CARD_RESPONSIBLE_REQUIRED') {
         const names = toApiError(error).details.map((detail) => detail.message).filter(Boolean).join(', ')
-        cardsError.value = names ? `Escolha um responsável para: ${names}.` : 'Escolha um responsável para cada cartão.'
+        cardsError.value = names ? `Escolha um responsável para: ${names}.` : 'Escolha um responsável para cada grupo.'
       } else if (code === 'VALIDATION_ERROR' && toApiError(error).details.some((detail) => detail.field === 'name')) nameError.value = NAME_MESSAGE
       else if (code === 'RESPONSIBLE_INVALID') responsibleError.value = 'Escolha um responsável ativo (administrador ou estoquista).'
       else if (code === 'EXECUTION_ACTION_FORBIDDEN') alert.value = 'Você não pode fazer esta ação.'

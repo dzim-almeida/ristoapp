@@ -14,7 +14,7 @@ describe('SelectionSummary', () => {
     expect(wrapper.get('[data-part="count"]').text()).toBe('38')
     expect(wrapper.text()).toContain('insumos')
     expect(wrapper.text()).not.toContain('insumos únicos')
-    expect(wrapper.get('[data-part="card-count"]').text()).toBe('3 cartões')
+    expect(wrapper.get('[data-part="card-count"]').text()).toBe('3 grupos')
     expect(wrapper.findAll('[data-part="by-group"] li').map((row) => row.text())).toEqual([
       'Insumos Secos e Grãos18 insumos',
       'Bebidas do Salão15 insumos',

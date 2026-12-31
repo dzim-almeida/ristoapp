@@ -188,7 +188,7 @@ describe('ResultView', () => {
     await mountView(executionInProgress({ status, submitted_at: null }))
     expect(wrapper!.text()).toContain('Resultado ainda não disponível')
     // Stock-Count 58 · case 21
-    expect(wrapper!.text()).toContain('O resultado só aparece depois que a contagem é finalizada. Os responsáveis enviam os cartões e o administrador finaliza a contagem.')
+    expect(wrapper!.text()).toContain('O resultado só aparece depois que a contagem é finalizada. Os responsáveis enviam os grupos e o administrador finaliza a contagem.')
     await wrapper!.findAll('button').find((button) => button.text() === 'Voltar ao progresso')!.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.name).toBe(EXECUTION_ROUTE_NAME)
@@ -225,7 +225,7 @@ describe('ResultView', () => {
     // Stock-Count 12 · case 30
     await mountView(COMPLETED, 'admin', { query: '?divergencia=sem-custo&busca=vodka' })
     expect(vi.mocked(stockCountService.getResult).mock.lastCall![1]).toEqual({ search: 'vodka', groupId: null, divergence: 'no_cost', page: 1 })
-    wrapper!.findAllComponents(BaseSelect).find((select) => select.props('label') === 'Filtrar por cartão')!.vm.$emit('update:modelValue', COMPLETED.groups[0]!.id)
+    wrapper!.findAllComponents(BaseSelect).find((select) => select.props('label') === 'Filtrar por grupo')!.vm.$emit('update:modelValue', COMPLETED.groups[0]!.id)
     await flushPromises()
     expect(vi.mocked(stockCountService.getResult).mock.lastCall![1]).toMatchObject({ groupId: COMPLETED.groups[0]!.id, page: 1 })
     wrapper!.unmount()

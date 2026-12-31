@@ -34,18 +34,18 @@ describe('SubmitCardDialog', () => {
   it('says the card turns read only and confirms', async () => {
     // Stock-Count 56 · §8.6
     await open()
-    expect(dialog()).toContain('Enviar o cartão Bebidas do Salão?')
+    expect(dialog()).toContain('Enviar o grupo Bebidas do Salão?')
     expect(dialog()).toContain('5 insumos · 1 excluído')
-    expect(dialog()).toContain('o cartão fica só para leitura')
+    expect(dialog()).toContain('o grupo fica só para leitura')
     expect(dialog()).not.toContain('no lugar dele')
-    button('Enviar cartão').click()
+    button('Enviar grupo').click()
     expect(confirmed).toBe(1)
   })
 
   it('warns the admin who sends a card of another person', async () => {
     // Stock-Count 56 · §8.6
     await open({ foreign: true })
-    expect(dialog()).toContain('Este cartão é de Carla Lima. Você vai enviá-lo no lugar dele.')
+    expect(dialog()).toContain('Este grupo é de Carla Lima. Você vai enviá-lo no lugar dele.')
   })
 
   it('tells the cook to warn the admin to correct (Stock-Count 57 · case 27)', async () => {

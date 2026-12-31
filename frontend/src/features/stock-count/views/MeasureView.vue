@@ -96,7 +96,7 @@ const cardBanner = computed(() => {
   if (target.submitted_at !== null) {
     return {
       tone: 'info' as const,
-      text: `${cardSubmittedText(target, now) ?? 'Cartão enviado'}. O cartão está só para leitura. Para corrigir, o administrador pede a recontagem.`,
+      text: `${cardSubmittedText(target, now) ?? 'Grupo enviado'}. O grupo está só para leitura. Para corrigir, o administrador pede a recontagem.`,
       assume: false,
     }
   }
@@ -104,14 +104,14 @@ const cardBanner = computed(() => {
   if (target.responsible === null) {
     return {
       tone: 'neutral' as const,
-      text: 'Sem responsável gravado. Este cartão é de uma contagem anterior à divisão por responsável.',
+      text: 'Sem responsável gravado. Este grupo é de uma contagem anterior à divisão por responsável.',
       assume: isAdmin.value,
     }
   }
-  if (isAdmin.value) return { tone: 'warning' as const, text: `Este cartão é de ${target.responsible.name}. Só o responsável mede.`, assume: true }
+  if (isAdmin.value) return { tone: 'warning' as const, text: `Este grupo é de ${target.responsible.name}. Só o responsável mede.`, assume: true }
   return {
     tone: 'warning' as const,
-    text: `Este cartão é de ${target.responsible.name}. Só o responsável mede. Peça ao administrador para atribuí-lo a você.`,
+    text: `Este grupo é de ${target.responsible.name}. Só o responsável mede. Peça ao administrador para atribuí-lo a você.`,
     assume: false,
   }
 })
@@ -157,12 +157,12 @@ const notice = ref<string | null>(null)
 async function assume(): Promise<void> {
   if (auth.user) notice.value = await assigning.assign(executionId.value, auth.user.id)
 }
-/** "Assumir cartão": the admin assigns the card to himself. */
+/** "Assumir grupo": the admin assigns the card to himself. */
 async function assumeCard(): Promise<void> {
   if (auth.user && card.value) notice.value = await assigningCard.assign(executionId.value, card.value, auth.user.id, auth.user.id)
 }
 
-// --- "Enviar cartão" at the foot of the card (Stock-Count 56 §8.8) -----------------------------------
+// --- "Enviar grupo" at the foot of the card (Stock-Count 56 §8.8) -----------------------------------
 const canSend = computed(() => execution.value !== null && card.value !== null && isCardMine.value && canSubmitCard(card.value, execution.value, userId.value, isAdmin.value))
 const sendOpen = ref(false)
 const pendingOpen = ref(false)
@@ -308,7 +308,7 @@ const progressRoute = computed<RouteLocationRaw>(() =>
       <BaseAlert v-if="cardBanner" data-part="card-banner" :tone="cardBanner.tone" :icon="UserRound" live>
         {{ cardBanner.text }}
         <template v-if="cardBanner.assume" #actions>
-          <BaseButton variant="secondary" size="sm" :loading="assigningCard.pending.value" @click="assumeCard">Assumir cartão</BaseButton>
+          <BaseButton variant="secondary" size="sm" :loading="assigningCard.pending.value" @click="assumeCard">Assumir grupo</BaseButton>
         </template>
       </BaseAlert>
 
@@ -446,7 +446,7 @@ const progressRoute = computed<RouteLocationRaw>(() =>
             Voltar ao progresso
           </BaseButton>
           <BaseButton v-if="canSend" data-part="submit-card" size="sm" :leading-icon="Send" :loading="submittingCard.pending.value" @click="send">
-            Enviar cartão
+            Enviar grupo
           </BaseButton>
         </template>
       </BaseActionBar>

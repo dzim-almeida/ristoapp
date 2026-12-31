@@ -103,7 +103,7 @@ export const stockCountRoutes: RouteRecordRaw[] = [
         path: 'minhas/:executionId/cartoes/:cardId',
         name: COOK_CARD_ROUTE_NAME,
         component: () => import('./views/CookCardView.vue'),
-        meta: { title: 'Cartão', keepScrollOnFilter: true },
+        meta: { title: 'Grupo da contagem', keepScrollOnFilter: true },
         beforeEnter: requireCook,
       },
     ],

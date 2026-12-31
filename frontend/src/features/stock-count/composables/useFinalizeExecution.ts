@@ -24,8 +24,8 @@ export function useFinalizeExecution() {
     } else if (action.code.value === 'COUNT_NOT_ALL_CARDS_SENT') {
       const names = (action.failure.value?.details ?? []).map((detail) => detail.message).filter(Boolean).join(', ')
       action.error.value = names
-        ? `Ainda há cartões não enviados: ${names}. Finalize depois que todos forem enviados.`
-        : 'Ainda há cartões não enviados. Finalize depois que todos forem enviados.'
+        ? `Ainda há grupos não enviados: ${names}. Finalize depois que todos forem enviados.`
+        : 'Ainda há grupos não enviados. Finalize depois que todos forem enviados.'
     }
     return null
   }

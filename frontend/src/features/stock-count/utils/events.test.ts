@@ -69,13 +69,13 @@ describe('eventText', () => {
   })
 
   it('writes the card events and the finalization (Stock-Count 56 · cases 33 and 34)', () => {
-    expect(eventText(event('submitted', { details: { card: 'Laticínios', items: 8 } }), '')).toEqual({ title: 'Cartão enviado', detail: 'Laticínios: 8 itens.' })
+    expect(eventText(event('submitted', { details: { card: 'Laticínios', items: 8 } }), '')).toEqual({ title: 'Grupo enviado', detail: 'Laticínios: 8 itens.' })
     expect(eventText(event('submitted', { details: { items: 40, excluded: 2, cards: 3 } }), '')).toEqual({
       title: 'Contagem finalizada',
-      detail: '40 itens, 2 excluídos, 3 cartões.',
+      detail: '40 itens, 2 excluídos, 3 grupos.',
     })
     expect(eventText(event('assigned', { details: { card: 'Laticínios', from: 'Ana Souza', to: 'Davi Santos' } }), '')).toEqual({
-      title: 'Cartão atribuído',
+      title: 'Grupo atribuído',
       detail: 'Laticínios: de Ana Souza para Davi Santos.',
     })
   })
@@ -87,7 +87,7 @@ describe('eventText', () => {
       '',
       NOW,
     )
-    expect(entries.map((entry) => entry.title)).toEqual(['Contagem validada', 'Cartão enviado', 'Contagem finalizada (corte)', 'Cartão enviado'])
+    expect(entries.map((entry) => entry.title)).toEqual(['Contagem validada', 'Grupo enviado', 'Contagem finalizada (corte)', 'Grupo enviado'])
   })
 
   it('writes "Evento registrado" for a type it does not know', () => {

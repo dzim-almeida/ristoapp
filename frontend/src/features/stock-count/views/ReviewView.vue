@@ -288,7 +288,7 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
       <h1 id="review-title" class="sr-only">Conferência</h1>
       <BaseEmptyState
         title="Resultado ainda não disponível"
-        description="O resultado só aparece depois que a contagem é finalizada. Os responsáveis enviam os cartões e o administrador finaliza a contagem."
+        description="O resultado só aparece depois que a contagem é finalizada. Os responsáveis enviam os grupos e o administrador finaliza a contagem."
         :icon="TriangleAlert"
       >
         <template #actions>
@@ -381,7 +381,6 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
           v-model:search-text="searchText"
           :filters="filters"
           :groups="execution.groups"
-          :by-card="byCard"
           is-admin
           class="border-b border-divider bg-surface-muted/40 p-5"
           @change="setFilter"

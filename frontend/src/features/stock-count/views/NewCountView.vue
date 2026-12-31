@@ -123,7 +123,7 @@ function retry(): void {
 const countText = computed(() => {
   const count = previewData.value?.item_count ?? 0
   const cardCount = cards.value.length
-  return `${count.toLocaleString('pt-BR')} ${count === 1 ? 'insumo' : 'insumos'} · ${cardCount.toLocaleString('pt-BR')} ${cardCount === 1 ? 'cartão' : 'cartões'}`
+  return `${count.toLocaleString('pt-BR')} ${count === 1 ? 'insumo' : 'insumos'} · ${cardCount.toLocaleString('pt-BR')} ${cardCount === 1 ? 'grupo' : 'grupos'}`
 })
 </script>
 
@@ -139,7 +139,7 @@ const countText = computed(() => {
 
     <header>
       <h1 id="new-count-title" class="text-2xl font-bold tracking-tight text-text">Nova Contagem</h1>
-      <p class="mt-1 text-sm text-text-muted">Dê um nome, escolha o que contar e quem conta cada cartão.</p>
+      <p class="mt-1 text-sm text-text-muted">Dê um nome, escolha o que contar e quem conta cada grupo.</p>
     </header>
 
     <div v-if="loadFailed" class="rounded-2xl border border-border/90 bg-surface p-5 shadow-field">

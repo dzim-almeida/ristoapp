@@ -12,6 +12,8 @@
 
 > **Revisão (2026-12-31):** sair da Nova Contagem com nome, seleção ou responsáveis alterados pede confirmação ([Stock-Count 66](./SPEC-66-FRONT-LEAVE-GUARD-STOCK-COUNT.md)).
 
+> **Revisão (2026-12-31):** nos textos de tela, "cartão" passa a ser "grupo" (a parte da contagem que alguém mede e envia). Identificadores, códigos `CARD_*`, rotas e contrato não mudam.
+
 ---
 
 ## 1. Objetivo

@@ -166,10 +166,10 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
     </RouterLink>
 
     <template v-if="notFound">
-      <h1 id="cook-card-title" class="sr-only">Cartão</h1>
+      <h1 id="cook-card-title" class="sr-only">Grupo da contagem</h1>
       <BaseEmptyState
         title="Esta contagem não está mais com você"
-        description="Ela pode ter sido finalizada, cancelada ou validada, ou o cartão foi atribuído a outra pessoa."
+        description="Ela pode ter sido finalizada, cancelada ou validada, ou o grupo foi atribuído a outra pessoa."
         :icon="SearchX"
       >
         <template #actions>
@@ -179,10 +179,10 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
     </template>
 
     <template v-else-if="notYours">
-      <h1 id="cook-card-title" class="sr-only">Cartão</h1>
+      <h1 id="cook-card-title" class="sr-only">Grupo da contagem</h1>
       <BaseEmptyState
-        title="Este cartão não está com você"
-        description="O administrador atribuiu este cartão a outra pessoa. Seus cartões estão em Minhas contagens."
+        title="Este grupo não está com você"
+        description="O administrador atribuiu este grupo a outra pessoa. Seus grupos estão em Minhas contagens."
         :icon="UserRound"
       >
         <template #actions>
@@ -192,8 +192,8 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
     </template>
 
     <div v-else-if="loadFailed" class="rounded-2xl border border-border/90 bg-surface p-5 shadow-field">
-      <h1 id="cook-card-title" class="sr-only">Cartão</h1>
-      <BaseEmptyState title="Não foi possível carregar o cartão" description="Verifique sua conexão e tente novamente." :icon="TriangleAlert">
+      <h1 id="cook-card-title" class="sr-only">Grupo da contagem</h1>
+      <BaseEmptyState title="Não foi possível carregar o grupo" description="Verifique sua conexão e tente novamente." :icon="TriangleAlert">
         <template #actions>
           <BaseButton variant="secondary" :leading-icon="RefreshCw" @click="detail.refetch(), items.refetch()">Tentar novamente</BaseButton>
         </template>
@@ -201,7 +201,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
     </div>
 
     <div v-else-if="!execution || !card" class="flex flex-col gap-4" aria-busy="true">
-      <h1 id="cook-card-title" class="sr-only">Cartão</h1>
+      <h1 id="cook-card-title" class="sr-only">Grupo da contagem</h1>
       <BaseSkeleton width="w-72" height="h-8" />
       <BaseSkeleton width="w-full" height="h-24" />
       <BaseSkeleton v-for="n in 3" :key="n" width="w-full" height="h-28" />
@@ -232,7 +232,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
       <BaseAlert v-if="notice" floating tone="success" live>{{ notice }}</BaseAlert>
       <BaseAlert v-if="submitting.error.value" tone="danger" live>{{ submitting.error.value }}</BaseAlert>
       <BaseAlert v-if="execution.instructions" data-part="instructions" tone="info" title="Instruções">{{ execution.instructions }}</BaseAlert>
-      <BaseAlert v-if="sent" data-part="sent-banner" tone="info">{{ sentText }}. O cartão está só para leitura.</BaseAlert>
+      <BaseAlert v-if="sent" data-part="sent-banner" tone="info">{{ sentText }}. O grupo está só para leitura.</BaseAlert>
       <BaseAlert v-else-if="execution.status !== 'in_progress'" data-part="status-banner" tone="info">
         Contagem enviada ao administrador. As medições não podem mais ser alteradas.
       </BaseAlert>
@@ -245,13 +245,13 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
       </div>
 
       <section ref="itemsCard" data-part="items-card" aria-labelledby="items-title" class="flex scroll-mt-28 flex-col overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
-        <h2 id="items-title" class="sr-only">Itens do cartão</h2>
+        <h2 id="items-title" class="sr-only">Itens do grupo</h2>
         <div data-part="items-toolbar" class="flex flex-col gap-3 border-b border-divider p-4 md:flex-row md:items-center">
           <div class="shrink-0">
             <BaseSegmentedControl
               :model-value="filters.tab === 'counted' ? 'all' : filters.tab"
               :options="tabs"
-              legend="Itens do cartão"
+              legend="Itens do grupo"
               block
               wrap
               @update:model-value="setFilter({ tab: $event as ItemsTab })"
@@ -295,11 +295,11 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
               @update:page="setPage"
             />
           </template>
-          <BaseEmptyState v-else-if="filters.search" title="Nenhum item encontrado" description="Nenhum item deste cartão combina com a busca." :icon="Search" as="h3" />
+          <BaseEmptyState v-else-if="filters.search" title="Nenhum item encontrado" description="Nenhum item deste grupo combina com a busca." :icon="Search" as="h3" />
           <BaseEmptyState
             v-else-if="filters.tab === 'pending'"
             title="Nenhum item pendente"
-            description="Todos os itens deste cartão já foram medidos."
+            description="Todos os itens deste grupo já foram medidos."
             :icon="ListChecks"
             as="h3"
           >
@@ -307,16 +307,16 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
               <BaseButton variant="secondary" @click="setFilter({ tab: 'all' })">Ver todos os itens</BaseButton>
             </template>
           </BaseEmptyState>
-          <BaseEmptyState v-else title="Nenhum item neste cartão" description="Os itens deste cartão saíram da contagem." :icon="ListChecks" as="h3" />
+          <BaseEmptyState v-else title="Nenhum item neste grupo" description="Os itens deste grupo saíram da contagem." :icon="ListChecks" as="h3" />
         </div>
       </section>
 
-      <BaseActionBar v-if="editable" data-part="cook-card-footer" label="Ações do cartão">
+      <BaseActionBar v-if="editable" data-part="cook-card-footer" label="Ações do grupo">
         <template #status>
           <span data-part="card-missing" class="block">{{ missing > 0 ? `Faltam ${plural(missing, 'insumo', 'insumos')}.` : 'Todos os insumos estão medidos.' }}</span>
         </template>
         <template #end>
-          <BaseButton data-part="submit-card" size="sm" :leading-icon="Send" :loading="submitting.pending.value" @click="send">Enviar cartão</BaseButton>
+          <BaseButton data-part="submit-card" size="sm" :leading-icon="Send" :loading="submitting.pending.value" @click="send">Enviar grupo</BaseButton>
         </template>
       </BaseActionBar>
 
