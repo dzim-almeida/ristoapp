@@ -152,3 +152,29 @@ async def test_a_future_cut_is_refused(db_session, count_ctx, sauce, make_lot):
         await post_count_discards(
             db_session, count_ctx, reference(), [discard(label)], cut_at=datetime.now(UTC) + timedelta(hours=1)
         )
+
+
+async def test_a_whole_lot_is_discarded_by_its_balance(db_session, count_ctx, sauce, make_lot):
+    """Stock-Count 63: the pot leaves once, with what the lot holds now, and no label on the line."""
+    lot = await make_lot(sauce, code="OP-2026-002", quantity=5000, cost="0.0128")
+    pot = await portion(db_session, lot, 1)
+    ref = reference()
+
+    posting = await post_count_discards(db_session, count_ctx, ref, [discard(pot)], cut_at=CUT)
+
+    [posted] = posting.lines
+    assert (posted.lot_id, posted.portion_id, posted.quantity, posted.total_value) == (lot.id, None, Decimal(-5000), Decimal("-64.00"))
+    movement = await db_session.get(StockMovement, posted.movement_id)
+    assert (movement.movement_type, movement.reason) == ("waste", f"Queda ou quebra: {JUSTIFICATION}")
+    await db_session.refresh(lot)
+    assert lot.balance == 0
+    assert await status(db_session, pot) == "used"
+    await assert_lot_invariants(db_session, sauce)
+
+    reversal = await reverse_stock_count(db_session, count_ctx, ref, reason="Contagem errada", previous_counted_at={sauce.id: None})
+
+    assert [(line.lot_id, line.quantity) for line in reversal.lines] == [(lot.id, Decimal(5000))]
+    await db_session.refresh(lot)
+    assert lot.balance == Decimal(5000)
+    assert await status(db_session, pot) == "stored"
+    await assert_lot_invariants(db_session, sauce)

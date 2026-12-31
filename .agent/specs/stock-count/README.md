@@ -322,3 +322,9 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 
 Acordo [ACORDO-REMODELAGEM-CONTAGEM](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) e [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md). Specs de backend 49 a 53, Inventory 65 e de frontend 54 a 58, todas concluídas. Falta a verificação ponta a ponta no navegador; o PR único para a `develop` está aberto (PR 55). Ordem, sessões e verificação final no [roteiro](./ROTEIRO-REMODELAGEM.md).
 Resumo dos objetivos de cada spec, em uma página: [RESUMO-OBJETIVOS](./RESUMO-OBJETIVOS.md).
+
+## Melhorias de uso (2026-12-31)
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Stock-Count 63](./completed/SPEC-63-POT-DISCARD-STOCK-COUNT.md) | Backend e frontend | Concluída (2026-12-31) | Pote não encontrado pode ser descartado |

@@ -177,19 +177,19 @@ describe('PendingsDrawer', () => {
     expect(events.at(-1)).toEqual(['unread', FRESH.label.portion_id])
   })
 
-  it('a pot not found takes only "Saída sem leitura"; a portion keeps both options (Stock-Count 31, Revisão 2)', async () => {
-    const pot: UnreadLabel = { ...FRESH, portioning: 'whole', label: { ...FRESH.label, label: 'Lote inteiro' }, suggested: 'discarded' }
-    await open({ pendings: [], unreadLabels: [pot, EXPIRED], resultOf: () => undefined, resolutionOf: () => null, labelResolutionOf: () => null })
-    const titles = (node: HTMLElement) => [...node.querySelectorAll('[role="radio"]')].map((item) => item.textContent)
-    const [potNode, portionNode] = [...root().querySelectorAll<HTMLElement>('[data-part="unread-label"]')] as [HTMLElement, HTMLElement]
-    await reveal(potNode)
-    await reveal(portionNode)
-    expect(titles(potNode)).toHaveLength(1)
-    expect(potNode.textContent).toContain('Saída sem leitura')
-    expect(potNode.textContent).toContain('O pote saiu sem leitura')
-    expect(potNode.textContent).not.toContain('Descartada')
-    expect(titles(portionNode)).toHaveLength(2)
-    expect(portionNode.textContent).toContain('Descartada')
+  it('a pot not found takes "Descartada" or "Saída sem leitura", worded for the pot (Stock-Count 63)', async () => {
+    const pot: UnreadLabel = { ...EXPIRED, portioning: 'whole', label: { ...EXPIRED.label, label: 'Lote inteiro' } }
+    await open({ pendings: [], unreadLabels: [pot], resultOf: () => undefined, resolutionOf: () => null, labelResolutionOf: () => null, onDiscard: (...args: unknown[]) => events.push(['discard', ...args]) })
+    const node = unreadCard('discarded')
+    await reveal(node)
+    expect(node.querySelectorAll('[role="radio"]')).toHaveLength(2)
+    expect(node.textContent).toContain('O pote foi descartado. Sai como descarte, na validação.')
+    expect(node.textContent).toContain('O pote saiu sem leitura')
+    await choose(node, 'Descartada')
+    await type(node, 'Pote estragado na câmara fria.')
+    buttonIn(node, 'Confirmar').click()
+    await flushPromises()
+    expect(events).toEqual([['discard', pot, 'Vencida', 'Pote estragado na câmara fria.']])
   })
 
   it('asks the recount of the marked items from its foot; without marks there is no button (Stock-Count 32 and 58)', async () => {

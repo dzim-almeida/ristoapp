@@ -23,21 +23,22 @@ const error = ref<string | null>(null)
 
 // F14n-A2: the suggested option comes first and carries the "Sugerida" tag
 const options = computed<PendingOption[]>(() => {
+  // A pot (the whole lot) takes both too (Stock-Count 63): only the wording changes
+  const pot = label.portioning === 'whole'
+  const subject = pot ? 'O pote' : 'A porção'
+  const discarded = pot ? 'descartado' : 'descartada'
   const discard: PendingOption = {
     value: 'discard',
     title: 'Descartada',
-    description: label.lot_expired ? 'A porção foi descartada. Sai como descarte, na validação.' : 'A porção foi descartada, mesmo no prazo. Sai como descarte, na validação.',
+    description: `${subject} foi ${discarded}${label.lot_expired ? '' : ', mesmo no prazo'}. Sai como descarte, na validação.`,
     suggested: label.suggested === 'discarded',
   }
-  // A pot (the whole lot) is never discarded (Stock-Count 31, Revisão 2): the API refuses it
-  const pot = label.portioning === 'whole'
   const unread: PendingOption = {
     value: 'unread',
     title: 'Saída sem leitura',
-    description: `${pot ? 'O pote' : 'A porção'} saiu sem leitura. Sai como consumo, na validação.`,
+    description: `${subject} saiu sem leitura. Sai como consumo, na validação.`,
     suggested: label.suggested !== 'discarded',
   }
-  if (pot) return [unread]
   return label.suggested === 'discarded' ? [discard, unread] : [unread, discard]
 })
 const resolvedText = computed(() => {
@@ -47,7 +48,7 @@ const resolvedText = computed(() => {
 })
 const causeOptions = DISCARD_CAUSES.map((value) => ({ value, label: value }))
 
-// A portion of an expired lot suggests "Vencida" as the cause; the choice itself stays the validator's.
+// A portion or pot of an expired lot suggests "Vencida" as the cause; the choice itself stays the validator's.
 watch(choice, (next) => {
   if (next === 'discard' && cause.value === null && label.lot_expired) cause.value = 'Vencida'
   error.value = null

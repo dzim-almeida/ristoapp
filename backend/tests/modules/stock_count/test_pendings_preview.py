@@ -96,14 +96,20 @@ async def test_only_a_label_not_found_can_be_discarded(client, as_admin, db_sess
     assert (response.status_code, error(response)["code"], error(response)["field"]) == (422, "PENDING_ITEM_INVALID", "discards")
 
 
-async def test_a_pot_is_never_discarded(client, as_admin, db_session, sauce, portioned, whole):  # noqa: F811
+async def test_a_pot_not_found_is_discarded_in_the_preview(client, as_admin, db_session, sauce, portioned, whole):  # noqa: F811
+    """Stock-Count 63: a pot takes a discard too; what is left of it is listed apart and nothing is written."""
     execution, [item] = await start_count(client, as_admin, [sauce])
     await read_all(client, as_admin, execution, item, portioned, range(1, 11))
     await submit(client, as_admin, execution)
 
     response = await preview(client, as_admin, execution, discard(await portion_id(db_session, whole, 1)))
 
-    assert (response.status_code, error(response)["code"]) == (422, "PENDING_ITEM_INVALID")
+    assert response.status_code == 200, response.text
+    data = response.json()["data"]
+    assert data["unread_labels"] == []
+    [discarded] = data["discarded_labels"]
+    assert (discarded["portioning"], discarded["quantity"]) == ("whole", "5.000")
+    assert await count_lines(db_session, sauce) == []
 
 
 async def test_a_label_is_discarded_once_in_the_preview(client, as_admin, db_session, sauce, portioned):  # noqa: F811

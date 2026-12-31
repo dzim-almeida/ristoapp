@@ -119,10 +119,10 @@ async def _pendings_out(
 
 
 def _apply_discards(plan: write_off.WriteOffPlan, portion_ids: list[uuid.UUID]) -> None:
-    """A discard is for a label not found that the count would write off (D4): any other is refused."""
+    """A discard is for a label or pot not found that the count would write off (D4): any other is refused."""
     if not portion_ids:
         return
-    not_found = {label.row.portion_id: item_plan for item_plan in plan.items for label in item_plan.not_found()}
+    not_found = {label.row.portion_id: item_plan for item_plan in plan.items for label in item_plan.discardable()}
     if any(portion_id not in not_found for portion_id in portion_ids):
         raise errors.pending_item_invalid("discards")
     for portion_id in portion_ids:

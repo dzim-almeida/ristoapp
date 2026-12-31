@@ -51,6 +51,8 @@
 
 > **Revisão (2026-12-21):** "Ler etiquetas da contagem" vale para quem tem cartão não enviado com insumo semi-preparado (`item.groups`); numa contagem sem cartões segue a regra do responsável da contagem; `CARD_NOT_YOURS` vira linha recusada ([Stock-Count 56](./SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) §8.1). O diálogo de envio com o corte virou o de finalização, com o corte "ao finalizar".
 
+> **Revisão (2026-12-31):** o pote não encontrado volta a oferecer "Descartada" ([Stock-Count 63](./SPEC-63-POT-DISCARD-STOCK-COUNT.md)). Revoga a Revisão 13.
+
 ---
 
 > **Revisão 10 (2026-12-07) — Inventory 42:** "Digitar código" só para o admin no app e na contagem (decisão 165; a guarda no servidor para o estoquista é a 168, opção A). Este texto mostra a aba para todos até a Inventory 42, que aplica a regra no app e na contagem. Vale sobre as linhas 60 e 217 (E07b), que mostram a aba para todos.
