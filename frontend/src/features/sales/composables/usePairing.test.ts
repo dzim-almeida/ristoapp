@@ -144,7 +144,7 @@ describe('usePairing', () => {
   })
 })
 
-const SUGGESTION = { kind: 'recipe' as const, recipe: RECIPE_CALABRESA, similarity: '0.920', confidence: 'high' as const, reason: 'SIMILAR_NAME' as const }
+const SUGGESTION = { kind: 'recipe' as const, recipe: RECIPE_CALABRESA, item: null, similarity: '0.920', confidence: 'high' as const, reason: 'SIMILAR_NAME' as const }
 
 function resolved(products: PairingProduct[]) {
   return { products, coverage: computeCoverage(products), counts: computeCounts(products) }

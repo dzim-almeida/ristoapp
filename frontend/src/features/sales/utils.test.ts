@@ -154,9 +154,9 @@ describe('pairing utils (Sales 12)', () => {
 
   it('puts the suggested rows first when asked: high recipes, then review, then ignore', () => {
     // Sales 17 · case 05
-    const ignore = pairingProduct({ key: 'I', name: 'IGNORE', status: 'suggested', suggestion: { kind: 'ignore', recipe: null, similarity: null, confidence: 'high', reason: 'PLACEHOLDER_PRICE' } })
-    const review = pairingProduct({ key: 'R', name: 'REVIEW', status: 'suggested', suggestion: { kind: 'recipe', recipe: null, similarity: '0.500', confidence: 'review', reason: 'SIMILAR_NAME' } })
-    const high = pairingProduct({ key: 'H', name: 'HIGH', no_value: true, status: 'suggested', suggestion: { kind: 'recipe', recipe: null, similarity: '0.900', confidence: 'high', reason: 'SIMILAR_NAME' } })
+    const ignore = pairingProduct({ key: 'I', name: 'IGNORE', status: 'suggested', suggestion: { kind: 'ignore', recipe: null, item: null, similarity: null, confidence: 'high', reason: 'PLACEHOLDER_PRICE' } })
+    const review = pairingProduct({ key: 'R', name: 'REVIEW', status: 'suggested', suggestion: { kind: 'recipe', recipe: null, item: null, similarity: '0.500', confidence: 'review', reason: 'SIMILAR_NAME' } })
+    const high = pairingProduct({ key: 'H', name: 'HIGH', no_value: true, status: 'suggested', suggestion: { kind: 'recipe', recipe: null, item: null, similarity: '0.900', confidence: 'high', reason: 'SIMILAR_NAME' } })
     const noValue = pairingProduct({ key: 'N', name: 'NO VALUE', no_value: true })
     const seller = pairingProduct({ key: 'S', name: 'SELLER' })
 

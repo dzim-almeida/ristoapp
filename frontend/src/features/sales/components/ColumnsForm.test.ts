@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { BaseSelect } from '@/shared/components'
 
 import { importResult } from '../fixtures'
+import type { ColumnMapping } from '../types'
 import ColumnsForm from './ColumnsForm.vue'
 
 const columns = importResult().columns
@@ -44,7 +45,7 @@ describe('ColumnsForm', () => {
     const emitted = (saved: typeof columns, field: number, value: string | null) => {
       const wrapper = mount(ColumnsForm, { props: { columns: saved } })
       wrapper.findAllComponents(BaseSelect)[field]!.vm.$emit('update:modelValue', value)
-      return (wrapper.emitted('change')![0] as [Record<string, string>])[0].value_confirmed
+      return (wrapper.emitted('change')![0] as [ColumnMapping])[0].value_confirmed
     }
 
     expect(emitted(columns, 1, 'codigo')).toBeUndefined()

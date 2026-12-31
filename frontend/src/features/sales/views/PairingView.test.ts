@@ -270,7 +270,7 @@ describe('PairingView', () => {
       .mockResolvedValueOnce(resolved([products[0]!]))
     vi.spyOn(salesService, 'deleteLink').mockResolvedValue()
     usePostingDraftStore().setImport(
-      importResult({ rows: [{ line: 2, code: nhoque.code, key: nhoque.key, name: nhoque.name, quantity: '4.000', unit_price: null, total: null, revenue: null }] }),
+      importResult({ rows: [{ line: 2, code: nhoque.code, key: nhoque.key, name: nhoque.name, quantity: '4.000', unit_price: null, total: null, revenue: null, unread_value: null }] }),
       new File(['x'], 'curva.csv'),
     )
     await mountView({ draft: false })
