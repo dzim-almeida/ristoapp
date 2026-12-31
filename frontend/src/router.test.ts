@@ -4,7 +4,7 @@ import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed } from 'vue'
-import { createMemoryHistory, RouterView, type Router, type RouteRecordRaw } from 'vue-router'
+import { createMemoryHistory, RouterView, type Router, type RouteRecordRaw, type RouteLocationNormalized } from 'vue-router'
 
 import { installAuthGuard } from './features/auth/route'
 import { DEVICE_PRODUCTION_HOME_ROUTE_NAME } from './features/production/route'
@@ -233,6 +233,33 @@ describe('router', () => {
     expect(scrollBehavior(to, to, saved)).toBe(saved)
     expect(scrollBehavior(to, to, null)).toEqual({ top: 0 })
     expect(scrollBehavior({ ...to, hash: '#conteudo' }, to, null)).toEqual({ el: '#conteudo' })
+  })
+
+  const at = (path: string) => router.resolve(path) as unknown as RouteLocationNormalized
+  const scroll = (from: string, to: string) => scrollBehavior(at(to), at(from), null)
+
+  it.each([
+    ['the overview', '/contagem'],
+    ['the review', '/contagem/execucoes/e1/conferencia'],
+    ['the result', '/contagem/execucoes/e1/resultado'],
+    ['the measurement', '/contagem/execucoes/e1/grupos/g1'],
+    ['the card of the cook', '/contagem/minhas/e1/cartoes/c1'],
+  ])('keeps the position when %s is filtered (NAV-01, Revisão 8)', (_screen, path) => {
+    expect(scroll(path, `${path}?grupo=a`)).toBe(false)
+    expect(scroll(`${path}?grupo=a`, `${path}?grupo=b`)).toBe(false)
+    expect(scroll(`${path}?grupo=a`, path)).toBe(false)
+    // A filter from page 2 also drops the page: still the same place
+    expect(scroll(`${path}?pagina=2`, `${path}?grupo=a`)).toBe(false)
+    // Another page of the same list starts at the top
+    expect(scroll(path, `${path}?pagina=2`)).toEqual({ top: 0 })
+    expect(scroll(`${path}?grupo=a&pagina=2`, `${path}?grupo=a&pagina=3`)).toEqual({ top: 0 })
+  })
+
+  it('goes to the top on another path of the count and on a query change outside the count', () => {
+    expect(scroll('/contagem', '/contagem/execucoes/e1/resultado?grupo=a')).toEqual({ top: 0 })
+    expect(scroll('/contagem/execucoes/e1/grupos/g1', '/contagem/execucoes/e1/grupos/g2')).toEqual({ top: 0 })
+    expect(scroll('/estoque', '/estoque?busca=a')).toEqual({ top: 0 })
+    expect(scroll('/movimentacoes?pagina=2', '/movimentacoes?busca=a')).toEqual({ top: 0 })
   })
 })
 

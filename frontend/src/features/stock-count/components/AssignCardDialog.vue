@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// "Atribuir o cartão {nome}" (Stock-Count 56 §8.7): the admin hands the card to anyone, cook included, or assumes it.
+// "Atribuir o grupo {nome}" (Stock-Count 56 §8.7): the admin hands the card to anyone, cook included, or assumes it.
 import { UserRoundCog } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 
@@ -38,8 +38,8 @@ const unchanged = computed(() => chosen.value === null || chosen.value === card.
 <template>
   <BaseDialog
     v-model:open="open"
-    :title="`Atribuir o cartão ${card.name}`"
-    description="Quem é responsável mede e envia o cartão. As medições já feitas ficam com quem as fez."
+    :title="`Atribuir o grupo ${card.name}`"
+    description="Quem é responsável mede e envia o grupo. As medições já feitas ficam com quem as fez."
     :icon="UserRoundCog"
     :dismissible="!pending"
   >

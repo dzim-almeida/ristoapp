@@ -90,10 +90,10 @@ describe('useCreateExecution', () => {
     await fail(new ApiError(422, 'SELECTION_INVALID', 'x', {}, [{ field: 'item_ids', message: 'x' }]))
     expect(api.selectionError.value).toBe('Algum insumo da seleção não existe ou está inativo.')
     await fail(new ApiError(422, 'SELECTION_INVALID', 'x', {}, [{ field: 'cards', message: 'x' }]))
-    expect(api.cardsError.value).toBe('Os cartões mudaram desde a prévia. Confira os responsáveis e tente de novo.')
+    expect(api.cardsError.value).toBe('Os grupos desta contagem mudaram desde a prévia. Confira os responsáveis e tente de novo.')
     expect(api.previewStale.value).toBe(true)
     await fail(new ApiError(422, 'CARD_RESPONSIBLE_INVALID', 'x'))
-    expect(api.cardsError.value).toBe('Escolha um responsável ativo para cada cartão (administrador, estoquista ou cozinheiro).')
+    expect(api.cardsError.value).toBe('Escolha um responsável ativo para cada grupo (administrador, estoquista ou cozinheiro).')
     await fail(new ApiError(422, 'CARD_RESPONSIBLE_REQUIRED', 'x', {}, [{ field: null, message: 'Bebidas do Salão' }]))
     expect(api.cardsError.value).toBe('Escolha um responsável para: Bebidas do Salão.')
     // Case 29: the name field gets the refusal of the server

@@ -10,6 +10,8 @@
 
 > **Revisão (2026-12-30):** a finalização aceita um corpo opcional com o último dia de vendas do fechamento ([Stock-Count 59](./SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) §4.1). Sem corpo, nada muda.
 
+> **Revisão (2026-12-31):** nos textos de tela, "cartão" passa a ser "grupo" (a parte da contagem que alguém mede e envia). Identificadores, códigos `CARD_*`, rotas e contrato não mudam.
+
 ---
 
 ## 1. Objetivo

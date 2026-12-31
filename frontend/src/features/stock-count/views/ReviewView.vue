@@ -6,7 +6,8 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
-import { BaseActionBar, BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton, BaseTableFooter } from '@/shared/components'
+import { BaseActionBar, BaseAlert, BaseButton, BaseConfirmDialog, BaseEmptyState, BaseSkeleton, BaseTableFooter } from '@/shared/components'
+import { useLeaveGuard } from '@/shared/composables/useLeaveGuard'
 
 import AssignDialog from '../components/AssignDialog.vue'
 import CardsSummary from '../components/CardsSummary.vue'
@@ -28,6 +29,7 @@ import ReviewBanners from '../components/ReviewBanners.vue'
 import ReviewHeaderCards from '../components/ReviewHeaderCards.vue'
 import ReviewTableInsights from '../components/ReviewTableInsights.vue'
 import RoundsDrawer from '../components/RoundsDrawer.vue'
+import SaveIndicator from '../components/SaveIndicator.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import ValidateDialog from '../components/ValidateDialog.vue'
 import WarningsDrawer from '../components/WarningsDrawer.vue'
@@ -42,6 +44,7 @@ import { useRequestRecount } from '../composables/useRequestRecount'
 import { useResponsibles } from '../composables/useResponsibles'
 import { useResult, useResultFilters, useResultItems } from '../composables/useResult'
 import { useResultSummary } from '../composables/useResultSummary'
+import { useReviewDraft } from '../composables/useReviewDraft'
 import { useReviewPendings } from '../composables/useReviewPendings'
 import { useReviewState } from '../composables/useReviewState'
 import { useReviewValidation } from '../composables/useReviewValidation'
@@ -102,6 +105,13 @@ const responsibles = useResponsibles(ref(true))
 // The recount can give the cards of the items to a cook (Stock-Count 58 §7); the dialog drops him on a count without cards
 const recountResponsibles = useResponsibles(ref(true), { withCooks: true })
 const state = useReviewState()
+const notice = ref<string | null>(null)
+// Stock-Count 65: the decisions are kept on the server and come back when the screen opens
+const draft = useReviewDraft(executionId, reading, state, () => {
+  notice.value = 'As decisões desta conferência foram alteradas em outra tela. A versão mais recente foi carregada.'
+})
+// Stock-Count 66: only while a decision is not saved yet. A recount or a cancel stops `reading` first
+const leaveGuard = useLeaveGuard(() => reading.value && draft.unsaved.value)
 // A count divided by responsible: the table filters by card and the recount reopens the card of each item
 const byCard = computed(() => execution.value !== null && hasCards(execution.value))
 
@@ -115,18 +125,14 @@ const notAvailable = computed(() =>
   [result.error.value, summary.error.value].some((error) => error && toApiError(error).code === 'RESULT_NOT_AVAILABLE'),
 )
 const loadFailed = computed(() => !notAvailable.value && (detail.isError.value || result.isError.value || summary.isError.value) && !notFound.value)
-const notice = ref<string | null>(null)
 
 // --- pendings and warnings (Stock-Count 19 §9.5, §9.6; Stock-Count 32 §10.3) -------------------------
-const { pendings, required, unreadLabels, discardedLabels, notFoundLabels, warnings, missingAtClosing, cutAt, totalPendings, resolved, unresolved, classifiedText, notFoundCounts } =
-  useReviewPendings(executionId, reading, execution, state)
+const { pendings, previewFailed, previewBlocked, retryPreview, required, unreadLabels, discardedLabels, notFoundLabels, warnings, missingAtClosing, cutAt, totalPendings, resolved, unresolved, classifiedText, notFoundCounts } =
+  useReviewPendings(executionId, reading, execution, state, draft.restores)
 // An item that left the result (excluded) leaves the marks too
-watch(
-  () => allResults.data.value,
-  (rows) => {
-    if (rows) state.pruneRecounts(new Set(rows.map((row) => row.id)))
-  },
-)
+watch([() => allResults.data.value, draft.restores], ([rows]) => {
+  if (rows) state.pruneRecounts(new Set(rows.map((row) => row.id)))
+})
 const labels = computed(() => (countItems.data.value ? labelTotals(countItems.data.value).total.labels : null))
 const resultOf = (itemId: string) => allResults.data.value?.find((item) => item.id === itemId)
 const unitOf = (itemId: string) => resultOf(itemId)?.item.unit ?? null
@@ -167,6 +173,12 @@ const { reversalTarget, reversalOpen, justifyTarget, justifyOpen, openReversal, 
 function enterSurplus(pending: Pending, reason: string): void {
   state.resolveSurplusEntry(pending.item.id, reason)
 }
+function enterSurpluses(surpluses: Pending[], reason: string): void {
+  state.resolveSurplusEntries(
+    surpluses.map((pending) => pending.item.id),
+    reason,
+  )
+}
 function keepSurplus(pending: Pending): void {
   state.resolveSurplusKept(pending.item.id)
 }
@@ -185,8 +197,10 @@ const { validateAction, allExcluded, noDivergence, marked, validateBlocked, vali
   rows: allResults.data,
   pendings,
   unresolved,
+  previewBlocked,
   state,
   pendingsOpen,
+  onValidated: leaveGuard.allowNextLeave,
 })
 
 // --- per item ------------------------------------------------------------------------------------------
@@ -218,6 +232,8 @@ async function recountBatch(reason: string, responsibleId: string | null, respon
   const ids = marked.value.map((row) => row.id)
   if (ids.length === 0) return
   const cardNames = byCard.value && execution.value ? cardsOfItems(marked.value, execution.value.groups).map((card) => card.name) : []
+  // The server drops the decisions of those items from the draft: what waits goes first
+  await draft.flush()
   // The new rounds start again: the decisions of those items go once the recount is accepted
   if (await leaveWith(() => recountAction.batch.recount(executionId.value, ids, reason, responsibleId, responsibleName, cardNames))) state.clearRecounts()
 }
@@ -272,7 +288,7 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
       <h1 id="review-title" class="sr-only">Conferência</h1>
       <BaseEmptyState
         title="Resultado ainda não disponível"
-        description="O resultado só aparece depois que a contagem é finalizada. Os responsáveis enviam os cartões e o administrador finaliza a contagem."
+        description="O resultado só aparece depois que a contagem é finalizada. Os responsáveis enviam os grupos e o administrador finaliza a contagem."
         :icon="TriangleAlert"
       >
         <template #actions>
@@ -310,8 +326,14 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
           </div>
           <p data-part="subtitle" class="mt-1 max-w-2xl text-sm text-text-muted">{{ subtitle }}</p>
         </div>
-        <!-- Assign and cancel on the screen, not in the three dots (pending item 6) -->
-        <ExecutionActions :execution="execution" is-admin @assign="assignOpen = true" @cancel="cancelOpen = true" />
+        <div class="flex flex-wrap items-center gap-3">
+          <div data-part="review-draft" class="flex items-center gap-2">
+            <SaveIndicator :state="draft.indicator.value" :saved-at="draft.savedAt.value" error-text="Não salvo" />
+            <BaseButton v-if="draft.indicator.value === 'error'" variant="secondary" size="sm" @click="draft.retry">Tentar novamente</BaseButton>
+          </div>
+          <!-- Assign and cancel on the screen, not in the three dots (pending item 6) -->
+          <ExecutionActions :execution="execution" is-admin @assign="assignOpen = true" @cancel="cancelOpen = true" />
+        </div>
       </header>
 
       <BaseAlert v-if="notice" floating tone="success" live>{{ notice }}</BaseAlert>
@@ -321,6 +343,12 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         Não foi possível carregar as pendências. Sem elas, a contagem não pode ser validada.
         <template #actions>
           <BaseButton variant="secondary" size="sm" :leading-icon="RefreshCw" @click="pendings.refetch()">Tentar novamente</BaseButton>
+        </template>
+      </BaseAlert>
+      <BaseAlert v-if="previewFailed" data-part="preview-error" tone="danger" live>
+        Não foi possível conferir os descartes. Sem essa conferência, a contagem não pode ser validada.
+        <template #actions>
+          <BaseButton variant="secondary" size="sm" :leading-icon="RefreshCw" @click="retryPreview">Tentar novamente</BaseButton>
         </template>
       </BaseAlert>
       <ReviewBanners :pendings="totalPendings" :resolved="resolved" :warnings="warnings.length" @pendings="pendingsOpen = true" @warnings="warningsOpen = true" />
@@ -353,7 +381,6 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
           v-model:search-text="searchText"
           :filters="filters"
           :groups="execution.groups"
-          :by-card="byCard"
           is-admin
           class="border-b border-divider bg-surface-muted/40 p-5"
           @change="setFilter"
@@ -418,8 +445,11 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         :recount-marked="state.recountMarked"
         @recount="recountPending"
         @recount-item="recountItem"
+        :recount-count="marked.length"
+        @request-recount="openRecountBatch"
         @unmark-recount="state.unmarkRecount"
         @entry="enterSurplus"
+        @entry-all="enterSurpluses"
         @kept="keepSurplus"
         @pot="openPot"
         @reverse="openReversal"
@@ -495,6 +525,15 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         @confirm="assign"
       />
       <CancelExecutionDialog v-model:open="cancelOpen" :execution="execution" :pending="cancelling.pending.value" @confirm="cancel" />
+      <BaseConfirmDialog
+        v-model:open="leaveGuard.confirmOpen.value"
+        title="Há decisões que ainda não foram salvas. Sair mesmo assim?"
+        confirm-label="Sair"
+        cancel-label="Continuar conferindo"
+        @confirm="leaveGuard.leave"
+      >
+        O que não foi salvo se perde.
+      </BaseConfirmDialog>
     </template>
   </section>
 </template>

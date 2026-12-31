@@ -28,7 +28,7 @@ function open(executionId: string, cardId: string): void {
   <section aria-labelledby="my-counts-title" class="flex flex-col gap-6">
     <header>
       <h1 id="my-counts-title" class="text-2xl font-bold tracking-tight text-text">Minhas contagens</h1>
-      <p class="mt-1 text-sm text-text-muted">Os cartões que o administrador atribuiu a você. Meça os insumos e envie cada cartão.</p>
+      <p class="mt-1 text-sm text-text-muted">Os grupos que o administrador atribuiu a você. Meça os insumos e envie cada grupo.</p>
     </header>
 
     <div v-if="list.isPending.value" class="flex flex-col gap-4" aria-busy="true">
@@ -45,8 +45,8 @@ function open(executionId: string, cardId: string): void {
 
     <BaseEmptyState
       v-else-if="executions.length === 0"
-      title="Nenhum cartão com você agora"
-      description="Quando o administrador atribuir um cartão de contagem a você, ele aparece aqui."
+      title="Nenhum grupo com você agora"
+      description="Quando o administrador atribuir um grupo de uma contagem a você, ele aparece aqui."
       :icon="ClipboardList"
     />
 

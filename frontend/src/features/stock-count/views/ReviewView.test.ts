@@ -119,23 +119,23 @@ describe('ReviewView', () => {
     await mountView(counted)
     const [dry, drinks] = counted.groups
 
-    expect(wrapper!.get('[data-part="cards-summary"] h2').text()).toBe('Cartões')
+    expect(wrapper!.get('[data-part="cards-summary"] h2').text()).toBe('Grupos')
     const rows = wrapper!.findAll('[data-part="summary-card"]')
     expect(rows).toHaveLength(3)
     expect(rows[1]!.text()).toContain('Responsável: Davi Santos')
     // The admin sent it in the place of the responsible
     expect(rows[1]!.text()).toContain('Enviado por Carla Lima às 09:15')
-    expect(wrapper!.findAllComponents(BaseSelect).some((select) => select.props('label') === 'Filtrar por cartão')).toBe(true)
+    expect(wrapper!.findAllComponents(BaseSelect).some((select) => select.props('label') === 'Filtrar por grupo')).toBe(true)
 
     await rows[1]!.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ grupo: drinks!.id })
     expect(vi.mocked(stockCountService.getResult).mock.lastCall![1]).toMatchObject({ groupId: drinks!.id, page: 1 })
     expect(wrapper!.findAll('[data-part="summary-card"]')[1]!.attributes('aria-pressed')).toBe('true')
-    expect(wrapper!.findAllComponents(BaseSelect).find((select) => select.props('label') === 'Filtrar por cartão')!.props('modelValue')).toBe(drinks!.id)
+    expect(wrapper!.findAllComponents(BaseSelect).find((select) => select.props('label') === 'Filtrar por grupo')!.props('modelValue')).toBe(drinks!.id)
 
     // The select and the block share the filter
-    wrapper!.findAllComponents(BaseSelect).find((select) => select.props('label') === 'Filtrar por cartão')!.vm.$emit('update:modelValue', dry!.id)
+    wrapper!.findAllComponents(BaseSelect).find((select) => select.props('label') === 'Filtrar por grupo')!.vm.$emit('update:modelValue', dry!.id)
     await flushPromises()
     expect(wrapper!.findAll('[data-part="summary-card"]')[0]!.attributes('aria-pressed')).toBe('true')
     await wrapper!.findAll('[data-part="summary-card"]')[0]!.trigger('click')
@@ -166,7 +166,7 @@ describe('ReviewView', () => {
     expect(router.currentRoute.value.query).toEqual({ divergencia: 'faltas' })
     expect(vi.mocked(stockCountService.getResult).mock.lastCall![1]).toEqual({ search: '', groupId: null, divergence: 'shortage', page: 1 })
 
-    wrapper!.findAllComponents(BaseSelect).find((select) => select.props('label') === 'Filtrar por cartão')!.vm.$emit('update:modelValue', SENT.groups[1]!.id)
+    wrapper!.findAllComponents(BaseSelect).find((select) => select.props('label') === 'Filtrar por grupo')!.vm.$emit('update:modelValue', SENT.groups[1]!.id)
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ divergencia: 'faltas', grupo: SENT.groups[1]!.id })
   })

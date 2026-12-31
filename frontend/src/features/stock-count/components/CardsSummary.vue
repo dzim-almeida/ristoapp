@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The "Cartões" block of the review and of the result (Stock-Count 58 §8.1): who measured and who sent each card of
+// The "Grupos" block of the review and of the result (Stock-Count 58 §8.1): who measured and who sent each card of
 // the count. A click filters the table by the card; the validation stays one, for the whole count (decision 195).
 import { computed } from 'vue'
 
@@ -22,8 +22,8 @@ const toggle = (card: Card) => emit('select', card.id === activeCardId ? null : 
 <template>
   <section data-part="cards-summary" aria-labelledby="cards-summary-title" class="flex flex-col gap-3 rounded-2xl border border-border/90 bg-surface p-5 shadow-field">
     <div>
-      <h2 id="cards-summary-title" class="text-base font-semibold text-text">Cartões</h2>
-      <p class="mt-0.5 text-sm text-text-muted">Cada cartão foi medido e enviado pelo seu responsável. A validação vale para a contagem inteira.</p>
+      <h2 id="cards-summary-title" class="text-base font-semibold text-text">Grupos</h2>
+      <p class="mt-0.5 text-sm text-text-muted">Cada grupo foi medido e enviado pelo seu responsável. A validação vale para a contagem inteira.</p>
     </div>
     <ul class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
       <li v-for="card in ordered" :key="card.id">

@@ -1,5 +1,7 @@
 # Stock-Count 21 — Relatório da contagem e CMV da semana (tela)
 
+> **Revisão 8 (2026-12-31), [Stock-Count 67](./SPEC-67-FRONT-COUNT-REPORT-TABS-STOCK-COUNT.md):** o relatório ganha a aba "Contagem", com quatro blocos da própria contagem. O CMV e o consumo por insumo vão para a aba "Ciclo", que só existe quando a contagem fecha ciclo.
+
 > **Revisão 6 (2026-12-06) — substituição planejada pela ADR-003:** a [Stock-Count 32](./SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md) (concluída em 2026-12-07) troca o "CMV da semana" por "CMV do ciclo", esconde as colunas de vendas e soma "Perda por validade" no semi (decisões 146, 147 e 154). O status continua "Concluída" porque a tela implementada ainda é a desta spec.
 
 | Campo        | Valor |

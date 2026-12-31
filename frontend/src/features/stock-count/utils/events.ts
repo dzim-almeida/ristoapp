@@ -22,18 +22,18 @@ export function eventText(event: ExecutionEvent, origin: string): { title: strin
       const items = detailNumber(details, 'items')
       const excluded = detailNumber(details, 'excluded')
       // Stock-Count 56 §8.9: the card submission names the card; the finalization counts the cards
-      if (details && 'card' in details) return { title: 'Cartão enviado', detail: `${detailText(details, 'card')}: ${items} ${items === 1 ? 'item' : 'itens'}.` }
+      if (details && 'card' in details) return { title: 'Grupo enviado', detail: `${detailText(details, 'card')}: ${items} ${items === 1 ? 'item' : 'itens'}.` }
       if (details && 'cards' in details) {
         const cards = detailNumber(details, 'cards')
         return {
           title: 'Contagem finalizada',
-          detail: `${items} ${items === 1 ? 'item' : 'itens'}, ${excluded} ${excluded === 1 ? 'excluído' : 'excluídos'}, ${cards} ${cards === 1 ? 'cartão' : 'cartões'}.`,
+          detail: `${items} ${items === 1 ? 'item' : 'itens'}, ${excluded} ${excluded === 1 ? 'excluído' : 'excluídos'}, ${cards} ${cards === 1 ? 'grupo' : 'grupos'}.`,
         }
       }
       return { title: 'Contagem enviada', detail: `${items} ${items === 1 ? 'item' : 'itens'}, ${excluded} ${excluded === 1 ? 'excluído' : 'excluídos'}.` }
     }
     case 'assigned':
-      if (details && 'card' in details) return { title: 'Cartão atribuído', detail: `${detailText(details, 'card')}: de ${detailText(details, 'from')} para ${detailText(details, 'to')}.` }
+      if (details && 'card' in details) return { title: 'Grupo atribuído', detail: `${detailText(details, 'card')}: de ${detailText(details, 'from')} para ${detailText(details, 'to')}.` }
       return { title: 'Responsável alterado', detail: `De ${detailText(details, 'from')} para ${detailText(details, 'to')}.` }
     case 'sales_day_set': {
       const to = dayDate(detailText(details, 'to'))

@@ -114,11 +114,11 @@ describe('cards in the review (Stock-Count 58)', () => {
 
   it('says which cards went back to the responsible, by name', () => {
     // Stock-Count 58 · cases 11 and 12
-    expect(recountNotice(['Laticínios', 'Hortifruti'], 'Ana Souza')).toBe('Os cartões Laticínios e Hortifruti voltaram para Ana Souza.')
-    expect(recountNotice(['Laticínios', 'Hortifruti'], null)).toBe('Os cartões Laticínios e Hortifruti voltaram para os responsáveis.')
-    expect(recountNotice(['Laticínios'], 'Ana Souza')).toBe('O cartão Laticínios voltou para Ana Souza.')
-    expect(recountNotice(['Laticínios'], null)).toBe('O cartão Laticínios voltou para o responsável.')
-    expect(recountNotice(['A', 'B', 'C'], null)).toBe('Os cartões A, B e C voltaram para os responsáveis.')
+    expect(recountNotice(['Laticínios', 'Hortifruti'], 'Ana Souza')).toBe('Os grupos Laticínios e Hortifruti voltaram para Ana Souza.')
+    expect(recountNotice(['Laticínios', 'Hortifruti'], null)).toBe('Os grupos Laticínios e Hortifruti voltaram para os responsáveis.')
+    expect(recountNotice(['Laticínios'], 'Ana Souza')).toBe('O grupo Laticínios voltou para Ana Souza.')
+    expect(recountNotice(['Laticínios'], null)).toBe('O grupo Laticínios voltou para o responsável.')
+    expect(recountNotice(['A', 'B', 'C'], null)).toBe('Os grupos A, B e C voltaram para os responsáveis.')
   })
 
   it('keeps the text of a count without cards', () => {

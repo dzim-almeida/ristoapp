@@ -39,15 +39,15 @@ const itemsText = (n: number) => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'insu
     <div class="flex items-start gap-3">
       <BaseIconTile :icon="LayoutGrid" size="sm" />
       <div>
-        <h2 id="cards-title" class="text-base font-semibold text-text">Cartões e responsáveis</h2>
-        <p class="mt-0.5 text-sm text-text-muted">Cada cartão é um grupo de insumo. Quem é responsável mede e envia o cartão.</p>
+        <h2 id="cards-title" class="text-base font-semibold text-text">Grupos e responsáveis</h2>
+        <p class="mt-0.5 text-sm text-text-muted">A contagem é dividida pelos grupos de insumo. Quem é responsável mede e envia o grupo.</p>
       </div>
     </div>
 
     <div v-if="loading" class="flex flex-col gap-2" data-part="cards-loading" aria-hidden="true">
       <BaseSkeleton v-for="n in 3" :key="n" width="w-full" height="h-11" />
     </div>
-    <p v-else-if="cards.length === 0" data-part="cards-empty" class="text-sm text-text-muted">Os cartões aparecem quando você escolher o que contar.</p>
+    <p v-else-if="cards.length === 0" data-part="cards-empty" class="text-sm text-text-muted">Os grupos aparecem quando você escolher o que contar.</p>
     <template v-else>
       <ul class="flex flex-col divide-y divide-divider rounded-xl border border-border" data-part="cards">
         <li v-for="card in cards" :key="card.id" data-part="card-row" class="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
@@ -58,7 +58,7 @@ const itemsText = (n: number) => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'insu
           <BaseSelect
             v-if="responsibles"
             class="sm:w-72"
-            :label="`Responsável do cartão ${card.name}`"
+            :label="`Responsável do grupo ${card.name}`"
             :model-value="chosen[card.id] ?? null"
             :options="options"
             @update:model-value="choose(card.id, $event as string | null)"
@@ -66,7 +66,7 @@ const itemsText = (n: number) => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'insu
           <span v-else data-part="card-self" class="text-sm font-semibold text-text">Você</span>
         </li>
       </ul>
-      <p v-if="!responsibles" data-part="cards-note" class="text-xs text-text-muted">Você fica com todos os cartões. Só o administrador distribui os cartões.</p>
+      <p v-if="!responsibles" data-part="cards-note" class="text-xs text-text-muted">Você fica com todos os grupos. Só o administrador distribui os grupos.</p>
     </template>
     <p v-if="error" class="text-sm text-danger-text" role="alert" data-part="cards-error">{{ error }}</p>
   </section>

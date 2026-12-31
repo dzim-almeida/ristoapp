@@ -15,6 +15,12 @@ export const newCountFormDefaults = (responsibleId: string | null): NewCountForm
   instructions: '',
 })
 
+/** What the leave warning watches (Stock-Count 66): the name, the selection and who counts. */
+export function newCountChanged(values: NewCountFormValues, defaults: NewCountFormValues): boolean {
+  const watched = (form: NewCountFormValues) => JSON.stringify([form.name, form.scope, form.itemGroupIds, form.itemIds, form.responsibleId, form.cardResponsibles])
+  return watched(values) !== watched(defaults)
+}
+
 /** The selection of the open tab, or null while it is empty (no preview to ask). */
 export function selectionOf(values: NewCountFormValues): SelectionBody | null {
   const body = toSelectionBody(values)

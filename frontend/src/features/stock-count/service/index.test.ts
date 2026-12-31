@@ -28,6 +28,7 @@ import {
   SEMI_ITEM,
   RESULT_ITEMS,
   page,
+  validatedCount,
 } from '@/features/stock-count/test-support/fixtures'
 import { stockCountService } from '.'
 
@@ -346,6 +347,31 @@ describe('stockCountService, executions (Stock-Count 09 and 54)', () => {
     expect(mock.history.get[1]!.params).toEqual({ start: '2026-11-01', end: '2026-11-30' })
     expect(cycles.cycles).toHaveLength(3)
     expect(detail.items).toHaveLength(4)
+  })
+
+  it('reads and saves the draft of the review decisions (Stock-Count 64 §5)', async () => {
+    const id = REPORT.execution.id
+    const draft = { surpluses: [{ item_id: 'a', kind: 'kept' as const }], labels: [], pots: [], recounts: [] }
+    const data = { version: 1, draft, updated_at: '2026-11-24T12:00:00Z', updated_by_name: 'Marina Alves' }
+    mock.onGet(`/stock-count/executions/${id}/review-draft`).reply(200, { success: true, data: { ...data, version: 0, updated_at: null, updated_by_name: null } })
+    mock.onPut(`/stock-count/executions/${id}/review-draft`).reply(200, { success: true, data })
+
+    expect((await stockCountService.getReviewDraft(id)).version).toBe(0)
+    expect(await stockCountService.saveReviewDraft(id, { version: 0, draft })).toEqual(data)
+    expect(JSON.parse(mock.history.put[0]!.data)).toEqual({ version: 0, draft })
+  })
+
+  it('reads another page of the validated counts only while there are not enough to compare', async () => {
+    // Stock-Count 67 · case 06
+    const current = validatedCount(20, '80')
+    const second = Array.from({ length: 9 }, (_, n) => validatedCount(n + 1, '70'))
+    mock.onGet('/stock-count/executions').reply((config) => {
+      const first = config.params.page === 1
+      return [200, { success: true, ...page(first ? [current] : second, { page: config.params.page, total_pages: 3 }) }]
+    })
+
+    expect(await stockCountService.listPreviousCounts(current)).toHaveLength(7)
+    expect(mock.history.get.map((request) => request.params)).toEqual([1, 2].map((number) => ({ status: 'completed', page: number, page_size: 100 })))
   })
 })
 

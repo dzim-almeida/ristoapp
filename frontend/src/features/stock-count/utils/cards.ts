@@ -80,13 +80,13 @@ export function cardsOfItems<T extends Pick<Card, 'id' | 'position'>>(items: Pic
 const joinNames = (names: string[]): string => (names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`)
 
 /**
- * The notice after a recount (decision 195): "Os cartões Laticínios e Hortifruti voltaram para Ana Souza." or, keeping
- * each one's responsible, "... voltaram para os responsáveis." One card: "O cartão Laticínios voltou para ...". No card
+ * The notice after a recount (decision 195): "Os grupos Laticínios e Hortifruti voltaram para Ana Souza." or, keeping
+ * each one's responsible, "... voltaram para os responsáveis." One card: "O grupo Laticínios voltou para ...". No card
  * (an old count): "A contagem voltou para {nome}." (the text of before the cards).
  */
 export function recountNotice(cardNames: string[], responsibleName: string | null): string {
   const names = [...new Set(cardNames)]
   if (names.length === 0) return `A contagem voltou para ${responsibleName ?? 'o responsável'}.`
-  if (names.length === 1) return `O cartão ${names[0]} voltou para ${responsibleName ?? 'o responsável'}.`
-  return `Os cartões ${joinNames(names)} voltaram para ${responsibleName ?? 'os responsáveis'}.`
+  if (names.length === 1) return `O grupo ${names[0]} voltou para ${responsibleName ?? 'o responsável'}.`
+  return `Os grupos ${joinNames(names)} voltaram para ${responsibleName ?? 'os responsáveis'}.`
 }

@@ -2,7 +2,7 @@
 import { ArrowLeft, ArrowRight, Info, ListChecks, RefreshCw, ScanLine, Search, SearchX, Send, TriangleAlert, UserRound } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useEventListener } from '@vueuse/core'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
@@ -96,7 +96,7 @@ const cardBanner = computed(() => {
   if (target.submitted_at !== null) {
     return {
       tone: 'info' as const,
-      text: `${cardSubmittedText(target, now) ?? 'Cartão enviado'}. O cartão está só para leitura. Para corrigir, o administrador pede a recontagem.`,
+      text: `${cardSubmittedText(target, now) ?? 'Grupo enviado'}. O grupo está só para leitura. Para corrigir, o administrador pede a recontagem.`,
       assume: false,
     }
   }
@@ -104,14 +104,14 @@ const cardBanner = computed(() => {
   if (target.responsible === null) {
     return {
       tone: 'neutral' as const,
-      text: 'Sem responsável gravado. Este cartão é de uma contagem anterior à divisão por responsável.',
+      text: 'Sem responsável gravado. Este grupo é de uma contagem anterior à divisão por responsável.',
       assume: isAdmin.value,
     }
   }
-  if (isAdmin.value) return { tone: 'warning' as const, text: `Este cartão é de ${target.responsible.name}. Só o responsável mede.`, assume: true }
+  if (isAdmin.value) return { tone: 'warning' as const, text: `Este grupo é de ${target.responsible.name}. Só o responsável mede.`, assume: true }
   return {
     tone: 'warning' as const,
-    text: `Este cartão é de ${target.responsible.name}. Só o responsável mede. Peça ao administrador para atribuí-lo a você.`,
+    text: `Este grupo é de ${target.responsible.name}. Só o responsável mede. Peça ao administrador para atribuí-lo a você.`,
     assume: false,
   }
 })
@@ -157,12 +157,12 @@ const notice = ref<string | null>(null)
 async function assume(): Promise<void> {
   if (auth.user) notice.value = await assigning.assign(executionId.value, auth.user.id)
 }
-/** "Assumir cartão": the admin assigns the card to himself. */
+/** "Assumir grupo": the admin assigns the card to himself. */
 async function assumeCard(): Promise<void> {
   if (auth.user && card.value) notice.value = await assigningCard.assign(executionId.value, card.value, auth.user.id, auth.user.id)
 }
 
-// --- "Enviar cartão" at the foot of the card (Stock-Count 56 §8.8) -----------------------------------
+// --- "Enviar grupo" at the foot of the card (Stock-Count 56 §8.8) -----------------------------------
 const canSend = computed(() => execution.value !== null && card.value !== null && isCardMine.value && canSubmitCard(card.value, execution.value, userId.value, isAdmin.value))
 const sendOpen = ref(false)
 const pendingOpen = ref(false)
@@ -188,9 +188,13 @@ async function confirmSend(): Promise<void> {
   }
   if (message) void router.push({ name: EXECUTION_ROUTE_NAME, params: { executionId: executionId.value }, state: { notice: message } })
 }
-function viewPendingItems(): void {
+const itemsCard = useTemplateRef<HTMLElement>('itemsCard')
+/** The filter keeps the position (NAV-01, Revisão 8), and the dialog opens from the foot: the screen goes to the list. */
+async function viewPendingItems(): Promise<void> {
   pendingOpen.value = false
-  setFilter({ tab: 'pending' })
+  await setFilter({ tab: 'pending' })
+  await nextTick()
+  itemsCard.value?.scrollIntoView({ block: 'start' })
 }
 
 // --- leaving with a measurement not saved -----------------------------------------------------------
@@ -304,7 +308,7 @@ const progressRoute = computed<RouteLocationRaw>(() =>
       <BaseAlert v-if="cardBanner" data-part="card-banner" :tone="cardBanner.tone" :icon="UserRound" live>
         {{ cardBanner.text }}
         <template v-if="cardBanner.assume" #actions>
-          <BaseButton variant="secondary" size="sm" :loading="assigningCard.pending.value" @click="assumeCard">Assumir cartão</BaseButton>
+          <BaseButton variant="secondary" size="sm" :loading="assigningCard.pending.value" @click="assumeCard">Assumir grupo</BaseButton>
         </template>
       </BaseAlert>
 
@@ -314,7 +318,7 @@ const progressRoute = computed<RouteLocationRaw>(() =>
             <span data-part="group-progress" class="text-sm text-text-muted"
               ><span class="text-base font-semibold text-text">{{ group.counted }} de {{ group.total }}</span> insumos</span
             >
-            <BaseProgress :value="group.counted + group.excluded" :max="group.total" size="sm" :label="`Progresso de ${group.name}`" class="w-32" />
+            <BaseProgress :value="group.counted + group.excluded" :max="group.total" size="sm" :tone="submitted ? 'success' : 'brand'" :label="`Progresso de ${group.name}`" class="w-32" />
           </span>
         </template>
       </ExecutionHeaderCard>
@@ -329,7 +333,7 @@ const progressRoute = computed<RouteLocationRaw>(() =>
 
       <!-- One card: the tabs and the search at the top, the items under them (option B2 of the Figma,
            Stock-Count 14 item 8). The search takes all the room left in the row; on phones it goes under the tabs -->
-      <section data-part="items-card" aria-labelledby="items-title" class="flex flex-col overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
+      <section ref="itemsCard" data-part="items-card" aria-labelledby="items-title" class="flex scroll-mt-28 flex-col overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
         <h2 id="items-title" class="sr-only">Itens do grupo</h2>
         <div data-part="items-toolbar" class="flex flex-col gap-3 border-b border-divider p-4 md:flex-row md:items-center">
           <!-- On a phone the three tabs share the width and wrap into two lines when they must: a sideways scroll
@@ -369,7 +373,7 @@ const progressRoute = computed<RouteLocationRaw>(() =>
                 :execution-id="executionId"
                 :item="item"
                 :editable="editable"
-                @saved="replaceItem"
+                :on-saved="replaceItem"
                 @execution-changed="detail.refetch()"
               />
             </div>
@@ -442,7 +446,7 @@ const progressRoute = computed<RouteLocationRaw>(() =>
             Voltar ao progresso
           </BaseButton>
           <BaseButton v-if="canSend" data-part="submit-card" size="sm" :leading-icon="Send" :loading="submittingCard.pending.value" @click="send">
-            Enviar cartão
+            Enviar grupo
           </BaseButton>
         </template>
       </BaseActionBar>

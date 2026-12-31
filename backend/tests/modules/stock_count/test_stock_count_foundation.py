@@ -66,9 +66,9 @@ def test_the_public_contract_exposes_no_model():
     assert not [value for value in vars(public).values() if isinstance(value, type) and issubclass(value, Base)]
 
 
-def test_the_fourteen_tables_are_registered():
+def test_the_fifteen_tables_are_registered():
     """Case 18."""
     import src.modules.stock_count.database.model  # noqa: F401
 
     assert TABLES <= set(Base.metadata.tables)
-    assert len([name for name in Base.metadata.tables if name.startswith("stock_count_")]) == 14  # + closing items (Stock-Count 29)
+    assert len([name for name in Base.metadata.tables if name.startswith("stock_count_")]) == 15  # + closing items (Stock-Count 29) and review drafts (Stock-Count 64)

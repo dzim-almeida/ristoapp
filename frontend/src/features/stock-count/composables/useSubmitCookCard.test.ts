@@ -37,7 +37,7 @@ describe('useSubmitCookCard', () => {
     const submit = vi.spyOn(stockCountService, 'submitCookCard').mockResolvedValue(sent)
     const { api, client } = setup()
 
-    expect(await api.submit(detail.id, CARD)).toBe('Cartão Bebidas do Salão enviado.')
+    expect(await api.submit(detail.id, CARD)).toBe('Grupo Bebidas do Salão enviado.')
     expect(submit).toHaveBeenCalledWith(detail.id, CARD.id)
     expect(client.getQueryData(stockCountKeys.cookExecution(detail.id))).toEqual(sent)
   })

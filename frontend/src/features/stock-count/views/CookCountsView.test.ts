@@ -53,7 +53,7 @@ describe('CookCountsView', () => {
     await mountView(page([cookExecutionEntry({ cards: [cookCard(), cookCard({ id: 'c2', name: 'Descartáveis', position: 3 })] }), second]))
 
     expect(wrapper!.get('h1').text()).toBe('Minhas contagens')
-    expect(wrapper!.text()).toContain('Os cartões que o administrador atribuiu a você. Meça os insumos e envie cada cartão.')
+    expect(wrapper!.text()).toContain('Os grupos que o administrador atribuiu a você. Meça os insumos e envie cada grupo.')
     expect(wrapper!.findAll('[data-part="cook-count"]')).toHaveLength(2)
     expect(wrapper!.findAll('[data-part="cook-card-row"]')).toHaveLength(3)
     for (const forbidden of ['R$', 'Estoque atual', 'Responsável', 'Nova contagem']) expect(wrapper!.text()).not.toContain(forbidden)
@@ -67,8 +67,8 @@ describe('CookCountsView', () => {
   it('says there is no card with him when the list is empty', async () => {
     // Stock-Count 57 · case 12
     await mountView(page([]))
-    expect(wrapper!.text()).toContain('Nenhum cartão com você agora')
-    expect(wrapper!.text()).toContain('Quando o administrador atribuir um cartão de contagem a você, ele aparece aqui.')
+    expect(wrapper!.text()).toContain('Nenhum grupo com você agora')
+    expect(wrapper!.text()).toContain('Quando o administrador atribuir um grupo de uma contagem a você, ele aparece aqui.')
   })
 
   it('marks a count sent to the admin', async () => {

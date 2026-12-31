@@ -211,7 +211,7 @@ function openMovements(item: ResultItem): void {
       <h1 id="result-title" class="sr-only">Resultado</h1>
       <BaseEmptyState
         title="Resultado ainda não disponível"
-        description="O resultado só aparece depois que a contagem é finalizada. Os responsáveis enviam os cartões e o administrador finaliza a contagem."
+        description="O resultado só aparece depois que a contagem é finalizada. Os responsáveis enviam os grupos e o administrador finaliza a contagem."
         :icon="TriangleAlert"
       >
         <template #actions>
@@ -280,7 +280,6 @@ function openMovements(item: ResultItem): void {
           v-model:search-text="searchText"
           :filters="filters"
           :groups="execution.groups"
-          :by-card="byCard"
           :is-admin="isAdmin"
           class="border-b border-divider bg-surface-muted/40 p-5"
           @change="setFilter"

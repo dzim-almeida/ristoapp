@@ -43,11 +43,11 @@ describe('useSubmitCard', () => {
       .spyOn(stockCountService, 'submitCard')
       .mockResolvedValueOnce(execution)
       .mockRejectedValueOnce(new ApiError(422, 'ITEMS_PENDING', 'x', {}, [{ field: 'items', message: 'Cerveja Lager' }, { field: 'items', message: 'Água' }]))
-      .mockRejectedValueOnce(new ApiError(403, 'CARD_NOT_YOURS', 'Este cartão é de Carla Lima.'))
+      .mockRejectedValueOnce(new ApiError(403, 'CARD_NOT_YOURS', 'Este grupo é de Carla Lima.'))
       .mockRejectedValueOnce(new ApiError(404, 'CARD_NOT_FOUND', 'x'))
     const { api, invalidate } = await setup(useSubmitCard)
 
-    expect(await api.submit(ID, CARD)).toBe('Cartão Bebidas do Salão enviado.')
+    expect(await api.submit(ID, CARD)).toBe('Grupo Bebidas do Salão enviado.')
     expect(submit).toHaveBeenCalledWith(ID, CARD.id)
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['stock-count'] })
 
@@ -58,9 +58,9 @@ describe('useSubmitCard', () => {
 
     expect(await api.submit(ID, CARD)).toBeNull()
     expect(api.pendingDialog.value).toBe(false)
-    expect(api.error.value).toBe('Este cartão é de Carla Lima.')
+    expect(api.error.value).toBe('Este grupo é de Carla Lima.')
 
     expect(await api.submit(ID, CARD)).toBeNull()
-    expect(api.error.value).toBe('Este cartão não existe mais nesta contagem. Atualize a página.')
+    expect(api.error.value).toBe('Este grupo não existe mais nesta contagem. Atualize a página.')
   })
 })

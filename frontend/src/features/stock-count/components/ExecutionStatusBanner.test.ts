@@ -24,7 +24,7 @@ describe('ExecutionStatusBanner', () => {
     expect(finalized.text()).toBe('Contagem finalizada. Aguardando a conferência e a validação do administrador. As medições não podem mais ser alteradas.')
 
     const noCard = mount(ExecutionStatusBanner, { props: { execution: executionInProgress(), isResponsible: false, isAdmin: false, userId: 'someone-else' } })
-    expect(noCard.text()).toContain('Nenhum cartão desta contagem está com você.')
+    expect(noCard.text()).toContain('Nenhum grupo desta contagem está com você.')
     const withCard = mount(ExecutionStatusBanner, { props: { execution: executionInProgress(), isResponsible: true, isAdmin: false, userId: SELF.id } })
     expect(withCard.find('[data-part="status-banner"]').exists()).toBe(false)
     const admin = mount(ExecutionStatusBanner, { props: { execution: executionInProgress(), isResponsible: false, isAdmin: true, userId: 'someone-else' } })
