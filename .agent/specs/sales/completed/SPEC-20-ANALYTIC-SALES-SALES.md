@@ -12,6 +12,8 @@
 >
 > **Revisão 1 (2026-12-01) — implementação:** aprovada pelo usuário em 2026-12-01, com as recomendações. Fora da lista: `conftest.py` do `sales` (insumo com saldo gravado de verdade, no lugar do que vinha do teste removido) e nomes curtos para os parâmetros de um teste de `test_sales_import_reading.py`, que estouravam a variável `PYTEST_CURRENT_TEST` no Windows. `downgrade -1` **não verificado** na época (verificado na revisão 2).
 
+> **Revisão (2026-12-30):** o contrato do §6.8 (`get_expected_consumption` e `get_sales_period`) foi substituído por `get_sales_summaries`, uma leitura só para várias janelas, em que período repetido sem confirmação bloqueia em vez de somar ([Sales 28](./SPEC-28-WINDOW-SUMMARY-SALES.md)).
+
 ## 1. Objetivo
 
 (1) Confirmar um lançamento **não baixa** mais o estoque (59): grava o consumo esperado pela ficha do dia (60). (2) Saem a cobertura por saldo, as divergências e a resolução; cancelar pede só a justificativa. (3) O `sales/public.py` passa a ler o consumo **esperado** por insumo numa janela (61, 62) e as vendas de um período, com o faturamento e o dia a dia quando houver (133, 135).

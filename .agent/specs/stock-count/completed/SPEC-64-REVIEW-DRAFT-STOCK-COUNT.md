@@ -58,7 +58,7 @@ Corpo do PUT: `{version, draft}`, com `draft`:
 - [x] Validar e cancelar apagam; recontar e excluir tiram só o item.
 - [x] Migração gerada e aplicada no banco local; `alembic check` sem diferenças.
 
-A migração é a `95598b92b5a7`, sobre `d953578246e2`. O `downgrade` não foi executado (sem autorização). A `feat/sales-cmv` (PR 63) traz migrações próprias: quem integrar por último resolve dois heads.
+A migração é a `95598b92b5a7`, sobre `d953578246e2`. O `downgrade` não foi executado (sem autorização). A `feat/sales-cmv` (PR 63) traz migrações próprias; as duas heads foram unidas na revisão vazia `a254a9f3626b`.
 
 ## 10. Casos de teste
 

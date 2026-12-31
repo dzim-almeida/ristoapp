@@ -1,5 +1,6 @@
 // Sales responses as the API answers them, for tests and stories. Names are fictitious.
 import type {
+  ClosedDay,
   ImportResult,
   ManualLine,
   Overlap,
@@ -301,6 +302,8 @@ export function preview(overrides: Partial<Preview> = {}): Preview {
   return {
     period: { start: '2026-11-08', end: '2026-11-17', days: 10 },
     overlaps: [],
+    overlaps_total: 0,
+    closed_days: [],
     reversed_postings: [],
     coverage: { revenue: { covered: '17000.00', total: '18478.00', percent: '92.0' }, units: { covered: '880.000', total: '1000.000', percent: '88.0' } },
     summary: { products: 169, posted_products: 150, ignored_products: 19, items: items.length, consumption_value: '18432.50' },
@@ -354,6 +357,8 @@ export function postingDetail(overrides: Partial<PostingDetail> = {}): PostingDe
       postingProduct({ position: 3, code: '9001', name: 'Couvert', quantity: '40.000', target_kind: 'ignore', recipe_code: null, recipe_name: null }),
     ],
     reversal: null,
+    pending_overlaps: [],
+    pending_overlaps_total: 0,
     ...overrides,
   }
 }
@@ -372,4 +377,10 @@ export function postingProduct(overrides: Partial<PostingDetail['products'][numb
     item_id: null,
     ...overrides,
   }
+}
+
+// --- days without sales (Sales 29) -----------------------------------------------------------------
+
+export function closedDay(overrides: Partial<ClosedDay> = {}): ClosedDay {
+  return { day: '2026-11-10', created_at: '2026-11-11T09:00:00-03:00', created_by_name: 'Rafael Souza', ...overrides }
 }

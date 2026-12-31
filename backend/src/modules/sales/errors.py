@@ -1,13 +1,14 @@
 # Error codes of the sales module. Codes are stable (the frontend relies on them); messages are
 # shown to the end user, hence PT-BR. Each factory arrives with the spec that uses it (Sales 01 §6.4).
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from datetime import datetime
 
 from fastapi import status
 
 from src.core.errors import AppError, ConflictError, NotFoundError  # noqa: F401
 from src.core.schemas import ErrorDetail
+from src.modules.sales.constants import CLOSED_DAYS_CODES_SHOWN, CLOSED_DAYS_DETAILS_SHOWN
 
 _BY_PRODUCT = "Gere o relatório agrupado por Produto/Serviço."
 
@@ -108,6 +109,42 @@ def item_not_found() -> AppError:
     return NotFoundError(code="ITEM_NOT_FOUND", message="Insumo não encontrado.")
 
 
+# --- days without sales (Sales 26) ----------------------------------------------------------------
+
+CLOSED_DAYS_END_BEFORE_START = "O fim deve ser igual ou depois do início."
+CLOSED_DAYS_TOO_MANY = "Marque no máximo 31 dias por vez."
+CLOSED_DAYS_FUTURE = "Só dias até hoje podem ser marcados."
+CLOSED_DAYS_TOO_OLD = "Só dias dos últimos 366 dias podem ser marcados."
+
+
+def day_has_sales(postings: Sequence[tuple[uuid.UUID, str]]) -> AppError:
+    """postings: (id, code) of the confirmed postings that cover some of the days asked."""
+    codes = [code for _, code in postings]
+    named = ", ".join(codes[:CLOSED_DAYS_CODES_SHOWN])
+    if len(codes) > CLOSED_DAYS_CODES_SHOWN:
+        named = f"{named} e mais {len(codes) - CLOSED_DAYS_CODES_SHOWN}"
+    return ConflictError(
+        code="DAY_HAS_SALES",
+        message=f"Já há venda lançada em parte desses dias ({named}). Cancele o lançamento antes de marcar.",
+        details=[
+            ErrorDetail(field=str(posting_id), message=code)
+            for posting_id, code in postings[:CLOSED_DAYS_DETAILS_SHOWN]
+        ],
+    )
+
+
+def closed_days_invalid(field: str, message: str) -> AppError:
+    return _unprocessable("CLOSED_DAYS_INVALID", message, field)
+
+
+def closed_day_not_found() -> AppError:
+    return NotFoundError(code="CLOSED_DAY_NOT_FOUND", message="Este dia não está marcado como sem vendas.")
+
+
+def closed_days_period_too_long() -> AppError:
+    return _unprocessable("PERIOD_TOO_LONG", "O período pode ter no máximo 366 dias.", "end")
+
+
 # --- review (Sales 05) --------------------------------------------------------------------------
 
 PRODUCTS_NOT_LINKED_SHOWN = 20
@@ -127,6 +164,13 @@ def nothing_to_post() -> AppError:
 
 def duplicated_line(index: int) -> AppError:
     return _unprocessable("DUPLICATED_LINE", "Este item já foi adicionado.", f"lines.{index}")
+
+
+# --- overlapping postings (Sales 27) ----------------------------------------------------------------
+
+
+def overlap_invalid() -> AppError:
+    return _unprocessable("OVERLAP_INVALID", "Este lançamento não tem dias em comum com o outro.", "posting_ids")
 
 
 # --- reversal and history (Sales 08) ------------------------------------------------------------

@@ -10,7 +10,7 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from '../constants'
-import { EVENTS, executionInProgress, executionItem, executionWithCards, executionWithoutCards, ITEM_LABELS, ITEM_LOTS, NOW, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SEMI_ITEM } from '../test-support/fixtures'
+import { EVENTS, executionInProgress, executionItem, executionWithCards, executionWithoutCards, ITEM_LABELS, ITEM_LOTS, NOW, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SALES_DAY, SEMI_ITEM } from '../test-support/fixtures'
 import { stockCountService } from '../service'
 import { mockScreenWidth } from '../test-support/test-screen'
 import { LATER_ROUTES, signIn } from '../test-support/test-utils'
@@ -58,7 +58,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function mountView(execution: Execution | Error, role: Role = 'admin', options: { items?: ResultItem[]; summary?: ResultSummary; query?: string } = {}) {
+async function mountView(execution: Execution | Error, role: Role = 'admin', options: { items?: ResultItem[]; summary?: ResultSummary; query?: string; state?: Record<string, string> } = {}) {
   signIn(role)
   const admin = role === 'admin'
   if (execution instanceof Error) vi.spyOn(stockCountService, 'getExecution').mockRejectedValue(execution)
@@ -74,7 +74,8 @@ async function mountView(execution: Execution | Error, role: Role = 'admin', opt
       ...LATER_ROUTES.filter((record) => record.name !== RESULT_ROUTE_NAME),
     ],
   })
-  await router.push(`/contagem/execucoes/${COMPLETED.id}/resultado${options.query ?? ''}`)
+  const url = `/contagem/execucoes/${COMPLETED.id}/resultado${options.query ?? ''}`
+  await router.push(options.state ? { path: url, state: options.state } : url)
   wrapper = mount(
     { render: () => h(BaseTooltipProvider, () => h(RouterView)) },
     {
@@ -454,5 +455,40 @@ describe('ResultView on a phone (Stock-Count 13)', () => {
     expect(wrapper!.findAll('[data-part="card"]').length).toBeGreaterThan(0)
     expect(wrapper!.text().replace('Valores em R$ e custos aparecem só para o administrador.', '')).not.toContain('R$')
     expect(wrapper!.text()).not.toContain('Valor est.')
+  })
+})
+
+describe('ResultView, the day of sales (Stock-Count 61 · case 12)', () => {
+  const CLOSING = { ...COMPLETED, sales_day: SALES_DAY }
+  const card = () => wrapper!.find('[data-part="sales-day-card"]')
+  const dialog = () => document.querySelector('[role="dialog"]')
+
+  it('shows the card of a closing to the admin only, and nothing without the day', async () => {
+    await mountView(CLOSING)
+    expect(card().exists()).toBe(true)
+    expect(dialog()).toBeNull()
+    wrapper!.unmount()
+    await mountView(CLOSING, 'stockist')
+    expect(card().exists()).toBe(false)
+    wrapper!.unmount()
+    await mountView(COMPLETED)
+    expect(card().exists()).toBe(false)
+  })
+
+  it('saves the day from the dialog, with the notice', async () => {
+    const save = vi.spyOn(stockCountService, 'setSalesDay').mockResolvedValue(CLOSING)
+    await mountView(CLOSING)
+    await card().get('button').trigger('click')
+    await flushPromises()
+    ;[...dialog()!.querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Salvar')!.click()
+    await flushPromises()
+    expect(save).toHaveBeenCalledWith(COMPLETED.id, '2026-11-23')
+    expect(dialog()).toBeNull()
+    expect(wrapper!.text()).toContain('Dia de vendas salvo.')
+  })
+
+  it('opens the dialog when a reason of the CMV % leads here', async () => {
+    await mountView(CLOSING, 'admin', { state: { action: 'sales-day' } })
+    expect(dialog()!.textContent).toContain('Confirmar o dia de vendas')
   })
 })

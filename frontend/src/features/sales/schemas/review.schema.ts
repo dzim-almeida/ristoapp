@@ -25,6 +25,10 @@ export const previewItemSchema = z.object({
 export const previewSchema = z.object({
   period: z.object({ start: daySchema, end: daySchema, days: z.number().int() }),
   overlaps: z.array(overlapSchema),
+  /** All of them; `overlaps` shows up to ten (Sales 27). The defaults read an older API (Sales 29 D5). */
+  overlaps_total: z.number().int().default(0),
+  /** Days marked as without sales the confirmation will undo (Sales 26). */
+  closed_days: z.array(daySchema).default([]),
   reversed_postings: z.array(postingNoticeSchema),
   coverage: coverageSchema,
   summary: z.object({
@@ -83,4 +87,7 @@ export const postingSchema = z.object({
 
 export const postingDetailSchema = postingSchema.extend({
   reversal: z.object({ reversed_at: instantSchema, reversed_by_name: z.string(), reason: z.string() }).nullable(),
+  /** Postings with days in common that nobody declared to be other sales (Sales 27). */
+  pending_overlaps: z.array(overlapSchema).default([]),
+  pending_overlaps_total: z.number().int().default(0),
 })

@@ -22,6 +22,8 @@
 >
 > **Revisão 7 (2026-12-04) — Sales 21:** conferência e resultado mostram o consumo esperado pelas fichas, sem saldo, mínimo, situação nem lote: as abas "Todos os insumos"/"Só com problema" dão lugar à busca e ao filtro de tipo, o cartão "Atenção" a "Fichas inativas", e o resultado perde a tabela de abaixo do mínimo. O aviso de sobreposição volta a dizer o efeito (agora na comparação da contagem). Ver a [Sales 21](./SPEC-21-FRONT-ANALYTIC-SALES-SALES.md).
 
+> **Revisão (2026-12-30):** a conferência lista todos os períodos repetidos com a caixa "São vendas diferentes", avisa dos dias marcados sem vendas e do lançamento sem valor; o detalhe confirma os pares pendentes ([Sales 29](./SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md)).
+
 ## 1. Objetivo
 
 (1) **Conferência** (`/vendas/novo/conferencia`, "Etapa 3 de 4", ou "Etapa 2 de 3" no manual): mostrar, **sem baixar nada**, o efeito no estoque: resumo primeiro (período, sobreposição, cobertura, consumo e custo, divergências e abaixo do mínimo) e, em "Ver tudo", a tabela por insumo, problemas primeiro e o lote de cada semi-preparado (decisão 34). (2) **Confirmar** o lançamento (rota única, decisão 10) e levar ao resultado. (3) **Resultado** (`/vendas/:postingId`): o lançamento como gravado, com insumos abaixo do mínimo e atalho para o estoque, consumo e custo por insumo, o estado (confirmado ou estornado) e as ações "Resolver divergências" e "Estornar lançamento" (o diálogo é da Sales 15).

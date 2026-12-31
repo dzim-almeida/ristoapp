@@ -9,6 +9,8 @@
 | Referência   | [Acordo da remodelagem](../../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **189**, **191**, **192**, **193**, **194**, **196**, **197**, **201**, **204** e decisão 8 (mensagens de limitação); [ADR-004](../../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.3 e §2.6; resposta Q2 A do usuário na lista de specs (2026-12-21): "Enviar cartão" no fim da medição do cartão e no cartão do progresso. **Sem frame:** design dispensado (decisão 203) |
 
 
+> **Revisão (2026-12-30):** o `FinalizeDialog` pergunta o último dia de vendas incluído quando o detalhe traz `sales_day`; finalizar confirma o dia mostrado ([Stock-Count 61](./SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md)).
+
 > **Revisão 2 (2026-12-21) — notas da implementação:**
 > - `cutText` (`utils/review.ts`) passou a dizer "ao finalizar, hoje (dd/mm/yyyy)" (antes "ao enviar…"), pela decisão 204; o `FinalizeDialog` e a conferência leem o mesmo texto.
 > - A faixa "Nenhum cartão desta contagem está com você…" aparece só para o estoquista sem nenhum cartão na contagem em andamento; admin e quem tem cartão não veem faixa de responsável da contagem. A tela de medição passa `measure` à faixa e usa a faixa própria do cartão (§8.8).

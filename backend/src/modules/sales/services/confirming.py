@@ -43,7 +43,7 @@ from src.modules.sales.schemas.postings import (
     PostingProductOut,
     PostingRequest,
 )
-from src.modules.sales.services import pairing, periods, planning, review
+from src.modules.sales.services import overlaps, pairing, periods, planning, review
 
 logger = logging.getLogger(__name__)
 
@@ -185,6 +185,8 @@ async def confirm_posting(session: AsyncSession, ctx: SecurityContext, request: 
     plan = await planning.build_plan(session, ctx, request)
     confirmed_at = now_utc()
     async with session.begin_nested():  # any failure below undoes everything, the counter included (D1)
+        # Against marking a day as without sales; taken before the counter, as every use case does
+        await repository.lock_sale_days(session, company_id=ctx.company_id)
         number = await repository.next_code_number(session, company_id=ctx.company_id, year=confirmed_at.year)
         code = format_code(confirmed_at.year, number)
         posting = _posting_row(ctx, request, plan, code_year=confirmed_at.year, code_number=number, confirmed_at=confirmed_at)
@@ -196,6 +198,17 @@ async def confirm_posting(session: AsyncSession, ctx: SecurityContext, request: 
             if _constraint_name(exc) == POSTING_UNIQUE_FILE_CONSTRAINT:
                 raise errors.file_already_posted(posting.id, code, confirmed_at) from None
             raise
+        # Only the ids sent: a pair that appeared after the review stays pending (decision 217)
+        await overlaps.confirm_pairs(session, ctx, posting, request.overlap_confirmations)
+        # The sale is the stronger fact: a day marked as without sales is undone (decision 214)
+        reopened = await repository.remove_closed_days(
+            session,
+            company_id=ctx.company_id,
+            start=request.period_start,
+            end=request.period_end,
+            actor_id=ctx.user_id,
+            actor_name=ctx.name,
+        )
         await repository.add_products(session, _product_rows(ctx, posting, plan))
         infos = await get_stock_items(session, ctx, [request.item_id for request in plan.requests])
         lines = planning.expected_lines(plan.requests, infos)
@@ -225,6 +238,7 @@ async def confirm_posting(session: AsyncSession, ctx: SecurityContext, request: 
             "source": request.source,
             "products": len(plan.products),
             "items": len(lines),
+            "closed_days_undone": len(reopened),
         },
     )
     return await build_posting_out(session, ctx, posting)

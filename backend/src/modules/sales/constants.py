@@ -57,8 +57,14 @@ PRODUCTS_MAX = IMPORT_MAX_ROWS
 # Reversal and history (Sales 08)
 POSTINGS_SEARCH_MAX_LENGTH = 120
 
-# Reading for the stock count (Sales 20; count decision 131)
-SALES_PERIOD_MAX_DAYS = 366
+# Days without sales (Sales 26; decision 215)
+CLOSED_DAYS_MARK_MAX = 31  # one request
+CLOSED_DAYS_BACK_MAX = 366  # also the longest list
+CLOSED_DAYS_CODES_SHOWN = 3  # posting codes named in the DAY_HAS_SALES message
+CLOSED_DAYS_DETAILS_SHOWN = 10
+# As the stock count (count decision 131). `sales` cannot import it: a test compares the two
+OPERATIONAL_DAY_START_HOUR = 4
+SALES_TIMEZONE = "America/Sao_Paulo"
 
 # Sales status and rhythm (Sales 09; decision 30): code constants, not settings (D6)
 RHYTHM_DAYS = {"daily": 1, "weekly": 7, "monthly": 30}

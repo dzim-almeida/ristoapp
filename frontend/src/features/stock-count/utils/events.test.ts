@@ -95,3 +95,27 @@ describe('eventText', () => {
     expect(eventText(event('exported'), '').title).toBe('Evento registrado')
   })
 })
+
+describe('the day of sales in the trail (Stock-Count 61 · case 05)', () => {
+  const event = (details: Record<string, unknown>) => ({
+    id: '2b2b2b2b-2b2b-4b2b-8b2b-2b2b2b2b2b2b',
+    event_type: 'sales_day_set',
+    item: null,
+    actor_name: 'Carlos André',
+    reason: null,
+    details,
+    created_at: '2026-11-24T13:02:00Z',
+  })
+
+  it('tells the confirmation and the correction', () => {
+    expect(eventText(event({ from: null, to: '2026-11-24', suggested: '2026-11-24' }), '')).toEqual({ title: 'Dia de vendas confirmado', detail: 'Último dia incluído: 24/11/2026.' })
+    expect(eventText(event({ from: '2026-11-23', to: '2026-11-24', suggested: null }), '')).toEqual({ title: 'Dia de vendas corrigido', detail: 'De 23/11/2026 para 24/11/2026.' })
+  })
+
+  it('is never the cut', () => {
+    const submitted = { ...event({ items: 3, excluded: 0 }), id: '3c3c3c3c-3c3c-4c3c-8c3c-3c3c3c3c3c3c', event_type: 'submitted' }
+    // Newest first: the correction of the day came after the finalization
+    const titles = timelineEntries([event({ from: null, to: '2026-11-24' }), submitted], '', NOW).map((entry) => entry.title)
+    expect(titles).toEqual(['Dia de vendas confirmado', 'Contagem enviada (corte)'])
+  })
+})

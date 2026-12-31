@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowLeft, Check } from '@lucide/vue'
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter, type RouteLocationRaw } from 'vue-router'
 
 import { BaseAlert, BaseButton, BaseEmptyState, BaseLink } from '@/shared/components'
@@ -31,6 +31,20 @@ const body = buildPostingRequest(draft)
 onMounted(() => {
   if (ready && body) void review.run(body)
 })
+
+// --- repeated periods (Sales 29 §8.2) ----------------------------------------------------------------
+const sameSales = ref(false)
+// A new review starts unmarked: the admin declares only what he is seeing (D2)
+watch(
+  () => review.preview.value,
+  () => (sameSales.value = false),
+)
+
+function recalculate(): void {
+  confirmation.clearError()
+  sameSales.value = false
+  if (body) void review.run(body)
+}
 
 // --- way back ---------------------------------------------------------------------------------------
 const uploadRoute: RouteLocationRaw = { name: NEW_POSTING_ROUTE_NAME, query: manual ? { [MODE_QUERY]: 'manual' } : {} }
@@ -65,10 +79,13 @@ const resaleIds = computed(() => resaleItemIds(draft))
 const alreadyPosted = computed(
   () => review.error.value?.code === 'FILE_ALREADY_POSTED' || confirmation.error.value?.code === 'FILE_ALREADY_POSTED',
 )
-const canConfirm = computed(() => Boolean(preview.value) && Boolean(body) && !alreadyPosted.value)
+const canConfirm = computed(() => Boolean(preview.value) && Boolean(body) && !alreadyPosted.value && !review.loading.value)
 
 function confirm(): void {
-  if (canConfirm.value && body) void confirmation.confirm(body)
+  if (!canConfirm.value || !body) return
+  // Exactly the postings listed, and only when declared (decision 217)
+  const declared = sameSales.value ? (preview.value?.overlaps ?? []).map((overlap) => overlap.posting_id) : []
+  void confirmation.confirm(declared.length ? { ...body, overlap_confirmations: declared } : body)
 }
 </script>
 
@@ -104,7 +121,7 @@ function confirm(): void {
 
     <template v-if="preview">
       <ReviewSummaryCards :preview="preview" />
-      <ReviewNotices :preview="preview" />
+      <ReviewNotices v-model:same-sales="sameSales" :preview="preview" :revenue-route="manual ? uploadRoute : null" />
       <ReviewItemsTable :items="preview.items" :resale-ids="resaleIds" />
     </template>
 
@@ -112,6 +129,9 @@ function confirm(): void {
       <p>{{ confirmError.message }}</p>
       <div class="mt-2 flex flex-wrap gap-3">
         <BaseButton v-if="confirmError.action === 'retry'" variant="secondary" size="sm" @click="confirm">Tentar novamente</BaseButton>
+        <BaseButton v-else-if="confirmError.action === 'recalculate'" variant="secondary" size="sm" @click="recalculate">
+          Calcular de novo
+        </BaseButton>
         <BaseLink v-else-if="postingLink(confirmError)" :to="postingLink(confirmError)!" size="sm">Abrir lançamento</BaseLink>
         <RouterLink v-else-if="actionLabel(confirmError)" v-slot="{ navigate }" :to="actionRoute(confirmError)" custom>
           <BaseButton variant="secondary" size="sm" @click="navigate">{{ actionLabel(confirmError) }}</BaseButton>

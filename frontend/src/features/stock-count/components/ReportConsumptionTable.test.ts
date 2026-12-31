@@ -4,7 +4,7 @@ import { h } from 'vue'
 
 import { BaseInput, BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
-import { CYCLE_CT0041, REPORT, reportItem } from '../test-support/fixtures'
+import { CYCLE_CT0041, REPORT, reportItem, SOLD_CYCLE } from '../test-support/fixtures'
 import type { Cycle } from '../schemas/cmv.schema'
 import type { ReportItem } from '../schemas/report.schema'
 import { mockScreenWidth } from '../test-support/test-screen'
@@ -115,5 +115,32 @@ describe('ReportConsumptionTable (the "Consumo por insumo" card, G01i-1)', () =>
     expect(wrapper!.findAll('[data-part="card"]')).toHaveLength(5)
     expect(wrapper!.find('[data-part="share"]').exists()).toBe(false)
     expect(wrapper!.find('[data-part="partial-footer"]').exists()).toBe(true)
+  })
+})
+
+describe('ReportConsumptionTable with the sales read (Stock-Count 61 · case 17)', () => {
+  const headers = () => wrapper!.findAll('thead th').map((node) => node.text())
+  const expected = () => wrapper!.findAll('[data-part="expected"]').map((node) => node.text().replace(/\s+/g, ' '))
+  const NOTHING = [reportItem({ expected: null, expected_value: null, sales_gaps: [] })]
+
+  it('has no column while the sales are not read', async () => {
+    await mountTable({ items: REPORT.items, cycle: CYCLE_CT0041 })
+    expect(headers()).not.toContain('Esperado das vendas')
+    wrapper!.unmount()
+    await mountTable({ items: NOTHING, cycle: null })
+    expect(headers()).not.toContain('Esperado das vendas')
+  })
+
+  it('shows what the sales expected, or why the item is not compared', async () => {
+    await mountTable({ items: REPORT.items, cycle: SOLD_CYCLE })
+    expect(headers()).toContain('Esperado das vendas')
+    expect(expected()[0]).toBe('6 kg')
+    expect(expected()).toContain('—faltam vendas de alguns dias')
+  })
+
+  it('reads it from the items in a count without a cycle, and in the phone card', async () => {
+    mockScreenWidth(390)
+    await mountTable({ items: [reportItem({ expected: null, sales_gaps: ['no_previous_count'] })], cycle: null })
+    expect(expected()).toEqual(['— primeira contagem do insumo'])
   })
 })

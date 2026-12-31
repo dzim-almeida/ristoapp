@@ -36,6 +36,29 @@
 - Cartão enviado em verde (selo, barra de progresso e "Enviado por"), no progresso, na medição e nas telas do cozinheiro.
 - Clicar num cartão ou filtro (Visão Geral, medição, Conferência, Resultado, cartão do cozinheiro) não leva mais a tela ao topo; "Ver itens pendentes" rola até a lista.
 
+## 2026-12-30 — Stock-Count 61: dia de vendas, faturamento e CMV % nas telas
+**Módulos afetados:** stock-count (frontend). Só aparece com a leitura das vendas ligada.
+### Adicionado
+- A finalização pergunta o último dia de vendas; o resultado mostra, confirma ou corrige o dia.
+- Ciclo e relatório mostram faturamento, CMV % e quanto dele tem ficha, ou o motivo de não haver, com o caminho para resolver; o CMV por período diz quantos ciclos entraram na porcentagem.
+- "Vendas" na composição do CMV e "Esperado das vendas" no consumo por insumo; o evento do dia na trilha.
+
+## 2026-12-30 — Stock-Count 60: vendas no CMV e no relatório pela mesma data (backend)
+**Módulos afetados:** stock-count (backend). Sem migração; a leitura segue desligada.
+### Alterado
+- CMV % e relatório usam o último dia de vendas confirmado: a janela vai do dia seguinte ao do fechamento anterior até o do fechamento final. Nas contagens parciais e tardias, a linha do insumo usa a regra da hora da própria medição.
+- O ciclo diz por que não há CMV % (`sales.reasons`, todos os motivos) e a cobertura; o período soma só os ciclos confiáveis (`sales.cycles_used`).
+- A composição ganha "vendas" (esperado dos insumos brutos do ciclo), que sai do não explicado; o CMV em R$ não muda.
+- O esperado segue a troca de unidade do insumo; as vendas de todos os ciclos são lidas de uma vez.
+
+## 2026-12-30 — Stock-Count 59: último dia de vendas no fechamento (backend)
+**Módulos afetados:** stock-count (backend). Migração `c8ffefdd8a8c` (coluna `last_sales_day` e evento `sales_day_set`).
+### Adicionado
+- A finalização aceita, opcionalmente, o último dia de vendas do fechamento; `PATCH /stock-count/executions/{id}/sales-day` confirma ou corrige depois, também validado ou estornado. Cada mudança tem evento na trilha.
+- O detalhe ganha `sales_day` (sugestão pela hora da medição, dia confirmado, limites e aviso de medições que atravessam dias), só para o admin e só com a leitura das vendas ligada.
+### Alterado
+- A trilha esconde o evento do dia de quem não é admin. `operational_day` mora em `services/sales_day.py`.
+
 ## 2026-12-30 — "Produzido", "Comprado" e "Só em preparos" (Tech-spec 35)
 **Módulos afetados:** stock-count (frontend)
 ### Alterado

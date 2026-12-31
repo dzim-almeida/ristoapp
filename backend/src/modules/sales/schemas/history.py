@@ -5,15 +5,16 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, StringConstraints, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from src.core.schemas import PaginationParams
 from src.modules.sales.constants import (
+    PERIOD_OVERLAPS_SHOWN,
     POSTINGS_SEARCH_MAX_LENGTH,
     REVERSAL_REASON_MAX_LENGTH,
     REVERSAL_REASON_MIN_LENGTH,
 )
-from src.modules.sales.schemas.postings import PostingOut
+from src.modules.sales.schemas.postings import OverlapOut, PostingOut
 
 
 class PostingsSummaryQuery(BaseModel):
@@ -72,8 +73,18 @@ class PostingReversalOut(BaseModel):
     reason: str
 
 
+class OverlapConfirmationRequest(BaseModel):
+    """The postings with days in common the admin declares to be other sales (decision 217)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    posting_ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=PERIOD_OVERLAPS_SHOWN)]
+
+
 class PostingDetailOut(PostingOut):
     reversal: PostingReversalOut | None  # filled when status is "reversed"
+    pending_overlaps: list[OverlapOut]  # pairs not declared yet, newest first, up to PERIOD_OVERLAPS_SHOWN
+    pending_overlaps_total: int
 
 
 class ReversalIn(BaseModel):

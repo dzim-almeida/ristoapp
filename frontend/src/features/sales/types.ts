@@ -36,7 +36,9 @@ import type {
   previewSchema,
   unitSchema,
 } from './schemas/review.schema'
+import type { closedDaySchema } from './schemas/closed-days.schema'
 
+export type ClosedDay = z.infer<typeof closedDaySchema>
 export type Rhythm = z.infer<typeof rhythmSchema>
 export type PostingListEntry = z.infer<typeof postingListSchema>
 export type PostingStatus = PostingListEntry['status']
@@ -177,12 +179,14 @@ export type StockUnit = z.infer<typeof unitSchema>
 /** The kind of item the review filters by (Sales 21 K02). */
 export type ItemKindFilter = 'raw' | 'semi_prepared' | 'resale'
 
-/** The body of POST /postings/preview and POST /postings (Sales 05 §5). */
-export type PostingRequest = { period_start: string; period_end: string } & (
+/** The body of POST /postings/preview and POST /postings (Sales 05 §5). `overlap_confirmations` goes only at
+ * the confirmation, with the postings of the review the admin declared to be other sales (Sales 27). */
+export type PostingRequest = { period_start: string; period_end: string; overlap_confirmations?: string[] } & (
   | {
       source: 'file'
       file: { name: string; size: number; sha256: string; uploaded_at: string }
       rows: ProductRowInput[]
     }
-  | { source: 'manual'; lines: ManualLineInput[] }
+  /** `revenue`: the total sold in the period, when the admin informs it (Sales 25). */
+  | { source: 'manual'; lines: ManualLineInput[]; revenue?: string }
 )

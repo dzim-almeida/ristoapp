@@ -8,6 +8,7 @@ import { BaseAlert, BaseButton, BaseLink, BaseSegmentedControl } from '@/shared/
 import ColumnsForm from '../components/ColumnsForm.vue'
 import FileDropzone from '../components/FileDropzone.vue'
 import ManualEntryPanel from '../components/ManualEntryPanel.vue'
+import ManualRevenueField from '../components/ManualRevenueField.vue'
 import OverlapNotice from '../components/OverlapNotice.vue'
 import PeriodForm from '../components/PeriodForm.vue'
 import PostingStepper from '../components/PostingStepper.vue'
@@ -23,7 +24,7 @@ import {
   REVIEW_ROUTE_NAME,
   SALES_ROUTE_NAME,
 } from '../constants'
-import { manualLinesSchema } from '../schemas/manual.schema'
+import { manualLinesSchema, manualRevenueSchema } from '../schemas/manual.schema'
 import { usePostingDraftStore } from '../store'
 import type { PostingMode, PostingNotice } from '../types'
 import { addDays, countFilled, filledLabel, localDay, missingQuantity, suggestPeriod } from '../utils'
@@ -91,9 +92,10 @@ const reversedText = (notice: PostingNotice) =>
   `Este arquivo já foi lançado em ${dayMonth(notice.confirmed_at)} e cancelado em ${dayMonth(notice.reversed_at)} (${notice.code}).`
 
 // --- footer ------------------------------------------------------------------------------------------
+const revenue = computed({ get: () => draft.manualRevenue, set: (value) => draft.setManualRevenue(value) })
 const canContinue = computed(() =>
   manual.value
-    ? manualLinesSchema.safeParse(draft.manualLines).success && check.valid.value
+    ? manualLinesSchema.safeParse(draft.manualLines).success && manualRevenueSchema.safeParse(draft.manualRevenue).success && check.valid.value
     : draft.hasImport && check.valid.value && !importing.reading.value,
 )
 // A line without quantity blocks the continue (D4)
@@ -209,6 +211,7 @@ function next(): void {
       <OverlapNotice v-if="draft.period" :period="draft.period" :overlaps="check.overlaps.value" />
     </section>
 
+    <ManualRevenueField v-if="manual" v-model="revenue" />
     <ManualEntryPanel v-if="manual" />
 
     <div class="flex flex-col gap-3">

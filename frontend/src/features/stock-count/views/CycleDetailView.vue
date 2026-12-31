@@ -10,6 +10,7 @@ import { toApiError } from '@/shared/api/errors'
 import { BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/components'
 
 import CycleItemsTable from '../components/CycleItemsTable.vue'
+import CycleSalesPanel from '../components/CycleSalesPanel.vue'
 import { CMV_ROUTE_NAME, stockCountKeys } from '../constants'
 import { stockCountService } from '../service'
 import { cycleSpan } from '../utils'
@@ -68,12 +69,15 @@ const unavailable = computed(() => {
       </BaseEmptyState>
     </div>
 
-    <section v-else aria-labelledby="cycle-items-title" class="flex flex-col overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
-      <div class="flex flex-col gap-0.5 p-5">
-        <h2 id="cycle-items-title" class="font-semibold text-text">Insumos do ciclo</h2>
-        <p class="text-xs text-text-muted">Um insumo com CMV abaixo de zero teve sobra: o alerta não impede nada.</p>
-      </div>
-      <CycleItemsTable :cycle="data" />
-    </section>
+    <template v-else>
+      <CycleSalesPanel v-if="data.sales" :cycle="data" :sales="data.sales" />
+      <section aria-labelledby="cycle-items-title" class="flex flex-col overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
+        <div class="flex flex-col gap-0.5 p-5">
+          <h2 id="cycle-items-title" class="font-semibold text-text">Insumos do ciclo</h2>
+          <p class="text-xs text-text-muted">Um insumo com CMV abaixo de zero teve sobra: o alerta não impede nada.</p>
+        </div>
+        <CycleItemsTable :cycle="data" />
+      </section>
+    </template>
   </section>
 </template>

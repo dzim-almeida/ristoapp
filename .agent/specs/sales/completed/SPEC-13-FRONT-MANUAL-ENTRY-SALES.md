@@ -16,6 +16,8 @@
 >
 > **Revisão 4 (2026-11-21) — barra de busca (relatório "Correções para Vendas", item 4):** a busca do registro manual entra no `BaseFilterBar` (largura livre, UI 15) e o contador "Exibindo N itens adicionados" vai para o rodapé da tabela, só com itens. `ProductSearch` perdeu a largura fixa (`md:w-130`).
 
+> **Revisão (2026-12-30):** o registro manual pede o total vendido no período, opcional ([Sales 29](./SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md)).
+
 ## 1. Objetivo
 
 Segundo modo do lançamento (`/vendas/novo`, "Etapa 1 de 3"): o admin **pesquisa e adiciona** os pratos e itens de revenda vendidos e informa a quantidade de cada um (decisão 29, corrigida pelo usuário: a lista só mostra o que foi adicionado). (1) Controle de modo "Importar relatório do caixa" / "Registrar manualmente"; (2) busca num campo só, em três grupos: pratos, itens de revenda e insumos ainda não de revenda ("Marcar como revenda e adicionar"); (3) lista dos adicionados com quantidade ao lado e remoção por linha; (4) o mesmo período, sugestão e aviso de sobreposição do envio.

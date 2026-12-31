@@ -10,7 +10,7 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { CMV_ROUTE_NAME, CYCLE_ROUTE_NAME, OVERVIEW_ROUTE_NAME } from '../constants'
-import { CYCLE_DETAIL } from '../test-support/fixtures'
+import { CYCLE_DETAIL, SOLD_CYCLE } from '../test-support/fixtures'
 import { requireAdmin } from '../route'
 import { stockCountService } from '../service'
 import { signIn } from '../test-support/test-utils'
@@ -107,5 +107,16 @@ describe('CycleDetailView', () => {
     wrapper!.unmount()
     await mountView(CYCLE_DETAIL, 'stockist')
     expect(router.currentRoute.value.name).toBe(OVERVIEW_ROUTE_NAME)
+  })
+})
+
+describe('CycleDetailView with the sales read (Stock-Count 61 · case 18)', () => {
+  it('has the panel of the sales before the items, only with them', async () => {
+    await mountView(CYCLE_DETAIL)
+    expect(wrapper!.find('[data-part="cycle-sales"]').exists()).toBe(false)
+    wrapper!.unmount()
+    await mountView({ ...CYCLE_DETAIL, ...SOLD_CYCLE })
+    expect(wrapper!.get('[data-part="sales-percent"]').text()).toBe('27,7%')
+    expect(wrapper!.html().indexOf('data-part="cycle-sales"')).toBeLessThan(wrapper!.html().indexOf('cycle-items-title'))
   })
 })

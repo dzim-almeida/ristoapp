@@ -365,6 +365,10 @@ def count_reversed() -> AppError:
 # --- period CMV (Stock-Count 23) --------------------------------------------------------------
 
 
+def sales_day_invalid(message: str) -> AppError:
+    return _unprocessable("SALES_DAY_INVALID", message, "last_sales_day")
+
+
 def cmv_period_invalid() -> AppError:
     return _unprocessable(
         "CMV_PERIOD_INVALID", "Escolha um período de até 366 dias, que não termine depois de hoje.", "start"

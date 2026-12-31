@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { CalendarDays, Info, Plus } from '@lucide/vue'
+import { CalendarDays, CalendarOff, Info, Plus } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseTableFooter } from '@/shared/components'
 
+import ClosedDaysDialog from '../components/ClosedDaysDialog.vue'
 import PostingReminder from '../components/PostingReminder.vue'
 import PostingsFilters from '../components/PostingsFilters.vue'
 import PostingsSummaryCards from '../components/PostingsSummaryCards.vue'
@@ -21,6 +22,8 @@ import { useSalesStatus } from '../composables/useSalesStatus'
 import {
   NEW_POSTING_ROUTE_NAME,
   NOTICE_QUERY,
+  OPEN_CLOSED_DAYS,
+  OPEN_QUERY,
   POSTING_ROUTE_NAME,
   POSTINGS_PAGE_SIZE,
   RHYTHM_LABELS,
@@ -79,11 +82,17 @@ function openPosting(posting: PostingListEntry): void {
 type Notice = { text: string; tone: 'success' | 'info'; part: string }
 const notice = ref<Notice | null>(null)
 
-// An old shortfalls link (Sales 21 D3): say why, once, and leave the URL clean
+const closedDaysOpen = ref(false)
+
+// An old shortfalls link (Sales 21 D3): say why, once. A link to the days without sales (Sales 29 §5)
+// opens their dialog. Both leave the URL clean
 onMounted(() => {
-  if (route.query[NOTICE_QUERY] !== SHORTFALLS_NOTICE) return
-  notice.value = { text: SHORTFALLS_GONE, tone: 'info', part: 'shortfalls-gone' }
-  const { [NOTICE_QUERY]: _dropped, ...rest } = route.query
+  const gone = route.query[NOTICE_QUERY] === SHORTFALLS_NOTICE
+  const days = route.query[OPEN_QUERY] === OPEN_CLOSED_DAYS
+  if (!gone && !days) return
+  if (gone) notice.value = { text: SHORTFALLS_GONE, tone: 'info', part: 'shortfalls-gone' }
+  closedDaysOpen.value = days
+  const { [NOTICE_QUERY]: _notice, [OPEN_QUERY]: _open, ...rest } = route.query
   void router.replace({ query: rest })
 })
 
@@ -131,6 +140,9 @@ async function saveRhythm(next: Rhythm): Promise<void> {
       <div data-part="header-actions" class="flex flex-wrap gap-3">
         <BaseButton variant="secondary" :leading-icon="CalendarDays" class="w-full sm:w-auto" @click="openRhythm">
           Ritmo: {{ RHYTHM_LABELS[rhythm] }}
+        </BaseButton>
+        <BaseButton variant="secondary" :leading-icon="CalendarOff" class="w-full sm:w-auto" @click="closedDaysOpen = true">
+          Dias sem vendas
         </BaseButton>
         <BaseButton v-if="canPost" :leading-icon="Plus" class="w-full sm:w-auto" @click="newPosting">Novo Lançamento</BaseButton>
       </div>
@@ -189,6 +201,7 @@ async function saveRhythm(next: Rhythm): Promise<void> {
     <SalesGuidanceCards />
 
     <ReversePostingDialog v-if="cancelling" v-model:open="cancelOpen" :posting="cancelling" @reversed="cancelled" @gone="cancelGone" />
+    <ClosedDaysDialog v-model:open="closedDaysOpen" />
     <RhythmDialog v-model:open="rhythmOpen" :rhythm="rhythm" :saving="settings.saving.value" :error="settings.error.value" @save="saveRhythm" />
   </section>
 </template>

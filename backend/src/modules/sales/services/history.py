@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.context import TenantContext
 from src.modules.inventory.public import normalize_name
 from src.modules.sales import errors
+from src.modules.sales.constants import PERIOD_OVERLAPS_SHOWN
 from src.modules.sales.database import repository
 from src.modules.sales.database.model import PostingStatus, SalePosting
 from src.modules.sales.schemas.history import (
@@ -20,7 +21,7 @@ from src.modules.sales.schemas.history import (
     PostingsSummaryOut,
     PostingsSummaryQuery,
 )
-from src.modules.sales.services import confirming
+from src.modules.sales.services import confirming, periods
 
 _PERCENT = Decimal("0.1")
 
@@ -101,7 +102,18 @@ async def detail_out(session: AsyncSession, ctx: TenantContext, posting: SalePos
         reversal = PostingReversalOut(
             reversed_at=posting.reversed_at, reversed_by_name=posting.reversed_by_name, reason=posting.reversal_reason
         )
-    return PostingDetailOut(**base.model_dump(), reversal=reversal)
+    pending: list[SalePosting] = []
+    pending_total = 0
+    if posting.status == PostingStatus.CONFIRMED:  # a cancelled posting counts nowhere, so no pair is left
+        pending, pending_total = await repository.pending_overlaps(
+            session, company_id=ctx.company_id, posting=posting, limit=PERIOD_OVERLAPS_SHOWN
+        )
+    return PostingDetailOut(
+        **base.model_dump(),
+        reversal=reversal,
+        pending_overlaps=[periods.overlap_out(other) for other in pending],
+        pending_overlaps_total=pending_total,
+    )
 
 
 async def get_posting(session: AsyncSession, ctx: TenantContext, posting_id: uuid.UUID) -> PostingDetailOut:

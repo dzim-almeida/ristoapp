@@ -19,7 +19,7 @@ from src.modules.sales.schemas.postings import (
     PreviewPeriodOut,
     PreviewSummaryOut,
 )
-from src.modules.sales.services import periods, planning
+from src.modules.sales.services import closed_days, periods, planning
 
 logger = logging.getLogger(__name__)
 
@@ -77,6 +77,12 @@ async def preview_posting(session: AsyncSession, ctx: TenantContext, request: Po
     infos = await get_stock_items(session, ctx, [request.item_id for request in plan.requests])
     lines = planning.expected_lines(plan.requests, infos)
     overlaps = await periods.find_overlaps(session, company_id=ctx.company_id, period=request.period)
+    overlaps_total = await repository.count_overlapping(
+        session, company_id=ctx.company_id, period_start=request.period_start, period_end=request.period_end
+    )
+    marked = await closed_days.marked_days(
+        session, company_id=ctx.company_id, start=request.period_start, end=request.period_end
+    )
     logger.info(
         "sales_preview",
         extra={
@@ -92,10 +98,12 @@ async def preview_posting(session: AsyncSession, ctx: TenantContext, request: Po
             start=request.period_start, end=request.period_end, days=(request.period_end - request.period_start).days + 1
         ),
         overlaps=overlaps,
+        overlaps_total=overlaps_total,
         reversed_postings=notices,
         coverage=plan.coverage,
         summary=summary_out(plan, lines),
         warnings=plan.warnings,
+        closed_days=marked,
         items=[
             item_out(line, infos[line.item_id])
             for line in sorted(lines, key=lambda line: (normalize_name(infos[line.item_id].name), line.item_id))

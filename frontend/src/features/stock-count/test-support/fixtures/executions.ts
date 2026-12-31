@@ -5,6 +5,7 @@ import type {
   ExecutionItem,
   SelectionPreview,
 } from '@/features/stock-count/types'
+import type { SalesDay } from '@/features/stock-count/schemas/execution-detail.schema'
 import { CARLA, ITEM_GROUP_OPTIONS, execution } from './overview'
 
 export function executionDetail(overrides: Partial<Execution> = {}): Execution {
@@ -21,9 +22,13 @@ export function executionDetail(overrides: Partial<Execution> = {}): Execution {
     last_saved_at: null,
     groups: [],
     overlaps: [],
+    sales_day: null,
     ...overrides,
   }
 }
+
+/** The day of sales of a closing still to confirm: two nights to choose from (Stock-Count 59). */
+export const SALES_DAY: SalesDay = { suggested: '2026-11-23', confirmed: null, earliest: '2026-11-22', latest: '2026-11-24', spans_days: false }
 
 export const SELECTION_PREVIEW: SelectionPreview = {
   item_count: 38,

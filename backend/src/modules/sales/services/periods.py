@@ -9,6 +9,7 @@ from src.core.context import TenantContext
 from src.modules.sales import errors
 from src.modules.sales.constants import PERIOD_MAX_DAYS, PERIOD_OVERLAPS_SHOWN
 from src.modules.sales.database import repository
+from src.modules.sales.database.model import SalePosting
 from src.modules.sales.schemas.postings import OverlapOut, PeriodCheckOut, PostingPeriodIn
 
 
@@ -35,17 +36,18 @@ async def find_overlaps(session: AsyncSession, *, company_id: uuid.UUID, period:
         period_end=period.period_end,
         limit=PERIOD_OVERLAPS_SHOWN,
     )
-    return [
-        OverlapOut(
-            posting_id=posting.id,
-            code=posting.code,
-            period_start=posting.period_start,
-            period_end=posting.period_end,
-            confirmed_at=posting.confirmed_at,
-            created_by_name=posting.created_by_name,
-        )
-        for posting in postings
-    ]
+    return [overlap_out(posting) for posting in postings]
+
+
+def overlap_out(posting: SalePosting) -> OverlapOut:
+    return OverlapOut(
+        posting_id=posting.id,
+        code=posting.code,
+        period_start=posting.period_start,
+        period_end=posting.period_end,
+        confirmed_at=posting.confirmed_at,
+        created_by_name=posting.created_by_name,
+    )
 
 
 async def check_period(session: AsyncSession, ctx: TenantContext, period: PostingPeriodIn) -> PeriodCheckOut:

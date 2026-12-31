@@ -142,3 +142,52 @@ describe('salesService', () => {
     expect('listShortfalls' in salesService).toBe(false)
   })
 })
+
+describe('salesService: days without sales and repeated periods (Sales 29)', () => {
+  let mock: MockAdapter
+
+  beforeEach(() => {
+    configureSession({ getAccessToken: () => 'token', refreshSession: () => Promise.reject(new Error('x')), onSessionExpired: () => {} })
+    mock = new MockAdapter(http)
+  })
+
+  afterEach(() => mock.restore())
+
+  it('lists, marks and unmarks days', async () => {
+    // Sales 29 · case 05
+    const days = [{ day: '2026-11-10', created_at: '2026-11-11T09:00:00-03:00', created_by_name: 'Rafael Souza' }]
+    mock.onGet('/sales/closed-days').reply(200, { success: true, data: days })
+    mock.onPost('/sales/closed-days').reply(201, { success: true, data: days })
+    mock.onDelete('/sales/closed-days/2026-11-10').reply(204)
+
+    expect(await salesService.listClosedDays('2025-11-19', '2026-11-18')).toEqual(days)
+    expect(await salesService.markClosedDays('2026-11-10', '2026-11-10')).toEqual(days)
+    await salesService.unmarkClosedDay('2026-11-10')
+
+    expect(mock.history.get[0]!.params).toEqual({ start: '2025-11-19', end: '2026-11-18' })
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ start: '2026-11-10', end: '2026-11-10' })
+    expect(mock.history.delete).toHaveLength(1)
+  })
+
+  it('declares the postings that are other sales', async () => {
+    const detail = postingDetail()
+    mock.onPost(`/sales/postings/${detail.id}/overlap-confirmation`).reply(200, { success: true, data: detail })
+
+    expect((await salesService.confirmOverlap(detail.id, [OVERLAP.posting_id])).id).toBe(detail.id)
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ posting_ids: [OVERLAP.posting_id] })
+  })
+
+  it('reads a review and a detail of an older API, without the new fields', async () => {
+    // Sales 29 · case 06 (D5): the deploys are not at the same instant
+    const { closed_days: _days, overlaps_total: _total, ...olderPreview } = preview()
+    const { pending_overlaps: _pending, pending_overlaps_total: _count, ...olderDetail } = postingDetail()
+    mock.onPost('/sales/postings/preview').reply(200, { success: true, data: olderPreview })
+    mock.onGet(`/sales/postings/${olderDetail.id}`).reply(200, { success: true, data: olderDetail })
+
+    const review = await salesService.previewPosting({ source: 'manual', period_start: '2026-11-09', period_end: '2026-11-09', lines: [] })
+    const read = await salesService.getPosting(olderDetail.id)
+
+    expect([review.closed_days, review.overlaps_total]).toEqual([[], 0])
+    expect([read.pending_overlaps, read.pending_overlaps_total]).toEqual([[], 0])
+  })
+})

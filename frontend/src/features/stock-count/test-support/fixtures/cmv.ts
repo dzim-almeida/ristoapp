@@ -1,10 +1,10 @@
 // Answers of the stock-count API for tests and stories (fictitious names): the CMV by closed cycle
 // (Stock-Count 30 and 32).
-import type { CmvCycles, Cycle, CycleDetail, IncompleteCycle } from '@/features/stock-count/schemas/cmv.schema'
+import type { CmvCycles, Cycle, CycleDetail, CycleSales, IncompleteCycle } from '@/features/stock-count/schemas/cmv.schema'
 
 const cycleEnd = (id: string, code: string, cutAt: string, day: string) => ({ execution: { id, code }, cut_at: cutAt, day })
 const noParts = { raw_counted: '0.00', semi_produced: '0.00', semi_out: '0.00', losses: '0.00', surpluses: '0.00', adjustments: '0.00', others: '0.00' }
-const noComposition = { unexplained: '0.00', production: '0.00', adjustments: '0.00', losses: '0.00', others: '0.00', surpluses: '0.00' }
+const noComposition = { sales: null, unexplained: '0.00', production: '0.00', adjustments: '0.00', losses: '0.00', others: '0.00', surpluses: '0.00' }
 
 export const CT0030_END = cycleEnd('d1e2f3a4-b5c6-4d7e-8f90-a1b2c3d4e5f6', 'CT-0030', '2026-11-09T01:41:00Z', '2026-11-08')
 export const CT0036_END = cycleEnd('e2f3a4b5-c6d7-4e8f-9a01-b2c3d4e5f607', 'CT-0036', '2026-11-23T01:40:00Z', '2026-11-22')
@@ -28,6 +28,7 @@ export const CYCLE_CT0041: Cycle = {
   revisions: [],
   revenue: null,
   cmv_percent: null,
+  sales: null,
 }
 
 /** G03a: three closed cycles; the second had a partial count and the third was revised by a reversal. */
@@ -43,12 +44,12 @@ export const CYCLES: Cycle[] = [
   },
 ]
 
-export const CMV_CYCLES: CmvCycles = { start: '2026-11-01', end: '2026-11-30', total: '2886.65', cycles: CYCLES, incomplete: [] }
+export const CMV_CYCLES: CmvCycles = { start: '2026-11-01', end: '2026-11-30', total: '2886.65', cycles: CYCLES, incomplete: [], sales: null }
 
 export const INCOMPLETE_CYCLE: IncompleteCycle = { start: CT0041_END, end: cycleEnd('a4b5c6d7-e8f9-4a01-8c23-d4e5f6071829', 'CT-0044', '2026-12-07T01:50:00Z', '2026-12-06'), missing_items: 3 }
 
 /** G06n: no closed cycle, one incomplete. */
-export const CMV_EMPTY: CmvCycles = { start: '2026-11-30', end: '2026-12-06', total: null, cycles: [], incomplete: [INCOMPLETE_CYCLE] }
+export const CMV_EMPTY: CmvCycles = { start: '2026-11-30', end: '2026-12-06', total: null, cycles: [], incomplete: [INCOMPLETE_CYCLE], sales: null }
 
 const cycleItem = (overrides: Partial<CycleDetail['items'][number]> = {}): CycleDetail['items'][number] => ({
   item_id: '6b2c3d4e-5f6a-4b7c-8d8e-9f0a1b2c3d40',
@@ -97,4 +98,34 @@ export const ADJUSTED_CYCLE_DETAIL: CycleDetail = {
     cycleItem({ name: 'Alcatra', opening_value: '4000.00', entries_value: '0.00', cost_adjustments_value: '-500.00', closing_value: '2800.00', cmv: '700.00', parts: { ...noParts, raw_counted: '700.00' } }),
     cycleItem({ item_id: '6b2c3d4e-5f6a-4b7c-8d8e-9f0a1b2c3d44', name: 'Queijo', opening_value: '60.00', entries_value: '0.00', cost_adjustments_value: '-10.00', closing_value: '50.00', cmv: '0.00', parts: noParts }),
   ],
+}
+
+// --- the sales of the cycle (Stock-Count 60 and 61) -----------------------------------------------------
+
+/** A cycle with its revenue: the sales of 23 to 29/11, all with value. */
+export const CYCLE_SALES: CycleSales = {
+  start: '2026-11-23',
+  end: '2026-11-29',
+  reasons: [],
+  unconfirmed_closings: [],
+  missing_days: [],
+  crossing_postings: [],
+  overlaps: [],
+  postings_without_value: [],
+  covered_percent: '92.0',
+}
+
+/** The cycle of CT-0041 with the sales read: CMV 775,70 over 2.800,00. */
+export const SOLD_CYCLE: Cycle = {
+  ...CYCLE_CT0041,
+  composition: { ...CYCLE_CT0041.composition, unexplained: '278.70', sales: '400.00' },
+  revenue: '2800.00',
+  cmv_percent: '27.70',
+  sales: CYCLE_SALES,
+}
+
+/** The same cycle without CMV %: days of sales are missing. */
+export const UNSOLD_CYCLE: Cycle = {
+  ...CYCLE_CT0041,
+  sales: { ...CYCLE_SALES, reasons: ['missing_days'], missing_days: [{ start: '2026-11-24', end: '2026-11-24' }], covered_percent: null },
 }

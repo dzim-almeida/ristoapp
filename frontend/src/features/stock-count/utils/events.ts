@@ -1,5 +1,6 @@
 // The trail of the result (Stock-Count 12 and 20): the text of each event and the timeline.
 import type { ExecutionEvent, TimelineEntry } from '@/features/stock-count/types'
+import { dayDate } from './cmv'
 import { localDay, localToday, timeFormat } from './days'
 import { quantityText } from './review'
 
@@ -34,6 +35,12 @@ export function eventText(event: ExecutionEvent, origin: string): { title: strin
     case 'assigned':
       if (details && 'card' in details) return { title: 'Grupo atribuído', detail: `${detailText(details, 'card')}: de ${detailText(details, 'from')} para ${detailText(details, 'to')}.` }
       return { title: 'Responsável alterado', detail: `De ${detailText(details, 'from')} para ${detailText(details, 'to')}.` }
+    case 'sales_day_set': {
+      const to = dayDate(detailText(details, 'to'))
+      const from = detailText(details, 'from')
+      if (from) return { title: 'Dia de vendas corrigido', detail: `De ${dayDate(from)} para ${to}.` }
+      return { title: 'Dia de vendas confirmado', detail: `Último dia incluído: ${to}.` }
+    }
     case 'item_excluded':
       return { title: 'Item excluído', detail: `${itemName(event)}: "${event.reason ?? ''}"` }
     case 'recount_requested':

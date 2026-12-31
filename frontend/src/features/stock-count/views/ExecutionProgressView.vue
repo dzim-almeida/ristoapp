@@ -179,11 +179,13 @@ function finalize(): void {
     finalizing.pendingDialog.value = true
     return
   }
+  finalizing.salesDayError.value = null
   finalizeOpen.value = true
 }
-async function confirmFinalize(): Promise<void> {
-  notice.value = await finalizing.finalize(executionId.value)
-  finalizeOpen.value = false
+async function confirmFinalize(lastSalesDay?: string | null): Promise<void> {
+  notice.value = await finalizing.finalize(executionId.value, lastSalesDay)
+  // A refused day stays in the dialog, with the limits read again (the action invalidates the count)
+  if (!finalizing.salesDayError.value) finalizeOpen.value = false
 }
 function viewPending(): void {
   finalizing.pendingDialog.value = false
@@ -430,6 +432,8 @@ async function cancel(reason: string): Promise<void> {
         :cut-at="execution.cut_at"
         :now="now"
         :pending="finalizing.pending.value"
+        :sales-day="execution.sales_day"
+        :sales-day-error="finalizing.salesDayError.value"
         @confirm="confirmFinalize"
       />
       <SubmitCardDialog

@@ -10,7 +10,7 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME } from '../constants'
-import { ASSIGNED_EVENT, executionInProgress, executionItem, ITEM_GROUP_OPTIONS, NOW, page, PENDING_ITEM, RESPONSIBLES, SEMI_ITEM } from '../test-support/fixtures'
+import { ASSIGNED_EVENT, executionInProgress, executionItem, ITEM_GROUP_OPTIONS, NOW, page, PENDING_ITEM, RESPONSIBLES, SALES_DAY, SEMI_ITEM } from '../test-support/fixtures'
 import { stockCountService } from '../service'
 import { mockScreenWidth } from '../test-support/test-screen'
 import { LATER_ROUTES, signIn } from '../test-support/test-utils'
@@ -428,5 +428,33 @@ describe('ExecutionProgressView on a phone (Stock-Count 13)', () => {
 
     await mountView(withCards(executionInProgress({ responsible: SELF }), [{ responsible: SELF }]))
     expect(button('Ler etiquetas da contagem')).toBeDefined()
+  })
+})
+
+describe('ExecutionProgressView, the day of sales (Stock-Count 61 · case 10)', () => {
+  const closing = () => withCards(executionInProgress({ responsible: SELF, sales_day: SALES_DAY }), [SENT, SENT, SENT])
+  const open = async () => {
+    await mountView(closing(), 'admin')
+    await button('Finalizar contagem')!.trigger('click')
+    await flushPromises()
+  }
+
+  it('finalizes with the day shown in the dialog', async () => {
+    const finalize = vi.spyOn(stockCountService, 'finalizeExecution').mockResolvedValue(closing())
+    await open()
+    dialogButton('Finalizar contagem').click()
+    await flushPromises()
+    expect(finalize).toHaveBeenCalledWith(MINE.id, '2026-11-23')
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+  })
+
+  it('keeps the dialog open with the refusal of the day in the field', async () => {
+    const message = 'O último dia de vendas deve ficar entre 22/11/2026 e 24/11/2026.'
+    vi.spyOn(stockCountService, 'finalizeExecution').mockRejectedValue(new ApiError(422, 'SALES_DAY_INVALID', message))
+    await open()
+    dialogButton('Finalizar contagem').click()
+    await flushPromises()
+    expect(document.querySelector('[role="dialog"] [data-part="error"]')!.textContent).toContain(message)
+    expect(wrapper!.text()).not.toContain('Contagem finalizada. Agora é com a conferência.')
   })
 })

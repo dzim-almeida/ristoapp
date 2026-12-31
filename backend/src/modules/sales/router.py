@@ -5,6 +5,7 @@ status read, open to the stockist too, gets its own router (Sales 09)."""
 
 import uuid
 from collections.abc import AsyncGenerator
+from datetime import date
 
 from typing import Annotated
 
@@ -18,12 +19,14 @@ from src.core.schemas import PaginatedResponse, SuccessResponse
 from src.modules.auth.public import AdminContext, CompanyRole, CurrentContext, require_roles
 from src.modules.sales import errors
 from src.modules.sales.constants import IMPORT_MAX_BYTES, IMPORT_MULTIPART_OVERHEAD
+from src.modules.sales.schemas.closed_days import ClosedDayOut, ClosedDaysQuery, ClosedDaysRequest
 from src.modules.sales.schemas.imports import ImportOut
 from src.modules.sales.schemas.links import AcceptedOut, LinkCodesIn, LinkIn, LinkOut, ProductRowsIn, ResolveOut
 from src.modules.sales.schemas.options import ItemOptionOut, ProductOptionsOut, ProductOptionsQuery
 from src.modules.sales.schemas.postings import PeriodCheckOut, PostingOut, PostingPeriodIn, PostingRequest, PreviewOut
 from src.modules.sales.schemas.status import SalesStatusOut, SettingsIn, SettingsOut
 from src.modules.sales.schemas.history import (
+    OverlapConfirmationRequest,
     PostingDetailOut,
     PostingListOut,
     PostingsQuery,
@@ -32,11 +35,13 @@ from src.modules.sales.schemas.history import (
     ReversalIn,
 )
 from src.modules.sales.services import (
+    closed_days,
     confirming,
     history,
     importing,
     links,
     options,
+    overlaps,
     pairing,
     periods,
     reversing,
@@ -193,6 +198,29 @@ async def check_period(
     return SuccessResponse(data=await periods.check_period(session, ctx, query))
 
 
+# --- days without sales (Sales 26) ----------------------------------------------------------------
+
+
+@router.get("/closed-days", response_model=SuccessResponse[list[ClosedDayOut]])
+async def list_closed_days(
+    query: Annotated[ClosedDaysQuery, Query()], ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[list[ClosedDayOut]]:
+    return SuccessResponse(data=await closed_days.list_days(session, ctx, query))
+
+
+@router.post("/closed-days", status_code=status.HTTP_201_CREATED, response_model=SuccessResponse[list[ClosedDayOut]])
+async def mark_closed_days(
+    payload: ClosedDaysRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[list[ClosedDayOut]]:
+    return SuccessResponse(data=await closed_days.mark_days(session, ctx, payload))
+
+
+@router.delete("/closed-days/{day}", status_code=status.HTTP_204_NO_CONTENT)
+async def unmark_closed_day(day: date, ctx: AdminContext, session: AsyncSession = Depends(get_db)) -> Response:
+    await closed_days.unmark_day(session, ctx, day)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 # --- review and confirmation (Sales 05 and 06) --------------------------------------------------
 
 
@@ -243,6 +271,14 @@ async def reverse_posting(
 ) -> SuccessResponse[PostingDetailOut]:
     """Cancels the whole posting with a justification (write-off decision 59)."""
     return SuccessResponse(data=await reversing.reverse_posting(session, ctx, posting_id, payload))
+
+
+@router.post("/postings/{posting_id}/overlap-confirmation", response_model=SuccessResponse[PostingDetailOut])
+async def confirm_overlap(
+    posting_id: uuid.UUID, payload: OverlapConfirmationRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[PostingDetailOut]:
+    """Declares that postings with days in common are different sales (decisions 216 and 217)."""
+    return SuccessResponse(data=await overlaps.confirm_overlap(session, ctx, posting_id, payload))
 
 
 # --- status and rhythm (Sales 09) ---------------------------------------------------------------

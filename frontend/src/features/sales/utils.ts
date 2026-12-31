@@ -107,6 +107,21 @@ export function localDay(now: Date): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
 
+const OPERATIONAL_DAY_START_HOUR = 4
+const SAO_PAULO_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' })
+
+/** Today as the count and the API read it: the day from 4 a.m. to 4 a.m. in São Paulo (count decision 131). */
+export function operationalToday(now: Date): string {
+  return SAO_PAULO_DAY.format(new Date(now.getTime() - OPERATIONAL_DAY_START_HOUR * 60 * 60 * 1000))
+}
+
+const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+
+/** "Ter" of "2026-11-10". */
+export function formatWeekday(day: string): string {
+  return WEEKDAYS[new Date(dayNumber(day) * DAY_MS).getUTCDay()]!
+}
+
 export function addDays(day: string, days: number): string {
   return dayFromNumber(dayNumber(day) + days)
 }
@@ -124,7 +139,8 @@ export function periodDays(start: string, end: string): string {
   return plural(dayNumber(end) - dayNumber(start) + 1, 'dia', 'dias')
 }
 
-const dayMonth = (day: string) => {
+/** "10/11" */
+export const dayMonth = (day: string) => {
   const { month, date } = dayParts(day)
   return `${date}/${month}`
 }
@@ -306,10 +322,16 @@ export function buildPostingRequest(state: {
   period: PostingPeriod | null
   imported: ImportResult | null
   manualLines: ManualLine[]
+  manualRevenue?: string | null
 }): PostingRequest | null {
   if (!state.period) return null
   const period = { period_start: state.period.start, period_end: state.period.end }
-  if (state.source === 'manual') return state.manualLines.length ? { source: 'manual', ...period, lines: toManualLines(state.manualLines) } : null
+  if (state.source === 'manual') {
+    if (!state.manualLines.length) return null
+    // Never null: without a total, the body is the one of before (Sales 29 §7)
+    const revenue = (state.manualRevenue ?? '').trim()
+    return { source: 'manual', ...period, lines: toManualLines(state.manualLines), ...(revenue ? { revenue } : {}) }
+  }
   if (state.source !== 'file' || !state.imported) return null
   const { name, size, sha256, uploaded_at } = state.imported.file
   return { source: 'file', ...period, file: { name, size, sha256, uploaded_at }, rows: productRows(state.imported) }

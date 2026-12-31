@@ -24,6 +24,9 @@ export const SHORTFALLS_ROUTE_NAME = 'vendas-divergencias'
 /** The history notice the redirect asks for (`?aviso=divergencias`). */
 export const NOTICE_QUERY = 'aviso'
 export const SHORTFALLS_NOTICE = 'divergencias'
+/** `?abrir=dias-sem-vendas` opens the dialog of the days without sales (Sales 29 §5; the count arrives by it). */
+export const OPEN_QUERY = 'abrir'
+export const OPEN_CLOSED_DAYS = 'dias-sem-vendas'
 
 // --- cache --------------------------------------------------------------------------------------
 
@@ -37,7 +40,10 @@ export const salesKeys = {
   periodCheck: (period: PostingPeriod | null) => ['sales', 'period-check', period] as const,
   options: (term: string) => ['sales', 'options', term] as const,
   posting: (id: string) => ['sales', 'posting', id] as const,
+  closedDays: ['sales', 'closed-days'] as const,
 }
+/** The count reads the sales: written as text, a feature never imports another. */
+export const STOCK_COUNT_KEY = ['stock-count'] as const
 
 // --- history ------------------------------------------------------------------------------------
 
@@ -145,3 +151,13 @@ export const REVERSE_FAILED = 'Não foi possível cancelar o lançamento. Nada f
 export const ALREADY_REVERSED = 'Este lançamento já foi cancelado.'
 export const SHORTFALLS_GONE = 'As divergências não existem mais: as vendas só comparam com a contagem.'
 export const POSTINGS_EMPTY = 'Nenhum lançamento ainda. Lance as vendas do caixa para a contagem comparar o consumo.'
+
+// --- days without sales and repeated periods (Sales 29) --------------------------------------------
+
+/** The list shows the last year, both ends counted: the most the API returns at once. */
+export const CLOSED_DAYS_SHOWN_DAYS = 366
+export const CLOSED_DAYS_FAILED = 'Não foi possível carregar os dias sem vendas.'
+export const CLOSED_DAYS_SAVE_FAILED = 'Não foi possível salvar. Tente de novo.'
+export const OVERLAP_CHANGED = 'Um dos lançamentos repetidos mudou. Calcule a conferência de novo.'
+export const PAIR_CHANGED = 'O lançamento mudou. Os dados foram atualizados.'
+export const PAIR_FAILED = 'Não foi possível confirmar. Tente de novo.'

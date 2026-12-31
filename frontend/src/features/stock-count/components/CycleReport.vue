@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The tab "Ciclo" of the count report (Stock-Count 67): the CMV of the cycle this count closes and the
-// consumption of each item (G01i-1; Stock-Count 32 §10.7). No sales (decision 147).
+// consumption of each item (G01i-1; Stock-Count 32 §10.7). Sales only while they are read (Stock-Count 61).
 import { TriangleAlert } from '@lucide/vue'
 import { computed } from 'vue'
 

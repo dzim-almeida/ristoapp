@@ -324,4 +324,34 @@ describe('NewPostingView', () => {
       expect(router.currentRoute.value.name).toBe(SALES_ROUTE_NAME)
     })
   })
+
+  it('asks for the total only in the manual entry, and blocks an invalid one', async () => {
+    // Sales 29 · case 07
+    await mountView({ review: true })
+    expect(wrapper!.find('[data-part="revenue"]').exists()).toBe(false)
+    wrapper!.unmount()
+
+    const draft = usePostingDraftStore()
+    draft.setSource('manual')
+    draft.addLine(manualLine())
+    draft.setPeriod({ start: '2026-11-10', end: '2026-11-17' })
+    await mountView({ review: true, path: '/vendas/novo?modo=manual' })
+
+    const field = wrapper!.get('[data-part="revenue"]')
+    expect(field.text()).toContain('Valor total vendido (opcional)')
+    expect(field.text()).toContain(
+      'O total do caixa no período informado. Sem ele, o CMV % das contagens desses dias não aparece. O consumo esperado continua valendo.',
+    )
+    expect(button('Continuar para a conferência').attributes()).not.toHaveProperty('disabled')
+
+    draft.setManualRevenue('0.00')
+    await flushPromises()
+    expect(field.text()).toContain('Informe um valor maior que zero ou deixe em branco.')
+    expect(button('Continuar para a conferência').attributes()).toHaveProperty('disabled')
+
+    draft.setManualRevenue('2800.00')
+    await flushPromises()
+    expect(field.text()).not.toContain('Informe um valor')
+    expect(button('Continuar para a conferência').attributes()).not.toHaveProperty('disabled')
+  })
 })

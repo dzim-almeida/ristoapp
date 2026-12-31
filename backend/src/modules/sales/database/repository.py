@@ -6,12 +6,15 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Protocol
 
-from sqlalchemy import String, cast, func, select
+from sqlalchemy import String, and_, cast, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.sales.database.model import (
+    OVERLAP_UNIQUE_PAIR_CONSTRAINT,
+    SaleClosedDay,
     SaleColumnProfile,
+    SaleOverlapConfirmation,
     SalePosting,
     SalePostingCounter,
     SalePostingLine,
@@ -366,3 +369,143 @@ async def upsert_settings(session: AsyncSession, *, company_id: uuid.UUID, actor
         .on_conflict_do_update(constraint="uq_sales_settings_company", set_=values | {"updated_at": func.now()})
     )
     await session.execute(stmt)
+
+
+# --- postings with days in common (Sales 27) ------------------------------------------------------
+
+
+def _overlapping_filter(company_id: uuid.UUID, period_start: date, period_end: date) -> tuple:
+    return (
+        SalePosting.company_id == company_id,
+        SalePosting.status == "confirmed",
+        SalePosting.period_start <= period_end,
+        SalePosting.period_end >= period_start,
+    )
+
+
+async def count_overlapping(session: AsyncSession, *, company_id: uuid.UUID, period_start: date, period_end: date) -> int:
+    stmt = select(func.count()).select_from(SalePosting).where(*_overlapping_filter(company_id, period_start, period_end))
+    return await session.scalar(stmt) or 0
+
+
+async def pending_overlaps(
+    session: AsyncSession, *, company_id: uuid.UUID, posting: SalePosting, limit: int
+) -> tuple[list[SalePosting], int]:
+    """Confirmed postings with a day in common with `posting` and no confirmation of the pair, newest first,
+    and how many they are."""
+    pair = SaleOverlapConfirmation
+    declared = (
+        select(pair.id)
+        .where(
+            pair.company_id == company_id,
+            or_(
+                and_(pair.posting_a_id == posting.id, pair.posting_b_id == SalePosting.id),
+                and_(pair.posting_b_id == posting.id, pair.posting_a_id == SalePosting.id),
+            ),
+        )
+        .exists()
+    )
+    where = (
+        *_overlapping_filter(company_id, posting.period_start, posting.period_end),
+        SalePosting.id != posting.id,
+        ~declared,
+    )
+    total = await session.scalar(select(func.count()).select_from(SalePosting).where(*where)) or 0
+    stmt = select(SalePosting).where(*where).order_by(SalePosting.confirmed_at.desc(), SalePosting.id.desc()).limit(limit)
+    return list(await session.scalars(stmt)), total
+
+
+async def postings_by_ids(session: AsyncSession, *, company_id: uuid.UUID, posting_ids: list[uuid.UUID]) -> list[SalePosting]:
+    stmt = (
+        select(SalePosting)
+        .where(SalePosting.company_id == company_id, SalePosting.id.in_(posting_ids))
+        .execution_options(populate_existing=True)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def confirm_overlaps(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    actor_id: uuid.UUID,
+    actor_name: str,
+    pairs: list[tuple[uuid.UUID, uuid.UUID]],
+) -> None:
+    """One row per pair, already ordered; a pair recorded before (or by a second click) stays as it was."""
+    if not pairs:
+        return
+    rows = [
+        {"company_id": company_id, "created_by": actor_id, "created_by_name": actor_name, "posting_a_id": a, "posting_b_id": b}
+        for a, b in pairs
+    ]
+    stmt = insert(SaleOverlapConfirmation).values(rows)
+    await session.execute(stmt.on_conflict_do_nothing(constraint=OVERLAP_UNIQUE_PAIR_CONSTRAINT))
+
+
+async def confirmed_pairs(
+    session: AsyncSession, *, company_id: uuid.UUID, posting_ids: list[uuid.UUID]
+) -> set[tuple[uuid.UUID, uuid.UUID]]:
+    """The declared pairs among these postings, as (lower id, higher id)."""
+    pair = SaleOverlapConfirmation
+    stmt = select(pair.posting_a_id, pair.posting_b_id).where(
+        pair.company_id == company_id, pair.posting_a_id.in_(posting_ids), pair.posting_b_id.in_(posting_ids)
+    )
+    return set((await session.execute(stmt)).tuples().all())
+
+
+# --- days without sales (Sales 26) ----------------------------------------------------------------
+
+
+async def lock_sale_days(session: AsyncSession, *, company_id: uuid.UUID) -> None:
+    """Serializes marking, unmarking and confirming of one company until the commit (decision 215)."""
+    key = f"sale_days:{company_id}"
+    await session.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(key, 0))))
+
+
+async def closed_days_between(
+    session: AsyncSession, *, company_id: uuid.UUID, start: date, end: date
+) -> list[SaleClosedDay]:
+    """The active marks of [start, end], by day."""
+    stmt = (
+        select(SaleClosedDay)
+        .where(
+            SaleClosedDay.company_id == company_id,
+            SaleClosedDay.removed_at.is_(None),
+            SaleClosedDay.day >= start,
+            SaleClosedDay.day <= end,
+        )
+        .order_by(SaleClosedDay.day)
+        .execution_options(populate_existing=True)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def add_closed_days(session: AsyncSession, rows: list[SaleClosedDay]) -> None:
+    session.add_all(rows)
+    await session.flush()
+
+
+async def remove_closed_days(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    start: date,
+    end: date,
+    actor_id: uuid.UUID,
+    actor_name: str,
+) -> list[date]:
+    """Undo the active marks of [start, end]; the rows stay. clock_timestamp: now() is the start of the
+    transaction, and after waiting for the lock it could be earlier than the marking (D6)."""
+    stmt = (
+        update(SaleClosedDay)
+        .where(
+            SaleClosedDay.company_id == company_id,
+            SaleClosedDay.removed_at.is_(None),
+            SaleClosedDay.day >= start,
+            SaleClosedDay.day <= end,
+        )
+        .values(removed_at=func.clock_timestamp(), removed_by=actor_id, removed_by_name=actor_name, updated_at=func.now())
+        .returning(SaleClosedDay.day)
+    )
+    return list(await session.scalars(stmt))

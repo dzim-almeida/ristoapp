@@ -4,11 +4,13 @@ Every function filters by company_id and none of them commits."""
 
 import uuid
 from collections.abc import Collection
+from datetime import datetime
 
 from sqlalchemy import Select, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.stock_count.database.model import (
+    ItemStatus,
     StockCountExecution,
     StockCountExecutionGroup,
     StockCountExecutionGroupItem,
@@ -75,6 +77,26 @@ async def list_items(
     total = await session.scalar(select(func.count()).select_from(stmt.subquery()))
     page = stmt.order_by(StockCountItem.position).offset(offset).limit(limit)
     return list(await session.scalars(page)), total or 0
+
+
+async def measurement_span(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID
+) -> tuple[datetime, datetime] | None:
+    """The first and the last measurement of the count: `marked_at` of the live rounds of the items not
+    excluded."""
+    stmt = (
+        select(func.min(StockCountRound.marked_at), func.max(StockCountRound.marked_at))
+        .join(StockCountItem, StockCountItem.id == StockCountRound.count_item_id)
+        .where(
+            StockCountItem.company_id == company_id,
+            StockCountRound.company_id == company_id,
+            StockCountItem.execution_id == execution_id,
+            StockCountItem.status != ItemStatus.EXCLUDED.value,
+            StockCountRound.status.in_(LIVE_ROUND_STATUSES),
+        )
+    )
+    first, last = (await session.execute(stmt)).one()
+    return (first, last) if first is not None else None
 
 
 def _home_card_query(company_id: uuid.UUID, execution_id: uuid.UUID):

@@ -11,7 +11,9 @@ import pytest
 from sqlalchemy import delete
 
 from src.modules.sales.database.model import (
+    SaleClosedDay,
     SaleColumnProfile,
+    SaleOverlapConfirmation,
     SalePosting,
     SalePostingCounter,
     SalePostingLine,
@@ -67,6 +69,8 @@ SALES_URL = "/api/v1/sales"
 async def purge_sales(session, company_id) -> None:
     """Remove the sales data of a company committed by a test, before the inventory's
     purge_company (the sales tables hold RESTRICT foreign keys to items and recipes)."""
+    await session.execute(delete(SaleClosedDay).where(SaleClosedDay.company_id == company_id))
+    await session.execute(delete(SaleOverlapConfirmation).where(SaleOverlapConfirmation.company_id == company_id))
     await session.execute(delete(SalePostingLine).where(SalePostingLine.company_id == company_id))
     await session.execute(delete(SalePostingProduct).where(SalePostingProduct.company_id == company_id))
     await session.execute(delete(SalePosting).where(SalePosting.company_id == company_id))
@@ -185,14 +189,17 @@ def file_body(*rows: dict, sha: str = SAMPLE_SHA, start: date | None = None, end
     }
 
 
-def manual_body(*lines: dict, start: date | None = None, end: date | None = None) -> dict:
+def manual_body(*lines: dict, start: date | None = None, end: date | None = None, revenue: str | None = None) -> dict:
     today = datetime.now(UTC).date()
-    return {
+    body = {
         "source": "manual",
         "period_start": (start or today).isoformat(),
         "period_end": (end or today).isoformat(),
         "lines": list(lines),
     }
+    if revenue is not None:
+        body["revenue"] = revenue
+    return body
 
 
 def sold(code: str, name: str, quantity: str, revenue: str | None = "10.00", unit_price: str | None = None) -> dict:

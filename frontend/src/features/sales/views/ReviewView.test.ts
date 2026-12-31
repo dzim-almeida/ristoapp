@@ -114,8 +114,8 @@ describe('ReviewView', () => {
     await mountView()
 
     expect(wrapper!.get('[data-part="overlap"]').text()).toContain('08/11 e 09/11 já estão no lançamento')
-    // The frame K02 says what a repeat does to the count (Sales 21)
-    expect(wrapper!.get('[data-part="overlap"]').text()).toContain('O sistema só avisa: você decide.')
+    // What a repeated period does to the count, and the box that declares it (Sales 29)
+    expect(wrapper!.get('[data-part="overlap"]').text()).toContain('só aparecem depois que você confirmar')
     expect(wrapper!.get('[data-part="reversed"]').text()).toBe('Este arquivo já foi lançado em 15/11 e cancelado em 16/11.')
     expect(wrapper!.get('[data-part="inactive"]').text()).toContain(
       '2 pratos usam ficha inativa e contam mesmo assim (Pizza Quatro Queijos G e Executivo de Tilápia).',
@@ -229,5 +229,64 @@ describe('ReviewView', () => {
     await flushPromises()
     expect(router.currentRoute.value.name).toBe(NEW_POSTING_ROUTE_NAME)
     expect(router.currentRoute.value.query.modo).toBe('manual')
+  })
+
+  const overlaps = [
+    { ...OVERLAP },
+    { ...OVERLAP, posting_id: '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e08', code: 'VD-2026-008' },
+  ]
+
+  it.each([
+    [false, []],
+    [true, overlaps.map((overlap) => overlap.posting_id)],
+  ])('declares the listed postings only when the box is marked (%s)', async (marked, ids) => {
+    // Sales 29 · case 09 (decision 217, D2)
+    vi.mocked(salesService.previewPosting).mockResolvedValue(preview({ overlaps, overlaps_total: 2 }))
+    const { reversal: _reversal, pending_overlaps: _pending, pending_overlaps_total: _count, ...created } = postingDetail()
+    const confirm = vi.spyOn(salesService, 'confirmPosting').mockResolvedValue(created)
+    fileDraft()
+    await mountView()
+
+    if (marked) await wrapper!.get('[data-part="overlap"] input[type="checkbox"]').setValue(true)
+    await button('Confirmar lançamento').trigger('click')
+    await flushPromises()
+
+    expect(confirm.mock.calls[0]![0].overlap_confirmations ?? []).toEqual(ids)
+  })
+
+  it('computes the review again when a repeated posting changed, with the box unmarked', async () => {
+    // Sales 29 · case 10
+    vi.mocked(salesService.previewPosting).mockResolvedValue(preview({ overlaps, overlaps_total: 2 }))
+    vi.spyOn(salesService, 'confirmPosting').mockRejectedValue(new ApiError(404, 'POSTING_NOT_FOUND', 'Lançamento não encontrado.'))
+    fileDraft()
+    await mountView()
+
+    await wrapper!.get('[data-part="overlap"] input[type="checkbox"]').setValue(true)
+    await button('Confirmar lançamento').trigger('click')
+    await flushPromises()
+
+    const error = wrapper!.get('[data-part="confirm-error"]')
+    expect(error.text()).toContain('Um dos lançamentos repetidos mudou. Calcule a conferência de novo.')
+    await button('Calcular de novo').trigger('click')
+    await flushPromises()
+
+    expect(salesService.previewPosting).toHaveBeenCalledTimes(2)
+    expect(wrapper!.find('[data-part="confirm-error"]').exists()).toBe(false)
+    expect(wrapper!.get<HTMLInputElement>('[data-part="overlap"] input[type="checkbox"]').element.checked).toBe(false)
+  })
+
+  it('reads the counts again after confirming', async () => {
+    // Sales 29 · case 18: a new sale changes the CMV %
+    const { reversal: _reversal, pending_overlaps: _pending, pending_overlaps_total: _count, ...created } = postingDetail()
+    vi.spyOn(salesService, 'confirmPosting').mockResolvedValue(created)
+    fileDraft()
+    await mountView()
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+
+    await button('Confirmar lançamento').trigger('click')
+    await flushPromises()
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sales'] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['stock-count'] })
   })
 })
