@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI) + migração |
 | Dependências | [Sales 27](../../sales/completed/SPEC-27-OVERLAP-CONFIRMATION-SALES.md) (só a cadeia de migração), [Stock-Count 51](./SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (concluída) |
-| Bloqueia     | [Stock-Count 60](../SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md), [Stock-Count 61](../SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) |
+| Bloqueia     | [Stock-Count 60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md), [Stock-Count 61](../SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões **205**, **207 a 211**, 220, 227; [ADR-003 de vendas](../../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md); fatos F2 a F4 e F12 |
 
 ---

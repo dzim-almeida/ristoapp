@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-12-21: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Stock-Count 60: vendas no CMV e no relatório pela mesma data (backend)
+**Módulos afetados:** stock-count (backend). Sem migração; a leitura segue desligada.
+### Alterado
+- CMV % e relatório usam o último dia de vendas confirmado: a janela vai do dia seguinte ao do fechamento anterior até o do fechamento final. Nas contagens parciais e tardias, a linha do insumo usa a regra da hora da própria medição.
+- O ciclo diz por que não há CMV % (`sales.reasons`, todos os motivos) e a cobertura; o período soma só os ciclos confiáveis (`sales.cycles_used`).
+- A composição ganha "vendas" (esperado dos insumos brutos do ciclo), que sai do não explicado; o CMV em R$ não muda.
+- O esperado segue a troca de unidade do insumo; as vendas de todos os ciclos são lidas de uma vez.
+
 ## 2026-12-30 — Stock-Count 59: último dia de vendas no fechamento (backend)
 **Módulos afetados:** stock-count (backend). Migração `c8ffefdd8a8c` (coluna `last_sales_day` e evento `sales_day_set`).
 ### Adicionado

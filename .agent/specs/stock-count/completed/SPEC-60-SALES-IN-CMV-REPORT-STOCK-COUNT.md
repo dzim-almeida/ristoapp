@@ -2,13 +2,17 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Sales 28](../sales/completed/SPEC-28-WINDOW-SUMMARY-SALES.md), [Stock-Count 59](./completed/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) |
-| Bloqueia     | [Stock-Count 61](./SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md), [Stock-Count 62](./SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
-| Referência   | [Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões **206**, 209, **211**, 216, **218**, 219, **221**, **222**, 223, **224**, **225**, **226**, 220, 227; §1.3 (medições); fatos F2, F3, F8 e F9 |
+| Dependências | [Sales 28](../../sales/completed/SPEC-28-WINDOW-SUMMARY-SALES.md), [Stock-Count 59](./SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) |
+| Bloqueia     | [Stock-Count 61](../SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md), [Stock-Count 62](../SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
+| Referência   | [Acordo](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões **206**, 209, **211**, 216, **218**, 219, **221**, **222**, 223, **224**, **225**, **226**, 220, 227; §1.3 (medições); fatos F2, F3, F8 e F9 |
 
 > **Revisão 1 (2026-12-30) — CMV % do período (decisão do usuário, 222 corrigida):** o período passa a usar só os ciclos de faturamento confiável, os mesmos nas duas somas, em vez de sumir quando falta um. `PeriodSalesOut` troca `cycles_without_revenue` por `cycles_used` e ganha `cmv`. Mudam a §5, a §6.2, a §9 e os casos 04 e 23.
+
+---
+
+> **Revisão 2 (2026-12-30), implementação (só detalhes internos; o contrato é o da §4 e §5):** (1) `SalesReason` mora em `schemas/cmv.py`, e não em `cycle_sales.py`: o schema não importa de `services/`. (2) `period_sales` recebe os resultados de `cycle_sales` (`CycleSales`, com o CMV, o faturamento e o coberto em R$), e não os `CycleOut`: a parte coberta do período é ponderada em R$, o que o percentual já arredondado não permite. (3) `_build` passa a ler todos os insumos exigidos (não só os com linha no livro), para saber o tipo de cada um (D6). (4) Os testes do relatório foram escritos depois do código; a prova de que pegam o erro foi feita trocando `_sales_day` e `_expected` pela regra antiga (9 de 10 falham; o outro é de permissão).
 
 ---
 
@@ -248,19 +252,19 @@ def _expected(summary: SalesSummary, item_id: uuid.UUID, lineage: ItemLineage) -
 - `test_cmv_revenue.py`: `cmv._revenue` some. O arredondamento de 0,125% para 0,13% passa a ser conferido em `cycle_sales`.
 - `test_item_replacement_cmv.py`, `test_cycles_properties.py`, `test_cmv_cost_adjustment.py`: montam `ClosingInfo` por posição, sem mudança.
 - `composed` em `test_cmv_cycles_api.py` soma a composição sem `sales`: continua certo com a leitura desligada. Os testes novos usam a soma com `sales`.
-- Notas de revisão ao concluir: [Stock-Count 30](./completed/SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md), [Stock-Count 33](./completed/SPEC-33-CYCLE-STOCK-COMPOSITION-STOCK-COUNT.md) (composição) e [Stock-Count 44](./completed/SPEC-44-ITEM-REPLACEMENT-STOCK-COUNT.md) (o esperado segue a família).
+- Notas de revisão ao concluir: [Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md), [Stock-Count 33](./SPEC-33-CYCLE-STOCK-COMPOSITION-STOCK-COUNT.md) (composição) e [Stock-Count 44](./SPEC-44-ITEM-REPLACEMENT-STOCK-COUNT.md) (o esperado segue a família).
 
 ## 9. Critérios de aceite
 
-- [ ] Os oito cenários da §1.3 do acordo dão o resultado da coluna "Certo" (casos 05 a 12).
-- [ ] CMV do ciclo e relatório da mesma contagem usam a mesma janela.
-- [ ] Nenhum `cmv_percent` de ciclo sai com motivo, e nenhum fica nulo sem motivo.
-- [ ] No período, CMV e faturamento somam os mesmos ciclos, e `cycles_used` diz quantos.
-- [ ] O CMV em R$, as parcelas e o CMV por insumo são idênticos com a leitura ligada e desligada.
-- [ ] A composição soma o CMV total, com e sem vendas.
-- [ ] As consultas de vendas são as mesmas para 1 e para 5 ciclos.
-- [ ] Com a constante desligada, as respostas são as de antes, mais os campos novos nulos.
-- [ ] `TEST_DB=local uv run pytest` verde.
+- [x] Os oito cenários da §1.3 do acordo dão o resultado da coluna "Certo" (casos 05 a 12).
+- [x] CMV do ciclo e relatório da mesma contagem usam a mesma janela.
+- [x] Nenhum `cmv_percent` de ciclo sai com motivo, e nenhum fica nulo sem motivo.
+- [x] No período, CMV e faturamento somam os mesmos ciclos, e `cycles_used` diz quantos.
+- [x] O CMV em R$, as parcelas e o CMV por insumo são idênticos com a leitura ligada e desligada.
+- [x] A composição soma o CMV total, com e sem vendas.
+- [x] As consultas de vendas são as mesmas para 1 e para 5 ciclos.
+- [x] Com a constante desligada, as respostas são as de antes, mais os campos novos nulos.
+- [x] `TEST_DB=local uv run pytest` verde.
 
 ## 10. Casos de teste
 

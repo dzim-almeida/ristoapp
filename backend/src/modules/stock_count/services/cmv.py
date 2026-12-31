@@ -11,7 +11,7 @@ import uuid
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time
 from decimal import ROUND_HALF_UP, Decimal
 from zoneinfo import ZoneInfo
 
@@ -30,7 +30,7 @@ from src.modules.inventory.public import (
     get_lines_since,
     get_stock_items,
 )
-from src.modules.sales.public import SalesWindow, get_sales_summaries
+from src.modules.sales.public import SalesSummary, get_sales_summaries
 from src.modules.stock_count import errors
 from src.modules.stock_count.constants import (
     CMV_PERIOD_MAX_DAYS,
@@ -53,6 +53,7 @@ from src.modules.stock_count.schemas.cmv import (
     IncompleteCycleOut,
 )
 from src.modules.stock_count.schemas.common import CodeRefOut, RefOut
+from src.modules.stock_count.services.cycle_sales import CycleSales, cycle_sales, cycle_window, period_sales
 from src.modules.stock_count.services.divergence import CENTS, HUNDRED
 from src.modules.stock_count.services.lineage import merge_cycle_totals, merge_scope
 from src.modules.stock_count.services.sales_day import operational_day
@@ -91,6 +92,7 @@ class ClosingInfo:
     complete: bool
     reversed_at: datetime | None
     reversal_reason: str | None
+    last_sales_day: date | None = None  # of the closing, confirmed by the admin (sales decision 205)
 
 
 @dataclass(frozen=True, slots=True)
@@ -269,9 +271,10 @@ def _parts_out(parts: Parts) -> CyclePartsOut:
     )  # fmt: skip
 
 
-def _composition_out(parts: Parts) -> CycleCompositionOut:
+def _composition_out(parts: Parts, sales: Decimal | None) -> CycleCompositionOut:
+    """What the sales expected leaves the unexplained part (decision 224), which may go below zero."""
     return CycleCompositionOut(
-        unexplained=parts.unexplained, production=parts.semi_out, adjustments=parts.adjustments,
+        unexplained=parts.unexplained - (sales or _ZERO), sales=sales, production=parts.semi_out, adjustments=parts.adjustments,
         losses=parts.losses, others=parts.others, surpluses=parts.surpluses,
     )  # fmt: skip
 
@@ -290,7 +293,10 @@ class _Built:
 async def _build(session: AsyncSession, ctx: SecurityContext) -> _Built:
     rows = await repository.completed_closings(session, company_id=ctx.company_id)
     closings = [
-        ClosingInfo(row.execution_id, format_code(row.code_number), row.cut, row.complete, row.reversed_at, row.reversal_reason)
+        ClosingInfo(
+            row.execution_id, format_code(row.code_number), row.cut, row.complete, row.reversed_at, row.reversal_reason,
+            row.last_sales_day,
+        )
         for row in rows
     ]  # fmt: skip
     if len(closings) < 2:
@@ -303,25 +309,35 @@ async def _build(session: AsyncSession, ctx: SecurityContext) -> _Built:
     lines = await get_cycle_ledger_totals(session, ctx, breaks=[closing.cut_at for closing in closings])
     totals = merge_cycle_totals(lines, lineage)
     in_scope = set().union(*scope.values())  # an item no closing requires is in no cycle: not even read
-    info = await get_stock_items(session, ctx, {row.item_id for row in totals} & in_scope)
+    info = await get_stock_items(session, ctx, in_scope)
     kinds = {item_id: item.kind for item_id, item in info.items()}
     names = {item_id: (item.name, item.unit.value, item.kind.value) for item_id, item in info.items()}
     return _Built(closings, build_cycles(closings, totals, kinds, scope), kinds, names, scope, lineage)
 
 
-async def _revenue(session: AsyncSession, ctx: SecurityContext, cycle: Cycle) -> tuple[Decimal | None, Decimal | None]:
-    """Count decision 147: sales and CMV % are kept, switched off, until the sales module comes back."""
-    if not SALES_COMPARISON_ENABLED:
-        return None, None
-    first, last = operational_day(cycle.start.cut_at) + timedelta(days=1), operational_day(cycle.end.cut_at)
-    if first > last or (last - first).days + 1 > CMV_PERIOD_MAX_DAYS:
-        return None, None
-    window = SalesWindow(start=first, end=last)
-    revenue = (await get_sales_summaries(session, ctx, {None: window}, item_ids=()))[None].revenue
-    percent = None
-    if revenue is not None and revenue > 0:
-        percent = (cycle.total / revenue * HUNDRED).quantize(CENTS, rounding=ROUND_HALF_UP)
-    return revenue, percent
+def _raw_family(built: _Built) -> set[uuid.UUID]:
+    """The raw items some closing required, and the older items of their chains (Stock-Count 44)."""
+    required = set().union(*built.scope.values())
+    return {
+        member
+        for item_id in required
+        if built.kinds.get(item_id) == ItemKind.RAW
+        for member in (item_id, *built.lineage.older(item_id))
+    }
+
+
+def sales_value(built: _Built, cycle: Cycle, summary: SalesSummary) -> Decimal | None:
+    """Sales decision 224: what the sales expected, in R$, of the raw items the final closing required. None
+    with a gap. A semi sold directly already leaves as "Produção", so it stays out."""
+    if summary.items is None:
+        return None
+    required = built.scope.get(cycle.end.execution_id, set())
+    total = _ZERO.quantize(CENTS)
+    for item_id, sold in summary.items.items():
+        newest = built.lineage.newest(item_id)
+        if newest in required and built.kinds.get(newest) == ItemKind.RAW:
+            total += sold.value
+    return total
 
 
 def _reversal_revisions(
@@ -405,10 +421,13 @@ async def _changed_revisions(
     return revisions
 
 
-async def _cycle_outs(session: AsyncSession, ctx: SecurityContext, built: _Built, cycles: Sequence[Cycle]) -> list[CycleOut]:
-    """The closed cycles as the screens and the count report show them, oldest first."""
+async def _cycle_outs(
+    session: AsyncSession, ctx: SecurityContext, built: _Built, cycles: Sequence[Cycle]
+) -> tuple[list[CycleOut], list[CycleSales]]:
+    """The closed cycles as the screens and the count report show them, oldest first, and the sales of each
+    one (none while the comparison is off)."""
     if not cycles:
-        return []
+        return [], []
     first, last = min(c.start.cut_at for c in cycles), max(c.end.cut_at for c in cycles)
     reversals = await get_dated_reversals(session, ctx, original_after=first, original_until=last)
     measured = await repository.closing_markers(
@@ -419,7 +438,11 @@ async def _cycle_outs(session: AsyncSession, ctx: SecurityContext, built: _Built
         for closing_id, markers in measured.items()
     }
     partials = await repository.partial_counts_between(session, company_id=ctx.company_id, after=first, until=last)
-    outs = []
+    summaries: dict[uuid.UUID, SalesSummary] = {}
+    if SALES_COMPARISON_ENABLED:  # one reading of the sales for every cycle (decision 226)
+        windows = {cycle.end.execution_id: window for cycle in cycles if (window := cycle_window(cycle)) is not None}
+        summaries = await get_sales_summaries(session, ctx, windows, item_ids=_raw_family(built))
+    outs, results = [], []
     for cycle in cycles:
         revisions = [
             *_reversal_revisions(cycle, reversals, built.names, built.lineage),
@@ -427,7 +450,10 @@ async def _cycle_outs(session: AsyncSession, ctx: SecurityContext, built: _Built
             *await _changed_revisions(session, ctx, built, cycle, closing_markers.get(cycle.end.execution_id, {})),
         ]
         revisions.sort(key=lambda revision: revision.at)
-        revenue, percent = await _revenue(session, ctx, cycle)
+        summary = summaries.get(cycle.end.execution_id)
+        sales = cycle_sales(cycle, summary) if SALES_COMPARISON_ENABLED else None
+        if sales is not None:
+            results.append(sales)
         # The adjustments enter the stock of the cycle: percent and rings close with the closing (Stock-Count 42 D2)
         stock_value = cycle.opening_value + cycle.entries_value + cycle.cost_adjustments_value
         outs.append(
@@ -436,12 +462,15 @@ async def _cycle_outs(session: AsyncSession, ctx: SecurityContext, built: _Built
                 opening_value=cycle.opening_value, entries_value=cycle.entries_value, closing_value=cycle.closing_value,
                 cost_adjustments_value=cycle.cost_adjustments_value, stock_value=stock_value,
                 stock_cmv_percent=stock_cmv_percent(cycle.total, stock_value),
-                composition=_composition_out(cycle.parts),
+                composition=_composition_out(cycle.parts, sales_value(built, cycle, summary) if summary else None),
                 partial_counts=sum(1 for cut in partials if cycle.start.cut_at < cut <= cycle.end.cut_at),
-                revisions=revisions, revenue=revenue, cmv_percent=percent,
+                revisions=revisions,
+                revenue=sales.revenue if sales else None,
+                cmv_percent=sales.cmv_percent if sales else None,
+                sales=sales.out if sales else None,
             )  # fmt: skip
         )
-    return outs
+    return outs, results
 
 
 async def get_cmv(session: AsyncSession, ctx: SecurityContext, query: CmvQuery) -> CmvCyclesOut:
@@ -454,7 +483,7 @@ async def get_cmv(session: AsyncSession, ctx: SecurityContext, query: CmvQuery) 
         if operational_day(cycle.start.cut_at) >= query.start and operational_day(cycle.end.cut_at) <= query.end
     ]  # fmt: skip
     closed = [cycle for cycle in inside if cycle.closed]
-    cycles = await _cycle_outs(session, ctx, built, closed)
+    cycles, sales = await _cycle_outs(session, ctx, built, closed)
     open_ones = [cycle for cycle in inside if not cycle.closed]
     unmeasured = await repository.unmeasured_items(
         session, company_id=ctx.company_id,
@@ -470,7 +499,7 @@ async def get_cmv(session: AsyncSession, ctx: SecurityContext, query: CmvQuery) 
     ]
     return CmvCyclesOut(
         start=query.start, end=query.end, total=sum((cycle.total for cycle in closed), _ZERO) if closed else None,
-        cycles=cycles, incomplete=incomplete,
+        cycles=cycles, incomplete=incomplete, sales=period_sales(sales),
     )  # fmt: skip
 
 
@@ -486,7 +515,7 @@ async def get_cycle(session: AsyncSession, ctx: SecurityContext, execution_id: u
         raise errors.cycle_not_found()
     if not cycle.closed:
         raise errors.cycle_not_closed()
-    [out] = await _cycle_outs(session, ctx, built, [cycle])
+    [out], _ = await _cycle_outs(session, ctx, built, [cycle])
     items = sorted(
         (
             CycleItemOut(
@@ -526,5 +555,5 @@ async def cycle_for_report(
         return ReportCycle("first_closing", None)
     if not cycle.closed:
         return ReportCycle("incomplete", None)
-    [out] = await _cycle_outs(session, ctx, built, [cycle])
+    [out], _ = await _cycle_outs(session, ctx, built, [cycle])
     return ReportCycle("closed", out)

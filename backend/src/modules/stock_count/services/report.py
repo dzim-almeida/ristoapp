@@ -9,9 +9,8 @@ entries (D1): its real consumption against what the orders and the losses of the
 import uuid
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
-from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,7 +28,7 @@ from src.modules.inventory.public import (
 )
 from src.modules.production.public import EstimateWindow, get_item_estimates
 from src.modules.recipes.public import get_item_recipe_use
-from src.modules.sales.public import SalesWindow, get_sales_summaries
+from src.modules.sales.public import SalesSummary, SalesWindow, get_sales_summaries
 from src.modules.stock_count import errors
 from src.modules.stock_count.constants import (
     SALES_COMPARISON_ENABLED,
@@ -40,6 +39,7 @@ from src.modules.stock_count.constants import (
 from src.modules.stock_count.database import repository
 from src.modules.stock_count.database.model import (
     Completeness,
+    ExecutionKind,
     ExecutionStatus,
     ItemStatus,
     StockCountExecution,
@@ -59,9 +59,11 @@ from src.modules.stock_count.services.consumption import consumed_quantity, cons
 from src.modules.stock_count.services.divergence import CENTS, HUNDRED
 from src.modules.stock_count.services.executions import get_or_404
 from src.modules.stock_count.services.lineage import latest, merge_quantities, spread, sum_quantities
+from src.modules.stock_count.services.sales_day import suggested_sales_day
 
 _ZERO = Decimal(0)
 _NO_PREVIOUS_COUNT = "no_previous_count"
+_UNCONFIRMED_DAY = "sales_day_unconfirmed"  # one end of the window is a closing without a confirmed day
 
 
 def _money(value: Decimal) -> Decimal:
@@ -81,10 +83,20 @@ def _band(percent: Decimal | None) -> ReportBand | None:
     return ReportBand.AMBER if percent <= UNEXPLAINED_AMBER_PERCENT else ReportBand.RED
 
 
-def _sales_window(previous: datetime, marked_at: datetime, timezone: str) -> SalesWindow:
-    """From the day after the previous count to the day of the marker, local (write-off decision 62)."""
-    zone = ZoneInfo(timezone)
-    return SalesWindow(start=previous.astimezone(zone).date() + timedelta(days=1), end=marked_at.astimezone(zone).date())
+def _sales_day(kind: str, last_sales_day: date | None, marked_at: datetime) -> date | None:
+    """The last day of sales of a measurement: of a closing, the day the admin confirmed (None = not
+    confirmed); of any other count, the rule of the hour of the item itself (sales decisions 206 and 211)."""
+    return last_sales_day if kind == ExecutionKind.CLOSING.value else suggested_sales_day(marked_at)
+
+
+def _expected(summary: SalesSummary, item_id: uuid.UUID, lineage: ItemLineage) -> Decimal | None:
+    """The expected quantity in the base unit of the item asked, summed over its chain (sales decision 225).
+    Nobody sold it in the window: zero."""
+    if summary.items is None:
+        return None
+    chain = (item_id, *lineage.older(item_id))
+    sold = {source: summary.items[source].quantity for source in chain if source in summary.items}
+    return sum_quantities(sold, lineage, [item_id])[item_id]
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,27 +140,31 @@ async def _items(session: AsyncSession, ctx: SecurityContext, execution: StockCo
         session, company_id=ctx.company_id, execution_id=execution.id,
         markers=spread({item.item_id: round_.marked_at for item, round_ in pairs}, lineage),
     )  # fmt: skip
-    previous = latest(rounds_before, lineage, item_ids, key=lambda found: found[0])
-    starts = {item.item_id: previous[item.item_id][0] if item.item_id in previous else None for item, _ in pairs}
+    previous = latest(rounds_before, lineage, item_ids, key=lambda found: found.marked_at)
+    starts = {item.item_id: previous[item.item_id].marked_at if item.item_id in previous else None for item, _ in pairs}
     windows = {
         item.item_id: ItemWindow(
             start=starts[item.item_id], end=round_.marked_at,
-            ledger_after=previous.get(item.item_id, (None, None))[1] or 0, ledger_until=round_.ledger_marker_end,
+            ledger_after=(previous[item.item_id].ledger_marker_end if item.item_id in previous else None) or 0,
+            ledger_until=round_.ledger_marker_end,
         )  # fmt: skip
         for item, round_ in pairs
     }
     totals = await _ledger(session, ctx, windows, lineage)
     spans = {item.item_id: EstimateWindow(start=starts[item.item_id], end=round_.marked_at) for item, round_ in pairs}
     estimates = sum_quantities(await get_item_estimates(session, ctx, spread(spans, lineage)), lineage, item_ids)
-    windows_of_sales = {
-        item.item_id: _sales_window(starts[item.item_id], round_.marked_at, execution.timezone)
-        for item, round_ in pairs
-        if starts[item.item_id] is not None
-    }
-    summaries = (
-        await get_sales_summaries(session, ctx, windows_of_sales, item_ids=list(windows_of_sales))
-        if SALES_COMPARISON_ENABLED
-        else {}  # count decision 147: no sales to compare, "sem vendas para comparar" (118)
+    windows_of_sales: dict[uuid.UUID, SalesWindow] = {}
+    if SALES_COMPARISON_ENABLED:  # count decision 147: off, no sales to compare
+        for item, round_ in pairs:
+            before = previous.get(item.item_id)
+            if before is None:
+                continue
+            first = _sales_day(before.kind, before.last_sales_day, before.marked_at)
+            last = _sales_day(execution.kind, execution.last_sales_day, round_.marked_at)
+            if first is not None and last is not None:
+                windows_of_sales[item.item_id] = SalesWindow(start=first + timedelta(days=1), end=last)
+    summaries = await get_sales_summaries(
+        session, ctx, windows_of_sales, item_ids=list(spread(windows_of_sales, lineage))
     )
     # The recipes hold only the newest item: how the older one is used is how it is used
     uses = await get_item_recipe_use(session, ctx, [lineage.newest(item_id) for item_id in item_ids])
@@ -160,11 +176,11 @@ async def _items(session: AsyncSession, ctx: SecurityContext, execution: StockCo
         estimated = estimates.get(item.item_id, _ZERO)
         lost = _lost(lines)
         summary = summaries.get(item.item_id)
-        gaps = ([gap.value for gap in summary.gaps] if summary is not None else [_NO_PREVIOUS_COUNT]) if SALES_COMPARISON_ENABLED else []
-        sold = None
-        if summary is not None and summary.items is not None:
-            sales = summary.items.get(item.item_id)
-            sold = sales.quantity if sales is not None else _ZERO  # nobody sold it in the window
+        sold, gaps = None, []
+        if summary is not None:
+            sold, gaps = _expected(summary, item.item_id, lineage), [gap.value for gap in summary.gaps]
+        elif SALES_COMPARISON_ENABLED:
+            gaps = [_NO_PREVIOUS_COUNT if item.item_id not in previous else _UNCONFIRMED_DAY]
         use = uses.get(lineage.newest(item.item_id))
         judged = sold is not None or use is None or use.value != "direct"
         unexplained = real - (estimated + lost + (sold or _ZERO)) if judged else None

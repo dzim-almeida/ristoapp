@@ -23,7 +23,7 @@ O registro manual passa a aceitar o **total vendido no período**. Hoje ele grav
 **Fora do escopo**
 - Valor por item do registro manual: a decisão 219 é um total por registro.
 - Editar o valor de um lançamento já confirmado: lançamento não é editado (F10). Cancela e registra de novo.
-- Motivo "registro sem valor" na leitura: Sales 28 e [Stock-Count 60](../../stock-count/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md).
+- Motivo "registro sem valor" na leitura: Sales 28 e [Stock-Count 60](../../stock-count/completed/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md).
 - Tela: Sales 29.
 
 ## 3. Arquivos afetados

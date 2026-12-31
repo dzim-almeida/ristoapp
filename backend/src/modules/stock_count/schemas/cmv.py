@@ -3,6 +3,7 @@
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from enum import StrEnum
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -17,6 +18,59 @@ class CmvQuery(BaseModel):
 
     start: date
     end: date
+
+
+class SalesReason(StrEnum):
+    """Why a cycle has no CMV %, in the order of the answers (sales decisions 209, 216, 218 and 219)."""
+
+    SALES_DAY_UNCONFIRMED = "sales_day_unconfirmed"  # one of the closings without a confirmed day
+    EMPTY_WINDOW = "empty_window"  # no day of sales between the two confirmed days
+    CROSSING_POSTING = "crossing_posting"  # a posting crosses one of the closings
+    MISSING_DAYS = "missing_days"  # a day with no posting and not marked
+    UNCONFIRMED_OVERLAP = "unconfirmed_overlap"  # a repeated period to declare
+    MISSING_VALUE = "missing_value"  # a posting without value
+    NO_REVENUE = "no_revenue"  # everything covered, and the revenue is zero (only days without sales)
+
+
+class SalesPostingOut(BaseModel):
+    id: uuid.UUID
+    code: str  # "VD-2026-004"
+    period_start: date
+    period_end: date
+
+
+class SalesOverlapOut(BaseModel):
+    first: SalesPostingOut
+    second: SalesPostingOut
+
+
+class DayRangeOut(BaseModel):
+    start: date
+    end: date
+
+
+class CycleSalesOut(BaseModel):
+    """Why a cycle has or has no CMV % (sales decisions 206, 209, 216, 218, 219 and 221)."""
+
+    start: date | None  # the day after the last day of sales of the opening closing
+    end: date | None  # the last day of sales of the final closing
+    reasons: list[SalesReason]  # every one, in the order of the enum; empty = there is a CMV %
+    unconfirmed_closings: list[CodeRefOut]
+    missing_days: list[DayRangeOut]
+    crossing_postings: list[SalesPostingOut]
+    overlaps: list[SalesOverlapOut]
+    postings_without_value: list[SalesPostingOut]
+    covered_percent: Decimal | None  # of the revenue, with a recipe or a resale item; None without revenue
+
+
+class PeriodSalesOut(BaseModel):
+    """Only over the closed cycles with a reliable revenue: the same ones in every field (decision 222)."""
+
+    cycles_used: int  # how many of `cycles` entered; 0 = every field below is None
+    cmv: Decimal | None  # of the cycles used; differs from CmvCyclesOut.total when some are out
+    revenue: Decimal | None  # of the cycles used
+    cmv_percent: Decimal | None  # cmv over revenue, never a mean of percents
+    covered_percent: Decimal | None  # of the revenue of the cycles used
 
 
 class CycleEndOut(BaseModel):
@@ -40,9 +94,10 @@ class CyclePartsOut(BaseModel):
 
 class CycleCompositionOut(BaseModel):
     """The CMV of a closed cycle as the report card shows it (Stock-Count 33):
-    unexplained + production + adjustments + losses + others − surpluses = total."""
+    unexplained + sales + production + adjustments + losses + others − surpluses = total."""
 
-    unexplained: Decimal  # raw_counted − semi_produced: raw that left and did not become semi
+    unexplained: Decimal  # raw_counted − semi_produced − sales: raw that left and nothing explains
+    sales: Decimal | None  # what the sales expected of the raw items of the cycle; None without comparison
     production: Decimal  # semi_out: the semi that left (read and without reading)
     adjustments: Decimal  # stock_adjustment (Inventory 40)
     losses: Decimal  # every waste line
@@ -73,8 +128,9 @@ class CycleOut(BaseModel):
     composition: CycleCompositionOut
     partial_counts: int  # partial counts validated inside it: the screen explains the average cost (ADR-003 §3)
     revisions: list[CycleRevisionOut]  # oldest first; empty = never revised
-    revenue: Decimal | None  # always None while SALES_COMPARISON_ENABLED is off (147)
-    cmv_percent: Decimal | None  # idem
+    revenue: Decimal | None  # None while the comparison is off or not reliable
+    cmv_percent: Decimal | None  # 2 places, idem
+    sales: CycleSalesOut | None  # None while SALES_COMPARISON_ENABLED is off
 
 
 class IncompleteCycleOut(BaseModel):
@@ -89,6 +145,7 @@ class CmvCyclesOut(BaseModel):
     total: Decimal | None  # sum of the closed cycles inside; None without any
     cycles: list[CycleOut]  # closed and whole inside the period, oldest first
     incomplete: list[IncompleteCycleOut]
+    sales: PeriodSalesOut | None  # None while it is off or without a closed cycle
 
 
 class CycleItemOut(BaseModel):
