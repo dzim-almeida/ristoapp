@@ -1,6 +1,6 @@
 # Dashboard — Painel
 
-Backend em implementação (lote 2); a tela `/painel` ainda é a provisória (NAV-01). O que mudou: [`CHANGELOG.md`](./CHANGELOG.md).
+Backend e telas implementados (lotes 1 a 3); falta a revisão de UX e UI (lote 4). O que está pronto: [`SUMMARY.md`](./SUMMARY.md). O que mudou: [`CHANGELOG.md`](./CHANGELOG.md).
 
 ## Ordem de leitura
 
@@ -9,4 +9,4 @@ Backend em implementação (lote 2); a tela `/painel` ainda é a provisória (NA
 3. [`figma/LINKS.md`](./figma/LINKS.md): o design final no Figma: telas, estados, limites por bloco, paleta e componentes.
 4. [`ARQUITETURA.md`](./ARQUITETURA.md): como o módulo se organiza e conversa com os outros.
 5. [`PLANO-DOS-LOTES.md`](./PLANO-DOS-LOTES.md): o que cada lote entrega, a situação e as regras de trabalho da série.
-6. [Índice das specs](../../specs/dashboard/README.md): a ordem do lote 2, as rotas, as decisões do usuário e de onde vem cada dado da tela.
+6. [Índice das specs](../../specs/dashboard/README.md): a ordem dos lotes 2 e 3, as rotas, as decisões do usuário e de onde vem cada dado da tela.

@@ -268,6 +268,21 @@ export const LastThreeMonths = screen({
   periods: { ...NOVEMBER_PERIODS, selected: { ...NOVEMBER_PERIODS.selected, period: 'last_3_months', first_month: '2026-09', start_day: '2026-08-31', cycles: 6 } },
   cmv: { ...NOVEMBER_CMV, results: THREE_MONTHS },
 })
+/** One every two weeks, from June to November. */
+const TWELVE_CYCLES = Array.from({ length: 12 }, (_, index) => {
+  const each = THREE_MONTHS.cycles[index % 6]!
+  const day = (count: number): string => new Date(Date.UTC(2026, 5, 1 + 14 * count)).toISOString().slice(0, 10)
+  return {
+    ...each,
+    ...(index === 7 && NO_PERCENT),
+    ...([3, 4, 9].includes(index) && { cmv_percent: '27.1', above_forecast_percent: '-3.1' }),
+    count: { ...each.count, id: `00000000-0000-4000-8000-0000000006${String(index).padStart(2, '0')}`, code: `CT-${String(index + 10).padStart(4, '0')}`, day: day(index + 1) },
+    start_day: day(index),
+    end_day: day(index + 1),
+    days: 14,
+    month: day(index + 1).slice(0, 7),
+  }
+})
 /** The most cycles the chart takes, with the CMV under the forecast in some, and both notes. */
 export const TwelveCycles = screen({
   cmv: {
@@ -275,12 +290,9 @@ export const TwelveCycles = screen({
     sales: { ...NOVEMBER_CMV.sales!, ignored_products: 2 },
     results: {
       ...THREE_MONTHS,
-      cycles: [...THREE_MONTHS.cycles, ...THREE_MONTHS.cycles].map((each, index) => ({
-        ...each,
-        ...(index === 7 && NO_PERCENT),
-        ...([3, 4, 9].includes(index) && { cmv_percent: '27.1', above_forecast_percent: '-3.1' }),
-        count: { ...each.count, id: `00000000-0000-4000-8000-0000000006${String(index).padStart(2, '0')}` },
-      })),
+      cycles: TWELVE_CYCLES,
+      // The last three of the frame, and the same again before them
+      months: ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'].map((month, index) => ({ ...THREE_MONTHS.months[index % 3]!, month })),
       total: { ...THREE_MONTHS.total, cycles: 12, cycles_with_revenue: 11 },
     },
   },

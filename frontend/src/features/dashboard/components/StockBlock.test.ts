@@ -29,7 +29,7 @@ describe('StockBlock', () => {
     expect(wrapper.text()).toContain('Na contagem de 03/12 · CT-0004')
     const first = wrapper.findAll('li')[0]!
     expect(first.text()).toBe('CarnesR$ 7.40036,1%')
-    expect(first.get('[aria-hidden]').classes()).toContain('bg-chart-sky')
+    expect(first.get('[aria-hidden]').classes()).toContain('bg-chart-red')
     expect(wrapper.findAll('li')).toHaveLength(6)
     expect(wrapper.findAll('li')[5]!.get('[aria-hidden]').classes()).toContain('bg-chart-teal')
 

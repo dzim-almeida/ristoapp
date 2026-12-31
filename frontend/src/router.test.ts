@@ -156,6 +156,30 @@ describe('router', () => {
     expect(breadcrumb).toEqual([{ label: 'Início', to: { name: HOME_ROUTE_NAME } }, { label: 'Painel' }])
   })
 
+  it('opens the Painel with the period of the address (Dashboard 15 · case 13)', async () => {
+    withSession()
+
+    await router.push('/painel?periodo=ano&ano=2026')
+
+    expect(current()).toMatchObject({ name: 'painel-visao-geral', query: { periodo: 'ano', ano: '2026' } })
+    // By the name of the module, as the menu and the breadcrumb do
+    await router.push({ name: 'painel', query: { periodo: 'ultimo-ciclo' } })
+    expect(current()).toMatchObject({ name: 'painel-visao-geral', query: { periodo: 'ultimo-ciclo' } })
+  })
+
+  it.each(['insumos', 'pratos', 'precos', 'fornecedores'])('opens /painel/%s for the admin only (Dashboard 15 · case 13)', async (path) => {
+    withSession()
+    await router.push(`/painel/${path}`)
+    expect(current().name).toBe(`painel-${path}`)
+
+    setActivePinia(createPinia())
+    vi.spyOn(authService, 'refresh').mockResolvedValue({ ...SESSION, company: { ...SESSION.company, role: 'stockist' } })
+    const other = createAppRouter(createMemoryHistory(), { reload })
+    installAuthGuard(other)
+    await other.push(`/painel/${path}`)
+    expect(other.currentRoute.value.name).toBe('forbidden')
+  })
+
   it('gives the cook the Contagem item, which opens his counts (Stock-Count 57 · case 07)', async () => {
     // Stock-Count 57 revises the decision 13 of the Stock-Count 07: the cook counts his own cards
     const contagem = moduleRoutes().find((route) => route.meta?.title === 'Contagem')!
@@ -210,7 +234,7 @@ describe('router', () => {
 
     await router.push('/login')
 
-    expect(current().name).toBe(HOME_BY_ROLE.admin)
+    expect(current().matched.map((record) => record.name)).toContain(HOME_BY_ROLE.admin)
   })
 
   it('shows the not found page inside the layout for an unknown address', async () => {
@@ -450,6 +474,15 @@ describe('MainLayout with the real routes', () => {
     expect(activeItems()).toEqual(['Compras'])
     expect(breadcrumb()).toEqual(['Início', 'Compras', 'Fornecedores'])
     expect(document.title).toBe('Fornecedores · RistoApp')
+  })
+
+  it('keeps Painel active in its lists (Dashboard 15 · case 13)', async () => {
+    await open('/painel/pratos', 'admin')
+
+    expect(document.querySelector('main h1')?.textContent?.trim()).toBe('Pratos')
+    expect(activeItems()).toEqual(['Painel'])
+    expect(breadcrumb()).toEqual(['Início', 'Painel', 'Pratos'])
+    expect(document.title).toBe('Pratos · RistoApp')
   })
 
   it('has no active item on the not found page', async () => {

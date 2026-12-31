@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-12-31, implementação):** lançamento que atravessa uma contagem entre dois ciclos do período não termina nem começa fora dele: o aviso diz só "Ele vai de 07/11 a 12/11." e o que não aparece. Período vazio de últimos 3 meses: "Nenhum ciclo completo nos últimos 3 meses.". Vários lançamentos que atravessam: "2 lançamentos de vendas cobrem dias de dois períodos" e os códigos. No mapa, o valor que não cabe inteiro não aparece (fica o nome), além dos tamanhos mínimos da §8.1. O caso 08 com `/purchases` fica na Dashboard 13, a primeira spec que usa essa rota; aqui o erro por bloco é testado com `/cmv`. A cor e o nome do grupo ficaram em `utils/group.ts`. Diferenças entre esta spec e o Figma, seguindo a spec: em 768 px o frame 12 empilha mapa e lista (aqui, lado a lado); o mapa do celular tem 230 px no frame 13 (aqui, 208); as seções têm 22 px entre si no frame 1 (aqui, 28).
 
+> **Revisão 2 (2026-12-31, fechamento do lote na Dashboard 15, decisão da coordenação: seguir o Figma):** **(1)** espaço entre seções de 22 px no computador e no celular e 28 px no tablet; **(2)** título da página de 24/32 no celular; **(3)** §8: o mapa fica embaixo do total, na largura toda (230 px de altura no celular, 260 no tablet, 16 px até a lista), e só vai para o lado da lista quando o cartão tem 896 px ou mais. A medida é a do cartão, e não a da janela: com 1024 px de tela e o menu aberto sobram 704 px, onde os nomes dos grupos não caberiam ao lado; **(4)** §8.1: o texto grande do bloco começa em 170×100, e não 180×96 ("Secos" e "Hortifrúti" do frame 12); **(5)** com esses mesmos 704 px, os quatro números ficam dois a dois, porque o ícone cortava os rótulos ("CMV DO PER…"); com três números, seguem numa linha.
+
 ---
 
 ## 1. Objetivo

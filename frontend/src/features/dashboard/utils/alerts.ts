@@ -4,6 +4,7 @@ import type { RouteLocationNamedRaw } from 'vue-router'
 import { ROUTES } from '../constants'
 import type { Cmv, SelectedPeriod } from '../types'
 import { dayRange, plural, shortDate } from './format'
+import { periodInSentence } from './period'
 
 export interface PeriodAlert {
   key: 'open' | 'first_count' | 'excluded' | 'sales'
@@ -169,4 +170,23 @@ export function periodAlerts(selected: SelectedPeriod, sales: Cmv['sales'] | und
   if (selected.excluded.length > 0) alerts.push(excludedAlert(selected.excluded))
   if (sales?.status === 'incomplete') alerts.push({ key: 'sales', tone: 'warning', ...(salesText(sales, selected) ?? UNKNOWN_REASON) })
   return alerts
+}
+
+export interface NothingToShow {
+  title: string
+  description?: string
+}
+
+/**
+ * Why a page has nothing for this period, or null when it has. `needsCycle`: what comes from the CMV exists only
+ * after a cycle closes; purchases and dishes do not depend on it.
+ */
+export function nothingToShow(selected: SelectedPeriod, needsCycle = false): NothingToShow | null {
+  if (selected.stage === 'empty') return { title: `Nenhum ciclo completo ${periodInSentence(selected)}.` }
+  if (!needsCycle || selected.stage === 'closed') return null
+  if (selected.stage === 'no_count') {
+    return { title: 'Nenhuma contagem completa', description: 'Faça uma contagem completa para começar a acompanhar o CMV.' }
+  }
+  const [alert] = periodAlerts({ ...selected, excluded: [] }, null)
+  return alert ? { title: alert.title, description: alert.lines[0] } : null
 }

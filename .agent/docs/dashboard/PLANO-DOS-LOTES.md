@@ -8,7 +8,7 @@ _2026-12-31 · Plano pedido pelo usuário. Tudo acontece na `feat/dashboard`._
 |------|---------|----------|
 | 1 | Dados que faltavam nos outros módulos: Tech-spec 24, Sales 23 e 24, Inventory 66 e 67, Production 27 | Concluído. Unido à `develop` em 2026-12-31 (migração `3bfe3babe9a6`) |
 | 2 | Backend do Painel: leituras que faltam e o módulo `dashboard` ([arquitetura](./ARQUITETURA.md)) | [14 specs](../../specs/dashboard/README.md): **concluídas** em 2026-12-31, com as decisões A a D fechadas. A última, a [Stock-Count 62](../../specs/stock-count/completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md), religou as vendas. |
-| 3 | Telas do Painel, conforme o [Figma](./figma/LINKS.md) | [11 specs](../../specs/dashboard/README.md) escritas e aprovadas em 2026-12-31; implementação em sessão dedicada |
+| 3 | Telas do Painel, conforme o [Figma](./figma/LINKS.md) | [11 specs](../../specs/dashboard/README.md): **concluídas** em 2026-12-31. O que não deu para verificar no navegador: Dashboard 15 §9.1 |
 | 4 | Revisão de UX e UI do que os lotes anteriores produziram | Depois do lote 3 |
 | — | Suíte completa dos dois lados e um único PR para a `develop` | No fim de tudo |
 
@@ -46,3 +46,9 @@ A revisão não substitui a conferência com o Figma do lote 3: cada tela já sa
 | O que o gráfico de Pratos mostra quando as vendas do período têm problema | 2: só os ciclos confiáveis (decisão 24) |
 | Religar a comparação com vendas ([Stock-Count 62](../../specs/stock-count/completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md)) | 2: religada em 2026-12-31, em commit próprio |
 | O que o admin faz com as vendas já lançadas (Stock-Count 62 §6.4) | Fechado (D): nada a fazer por causa das porções. A conferência do faturamento já lançado continua como tarefa da publicação |
+| Barra de Preparos em "Grupos e insumos": no celular e no tablet, a parte que saiu some de tão fina | 4 |
+| "Preço dos insumos" com menos de 5 linhas deixa um vazio ao lado de "Fornecedores" no computador | 4 |
+| Filtros das listas no celular: até quatro campos empilhados antes da primeira linha | 4 |
+| Gráfico de pratos: prato de custo perto de R$ 0 encosta no eixo | 4 |
+| Tablet: a área de conteúdo tem 24 px de margem no sistema e 32 px no Figma (vale para todas as telas) | 4 |
+| Campo do período: os rótulos "CICLOS" e "MESES" seguem a Dashboard 08; os frames dizem "POR CICLO" e "POR MÊS" | 4 |

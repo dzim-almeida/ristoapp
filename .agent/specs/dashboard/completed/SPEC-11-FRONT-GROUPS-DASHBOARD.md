@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-31) |
 | Camada       | Frontend (`features/dashboard`) |
 | Dependências | [Dashboard 09](./SPEC-09-FRONT-PAGE-NUMBERS-STOCK-DASHBOARD.md) |
-| Bloqueia     | [Dashboard 15](../SPEC-15-FRONT-LIST-PAGES-DASHBOARD.md) (usa `flowText`) |
+| Bloqueia     | [Dashboard 15](./SPEC-15-FRONT-LIST-PAGES-DASHBOARD.md) (usa `flowText`) |
 | Referência   | [Especificação](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.1; Figma 1, 4, 13 e [14](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-8538) (grupo aberto, CMV negativo, ajuste de custo) |
 
 > **Revisão 1 (2026-12-31, implementação):** arquivos de apoio além dos da §3: `components/GroupSumRow.vue` (as linhas que não abrem) e `components/group-grid.ts` (as colunas). Um só grupo em `others` vira "Outro grupo". Insumo de Preparos com CMV negativo mostra a conta, sem o aviso, como o grupo. O valor nunca se separa do "R$" na quebra de linha. No celular, a coluna da seta vale para todas as linhas, para os percentuais ficarem alinhados. Os links para `painel-insumos` só aparecem quando a rota existir (Dashboard 15).

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { dayRange, monthName, monthShort, percent, plural, quantity, shortDate, wholeMoney } from './format'
+import { dayRange, monthName, monthShort, percent, plural, quantity, shortDate, signedPercent, wholeMoney } from './format'
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -30,6 +30,10 @@ describe('formats of the Painel', () => {
     [null, '—'],
   ])('percent of %s is %s', (value, text) => {
     expect(percent(value)).toBe(text)
+  })
+
+  it('signs a change, but not one of zero', () => {
+    expect(['8.1', '-4.7', '0.0'].map(signedPercent)).toEqual(['+8,1%', '−4,7%', '0,0%'])
   })
 
   it('quantity drops the zeros and names the unit', () => {

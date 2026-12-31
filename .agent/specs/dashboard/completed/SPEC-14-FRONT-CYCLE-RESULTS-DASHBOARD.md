@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-12-31, implementação):** arquivos de apoio além dos da §3: `components/ResultsPlot.vue` (o que linhas e barras têm em comum) e `charts/scale.ts` (os passos redondos, agora também para este eixo). **Do Figma, além desta spec:** no "Último ciclo", os nomes no alto são "Ciclo anterior" e "Último ciclo", e com um ou dois ciclos uma linha liga os dois valores de cada um (frame 2); sem período anterior, os meses têm fundo cinza alternado (frame 3); a barra tem até 72 px, e não 64, e o eixo começa em "0 mil" (frame 5); "Estoque" no lugar de "Estoque contado" quando o cartão é estreito (frame 12). **Completado:** por mês, o apoio diz "de cada mês". O eixo em % aumenta o passo quando o rótulo do menor ponto não caberia acima das datas. Com muitos ciclos, os rótulos aparecem de dois em dois ou de três em três, sempre com o do último; a tabela tem todos. Quando falta só o valor das vendas, "Acima do previsto" mostra o percentual que existe, e não o motivo. Mês com todos os ciclos fora dos dados: "sem ciclo". A linha compacta da tabela vale abaixo de 768 px, como em Grupos e insumos.
 
+> **Revisão 2 (2026-12-31, Dashboard 15):** a linha que liga os dois valores vale também para o ponto sem vizinho desenhado (entre dois ciclos sem CMV %), que antes não mostrava a diferença. Com colunas estreitas, o rótulo se afasta do ponto só o que a linha sobe ou desce embaixo dele; nos frames 1 a 3 e 13 nada muda. O story de 12 ciclos tem doze ciclos diferentes, de junho a novembro.
+
 ---
 
 ## 1. Objetivo

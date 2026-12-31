@@ -1,6 +1,6 @@
 // The November of the example the user approved (ESPECIFICACAO-DO-MODULO §10), as the API answers it: recorded from
 // the backend world of Dashboard 06, with ids made stable. Only tests and stories import this file.
-import type { Cmv, DishChart, ItemRow, Paginated, Periods, Purchases } from '../types'
+import type { Cmv, DishChart, DishRow, ItemRow, Paginated, Periods, PriceRow, Purchases, SupplierRow } from '../types'
 
 const id = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 
@@ -40,11 +40,11 @@ export const NOVEMBER_CMV: Cmv = {
     count: { id: id(2), code: 'CT-0004', day: '2026-12-03' },
     total: '20500.00',
     groups: [
-      { group: { id: id(5), name: 'Carnes', kind: 'regular', color_position: 2 }, value: '7400.00', percent: '36.1' },
-      { group: { id: id(6), name: 'Bebidas', kind: 'regular', color_position: 3 }, value: '4500.00', percent: '22.0' },
-      { group: { id: id(7), name: 'Secos', kind: 'regular', color_position: 6 }, value: '3300.00', percent: '16.1' },
-      { group: { id: id(8), name: 'Hortifrúti', kind: 'regular', color_position: 4 }, value: '2100.00', percent: '10.2' },
-      { group: { id: id(9), name: 'Laticínios', kind: 'regular', color_position: 5 }, value: '2100.00', percent: '10.2' },
+      { group: { id: id(5), name: 'Carnes', kind: 'regular', color_position: 1 }, value: '7400.00', percent: '36.1' },
+      { group: { id: id(6), name: 'Bebidas', kind: 'regular', color_position: 2 }, value: '4500.00', percent: '22.0' },
+      { group: { id: id(7), name: 'Secos', kind: 'regular', color_position: 5 }, value: '3300.00', percent: '16.1' },
+      { group: { id: id(8), name: 'Hortifrúti', kind: 'regular', color_position: 3 }, value: '2100.00', percent: '10.2' },
+      { group: { id: id(9), name: 'Laticínios', kind: 'regular', color_position: 4 }, value: '2100.00', percent: '10.2' },
       { group: { id: id(10), name: 'Preparos', kind: 'preparations', color_position: null }, value: '1100.00', percent: '5.4' },
     ],
   },
@@ -73,7 +73,7 @@ export const NOVEMBER_CMV: Cmv = {
         closing_value: '7400.00',
         cmv: '19700.00',
         cmv_percent: '45.7',
-        group: { id: id(5), name: 'Carnes', kind: 'regular', color_position: 2 },
+        group: { id: id(5), name: 'Carnes', kind: 'regular', color_position: 1 },
         items: 3,
         in_block: true,
       },
@@ -88,7 +88,7 @@ export const NOVEMBER_CMV: Cmv = {
         closing_value: '4500.00',
         cmv: '7200.00',
         cmv_percent: '16.7',
-        group: { id: id(6), name: 'Bebidas', kind: 'regular', color_position: 3 },
+        group: { id: id(6), name: 'Bebidas', kind: 'regular', color_position: 2 },
         items: 2,
         in_block: true,
       },
@@ -103,7 +103,7 @@ export const NOVEMBER_CMV: Cmv = {
         closing_value: '2100.00',
         cmv: '6600.00',
         cmv_percent: '15.3',
-        group: { id: id(8), name: 'Hortifrúti', kind: 'regular', color_position: 4 },
+        group: { id: id(8), name: 'Hortifrúti', kind: 'regular', color_position: 3 },
         items: 2,
         in_block: true,
       },
@@ -118,7 +118,7 @@ export const NOVEMBER_CMV: Cmv = {
         closing_value: '2100.00',
         cmv: '5900.00',
         cmv_percent: '13.7',
-        group: { id: id(9), name: 'Laticínios', kind: 'regular', color_position: 5 },
+        group: { id: id(9), name: 'Laticínios', kind: 'regular', color_position: 4 },
         items: 2,
         in_block: true,
       },
@@ -133,7 +133,7 @@ export const NOVEMBER_CMV: Cmv = {
         closing_value: '3300.00',
         cmv: '3500.00',
         cmv_percent: '8.1',
-        group: { id: id(7), name: 'Secos', kind: 'regular', color_position: 6 },
+        group: { id: id(7), name: 'Secos', kind: 'regular', color_position: 5 },
         items: 2,
         in_block: true,
       },
@@ -168,7 +168,7 @@ export const NOVEMBER_CMV: Cmv = {
     },
     outside: [
       {
-        group: { id: id(11), name: 'Limpeza', kind: 'regular', color_position: 7 },
+        group: { id: id(11), name: 'Limpeza', kind: 'regular', color_position: 6 },
         counts_in_cmv: false,
         purchases_value: '2300.00',
       },
@@ -591,7 +591,7 @@ export const MEAT_ITEMS: Paginated<ItemRow> = {
       cmv: '12872.00',
       cmv_percent: '29.9',
       item: { id: id(25), name: 'Costela' },
-      group: { id: id(5), name: 'Carnes', kind: 'regular', color_position: 2 },
+      group: { id: id(5), name: 'Carnes', kind: 'regular', color_position: 1 },
     },
     {
       opening_value: '3000.00',
@@ -605,7 +605,7 @@ export const MEAT_ITEMS: Paginated<ItemRow> = {
       cmv: '5628.00',
       cmv_percent: '13.1',
       item: { id: id(17), name: 'Filé mignon' },
-      group: { id: id(5), name: 'Carnes', kind: 'regular', color_position: 2 },
+      group: { id: id(5), name: 'Carnes', kind: 'regular', color_position: 1 },
     },
     {
       opening_value: '0.00',
@@ -619,7 +619,7 @@ export const MEAT_ITEMS: Paginated<ItemRow> = {
       cmv: '1200.00',
       cmv_percent: '2.8',
       item: { id: id(26), name: 'Frango' },
-      group: { id: id(5), name: 'Carnes', kind: 'regular', color_position: 2 },
+      group: { id: id(5), name: 'Carnes', kind: 'regular', color_position: 1 },
     },
   ],
   meta: { page: 1, page_size: 5, total_items: 3, total_pages: 1 },
@@ -725,3 +725,33 @@ export const EMPTY_CMV: Cmv = {
 }
 
 export const EMPTY_PURCHASES: Purchases = { prices: null, suppliers: null }
+
+const pageOf = <Row>(data: Row[], total_items: number): Paginated<Row> => ({
+  data,
+  meta: { page: 1, page_size: 20, total_items, total_pages: Math.ceil(total_items / 20) },
+})
+
+/** The first page of each "Ver todos". */
+export const ALL_ITEMS: Paginated<ItemRow> = pageOf(MEAT_ITEMS.data, 186)
+export const ALL_DISHES: Paginated<DishRow> = pageOf(
+  [
+    ...NOVEMBER_CHART.dishes,
+    { ...NOVEMBER_CHART.dishes[0]!, id: id(61), name: 'Rodízio de massas', cost: '18.40', cmv_percent: null, health: null, sold: '64.000', issue: 'no_price' },
+    { ...NOVEMBER_CHART.dishes[0]!, id: id(62), name: 'Torta de limão', cost: null, cmv_percent: null, health: null, sold: '38.000', issue: 'missing_cost' },
+  ],
+  84,
+) // prettier-ignore
+export const ALL_PRICES: Paginated<PriceRow> = pageOf(
+  [
+    ...FIVE_PRICES.rows,
+    { item: { id: id(33), name: 'Arroz agulhinha' }, unit: 'kg', previous_price: '6.4000', price: '6.1000', change_percent: '-4.7', quantity: '90.000', difference: '-27.00', previous_date: '2026-09-12' },
+  ],
+  24,
+) // prettier-ignore
+export const ALL_SUPPLIERS: Paginated<SupplierRow> = pageOf(
+  [
+    ...NOVEMBER_PURCHASES.suppliers!.rows,
+    { supplier: null, purchases_value: '1900.00', percent: '4.4', overpaid_value: null, overpaid_items: [], overpaid_items_total: 0 },
+  ],
+  9,
+) // prettier-ignore

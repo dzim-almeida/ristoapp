@@ -40,6 +40,9 @@ const LOWEST_SHARE = 0.09
 const HEADROOM = 1.03
 
 const LABEL = { over: -12.4, under: 21.4, bar: -7.4 }
+/** Half of the widest label, and how much a line may climb beside its point before it touches the text. */
+const LABEL_HALF = { regular: 21, phone: 18 }
+const LABEL_CLEARANCE = 7
 const BAR = { most: 72, share: 0.5 }
 
 /** `fits`: whether what is drawn has room in that axis. */
@@ -96,7 +99,7 @@ export function plotLines(points: LinePoint[], size: ChartSize) {
     if (cmv === null) return []
     // The larger value goes over its point, and the smaller one under it
     const above = forecast === null || cmv >= forecast
-    const place = (value: number, over: boolean): PlottedValue => ({ y: y(value), labelY: y(value) + (over ? LABEL.over : LABEL.under) })
+    const place = (value: number, over: boolean) => ({ y: y(value), over })
     return [
       {
         index,
@@ -130,10 +133,26 @@ export function plotLines(points: LinePoint[], size: ChartSize) {
     area += `M${corners.join('L')}Z`
   })
 
-  // One or two cycles leave little or no area: a line links both values of each (frame 2)
-  const stems = points.length > 2 ? [] : dots.flatMap(({ x, gap, cmv, forecast }) => (forecast && gap > 0 ? [{ x, y1: cmv.y, y2: forecast.y }] : []))
+  // One or two cycles, or one between two without a CMV %, leave little or no area: a line links both values (frame 2)
+  const drawn = new Set(dots.map(({ index }) => index))
+  const stems = dots.flatMap(({ index, x, gap, cmv, forecast }) => {
+    const alone = !drawn.has(index - 1) && !drawn.has(index + 1)
+    return forecast && gap > 0 && (alone || points.length <= 2) ? [{ x, y1: cmv.y, y2: forecast.y }] : []
+  })
 
-  return { ...plot, dots, segments, area, stems }
+  // Narrow columns make steep lines, which would cross the text: the label goes as far as the line does under it
+  const half = Math.min(1, LABEL_HALF[size.phone ? 'phone' : 'regular'] / plot.column)
+  const labelled = dots.map((dot) => {
+    const beside = segments.flatMap(({ x1, y1, x2, y2 }) => (x1 === dot.x ? y1 + (y2 - y1) * half : x2 === dot.x ? y2 + (y1 - y2) * half : []))
+    const label = ({ y: at, over }: { y: number; over: boolean }): PlottedValue => {
+      const reach = Math.max(0, ...beside.map((line) => (over ? at - line : line - at)))
+      const away = Math.max(0, reach - LABEL_CLEARANCE)
+      return { y: at, labelY: at + (over ? LABEL.over - away : LABEL.under + away) }
+    }
+    return { ...dot, cmv: label(dot.cmv), forecast: dot.forecast && label(dot.forecast) }
+  })
+
+  return { ...plot, dots: labelled, segments, area, stems }
 }
 
 export function plotBars(points: BarPoint[], size: ChartSize) {

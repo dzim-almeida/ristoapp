@@ -92,11 +92,29 @@ describe('plotLines', () => {
     expect(dots[1]!.forecast!.labelY).toBeLessThan(dots[1]!.forecast!.y)
   })
 
+  it('keeps each label at its distance in the frames, and away from a steep line', () => {
+    for (const size of [DESKTOP, PHONE]) {
+      expect(plotLines(FRAME_1, size).dots.every(({ cmv, forecast }) => Math.abs(cmv.y - cmv.labelY - 12.4) < 0.01 && Math.abs(forecast!.labelY - forecast!.y - 21.4) < 0.01)).toBe(true)
+    }
+
+    // Columns of 60 px, with the CMV under the forecast only in the middle
+    const { dots, segments } = plotLines([point(32, 28), point(27, 30), point(32, 28)], { width: 220, phone: false })
+    const at = (line: string, x: number) => segments.filter((each) => each.line === line && each.x1 <= x && x <= each.x2).map(({ x1, y1, x2, y2 }) => y1 + ((y2 - y1) * (x - x1)) / (x2 - x1))
+    const { x, forecast, cmv } = dots[1]!
+    for (const side of [x - 21, x + 21]) {
+      // The forecast is written over its point, where the CMV climbs; the CMV under it, where nothing falls
+      expect(forecast!.labelY).toBeLessThan(Math.min(...at('cmv', side)) - 5)
+      expect(cmv.labelY).toBeCloseTo(cmv.y + 21.4)
+    }
+  })
+
   it('links both values of a cycle when there are only one or two', () => {
     // Frame 2
     expect(plotLines([point(31.7, 29.1, true), point(32.2, 28.8)], DESKTOP).stems).toHaveLength(2)
     expect(plotLines([point(28, 29)], DESKTOP).stems).toEqual([])
     expect(plotLines(FRAME_1, DESKTOP).stems).toEqual([])
+    // Or when nothing is drawn beside it
+    expect(plotLines([point(null, null), point(31.7, 29.1), point(null, null), point(31, 28), point(32, 28)], DESKTOP).stems).toHaveLength(1)
   })
 })
 

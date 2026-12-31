@@ -9,6 +9,8 @@ export const ACCOUNT_PASSWORD_ROUTE_NAME = 'minha-senha'
 
 /** Admin only; it was everyone's first screen until NAV-03. */
 export const DASHBOARD_ROUTE_NAME = 'painel'
+/** Its first page, where "/painel" lands; the lists inside it have their own addresses (Dashboard 15 §4). */
+export const DASHBOARD_OVERVIEW_ROUTE_NAME = 'painel-visao-geral'
 
 /** Where each role starts: the route names of the modules (NAV-03 §3). */
 export const HOME_BY_ROLE: Record<Role, string> = {

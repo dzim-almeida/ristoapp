@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-12-31, implementação):** o total dos cartões virou `components/BlockTotal.vue`. Com total zero, "0 causas" não aparece. Dois ou mais lançamentos que cruzam usam o texto do "outro motivo", porque o aprovado fala de um só. O motivo mostrado em Vendas é o primeiro de `reasons`, o mesmo do aviso da página. O total e o título ficam lado a lado no celular, com o título em duas linhas (frame 14-3). O link foi conferido no app: abre Movimentações com tipo, período e datas. Limite: Movimentações filtra pela data de gravação e o Painel pela data do fato; elas só diferem em lançamento retroativo.
 
+> **Revisão 2 (2026-12-31, Dashboard 15):** as causas de "Perdas por causa" ficam em três colunas pela largura do cartão (896 px), e não da janela: com 1024 px e o menu aberto, "Sem causa informada" quebrava em duas linhas.
+
 ---
 
 ## 1. Objetivo

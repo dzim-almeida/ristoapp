@@ -6,7 +6,7 @@ import type { RouteLocationNormalized, RouteRecordRaw, Router } from 'vue-router
 
 import { HOME_ROUTE_NAME, LOGOUT_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
 
-import { ACCOUNT_PASSWORD_ROUTE_NAME, DASHBOARD_ROUTE_NAME, HOME_BY_ROLE } from './constants'
+import { ACCOUNT_PASSWORD_ROUTE_NAME, DASHBOARD_OVERVIEW_ROUTE_NAME, HOME_BY_ROLE } from './constants'
 import { parseRedirect } from './schemas/redirect.schema'
 import { useAuthStore } from './store'
 import type { Role } from './types'
@@ -136,7 +136,7 @@ export function installAuthGuard(router: Router): void {
 
     if (!hasRequiredRoles(to, (roles) => auth.hasRole(...roles))) {
       // It was everyone's first screen: an old tab or bookmark goes to the user's home
-      return to.name === DASHBOARD_ROUTE_NAME ? home() : { name: 'forbidden', replace: true }
+      return to.name === DASHBOARD_OVERVIEW_ROUTE_NAME ? home() : { name: 'forbidden', replace: true }
     }
 
     return true

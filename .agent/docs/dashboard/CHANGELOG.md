@@ -1,5 +1,17 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-31 — Dashboard 15: páginas "Ver todos" e fechamento do lote 3 (frontend)
+**Módulos afetados:** dashboard (frontend), auth (a guarda compara com a rota nova da primeira página).
+### Adicionado
+- Quatro páginas dentro do Painel: "Grupos e insumos", "Pratos", "Preço dos insumos" e "Fornecedores", com busca, filtros, ordem e 20 linhas por página. Tudo fica no endereço: um link copiado abre a mesma lista.
+- Insumos também por grupo; cada grupo leva aos insumos dele. Em Fornecedores, quem cobrou acima do menor preço abre os insumos e o preço do outro.
+- Os links "Ver todos" dos blocos passam a aparecer, e "Voltar para o Painel" mantém o período.
+### Alterado
+- O endereço `/painel` é o mesmo, mas a rota da primeira página passou a se chamar `painel-visao-geral`; `painel` é a rota-mãe.
+- Estoque contado: no tablet e no celular o mapa fica embaixo do total, na largura toda, como no Figma. Espaço entre seções e título do celular também seguem os frames.
+- Com a tela de 1024 px e o menu aberto, os quatro números ficam dois a dois, sem rótulo cortado.
+- "Resultado por ciclo": com muitos ciclos, a linha não passa mais por cima dos rótulos.
+
 ## 2026-12-31 — Dashboard 14: Como evoluiu (frontend)
 **Módulos afetados:** dashboard (frontend).
 ### Adicionado

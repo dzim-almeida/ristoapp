@@ -1,13 +1,10 @@
 <script setup lang="ts">
-import { CalendarX } from '@lucide/vue'
 import { computed, watch } from 'vue'
 
-import { BaseButton, BaseEmptyState } from '@/shared/components'
-
-import BlockCard from '../components/BlockCard.vue'
 import BlockError from '../components/BlockError.vue'
 import DashboardHeader from '../components/DashboardHeader.vue'
 import DishesBlock from '../components/DishesBlock.vue'
+import EmptyPeriod from '../components/EmptyPeriod.vue'
 import GroupsBlock from '../components/GroupsBlock.vue'
 import LossesBlock from '../components/LossesBlock.vue'
 import PathBlock from '../components/PathBlock.vue'
@@ -22,7 +19,7 @@ import { useCmv } from '../composables/useCmv'
 import { usePeriod } from '../composables/usePeriod'
 import { usePeriods } from '../composables/usePeriods'
 import { usePurchases } from '../composables/usePurchases'
-import { periodInSentence } from '../utils'
+import { nothingToShow } from '../utils'
 
 const { period, select, dropRefused } = usePeriod()
 const periods = usePeriods(period)
@@ -33,6 +30,7 @@ const purchases = usePurchases(period)
 watch([periods.error, cmv.error], (errors) => errors.forEach((error) => error && dropRefused(error)))
 
 const selected = computed(() => periods.data.value?.selected)
+const nothing = computed(() => selected.value && nothingToShow(selected.value))
 /** With closed cycles there is a CMV to explain; the page loads as if there were. */
 const closed = computed(() => !selected.value || selected.value.stage === 'closed')
 /** Data already on screen stays when only asking again fails. */
@@ -48,21 +46,21 @@ function retryAll(): void {
 </script>
 
 <template>
-  <div class="flex flex-col gap-7">
-    <DashboardHeader :periods="periods.data.value" :hide-field="periodsFailed" @select="select" />
+  <div class="flex flex-col gap-5.5 sm:gap-7 lg:gap-5.5">
+    <DashboardHeader
+      title="Painel"
+      description="Como o restaurante foi no período e onde perdeu dinheiro."
+      :periods="periods.data.value"
+      :hide-field="periodsFailed"
+      @select="select"
+    />
 
     <BlockError v-if="periodsFailed" as="h2" title="Não foi possível carregar o Painel" :retrying="periods.isFetching.value" @retry="retryAll" />
 
-    <div v-else data-part="content" :aria-busy="loading" class="flex flex-col gap-7">
+    <div v-else data-part="content" :aria-busy="loading" class="flex flex-col gap-5.5 sm:gap-7 lg:gap-5.5">
       <PeriodAlerts v-if="selected" :selected="selected" :sales="cmv.data.value?.sales" />
 
-      <BlockCard v-if="selected?.stage === 'empty'" data-part="empty" class="px-5">
-        <BaseEmptyState :icon="CalendarX" :title="`Nenhum ciclo completo ${periodInSentence(selected)}.`" class="py-11! sm:py-11!">
-          <template v-if="periods.data.value?.last_cycle" #actions>
-            <BaseButton variant="secondary" @click="select({ period: 'last_cycle' })">Ver último ciclo</BaseButton>
-          </template>
-        </BaseEmptyState>
-      </BlockCard>
+      <EmptyPeriod v-if="nothing" v-bind="nothing" :last-cycle="!!periods.data.value?.last_cycle" @select="select" />
 
       <template v-else>
         <!-- /cmv feeds several blocks: one error, in place of the first -->

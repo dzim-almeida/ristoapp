@@ -15,17 +15,27 @@ function extra(label: string, value: string): string {
   return isNegative(value) ? ` − ${label} ${wholeMoney(value.slice(1))}` : ` + ${label} ${wholeMoney(value)}`
 }
 
+/** What enters a flow besides the stock and the purchases: " + ajuste de custo R$ 300", or nothing. */
+const extrasOf = (flow: Flow): string =>
+  extra('ajuste de custo', flow.cost_adjustments_value) +
+  extra('saldo inicial', flow.initial_balance_value) +
+  extra('mudança em ciclos fora dos dados', flow.outside_change_value)
+
+// The sentence breaks between its parts, never inside an amount
+const unbroken = (text: string): string => text.replaceAll('R$ ', 'R$\u00a0')
+
+/** What the columns of a table do not say of a row: without it the account does not add up. Null when they say it all. */
+export function flowNote(flow: Flow, kind: GroupRef['kind']): string | null {
+  const made = kind === 'preparations' ? `Produzido ${wholeMoney(flow.produced_value ?? '0')} · saiu ${wholeMoney(flow.left_value ?? '0')}` : ''
+  return unbroken(made + extrasOf(flow)).trim() || null
+}
+
 /** In the total the final stock is one more part of the sum that gives the CMV; in a group it only follows it. */
 export function flowText(flow: Flow, kind: GroupRef['kind'] | 'total'): string {
   const came =
     kind === 'preparations'
       ? `+ produzido ${wholeMoney(flow.produced_value ?? '0')} − saiu ${wholeMoney(flow.left_value ?? '0')}`
       : `+ compras ${wholeMoney(flow.purchases_value)}`
-  const extras =
-    extra('ajuste de custo', flow.cost_adjustments_value) +
-    extra('saldo inicial', flow.initial_balance_value) +
-    extra('mudança em ciclos fora dos dados', flow.outside_change_value)
-  const text = `Estoque inicial ${wholeMoney(flow.opening_value)} ${came}${extras} ${kind === 'total' ? '−' : '·'} estoque final ${wholeMoney(flow.closing_value)}`
-  // The sentence breaks between its parts, never inside an amount
-  return text.replaceAll('R$ ', 'R$\u00a0')
+  const text = `Estoque inicial ${wholeMoney(flow.opening_value)} ${came}${extrasOf(flow)} ${kind === 'total' ? '−' : '·'} estoque final ${wholeMoney(flow.closing_value)}`
+  return unbroken(text)
 }

@@ -31,7 +31,7 @@ const MEDIUM_CHAR = 8
  */
 function textOf(block: Block, value: string): 'large' | 'medium' | 'name' | null {
   const fits = (padding: number, char: number): boolean => block.width - padding >= value.length * char
-  if (block.width >= 180 && block.height >= 96 && !phone.value && fits(32, LARGE_CHAR)) return 'large'
+  if (block.width >= 170 && block.height >= 100 && !phone.value && fits(32, LARGE_CHAR)) return 'large'
   if (block.width >= 88 && block.height >= 44 && fits(24, MEDIUM_CHAR)) return 'medium'
   return block.width >= 60 && block.height >= 32 ? 'name' : null
 }

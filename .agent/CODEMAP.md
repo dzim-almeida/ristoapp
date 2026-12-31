@@ -19,7 +19,7 @@ Os caminhos aqui são conferidos por `python3 .agent/tools/check_harness.py --ch
 | `sales` | `backend/src/modules/sales/` | `frontend/src/features/sales/` | `.agent/docs/sales/` | `.agent/specs/sales/` |
 | `stock-count` | `backend/src/modules/stock_count/` | `frontend/src/features/stock-count/` | `.agent/docs/stock-count/` | `.agent/specs/stock-count/` |
 | `purchasing` | `backend/src/modules/purchasing/` (compra, entregas e recebimentos; Purchasing 01) e `backend/src/modules/inventory/` (fornecedores e vendedores: `supplier_*`, `suppliers`; Inventory 52) | `frontend/src/features/purchasing/` (Fornecedores em `/compras/fornecedores`: Purchasing 01–04 e 14; Compras em `/compras`: lista, Nova compra, Sugestão, recebimento e encerramento, Purchasing 05–09; base das listas de compra, Purchasing 14) | `.agent/docs/purchasing/` | `.agent/specs/purchasing/` |
-| `dashboard` | `backend/src/modules/dashboard/` (só leitura; Dashboard 01–06) | `frontend/src/features/dashboard/` (tela provisória) | `.agent/docs/dashboard/` | `.agent/specs/dashboard/` |
+| `dashboard` | `backend/src/modules/dashboard/` (só leitura; Dashboard 01–06) | `frontend/src/features/dashboard/` (Dashboard 07–15) | `.agent/docs/dashboard/` | `.agent/specs/dashboard/` |
 
 Notas:
 
@@ -50,7 +50,7 @@ Código que não pertence a um módulo de negócio. `shared/` nunca importa de `
 | `frontend/src/shared/composables/` | Impressão de etiquetas e detecção de toque | `.agent/docs/components/` | `.agent/specs/components/` |
 | `frontend/src/shared/utils/` | CNPJ, decimal, telefone e QR de lote | `.agent/docs/components/` | `.agent/specs/components/` |
 
-As rotas da área autenticada (`nav`) ficam em `frontend/src/router.ts` e nas features provisórias `frontend/src/features/dashboard/`, `frontend/src/features/purchasing/` e `frontend/src/features/settings/` (a `frontend/src/features/stock-count/` deixou de ser provisória na Stock-Count 07). Docs e specs: `.agent/docs/nav/` e `.agent/specs/nav/`.
+As rotas da área autenticada (`nav`) ficam em `frontend/src/router.ts` e nas features provisórias `frontend/src/features/purchasing/` e `frontend/src/features/settings/` (a `frontend/src/features/stock-count/` deixou de ser provisória na Stock-Count 07, e a `frontend/src/features/dashboard/`, na Dashboard 09). Docs e specs: `.agent/docs/nav/` e `.agent/specs/nav/`.
 
 ## Dependências entre módulos do backend
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { NOVEMBER_CMV } from '../test-support/fixtures'
-import { flowText as writtenFlow } from './flow-text'
+import { flowNote, flowText as writtenFlow } from './flow-text'
 
 const flowText = (...args: Parameters<typeof writtenFlow>) => writtenFlow(...args).replaceAll('\u00a0', ' ')
 
@@ -40,5 +40,18 @@ describe('flowText', () => {
 
   it('writes the total as the sum it is', () => {
     expect(flowText(total, 'total')).toBe('Estoque inicial R$ 20.200 + compras R$ 43.400 − estoque final R$ 20.500')
+  })
+})
+
+describe('flowNote', () => {
+  it('writes only what the columns of a table do not say', () => {
+    // Dashboard 15 §6
+    const note = (...args: Parameters<typeof flowNote>) => flowNote(...args)?.replaceAll('\u00a0', ' ') ?? null
+
+    expect(note(MEAT, 'regular')).toBeNull()
+    expect(note({ ...MEAT, cost_adjustments_value: '300.00', outside_change_value: '-200.00' }, 'regular')).toBe(
+      '+ ajuste de custo R$ 300 − mudança em ciclos fora dos dados R$ 200',
+    )
+    expect(note(PREPARATIONS, 'preparations')).toBe('Produzido R$ 9.100 · saiu R$ 9.300')
   })
 })

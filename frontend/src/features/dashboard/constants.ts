@@ -1,9 +1,15 @@
 import type { PeriodParams, Unit } from './types'
 
+/** Rows of a page of "Ver todos". */
+export const LIST_PAGE_SIZE = 20
+export const SEARCH_DEBOUNCE_MS = 300
+/** The limit of the API. */
+export const SEARCH_MAX_LENGTH = 120
+
 /** Items shown under an open group of the CMV table; the rest is in "Por insumo". */
 export const GROUP_ITEMS_PAGE_SIZE = 5
 
-type QueryRoute = 'periods' | 'cmv' | 'items' | 'dishes/chart' | 'purchases'
+type QueryRoute = 'periods' | 'cmv' | 'items' | 'dishes' | 'dishes/chart' | 'purchases' | 'prices' | 'suppliers'
 
 export const dashboardKeys = {
   all: ['dashboard'] as const,
@@ -81,6 +87,7 @@ export const UNIT_LABELS: Record<Unit, string> = { kg: 'kg', g: 'g', l: 'L', ml:
 // --- Destinations, by the name of the route (Dashboard 07 §6.3) ------------------------------------
 
 export const ROUTES = {
+  overview: 'painel-visao-geral',
   countResult: 'contagem-resultado',
   newCount: 'contagem-nova',
   periodCmv: 'contagem-cmv',

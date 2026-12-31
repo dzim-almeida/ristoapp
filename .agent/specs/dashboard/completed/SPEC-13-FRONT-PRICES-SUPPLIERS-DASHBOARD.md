@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-31) |
 | Camada       | Frontend (`features/dashboard`) |
 | Dependências | [Dashboard 09](./SPEC-09-FRONT-PAGE-NUMBERS-STOCK-DASHBOARD.md) |
-| Bloqueia     | [Dashboard 15](../SPEC-15-FRONT-LIST-PAGES-DASHBOARD.md) (usa os textos de comparação e de preço) |
+| Bloqueia     | [Dashboard 15](./SPEC-15-FRONT-LIST-PAGES-DASHBOARD.md) (usa os textos de comparação e de preço) |
 | Referência   | [Especificação](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.4 e §4.5; Figma 1, 3, 4, 7 a 9, 13 e [14](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-8538) (preço que baixou) |
 
 > **Revisão 1 (2026-12-31, implementação):** a largura do cartão, e não a da tela, decide se o anel fica em cima ou ao lado da legenda: em 1024 px, com o menu aberto, os nomes não caberiam ao lado. Empilhado, o anel tem 172 px, como no frame 13, com a espessura na mesma proporção. O total do anel só diminui com mais de 10 caracteres, porque o frame 4 mantém "R$ 216.200" no tamanho normal. O passo das linhas de preço é de 69 px no computador e de 76 no tablet e no celular, como nos frames 12 e 13; no frame 14 é de 76 também no computador (aqui, 69). "Outros 1" virou "Outro fornecedor". Os testes e as stories ganharam os cinco preços do frame 1 em `test-support/fixtures.ts`.

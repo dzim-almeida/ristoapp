@@ -7,9 +7,9 @@ import { withSetup } from '../test-support/test-utils'
 import { usePeriod } from './usePeriod'
 
 describe('usePeriod', () => {
-  it('writes the month with replace, keeps the other filters and goes back to the first page', async () => {
+  it('writes the month with replace, keeps the other filters and drops the group and the page', async () => {
     // Dashboard 07 · case 05
-    const { api, router } = await withSetup(usePeriod, { path: '/painel/insumos?periodo=ano&ano=2026&busca=file&pagina=3' })
+    const { api, router } = await withSetup(usePeriod, { path: '/painel/insumos?periodo=ano&ano=2026&busca=file&grupo=3fa85f64-5717-4562-b3fc-2c963f66afa6&pagina=3' })
     const [replace, push] = [vi.spyOn(router, 'replace'), vi.spyOn(router, 'push')]
     expect(api.period.value).toEqual({ period: 'year', year: 2026 })
 

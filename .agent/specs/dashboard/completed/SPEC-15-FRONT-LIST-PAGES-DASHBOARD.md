@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-31) |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Frontend (`features/dashboard`) |
-| Dependências | Dashboard [08](./completed/SPEC-08-FRONT-PERIOD-FIELD-DASHBOARD.md) a [14](./completed/SPEC-14-FRONT-CYCLE-RESULTS-DASHBOARD.md) |
+| Dependências | Dashboard [08](./SPEC-08-FRONT-PERIOD-FIELD-DASHBOARD.md) a [14](./SPEC-14-FRONT-CYCLE-RESULTS-DASHBOARD.md) |
 | Bloqueia     | Lote 4 (revisão de UX e UI) |
-| Referência   | Figma [11 · Grupos e insumos](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-6075) e [11-1 · Outras listas](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-13328); [`LINKS.md`](../../docs/dashboard/figma/LINKS.md), Regras por bloco |
+| Referência   | Figma [11 · Grupos e insumos](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-6075) e [11-1 · Outras listas](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-13328); [`LINKS.md`](../../../docs/dashboard/figma/LINKS.md), Regras por bloco |
+
+> **Revisão 1 (2026-12-31, implementação):** **Arquivos além dos da §3:** `composables/useListPage.ts` (a consulta paginada, igual nas quatro), `components/lists/{ListTable,RowName,RowCard,FlowNote,DishStatus,OverpaidToggle,OverpaidItems}.vue`, `components/EmptyPeriod.vue` (saiu da `DashboardView`, agora usado também aqui), `test-support/test-list.ts`, `views/ListViews.stories.ts` e, pela guarda da §4, `auth/constants.ts` e `auth/route.ts`. **Do Figma e do sistema:** o selo é "Alerta CMV", como no frame 11-1 e em Fichas Técnicas; o "Ordenar por" tem 196 px, e não 160, para "Maior valor pago acima" caber. **Completado:** em tabela estreita (tablet, ou 1024 px com o menu), o grupo do insumo e a quantidade comprada vão para baixo do nome, para o CMV e a "Diferença paga" aparecerem sem rolagem; "Por grupo" não tem seta de ordem, porque a API põe Preparos no fim; "Mais vendidos" num período sem vendas volta à ordem padrão; insumos sem ciclo fechado mostram o texto do aviso do período; o erro diz "Não foi possível carregar esta lista"; trocar de período não mostra as linhas do período anterior, só trocar de página ou filtro. As mudanças pedidas pela coordenação nas telas anteriores estão nas revisões da Dashboard [09](./SPEC-09-FRONT-PAGE-NUMBERS-STOCK-DASHBOARD.md), [10](./SPEC-10-FRONT-PATH-LOSSES-DASHBOARD.md) e [14](./SPEC-14-FRONT-CYCLE-RESULTS-DASHBOARD.md), e os grupos dos dados de teste têm as cores do Figma.
 
 ---
 
@@ -102,11 +104,18 @@ URL: `busca`, `grupo`, `ver=grupos`, `fora=1`, `direcao=aumentos|baixas`, `ordem
 
 ## 9. Critérios de aceite
 
-- [ ] Cada "Ver todos" abre a página com o mesmo período, e "Voltar para o Painel" o mantém.
-- [ ] "Ver os 18 insumos" abre filtrada pelo grupo; "Ver quais" abre só os pratos fora do gráfico.
-- [ ] Um link copiado abre com os mesmos filtros, ordem e página.
-- [ ] A conta de cada linha de insumo fecha com o que está escrito nela.
-- [ ] Itens 1 a 3 da §7 feitos, com o que ficou "não verificado" escrito.
+- [x] Cada "Ver todos" abre a página com o mesmo período, e "Voltar para o Painel" o mantém.
+- [x] "Ver os 18 insumos" abre filtrada pelo grupo; "Ver quais" abre só os pratos fora do gráfico.
+- [x] Um link copiado abre com os mesmos filtros, ordem e página.
+- [x] A conta de cada linha de insumo fecha com o que está escrito nela.
+- [x] Itens 1 a 3 da §7 feitos, com o que ficou "não verificado" escrito.
+
+### 9.1. Conferência do lote (2026-12-31)
+
+- **Suíte do frontend:** 527 arquivos, 4.635 testes, todos passando. `vue-tsc` e lint sem erros.
+- **No app, com o backend local e o novembro do exemplo, com o menu:** telas 1, 2, 3, 5, 6, 7, 9, 10, 10-1, 10-2, 11, 11-1, 12 e 13, os três perfis pela NAV-03 e os caminhos entre as páginas, sem erro no console nem rolagem horizontal. O Painel em 1280, 1024, 768 e 390 px; as listas em 1280, 768 e 390 px.
+- **Só em stories e testes, porque o exemplo não tem o caso:** telas 4 (11 grupos), 6-1 (lançamento que atravessa), 8 (primeira contagem) e as variações da 14.
+- **Não verificado no navegador:** os links "Ver quais" e "Ver os 18 insumos" (o exemplo não tem prato fora do gráfico nem grupo com mais de 5 insumos; cobertos por teste) e um leitor de tela de verdade.
 
 ## 10. Casos de teste
 

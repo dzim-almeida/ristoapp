@@ -8,7 +8,7 @@ O que o módulo entrega, em detalhe: [`ESPECIFICACAO-DO-MODULO.md`](./ESPECIFICA
 
 ## 1. Em resumo
 
-O Dashboard ocupa o **Painel** (`/painel`), hoje provisório, e responde a duas perguntas:
+O Dashboard ocupa o **Painel** (`/painel`) e responde a duas perguntas:
 
 1. **Como fui no período?** CMV, faturamento, compras e estoque contado.
 2. **Onde está o problema?** Pratos, insumos, perdas, preços e fornecedores que explicam o resultado.

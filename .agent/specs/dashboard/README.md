@@ -29,7 +29,7 @@ Um commit por spec, na `feat/dashboard`. Por spec, só os testes dos arquivos de
 
 ## 1.1. Lote 3 — telas, na ordem
 
-**Situação (2026-12-31):** **aprovadas pelo usuário** ("Aprovo, pode implementar em um sessão dedicada com opus 5.6"), sem ressalvas. Valem as recomendações apresentadas com as specs, e tudo o que elas marcam como "a aprovar" está aprovado como está escrito:
+**Situação (2026-12-31):** **concluídas**, na ordem abaixo. Tinham sido **aprovadas pelo usuário** ("Aprovo, pode implementar em um sessão dedicada com opus 5.6"), sem ressalvas. Valem as recomendações apresentadas com as specs, e tudo o que elas marcam como "a aprovar" está aprovado como está escrito:
 
 1. O grupo se chama "Preparos"; "Produção" fica só no caminho do CMV.
 2. A causa "Vencida" é lilás.
@@ -50,7 +50,7 @@ Um commit por spec, na `feat/dashboard`. Por spec, só os testes dos arquivos de
 | 8 | [Dashboard 12](./completed/SPEC-12-FRONT-DISHES-CHART-DASHBOARD.md) | O gráfico de pratos | Concluída (2026-12-31) | 5 |
 | 9 | [Dashboard 13](./completed/SPEC-13-FRONT-PRICES-SUPPLIERS-DASHBOARD.md) | O que encareceu e de quem se comprou | Concluída (2026-12-31) | 5 |
 | 10 | [Dashboard 14](./completed/SPEC-14-FRONT-CYCLE-RESULTS-DASHBOARD.md) | O resultado de cada ciclo | Concluída (2026-12-31) | 5, 8 |
-| 11 | [Dashboard 15](./SPEC-15-FRONT-LIST-PAGES-DASHBOARD.md) | As quatro páginas "Ver todos" e a conferência do lote | Backlog | 3 a 10 |
+| 11 | [Dashboard 15](./completed/SPEC-15-FRONT-LIST-PAGES-DASHBOARD.md) | As quatro páginas "Ver todos" e a conferência do lote | Concluída (2026-12-31) | 3 a 10 |
 
 Por spec, só os testes dos arquivos dela; a suíte do frontend roda uma vez, na última.
 

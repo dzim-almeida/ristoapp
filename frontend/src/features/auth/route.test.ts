@@ -18,7 +18,16 @@ function makeRouter(): Router {
     history: createMemoryHistory(),
     routes: [
       { path: '/', name: 'inicio', component: stub },
-      { path: '/painel', name: 'painel', component: stub, meta: { roles: ['admin'] } },
+      {
+        path: '/painel',
+        name: 'painel',
+        redirect: { name: 'painel-visao-geral' },
+        meta: { roles: ['admin'] },
+        children: [
+          { path: '', name: 'painel-visao-geral', component: stub },
+          { path: 'pratos', name: 'painel-pratos', component: stub },
+        ],
+      },
       { path: '/producao', name: 'producao', component: stub },
       { path: '/login', name: 'login', component: stub, meta: { guestOnly: true, title: 'Entrar' } },
       { path: '/cadastro', name: 'register', component: stub, meta: { guestOnly: true } },
@@ -341,7 +350,7 @@ describe('installAuthGuard', () => {
 
 describe('home by role (NAV-03)', () => {
   const HOMES = [
-    ['admin', 'painel'],
+    ['admin', 'painel-visao-geral'],
     ['stockist', 'estoque'],
     ['cook', 'producao'],
   ] as const
@@ -384,6 +393,10 @@ describe('home by role (NAV-03)', () => {
 
     await router.push('/painel')
     expect(current().name).toBe(home)
+
+    // Dashboard 15 · case 13: only the first page was everyone's; the lists inside it are denied
+    await router.push('/painel/pratos')
+    expect(current().name).toBe('forbidden')
 
     await router.push('/admin')
     expect(current().name).toBe('forbidden')
@@ -443,7 +456,7 @@ describe('change-password route (Spec 15 §8.1)', () => {
 
     await router.push('/nova-senha')
 
-    expect(router.currentRoute.value.name).toBe('painel')
+    expect(router.currentRoute.value.name).toBe('painel-visao-geral')
   })
 })
 
@@ -467,6 +480,6 @@ describe('recover-password route (Auth 21)', () => {
     await router.push('/recuperar-senha')
     await flushPromises()
 
-    expect(current().name).toBe('painel')
+    expect(current().name).toBe('painel-visao-geral')
   })
 })

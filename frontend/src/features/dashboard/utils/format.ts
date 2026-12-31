@@ -27,6 +27,12 @@ export function percent(value: string | null): string {
   return value === null ? '—' : `${signed(formatDecimal(value, { minPlaces: 1, maxPlaces: 1 }))}%`
 }
 
+/** "8.1" → "+8,1%"; "-4.7" → "−4,7%". */
+export function signedPercent(value: string): string {
+  const text = percent(value)
+  return /^(−|0,0%)/.test(text) ? text : `+${text}`
+}
+
 /** "84.000", kg → "84 kg". */
 export function quantity(value: string, unit: Unit): string {
   return `${signed(formatDecimal(value))} ${UNIT_LABELS[unit]}`
