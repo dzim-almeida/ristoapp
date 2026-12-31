@@ -98,8 +98,9 @@ class LinkOut(BaseModel):
 
 
 class SuggestionOut(BaseModel):
-    kind: Literal["recipe", "ignore"]
-    recipe: RecipeTargetOut | None
+    kind: Literal["recipe", "resale_item", "ignore"]
+    recipe: RecipeTargetOut | None  # only with "recipe"
+    item: ItemTargetOut | None  # only with "resale_item"
     similarity: Decimal | None  # 3 places; None for "ignore"
     confidence: Literal["high", "review"]
     reason: Literal["SAME_NAME", "SIMILAR_NAME", "PLACEHOLDER_PRICE", "PLACEHOLDER_NAME"]
@@ -116,6 +117,8 @@ class ProductOut(BaseModel):
     status: Literal["linked", "ignored", "suggested", "pending"]
     link: LinkOut | None
     suggestion: SuggestionOut | None  # only when there is no link
+    # An inactive dish with this name: why there is no better suggestion (decision 253)
+    inactive_recipe: RecipeTargetOut | None = None
 
 
 class CoverageShare(BaseModel):

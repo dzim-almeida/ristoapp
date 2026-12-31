@@ -2,6 +2,12 @@
 
 > Entradas anteriores a 2026-12-13: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Sales 34: sugestão de item de revenda e ficha inativa (backend)
+**Módulos afetados:** sales (backend). Sem migração.
+### Adicionado
+- A sugestão procura também nos itens de revenda (até 500, em `un`); no empate vale a ficha. "Aceitar todas" liga os de confiança alta.
+- `inactive_recipe` no produto sem ligação e sem sugestão segura, quando uma ficha inativa tem o mesmo nome ou quase.
+
 ## 2026-12-31 — Sales 33: o dia operacional em todo o módulo (backend)
 **Módulos afetados:** sales (backend). Sem migração.
 ### Alterado

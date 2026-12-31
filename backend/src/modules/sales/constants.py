@@ -44,6 +44,8 @@ PLACEHOLDER_PRICE = Decimal("0.01")  # "R$ 0,01" markers (decision 25)
 RESOLVE_MAX_ROWS = 5_000  # as the import
 RECIPE_PAGES_MAX = 20  # list_recipes pages read for suggestions: 2,000 recipes (page_size 100)
 RECIPE_PAGE_SIZE = 100
+RESALE_PAGES_MAX = 5  # list_items pages read for suggestions: 500 resale items
+RESALE_PAGE_SIZE = 100
 
 # Manual entry and period (Sales 04; decisions 22, 24 and 29)
 PERIOD_MAX_DAYS = 92  # both ends counted (decision 22)

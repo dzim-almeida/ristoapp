@@ -28,7 +28,7 @@ Este roteiro fixa a ordem, os cuidados e a verificação. A regra está na spec.
 | Passo | Spec | Camada | Depende de | Tamanho | Skills |
 |-------|------|--------|------------|---------|--------|
 | B1 | [Sales 33 — Dia operacional](./completed/SPEC-33-OPERATIONAL-DAY-SALES.md) | Backend | — | Pequeno | `tdd` |
-| B2 | [Sales 34 — Sugestão de revenda](./SPEC-34-RESALE-SUGGESTIONS-SALES.md) | Backend | A4 no ar | Pequeno | `tdd` |
+| B2 | [Sales 34 — Sugestão de revenda](./completed/SPEC-34-RESALE-SUGGESTIONS-SALES.md) | Backend | A4 no ar | Pequeno | `tdd` |
 | B3 | [Sales 35 — Consumo com pendências e colunas](./SPEC-35-PARTIAL-PREVIEW-COLUMNS-SALES.md) | Backend | A2 | Pequeno | `tdd` |
 | B4 | [UI 21 — `ImportFileUpload`](../components/SPEC-21-IMPORT-FILE-UPLOAD-SLOTS-UI.md) | Frontend | — | Pequeno | `tdd` |
 | B5 | [Sales 36 — Tabelas](./SPEC-36-FRONT-PRODUCTS-CONSUMPTION-TABLES-SALES.md) | Frontend | A4, B2 | Grande | `tdd`, `design` |

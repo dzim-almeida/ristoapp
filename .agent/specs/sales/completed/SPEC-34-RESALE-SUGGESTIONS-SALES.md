@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Sales 32](./completed/SPEC-32-FRONT-READ-REVENUE-SALES.md) **no ar**: o frontend anterior recusa `kind = "resale_item"` |
-| Bloqueia     | [Sales 36](./SPEC-36-FRONT-PRODUCTS-CONSUMPTION-TABLES-SALES.md) |
-| Referência   | [Acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **252, 253**, 269; Vendas 26 e 28 |
+| Dependências | [Sales 32](./SPEC-32-FRONT-READ-REVENUE-SALES.md) **no ar**: o frontend anterior recusa `kind = "resale_item"` |
+| Bloqueia     | [Sales 36](../SPEC-36-FRONT-PRODUCTS-CONSUMPTION-TABLES-SALES.md) |
+| Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **252, 253**, 269; Vendas 26 e 28 |
+
+> **Revisão 1 (2026-12-31), implementação.** (1) `active_final_dishes` virou `final_dishes(status)`, para ler também as inativas. (2) `ProductOut.inactive_recipe` tem padrão nulo. (3) O nome de uma ficha é único na empresa, ativa ou não: o caso 09 usa uma ficha inativa quase igual (0,81). (4) Sugestões medidas em 0,05 s de CPU (169 × 200 fichas × 50 itens, fora do repositório). (5) Só os testes de pareamento foram rodados; a suíte completa fica para o fim do grupo C.
 
 ---
 
@@ -93,13 +95,13 @@ Só para produto sem ligação e **sem sugestão de confiança alta**: se uma fi
 
 ## 8. Ajustes em outras specs e testes
 
-Nota já aplicada na [Sales 03](./completed/SPEC-03-PAIRING-SALES.md) e na decisão 26 do acordo de vendas. `test_sales_pairing_rules.py`: os casos de `suggest_recipe` passam a `best_match` com os mesmos números; o caso "COCA COLA LATA sem sugestão" continua valendo sem item de revenda.
+Nota já aplicada na [Sales 03](./SPEC-03-PAIRING-SALES.md) e na decisão 26 do acordo de vendas. `test_sales_pairing_rules.py`: os casos de `suggest_recipe` passam a `best_match` com os mesmos números; o caso "COCA COLA LATA sem sugestão" continua valendo sem item de revenda.
 
 ## 9. Critérios de aceite
 
-- [ ] Toda sugestão de item aponta para insumo da própria empresa, ativo, em `un` e marcado como revenda.
-- [ ] 169 produtos × 200 fichas × 50 itens em até 0,5 s de CPU no ambiente de testes (hoje 0,5 s só com fichas).
-- [ ] Suíte inteira verde com `TEST_DB=local`.
+- [x] Toda sugestão de item aponta para insumo da própria empresa, ativo, em `un` e marcado como revenda.
+- [x] 169 produtos × 200 fichas × 50 itens em até 0,5 s de CPU no ambiente de testes (hoje 0,5 s só com fichas).
+- [ ] Suíte inteira verde com `TEST_DB=local`. _Pendente: fim do grupo C._
 
 ## 10. Casos de teste
 

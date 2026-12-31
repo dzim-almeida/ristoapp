@@ -8,7 +8,7 @@
 | Bloqueia     | Sales 05 |
 | Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 2, 12, 20, 25 a 28 e fato F16; Figma "Pareamento" (`649:2`); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
-> **Revisão (2026-12-31) — planejada, ainda não implementada ([acordo da remodelagem](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md)):** a sugestão inclui itens de revenda e aponta a ficha inativa de mesmo nome ([Sales 34](../SPEC-34-RESALE-SUGGESTIONS-SALES.md), 252 e 253). A cobertura de parte dos produtos deixa de valer como faturamento completo ([Sales 31](./SPEC-31-INCOMPLETE-REVENUE-SALES.md), 234).
+> **Revisão (2026-12-31) — planejada, ainda não implementada ([acordo da remodelagem](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md)):** a sugestão inclui itens de revenda e aponta a ficha inativa de mesmo nome ([Sales 34](./SPEC-34-RESALE-SUGGESTIONS-SALES.md), 252 e 253). A cobertura de parte dos produtos deixa de valer como faturamento completo ([Sales 31](./SPEC-31-INCOMPLETE-REVENUE-SALES.md), 234).
 
 > **Revisão 1 (2026-11-18) — só unidades (Sales 05):** o insumo de revenda precisa ter **base `un`**. `LINK_TARGET_INVALID` ganha "O item de revenda precisa estar em unidades (un)." (`field` `item_id`) e o caso 37.
 >

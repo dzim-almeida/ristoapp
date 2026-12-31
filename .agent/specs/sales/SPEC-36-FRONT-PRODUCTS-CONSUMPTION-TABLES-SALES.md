@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Sales 32](./completed/SPEC-32-FRONT-READ-REVENUE-SALES.md), [Sales 34](./SPEC-34-RESALE-SUGGESTIONS-SALES.md) |
+| Dependências | [Sales 32](./completed/SPEC-32-FRONT-READ-REVENUE-SALES.md), [Sales 34](./completed/SPEC-34-RESALE-SUGGESTIONS-SALES.md) |
 | Bloqueia     | [Sales 37](./SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md), [Sales 42](./SPEC-42-FRONT-POSTING-DETAIL-SALES.md) |
 | Referência   | [Acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **244, 252 a 254, 256, 258**; fato F10; [aprendizado da coluna larga](../../docs/sales/learn/2026-11-21-wide-table-hides-actions-column.md). Sem frame no Figma |
 
