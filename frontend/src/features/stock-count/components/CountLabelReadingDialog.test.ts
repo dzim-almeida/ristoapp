@@ -68,7 +68,10 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-beforeEach(() => signIn('admin'))
+beforeEach(() => {
+  signIn('admin')
+  vi.spyOn(stockCountService, 'getLabelOwner').mockResolvedValue({ itemName: 'Creme de Confeiteiro', lotCode: 'L-0240' })
+})
 
 describe('CountLabelReadingDialog', () => {
   it('reads by the typed code and counts the readings and the items', async () => {
@@ -97,7 +100,6 @@ describe('CountLabelReadingDialog', () => {
     expect(dialog().querySelector('[data-part="read-count"]')!.textContent).toBe('Lidas · 4 em 2 insumos')
     // F19 (2026-12-04): the dialog counts only its own readings, and says so
     expect(text()).toContain('Contado · 3 etiquetas lidas agora')
-    expect(text()).toContain('Lote inteiro · 1,25')
     expect(text()).toContain('Já usada. Fica como pendência para o administrador.')
     expect(dialog().querySelectorAll('[data-status="used"]')).toHaveLength(1)
 
@@ -121,6 +123,19 @@ describe('CountLabelReadingDialog', () => {
     await flushPromises()
     expect(text()).toContain('Informe o peso do conteúdo.')
     expect(read).toHaveBeenCalledTimes(1)
+
+    // Stock-Count 70, Revisão 4: the pot has the name of its item, and the weight its unit
+    expect(dialog().querySelector('[data-part="pot-item"]')!.textContent).toBe('Creme de Confeiteiro')
+    expect(text()).toContain('Lote inteiro · L-0240')
+    const weight = dialog().querySelector<HTMLInputElement>('[data-part="pot-weight"] input')!
+    weight.value = '1,25'
+    weight.dispatchEvent(new Event('input'))
+    weight.dispatchEvent(new Event('blur'))
+    await flushPromises()
+    button('Salvar e continuar lendo').click()
+    await flushPromises()
+    expect(read).toHaveBeenLastCalledWith(ID, expect.objectContaining({ weight_unit: 'kg' }))
+    expect(dialog().querySelector('[data-part="read-list"]')!.textContent).toContain('Lote inteiro · 1,25 kg')
   })
 
   it('shows a refused label as a red row', async () => {
@@ -141,6 +156,8 @@ describe('CountLabelReadingDialog · who types the code (Inventory 42)', () => {
 
     expect(document.querySelector('[role="radio"]')).toBeNull()
     expect(document.querySelector('[data-part="code-entry"]')).toBeNull()
+    // Said once, by the scanner itself (Stock-Count 70, Revisão 4)
+    expect(text()).not.toMatch(/Aponte a câmera.*Aponte a câmera/s)
     // Stock-Count 32 §10.9 (texto da E07n; a E10n do celular diz "QR danificado? Chame o administrador.", divergência registrada)
     expect(text()).toContain('QR danificado ou ilegível? Chame o administrador para ler a etiqueta.')
   })

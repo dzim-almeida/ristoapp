@@ -11,6 +11,7 @@ import { BaseDecimalInput, BaseProgress, BaseSegmentedControl, BaseTooltipProvid
 import { COOK_CARD_ROUTE_NAME, MY_COUNTS_ROUTE_NAME } from '../constants'
 import { stockCountService } from '../service'
 import { cookCard, cookExecution, cookItem, NOW, page, PENDING_ITEM, SEMI_ITEM } from '../test-support/fixtures'
+import { mockScreenWidth } from '../test-support/test-screen'
 import { signIn } from '../test-support/test-utils'
 import type { CookExecution, ExecutionItem } from '../types'
 import CookCardView from './CookCardView.vue'
@@ -33,6 +34,7 @@ beforeEach(() => {
 
 afterEach(() => {
   wrapper?.unmount()
+  vi.unstubAllGlobals()
   wrapper = undefined
   document.body.innerHTML = ''
   vi.useRealTimers()
@@ -270,5 +272,36 @@ describe('CookCardView', () => {
 
     expect(wrapper!.text()).toContain('O grupo não foi reaberto: a contagem já foi finalizada ou cancelada.')
     expect(wrapper!.find('[data-part="reopen-card"]').exists()).toBe(false)
+  })
+
+  it('measures one item at a time on the phone, blind, and sends the card in the mode', async () => {
+    // Stock-Count 70 · case 15
+    mockScreenWidth(390)
+    const one = { ...cookExecution(), cards: [cookCard({ total: 1, counted: 0 })] }
+    await mountView(one, [pendingItem])
+    let item = pendingItem
+    vi.spyOn(stockCountService, 'listAllExecutionItems').mockImplementation(async () => [item])
+    vi.spyOn(stockCountService, 'saveMeasurements').mockImplementation(async () => (item = { ...pendingItem, status: 'counted', total: '2.000', version: 2 }))
+    vi.spyOn(stockCountService, 'submitCookCard').mockResolvedValue({ ...one, cards: [{ ...one.cards[0]!, counted: 1, ...SENT }] })
+    const screen = () => document.querySelector('[data-part="measure-mode"]')!
+    const tap = async (label: string) => {
+      ;[...screen().querySelectorAll('button')].find((node) => node.textContent?.trim() === label)!.click()
+      await flushPromises()
+    }
+
+    expect(wrapper!.get('header').find('[data-part="measure-mode-entry"]').exists()).toBe(true)
+    await button('Medir um por vez')!.trigger('click')
+    await flushPromises()
+    expect(stockCountService.listAllExecutionItems).toHaveBeenCalledWith(ID, CARD.id)
+    expect(screen().querySelector('[data-part="expected"]')).toBeNull()
+    await tap('2')
+    await tap('Próximo item')
+    await tap('Enviar grupo')
+    dialogButton('Enviar grupo').click()
+    await flushPromises()
+    expect(screen().querySelector('h2')!.textContent).toBe('Grupo enviado')
+    expect([...screen().querySelectorAll('button')].some((node) => node.textContent?.trim() === 'Próximo grupo')).toBe(false)
+    await tap('Sair do modo medição')
+    expect(document.querySelector('[data-part="measure-mode"]')).toBeNull()
   })
 })

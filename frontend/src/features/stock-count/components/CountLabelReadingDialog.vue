@@ -7,14 +7,17 @@ import { computed, ref, watch } from 'vue'
 
 import { BaseAlert, BaseButton, BaseDialog, BaseInput, BaseLotCodeInput, BaseQrScanner, BaseSegmentedControl } from '@/shared/components'
 import { useAuthStore } from '@/features/auth/store'
-import { formatDecimal } from '@/shared/utils/decimal'
 import { parseLotQr } from '@/shared/utils/lot-qr'
 
 import { stockCountKeys } from '../constants'
 import { type ReadingRow, useCountLabelReading } from '../composables/useCountLabelReading'
 import CountPotWeightPanel from './CountPotWeightPanel.vue'
 
-const { executionId } = defineProps<{ executionId: string }>()
+const { executionId, keypad = false } = defineProps<{
+  executionId: string
+  /** The measure mode of the phone: the weight of a pot has the pad on the screen (Stock-Count 70). */
+  keypad?: boolean
+}>()
 
 const open = defineModel<boolean>('open', { default: false })
 
@@ -48,6 +51,8 @@ watch(open, (isOpen) => {
 })
 
 const activeMode = computed(() => (canType.value ? mode.value : 'qr'))
+/** The weight of a pot being typed on the pad of the measure mode. */
+const padOpen = computed(() => keypad && weightRequest.value !== null)
 const scanning = computed(() => open.value && activeMode.value === 'qr' && !weightRequest.value)
 
 function onDecode(text: string): void {
@@ -78,7 +83,7 @@ const doneLabel = computed(() => `Concluir leitura · ${readCount.value} ${readC
 
 function labelText(row: ReadingRow): string {
   const label = row.label!
-  if (label.portioning === 'whole') return label.weight === null ? 'Lote inteiro' : `Lote inteiro · ${formatDecimal(label.weight, { maxPlaces: 3 })}`
+  if (label.portioning === 'whole') return row.weight === null ? 'Lote inteiro' : `Lote inteiro · ${row.weight}`
   return label.label
 }
 
@@ -103,15 +108,17 @@ const ROW_ICONS = { ok: Check, used: TriangleAlert, refused: CircleX } as const
   <BaseDialog
     v-model:open="open"
     title="Ler etiquetas"
-    description="Leia em qualquer ordem. Cada etiqueta entra sozinha no insumo dela."
+    :description="padOpen ? undefined : 'Leia em qualquer ordem. Cada etiqueta entra sozinha no insumo dela.'"
     :icon="ScanLine"
     size="lg"
   >
     <div data-part="count-label-reading" class="flex flex-col gap-4">
       <CountPotWeightPanel
         v-if="weightRequest"
-        :title="weightRequest.title"
+        :item-name="weightRequest.itemName"
+        :code="weightRequest.code"
         :disabled="busy"
+        :keypad="keypad"
         @save="(weight, unit) => reading.saveWeight(weight, unit)"
         @skip="reading.skipWeight"
       />
@@ -119,7 +126,6 @@ const ROW_ICONS = { ok: Check, used: TriangleAlert, refused: CircleX } as const
         <BaseSegmentedControl v-if="canType" v-model="mode" :options="MODES" legend="Como ler a etiqueta" tone="brand" block />
         <div v-if="activeMode === 'qr'" class="flex flex-col gap-2">
           <BaseQrScanner :active="scanning" :paused="busy" :can-type-code="canType" @decode="onDecode" />
-          <p class="text-xs text-text-muted">Aponte a câmera para o QR Code da etiqueta. A leitura é contínua.</p>
           <!-- E07n (Stock-Count 32 §10.9, 3A): the stockist has only the camera (decision 165) -->
           <p v-if="!canType" class="text-xs text-text-muted">QR danificado ou ilegível? Chame o administrador para ler a etiqueta.</p>
         </div>
@@ -160,7 +166,8 @@ const ROW_ICONS = { ok: Check, used: TriangleAlert, refused: CircleX } as const
       </section>
     </div>
 
-    <template #footer>
+    <!-- With the pad open the only way on is its own "Salvar": the room goes to the keys -->
+    <template v-if="!padOpen" #footer>
       <BaseButton v-if="readCount === 0" variant="secondary" @click="open = false">Fechar</BaseButton>
       <BaseButton v-else :leading-icon="Check" class="max-sm:flex-1" @click="open = false">{{ doneLabel }}</BaseButton>
     </template>

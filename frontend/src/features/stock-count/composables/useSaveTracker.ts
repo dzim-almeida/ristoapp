@@ -13,6 +13,8 @@ export interface SaveTracker {
   lastSavedAt: Ref<string | null>
   /** Something not saved yet: "Enviar contagem" waits and leaving asks. */
   blocking: Ref<boolean>
+  /** A save on its way or about to go: waiting for it may be enough (Stock-Count 70 §6.3). */
+  pending: Ref<boolean>
 }
 
 export const SAVE_TRACKER: InjectionKey<SaveTracker> = Symbol('stock-count-save-tracker')
@@ -29,6 +31,7 @@ export function createSaveTracker(initialSavedAt: string | null = null): SaveTra
     return lastSavedAt.value ? 'saved' : null
   })
   const blocking = computed(() => all.value.some((state) => state === 'dirty' || state === 'saving' || state === 'error' || state === 'conflict'))
+  const pending = computed(() => all.value.some((state) => state === 'dirty' || state === 'saving'))
 
   return {
     report(itemId, state, savedAt) {
@@ -41,6 +44,7 @@ export function createSaveTracker(initialSavedAt: string | null = null): SaveTra
     indicator,
     lastSavedAt,
     blocking,
+    pending,
   }
 }
 

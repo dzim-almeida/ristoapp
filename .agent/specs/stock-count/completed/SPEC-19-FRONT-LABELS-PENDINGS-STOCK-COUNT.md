@@ -65,6 +65,8 @@
 > **Revisão 13 (2026-12-31):** pote (lote inteiro) não encontrado só oferece "Saída sem leitura": descarte é só de porção ([Stock-Count 31](./SPEC-31-LABELS-POTS-VALIDATION-STOCK-COUNT.md) Revisão 2). Enquanto a prévia dos descartes estiver recusada ou sem resposta, "Validar e baixar" fica desligado; a recusa aparece num aviso com "Tentar novamente".
 
 
+> **Revisão 14 (2026-12-31), [Stock-Count 70](./SPEC-70-FRONT-MEASURE-MODE-STOCK-COUNT.md) §6.6:** "Medir de novo" do insumo que não é semi-preparado não manda mais a lista vazia, que a API recusa (`MEASUREMENT_INVALID`) e deixava o insumo preso. A linha fica em branco e a próxima medição vai com `restart: true`. O semi-preparado não muda.
+
 ## 1. Objetivo
 
 A contagem passa a ler etiquetas: uma leitura só para a contagem inteira, em qualquer ordem (R17); cada etiqueta entra no insumo dela e o deixa contado; o pote do lote inteiro pede o peso na leitura (110, 120). O envio é o corte da semana (119). A conferência ganha as pendências que impedem validar (113), os avisos que não impedem e o "Validar e baixar", que grava a baixa (114).

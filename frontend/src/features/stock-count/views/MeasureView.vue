@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { ArrowLeft, ArrowRight, Info, ListChecks, RefreshCw, ScanLine, Search, SearchX, Send, TriangleAlert, UserRound } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
-import { useEventListener } from '@vueuse/core'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
+import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
@@ -25,6 +24,8 @@ import ExecutionHeaderCard from '../components/ExecutionHeaderCard.vue'
 import ExecutionStatusBanner from '../components/ExecutionStatusBanner.vue'
 import MeasureItemCard from '../components/MeasureItemCard.vue'
 import ReopenCardDialog from '../components/ReopenCardDialog.vue'
+import MeasureMode from '../components/MeasureMode.vue'
+import MeasureModeEntry from '../components/MeasureModeEntry.vue'
 import SaveIndicator from '../components/SaveIndicator.vue'
 import SubmitCardDialog from '../components/SubmitCardDialog.vue'
 import SubmitPendingDialog from '../components/SubmitPendingDialog.vue'
@@ -33,13 +34,15 @@ import { useAssignExecution } from '../composables/useAssignExecution'
 import { useExecution } from '../composables/useExecution'
 import { useExecutionItems, useItemsFilters } from '../composables/useExecutionItems'
 import { useReopenCard } from '../composables/useReopenCard'
+import { useMeasureLeaveGuard } from '../composables/useMeasureLeaveGuard'
+import { useMeasureMode } from '../composables/useMeasureMode'
 import { provideSaveTracker } from '../composables/useSaveTracker'
 import { usePhone } from '../composables/useScreen'
 import { useSubmitCard } from '../composables/useSubmitCard'
 import { ALL_ITEMS_GROUP, EXECUTION_ROUTE_NAME, ITEMS_PAGE_SIZE, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME, SEARCH_MAX, stockCountKeys } from '../constants'
 import { stockCountService } from '../service'
 import type { ItemsTab } from '../types'
-import { canReopenCard, canSubmitCard, cardSubmittedText, executionTitle, groupAfter, groupDone, isCardResponsible } from '../utils'
+import { canReopenCard, canSubmitCard, cardSubmittedText, executionTitle, groupAfter, groupDone, isCardResponsible, nextToMeasure } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -192,7 +195,8 @@ async function confirmSend(): Promise<void> {
     pendingOpen.value = true
     return
   }
-  if (message) void router.push({ name: EXECUTION_ROUTE_NAME, params: { executionId: executionId.value }, state: { notice: message } })
+  // The measure mode stays open: its end of the group says it was sent
+  if (message && !mode.active.value) void router.push({ name: EXECUTION_ROUTE_NAME, params: { executionId: executionId.value }, state: { notice: message } })
 }
 async function confirmReopen(): Promise<void> {
   if (!card.value) return
@@ -203,30 +207,36 @@ const itemsCard = useTemplateRef<HTMLElement>('itemsCard')
 /** The filter keeps the position (NAV-01, Revisão 8), and the dialog opens from the foot: the screen goes to the list. */
 async function viewPendingItems(): Promise<void> {
   pendingOpen.value = false
+  if (mode.active.value) return modeScreen.value?.measurePending()
   await setFilter({ tab: 'pending' })
   await nextTick()
   itemsCard.value?.scrollIntoView({ block: 'start' })
 }
 
+// --- the measure mode of the phone (Stock-Count 70) --------------------------------------------------
+const mode = useMeasureMode(editable)
+const modeScreen = useTemplateRef<InstanceType<typeof MeasureMode>>('modeScreen')
+/** The group left the hands of the person with the mode open: sent, reassigned or the count moved on. */
+const modeClosed = computed(() => {
+  if (editable.value) return null
+  if (submitted.value && card.value) return { title: 'Grupo enviado', text: `${cardSubmittedText(card.value, now) ?? 'Grupo enviado'}. O grupo está só para leitura.` }
+  return { title: 'Este grupo não está mais com você', text: cardBanner.value?.text ?? 'A contagem mudou de situação.' }
+})
+const modeNext = computed(() => {
+  const current = execution.value
+  if (current?.status !== 'in_progress') return null
+  return nextToMeasure(current.groups.filter((candidate) => candidate.id === groupId.value || isCardResponsible(candidate, userId.value)), groupId.value)
+})
+function nextInMode(): void {
+  if (modeNext.value) void mode.openGroup({ name: MEASURE_ROUTE_NAME, params: { executionId: executionId.value, groupId: modeNext.value.id } })
+}
+// The list under the mode was read before what the mode saved
+watch(mode.active, (isActive) => {
+  if (!isActive) void items.refetch()
+})
+
 // --- leaving with a measurement not saved -----------------------------------------------------------
-const confirmLeave = ref(false)
-const pendingRoute = ref<RouteLocationRaw | null>(null)
-const leaving = ref(false)
-function guardLeave(to: { fullPath: string }): boolean {
-  if (leaving.value || !tracker.blocking.value) return true
-  pendingRoute.value = to.fullPath
-  confirmLeave.value = true
-  return false
-}
-onBeforeRouteLeave(guardLeave)
-// "Próximo grupo" stays on this page with another group: the leave guard does not run, so this one asks too (Stock-Count 41).
-// A new tab or page of the same group (the query) does not ask, as before
-onBeforeRouteUpdate((to, from) => (to.params.groupId === from.params.groupId ? true : guardLeave(to)))
-function leave(): void {
-  leaving.value = true
-  confirmLeave.value = false
-  if (pendingRoute.value) void router.push(pendingRoute.value)
-}
+const { confirmLeave, leave } = useMeasureLeaveGuard(tracker, { param: 'groupId', mode: mode.active, commit: () => modeScreen.value?.commit(), lost: () => !editable.value })
 
 // --- the foot of the group: the next group, once this one is done (Stock-Count 41) ----------------------
 /** The group after this one in the list; none in the last group nor in a count without groups. */
@@ -239,12 +249,6 @@ function goNext(): void {
   const next = nextGroup.value
   if (next) void router.push({ name: MEASURE_ROUTE_NAME, params: { executionId: executionId.value, groupId: next.id } })
 }
-// Closing the tab or reloading: the browser asks with its own text
-useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
-  if (!tracker.blocking.value) return
-  event.preventDefault()
-  event.returnValue = ''
-})
 
 // Without an id (never in the app; a story before its route) the link goes to the overview
 const progressRoute = computed<RouteLocationRaw>(() =>
@@ -271,6 +275,29 @@ const progressRoute = computed<RouteLocationRaw>(() =>
       </BaseEmptyState>
     </template>
 
+    <!-- Before the failure of the list: a reading that fails behind it does not close the mode -->
+    <template v-else-if="mode.active.value && execution && group">
+      <h1 id="measure-title" class="sr-only">Medição</h1>
+      <MeasureMode
+        ref="modeScreen"
+        :key="groupId"
+        :execution-id="executionId"
+        :group-id="groupId"
+        :group-name="group.name"
+        :tracker="tracker"
+        :closed="modeClosed"
+        :can-send="canSend"
+        :sending="submittingCard.pending.value"
+        :send-error="submittingCard.error.value"
+        :next-group-name="modeNext?.name ?? null"
+        :on-saved="replaceItem"
+        @exit="mode.exit()"
+        @next-group="nextInMode"
+        @send="sendOpen = true"
+        @execution-changed="detail.refetch()"
+      />
+    </template>
+
     <div v-else-if="loadFailed" class="rounded-2xl border border-border/90 bg-surface p-5 shadow-field">
       <h1 id="measure-title" class="sr-only">Medição</h1>
       <BaseEmptyState title="Não foi possível carregar a contagem" description="Verifique sua conexão e tente novamente." :icon="TriangleAlert">
@@ -293,12 +320,14 @@ const progressRoute = computed<RouteLocationRaw>(() =>
           <h1 id="measure-title" class="text-2xl font-bold tracking-tight text-text">{{ group.name }}</h1>
           <span data-part="code" class="rounded-md border border-border bg-surface-muted px-2 py-0.5 font-mono text-xs text-text-body">{{ execution.code }}</span>
         </div>
+        <!-- Right under the title: lower on a phone, the bar at the foot covers it (Stock-Count 70, Revisão 2) -->
+        <MeasureModeEntry v-if="mode.offered.value" :focused="mode.returned.value" class="w-full" @enter="mode.enter()" />
         <div class="flex flex-wrap items-center gap-4">
           <div v-if="!phone" class="flex flex-col items-start gap-0.5 sm:items-end">
             <SaveIndicator :state="tracker.indicator.value" :saved-at="tracker.lastSavedAt.value" />
             <p class="text-xs text-text-muted">As medições são salvas automaticamente.</p>
           </div>
-          <BaseButton v-if="canReadLabels || readingOpen" :leading-icon="ScanLine" @click="readingOpen = true">Ler etiquetas da contagem</BaseButton>
+          <BaseButton v-if="canReadLabels || readingOpen" :variant="mode.offered.value ? 'secondary' : 'primary'" :leading-icon="ScanLine" @click="readingOpen = true">Ler etiquetas da contagem</BaseButton>
         </div>
       </header>
       <!-- Phones: the save state stays in sight under the top bar while the items scroll (frame 20) -->
