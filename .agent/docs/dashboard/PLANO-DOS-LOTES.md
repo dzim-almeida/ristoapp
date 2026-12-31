@@ -8,7 +8,7 @@ _2026-12-31 · Plano pedido pelo usuário. Tudo acontece na `feat/dashboard`._
 |------|---------|----------|
 | 1 | Dados que faltavam nos outros módulos: Tech-spec 24, Sales 23 e 24, Inventory 66 e 67, Production 27 | Concluído. Unido à `develop` em 2026-12-31 (migração `3bfe3babe9a6`) |
 | 2 | Backend do Painel: leituras que faltam e o módulo `dashboard` ([arquitetura](./ARQUITETURA.md)) | [14 specs](../../specs/dashboard/README.md): **concluídas** em 2026-12-31, com as decisões A a D fechadas. A última, a [Stock-Count 62](../../specs/stock-count/completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md), religou as vendas. |
-| 3 | Telas do Painel, conforme o [Figma](./figma/LINKS.md) | [11 specs](../../specs/dashboard/README.md) escritas em 2026-12-31, aguardando a aprovação do usuário |
+| 3 | Telas do Painel, conforme o [Figma](./figma/LINKS.md) | [11 specs](../../specs/dashboard/README.md) escritas e aprovadas em 2026-12-31; implementação em sessão dedicada |
 | 4 | Revisão de UX e UI do que os lotes anteriores produziram | Depois do lote 3 |
 | — | Suíte completa dos dois lados e um único PR para a `develop` | No fim de tudo |
 

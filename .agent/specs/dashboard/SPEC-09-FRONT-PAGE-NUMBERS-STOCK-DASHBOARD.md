@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Backlog (aprovada pelo usuário em 2026-12-31) |
 | Camada       | Frontend (`features/dashboard`) |
 | Dependências | [UI-22](../components/SPEC-22-DASHBOARD-BASE-UI.md), [NAV-03](../nav/SPEC-03-HOME-BY-ROLE-NAV.md), Dashboard [07](./SPEC-07-FRONT-FOUNDATION-DASHBOARD.md) e [08](./SPEC-08-FRONT-PERIOD-FIELD-DASHBOARD.md) |
 | Bloqueia     | Dashboard 10 a 14 (cada uma põe os blocos dela na página) |

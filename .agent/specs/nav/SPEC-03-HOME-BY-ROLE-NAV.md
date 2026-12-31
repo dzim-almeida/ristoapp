@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Backlog (aprovada pelo usuário em 2026-12-31) |
 | Camada       | Frontend (rotas) |
 | Dependências | [NAV-01](./completed/SPEC-01-MODULES-NAV.md) |
 | Bloqueia     | [Dashboard 09](../dashboard/SPEC-09-FRONT-PAGE-NUMBERS-STOCK-DASHBOARD.md) |

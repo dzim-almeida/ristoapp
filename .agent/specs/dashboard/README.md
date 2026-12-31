@@ -29,7 +29,14 @@ Um commit por spec, na `feat/dashboard`. Por spec, só os testes dos arquivos de
 
 ## 1.1. Lote 3 — telas, na ordem
 
-**Situação (2026-12-31):** escritas, **aguardando a aprovação do usuário**. Nenhum código antes dela ([plano](../../docs/dashboard/PLANO-DOS-LOTES.md) §2, regra 2).
+**Situação (2026-12-31):** **aprovadas pelo usuário** ("Aprovo, pode implementar em um sessão dedicada com opus 5.6"), sem ressalvas. Valem as recomendações apresentadas com as specs, e tudo o que elas marcam como "a aprovar" está aprovado como está escrito:
+
+1. O grupo se chama "Preparos"; "Produção" fica só no caminho do CMV.
+2. A causa "Vencida" é lilás.
+3. Quem não é admin e abre `/painel` vai para o início do seu perfil.
+4. As frases de fornecedores não têm artigo antes do nome.
+5. O gráfico agrupado por mês tem o título "Resultado por mês".
+6. Os textos, estados e filtros sem desenho no Figma ficam como nas specs.
 
 | Ordem | Spec | O que entrega, em uma linha | Situação | Depende de |
 |-------|------|-----------------------------|----------|------------|

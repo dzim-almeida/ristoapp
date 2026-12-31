@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Backlog (aprovada pelo usuário em 2026-12-31) |
 | Camada       | Frontend (`features/dashboard`) |
 | Dependências | [UI-22](../components/SPEC-22-DASHBOARD-BASE-UI.md); backend [Dashboard 01](./completed/SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md) a [05](./completed/SPEC-05-PURCHASES-DASHBOARD.md) |
 | Bloqueia     | Dashboard 08 a 15 |

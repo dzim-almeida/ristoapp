@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Backlog (aprovada pelo usuário em 2026-12-31) |
 | Camada       | Frontend (`shared/`) |
 | Dependências | [UI-05](./completed/SPEC-05-FORM-INPUTS-UI.md) (`BaseStatCard`), [UI-06](./completed/SPEC-06-DATE-RANGE-COMBOBOX-UI.md) (`BaseDrawer` `panel`, popover do período) |
 | Bloqueia     | [Dashboard 07](../dashboard/SPEC-07-FRONT-FOUNDATION-DASHBOARD.md) em diante |

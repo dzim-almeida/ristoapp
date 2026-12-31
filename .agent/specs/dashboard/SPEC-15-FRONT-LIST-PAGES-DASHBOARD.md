@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Backlog (aprovada pelo usuário em 2026-12-31) |
 | Camada       | Frontend (`features/dashboard`) |
 | Dependências | Dashboard [08](./SPEC-08-FRONT-PERIOD-FIELD-DASHBOARD.md) a [14](./SPEC-14-FRONT-CYCLE-RESULTS-DASHBOARD.md) |
 | Bloqueia     | Lote 4 (revisão de UX e UI) |
