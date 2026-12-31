@@ -7,6 +7,7 @@ import { BaseButton, BaseEmptyState } from '@/shared/components'
 import BlockCard from '../components/BlockCard.vue'
 import BlockError from '../components/BlockError.vue'
 import DashboardHeader from '../components/DashboardHeader.vue'
+import GroupsBlock from '../components/GroupsBlock.vue'
 import LossesBlock from '../components/LossesBlock.vue'
 import PathBlock from '../components/PathBlock.vue'
 import PeriodAlerts from '../components/PeriodAlerts.vue'
@@ -70,6 +71,10 @@ function retryAll(): void {
           <SectionTitle v-else title="Perdas" description="O que foi registrado como perda até agora" />
           <PathBlock v-if="closed && cmv.data.value?.path !== null" :path="cmv.data.value?.path" :sales="cmv.data.value?.sales" />
           <LossesBlock v-if="cmv.data.value?.losses !== null" :losses="cmv.data.value?.losses" :selected="selected" />
+        </section>
+        <section v-if="closed" class="flex flex-col gap-3.5">
+          <SectionTitle title="O que pesou" description="Os grupos que concentraram o CMV e o custo de cada prato" />
+          <GroupsBlock v-if="cmv.data.value?.groups !== null" :groups="cmv.data.value?.groups" :period="period" />
         </section>
       </template>
     </div>

@@ -1,5 +1,12 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-31 — Dashboard 11: O que pesou, grupos e insumos (frontend)
+**Módulos afetados:** dashboard (frontend).
+### Adicionado
+- A tabela "Grupos e insumos": a conta de cada grupo por escrito, a barra do que saiu e do que ficou, o CMV e a parte dele no total; "Outros N grupos", Total e o que está fora do CMV.
+- Abrir um grupo mostra os 5 insumos de maior CMV, com link para cada um. A busca só acontece ao abrir.
+- CMV negativo avisa: "Contou mais do que deveria haver. Revise a contagem."
+
 ## 2026-12-31 — Dashboard 10: Onde foi gasto (frontend)
 **Módulos afetados:** dashboard (frontend).
 ### Adicionado

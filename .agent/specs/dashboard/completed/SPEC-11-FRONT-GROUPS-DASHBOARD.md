@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-31) |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Frontend (`features/dashboard`) |
-| Dependências | [Dashboard 09](./completed/SPEC-09-FRONT-PAGE-NUMBERS-STOCK-DASHBOARD.md) |
-| Bloqueia     | [Dashboard 15](./SPEC-15-FRONT-LIST-PAGES-DASHBOARD.md) (usa `flowText`) |
-| Referência   | [Especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.1; Figma 1, 4, 13 e [14](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-8538) (grupo aberto, CMV negativo, ajuste de custo) |
+| Dependências | [Dashboard 09](./SPEC-09-FRONT-PAGE-NUMBERS-STOCK-DASHBOARD.md) |
+| Bloqueia     | [Dashboard 15](../SPEC-15-FRONT-LIST-PAGES-DASHBOARD.md) (usa `flowText`) |
+| Referência   | [Especificação](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.1; Figma 1, 4, 13 e [14](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-8538) (grupo aberto, CMV negativo, ajuste de custo) |
+
+> **Revisão 1 (2026-12-31, implementação):** arquivos de apoio além dos da §3: `components/GroupSumRow.vue` (as linhas que não abrem) e `components/group-grid.ts` (as colunas). Um só grupo em `others` vira "Outro grupo". Insumo de Preparos com CMV negativo mostra a conta, sem o aviso, como o grupo. O valor nunca se separa do "R$" na quebra de linha. No celular, a coluna da seta vale para todas as linhas, para os percentuais ficarem alinhados. Os links para `painel-insumos` só aparecem quando a rota existir (Dashboard 15).
 
 ---
 
@@ -82,10 +84,10 @@ Vários grupos podem ficar abertos. Trocar de período fecha todos. Carregando: 
 
 ## 7. Critérios de aceite
 
-- [ ] A tabela do exemplo de novembro, com Total e Limpeza.
-- [ ] Mais de 6 grupos: 5, "Outros N grupos" e Preparos.
-- [ ] O grupo aberto, o CMV negativo e o ajuste de custo do frame 14.
-- [ ] Nada estoura a largura em 390 px com nome de 80 caracteres.
+- [x] A tabela do exemplo de novembro, com Total e Limpeza.
+- [x] Mais de 6 grupos: 5, "Outros N grupos" e Preparos.
+- [x] O grupo aberto, o CMV negativo e o ajuste de custo do frame 14.
+- [x] Nada estoura a largura em 390 px com nome de 80 caracteres.
 
 ## 8. Casos de teste
 

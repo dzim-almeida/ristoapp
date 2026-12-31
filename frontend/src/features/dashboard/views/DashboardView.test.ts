@@ -46,7 +46,7 @@ const FIRST_COUNT: Periods = { ...OPEN_PERIODS, selected: { ...OPEN_PERIODS.sele
 const NO_COUNT: Periods = { ...OPEN_PERIODS, selected: { ...OPEN_PERIODS.selected, stage: 'no_count', start_day: null, first_count: null, last_count: null } }
 const NO_COUNT_CMV: Cmv = { ...OPEN_CMV, summary: { ...OPEN_CMV.summary, stock_value: null }, stock: null }
 
-const CLOSED = ['summary', 'Estoque contado', 'Onde foi gasto']
+const CLOSED = ['summary', 'Estoque contado', 'Onde foi gasto', 'O que pesou']
 
 describe('DashboardView', () => {
   it.each([

@@ -14,20 +14,20 @@ export const dashboardKeys = {
 
 /** Classes of each token of the charts, written in full for Tailwind to find them. `on`: the text over it. */
 export const CHART_COLORS = {
-  red: { bg: 'bg-chart-red', fill: 'fill-chart-red', stroke: 'stroke-chart-red', on: 'text-white' },
-  sky: { bg: 'bg-chart-sky', fill: 'fill-chart-sky', stroke: 'stroke-chart-sky', on: 'text-white' },
-  forest: { bg: 'bg-chart-forest', fill: 'fill-chart-forest', stroke: 'stroke-chart-forest', on: 'text-white' },
-  amber: { bg: 'bg-chart-amber', fill: 'fill-chart-amber', stroke: 'stroke-chart-amber', on: 'text-text-strong' },
-  indigo: { bg: 'bg-chart-indigo', fill: 'fill-chart-indigo', stroke: 'stroke-chart-indigo', on: 'text-white' },
-  mint: { bg: 'bg-chart-mint', fill: 'fill-chart-mint', stroke: 'stroke-chart-mint', on: 'text-text-strong' },
-  lilac: { bg: 'bg-chart-lilac', fill: 'fill-chart-lilac', stroke: 'stroke-chart-lilac', on: 'text-text-strong' },
-  slate: { bg: 'bg-chart-slate', fill: 'fill-chart-slate', stroke: 'stroke-chart-slate', on: 'text-white' },
-  cream: { bg: 'bg-chart-cream', fill: 'fill-chart-cream', stroke: 'stroke-chart-cream', on: 'text-text-strong' },
-  ice: { bg: 'bg-chart-ice', fill: 'fill-chart-ice', stroke: 'stroke-chart-ice', on: 'text-text-strong' },
-  teal: { bg: 'bg-chart-teal', fill: 'fill-chart-teal', stroke: 'stroke-chart-teal', on: 'text-text-strong' },
-  gray: { bg: 'bg-chart-gray', fill: 'fill-chart-gray', stroke: 'stroke-chart-gray', on: 'text-white' },
-  silver: { bg: 'bg-chart-silver', fill: 'fill-chart-silver', stroke: 'stroke-chart-silver', on: 'text-text-strong' },
-  green: { bg: 'bg-chart-green', fill: 'fill-chart-green', stroke: 'stroke-chart-green', on: 'text-text-strong' },
+  red: { bg: 'bg-chart-red', fill: 'fill-chart-red', stroke: 'stroke-chart-red', border: 'border-chart-red', on: 'text-white' },
+  sky: { bg: 'bg-chart-sky', fill: 'fill-chart-sky', stroke: 'stroke-chart-sky', border: 'border-chart-sky', on: 'text-white' },
+  forest: { bg: 'bg-chart-forest', fill: 'fill-chart-forest', stroke: 'stroke-chart-forest', border: 'border-chart-forest', on: 'text-white' },
+  amber: { bg: 'bg-chart-amber', fill: 'fill-chart-amber', stroke: 'stroke-chart-amber', border: 'border-chart-amber', on: 'text-text-strong' },
+  indigo: { bg: 'bg-chart-indigo', fill: 'fill-chart-indigo', stroke: 'stroke-chart-indigo', border: 'border-chart-indigo', on: 'text-white' },
+  mint: { bg: 'bg-chart-mint', fill: 'fill-chart-mint', stroke: 'stroke-chart-mint', border: 'border-chart-mint', on: 'text-text-strong' },
+  lilac: { bg: 'bg-chart-lilac', fill: 'fill-chart-lilac', stroke: 'stroke-chart-lilac', border: 'border-chart-lilac', on: 'text-text-strong' },
+  slate: { bg: 'bg-chart-slate', fill: 'fill-chart-slate', stroke: 'stroke-chart-slate', border: 'border-chart-slate', on: 'text-white' },
+  cream: { bg: 'bg-chart-cream', fill: 'fill-chart-cream', stroke: 'stroke-chart-cream', border: 'border-chart-cream', on: 'text-text-strong' },
+  ice: { bg: 'bg-chart-ice', fill: 'fill-chart-ice', stroke: 'stroke-chart-ice', border: 'border-chart-ice', on: 'text-text-strong' },
+  teal: { bg: 'bg-chart-teal', fill: 'fill-chart-teal', stroke: 'stroke-chart-teal', border: 'border-chart-teal', on: 'text-text-strong' },
+  gray: { bg: 'bg-chart-gray', fill: 'fill-chart-gray', stroke: 'stroke-chart-gray', border: 'border-chart-gray', on: 'text-white' },
+  silver: { bg: 'bg-chart-silver', fill: 'fill-chart-silver', stroke: 'stroke-chart-silver', border: 'border-chart-silver', on: 'text-text-strong' },
+  green: { bg: 'bg-chart-green', fill: 'fill-chart-green', stroke: 'stroke-chart-green', border: 'border-chart-green', on: 'text-text-strong' },
 } as const
 
 export type ChartColor = keyof typeof CHART_COLORS

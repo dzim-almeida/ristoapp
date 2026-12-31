@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// For the eyes only: the list beside it says the same
 import { useId } from 'vue'
 
 import { type Band, bandPath, FLOW_WIDTH } from '../charts/flow'
@@ -17,7 +18,6 @@ const id = useId()
 </script>
 
 <template>
-  <!-- For the eyes only: the list beside it says the same -->
   <svg data-part="flow" aria-hidden="true" :width="FLOW_WIDTH" :height="height" :viewBox="`0 0 ${FLOW_WIDTH} ${height}`" class="shrink-0">
     <defs>
       <template v-for="{ key, color, hatched } in lines" :key="key">

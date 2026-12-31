@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// For the eyes only: the list beside it says the same
 import { useElementSize } from '@vueuse/core'
 import { computed, useTemplateRef } from 'vue'
 
@@ -47,7 +48,6 @@ const blocks = computed(() =>
 </script>
 
 <template>
-  <!-- For the eyes only: the list beside it says the same -->
   <div ref="map" data-part="map" aria-hidden="true" class="relative overflow-hidden">
     <div
       v-for="{ id, x, y, width: w, height: h, name, value, text, color } in blocks"

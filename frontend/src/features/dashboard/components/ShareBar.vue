@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// For the eyes only: a list with the same values always comes with it
 import { computed, useId } from 'vue'
 
 import { CHART_COLORS, type ChartColor } from '../constants'
@@ -24,7 +25,6 @@ const shares = computed(() => {
 </script>
 
 <template>
-  <!-- For the eyes only: a list with the same values always comes with it -->
   <div data-part="share-bar" aria-hidden="true" class="flex gap-0.5">
     <div
       v-for="{ key, color, hatched, grow } in shares"
