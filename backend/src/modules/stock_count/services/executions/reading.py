@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.modules.auth.public import SecurityContext
 from src.modules.inventory.public import normalize_name, search_item_ids
 from src.modules.stock_count import errors
-from src.modules.stock_count.constants import format_code
+from src.modules.stock_count.constants import SALES_COMPARISON_ENABLED, format_code
 from src.modules.stock_count.database import repository
 from src.modules.stock_count.database.model import ExecutionKind, ExecutionStatus, StockCountExecution
 from src.modules.stock_count.database.repository.common import COOK_VISIBLE_STATUSES
@@ -24,7 +24,7 @@ from src.modules.stock_count.schemas.executions import (
     OverlapOut,
     ProgressOut,
 )
-from src.modules.stock_count.services import access
+from src.modules.stock_count.services import access, sales_day
 from src.modules.stock_count.services.divergence import accuracy
 from src.modules.stock_count.services.executions.common import RESULT_STATUSES, _CODE_SEARCH
 
@@ -156,6 +156,9 @@ async def execution_out(session: AsyncSession, ctx: SecurityContext, execution: 
     fields = (await _list_fields(session, ctx, [execution]))[execution.id]
     groups = await repository.groups_progress(session, company_id=ctx.company_id, execution_id=execution.id)
     overlaps = await repository.overlaps(session, company_id=ctx.company_id, execution_id=execution.id)
+    day = None
+    if SALES_COMPARISON_ENABLED and access.is_admin(ctx):
+        day = await sales_day.sales_day_out(session, ctx, execution)
     return ExecutionOut(
         **fields,
         timezone=execution.timezone,
@@ -180,6 +183,7 @@ async def execution_out(session: AsyncSession, ctx: SecurityContext, execution: 
             OverlapOut(execution=CodeRefOut(id=other_id, code=format_code(number)), item_count=count)
             for other_id, number, count in overlaps
         ],
+        sales_day=day,
     )
 
 

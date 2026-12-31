@@ -324,7 +324,7 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 
 | Ordem | Spec | Camada | Situação | Decisões | Depende de |
 |-------|------|--------|----------|----------|------------|
-| 5 | [Stock-Count 59 — Último dia de vendas no fechamento](./SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) | Backend + migração | Backlog | 205, 207 a 211 | Sales 27 |
+| 5 | [Stock-Count 59 — Último dia de vendas no fechamento](./completed/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) | Backend + migração | Concluída (2026-12-30) | 205, 207 a 211 | Sales 27 |
 | 6 | [Stock-Count 60 — Vendas no CMV e no relatório, pela mesma data](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) | Backend | Backlog | 206, 211, 218, 221, 222, 224 a 226 | Sales 28, Stock-Count 59 |
 | 8 | [Stock-Count 61 — Dia de vendas, faturamento e CMV % nas telas](./SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | Frontend | Backlog | 205 a 211, 218, 221, 222, 224 | Stock-Count 60, Sales 29 |
 | 9 | [Stock-Count 62 — Religar as vendas](./SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Backlog | 228 | todas |

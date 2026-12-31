@@ -64,7 +64,7 @@ Acordo: [vendas de volta à contagem e ao CMV](../../docs/sales/ACORDO-VENDAS-E-
 | 2 | [Sales 26](./completed/SPEC-26-CLOSED-DAYS-SALES.md) | Backend + migração | Concluída (2026-12-30) | Dias sem vendas: marcar, listar, desmarcar e desfazer ao lançar |
 | 3 | [Sales 27](./completed/SPEC-27-OVERLAP-CONFIRMATION-SALES.md) | Backend + migração | Concluída (2026-12-30) | Confirmar que lançamentos com dias em comum são vendas diferentes |
 | 4 | [Sales 28](./completed/SPEC-28-WINDOW-SUMMARY-SALES.md) | Backend | Concluída (2026-12-30) | Leitura única para a contagem: motivos, faturamento, cobertura e esperado de várias janelas |
-| 5 | [Stock-Count 59](../stock-count/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) | Backend + migração | Backlog | Último dia de vendas no fechamento |
+| 5 | [Stock-Count 59](../stock-count/completed/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) | Backend + migração | Concluída (2026-12-30) | Último dia de vendas no fechamento |
 | 6 | [Stock-Count 60](../stock-count/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) | Backend | Backlog | CMV %, motivos e composição com vendas; relatório pela mesma data |
 | 7 | [Sales 29](./SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) | Frontend | Backlog | Valor no manual, dias sem vendas e período repetido nas telas |
 | 8 | [Stock-Count 61](../stock-count/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | Frontend | Backlog | Dia de vendas na finalização e no resultado; faturamento, CMV % e motivos |

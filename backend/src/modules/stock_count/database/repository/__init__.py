@@ -41,6 +41,7 @@ from src.modules.stock_count.database.repository.items import (
     labels_read_counts,
     list_items,
     live_rounds,
+    measurement_span,
     measurements_of_rounds,
     other_open_executions,
     pots_weighed_counts,

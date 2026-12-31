@@ -15,7 +15,13 @@ from src.modules.stock_count.dependencies import (
     StockCountMemberContext,
     card_dependency,
 )
-from src.modules.stock_count.schemas.executions import AssignCardRequest, CookExecutionOut, ExecutionOut
+from src.modules.stock_count.schemas.executions import (
+    AssignCardRequest,
+    CookExecutionOut,
+    ExecutionOut,
+    FinalizeRequest,
+    SalesDayRequest,
+)
 from src.modules.stock_count.schemas.items import (
     CountLabelOut,
     CountLabelReadOut,
@@ -29,7 +35,7 @@ from src.modules.stock_count.schemas.items import (
 )
 from src.modules.inventory.public import LotListOut
 from src.modules.stock_count.schemas.results import BatchRecountRequest, RecountRequest, RoundOut
-from src.modules.stock_count.services import cards, count_labels, measurements, recount, review
+from src.modules.stock_count.services import cards, count_labels, measurements, recount, review, sales_day
 
 router = APIRouter(prefix="/api/v1/stock-count/executions", tags=["stock-count"], dependencies=[card_dependency])
 
@@ -52,10 +58,22 @@ async def list_items(
 
 @router.post("/{execution_id}/submit", response_model=SuccessResponse[ExecutionOut])
 async def submit_execution(
-    execution_id: uuid.UUID, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+    execution_id: uuid.UUID,
+    ctx: AdminContext,
+    body: FinalizeRequest | None = None,
+    session: AsyncSession = Depends(get_db),
 ) -> SuccessResponse[ExecutionOut]:
-    """The admin's finalization (decision 193): every card submitted, then the count goes to validation."""
-    return SuccessResponse(data=await measurements.submit(session, ctx, execution_id))
+    """The admin's finalization (decision 193): every card submitted, then the count goes to validation.
+    A closing may bring its last day of sales (sales decision 205)."""
+    return SuccessResponse(data=await measurements.submit(session, ctx, execution_id, body))
+
+
+@router.patch("/{execution_id}/sales-day", response_model=SuccessResponse[ExecutionOut])
+async def set_sales_day(
+    execution_id: uuid.UUID, body: SalesDayRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ExecutionOut]:
+    """Confirms or corrects the last day of sales of a finalized closing (sales decision 210)."""
+    return SuccessResponse(data=await sales_day.set_sales_day(session, ctx, execution_id, body))
 
 
 @router.post("/{execution_id}/cards/{card_id}/submit", response_model=SuccessResponse[ExecutionOut | CookExecutionOut])

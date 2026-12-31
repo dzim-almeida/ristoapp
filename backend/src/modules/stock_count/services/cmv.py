@@ -55,11 +55,11 @@ from src.modules.stock_count.schemas.cmv import (
 from src.modules.stock_count.schemas.common import CodeRefOut, RefOut
 from src.modules.stock_count.services.divergence import CENTS, HUNDRED
 from src.modules.stock_count.services.lineage import merge_cycle_totals, merge_scope
+from src.modules.stock_count.services.sales_day import operational_day
 
 TENTH = Decimal("0.1")
 _ZERO = Decimal(0)
 _ZONE = ZoneInfo(DEFAULT_TIMEZONE)  # decision 9
-_SHIFT = timedelta(hours=OPERATIONAL_DAY_START_HOUR)
 # What enters the stock without being a consumption: never part of the CMV (planning §3)
 _ENTRIES = frozenset({MovementType.PURCHASE, MovementType.INITIAL_BALANCE})
 # What changes the stock value without anything leaving: a part of its own (Stock-Count 42; ADR-004)
@@ -74,11 +74,6 @@ def stock_cmv_percent(total: Decimal, stock_value: Decimal) -> Decimal | None:
     if stock_value <= 0:
         return None
     return (total / stock_value * HUNDRED).quantize(TENTH, rounding=ROUND_HALF_UP)
-
-
-def operational_day(moment: datetime) -> date:
-    """The day from 4 a.m. to 4 a.m., local (count decision 131)."""
-    return (moment.astimezone(_ZONE) - _SHIFT).date()
 
 
 def _day_start(day: date) -> datetime:

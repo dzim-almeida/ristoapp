@@ -39,7 +39,7 @@ from src.modules.stock_count.database.model import (
     StockCountRound,
 )
 from src.modules.stock_count.schemas.common import RefOut
-from src.modules.stock_count.schemas.executions import ExecutionOut
+from src.modules.stock_count.schemas.executions import ExecutionOut, FinalizeRequest
 from src.modules.stock_count.schemas.items import (
     CookItemOut,
     ExcludedOut,
@@ -53,7 +53,7 @@ from src.modules.stock_count.schemas.items import (
     PackageOut,
     SaveMeasurementsRequest,
 )
-from src.modules.stock_count.services import access, cards, markers, movement_check
+from src.modules.stock_count.services import access, cards, markers, movement_check, sales_day
 from src.modules.stock_count.services.events import record_event
 from src.modules.stock_count.services.executions import execution_out, get_or_404
 
@@ -346,11 +346,13 @@ async def exclude_item(
     return (await item_outs(session, ctx, execution, [item]))[0]
 
 
-async def submit(session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID) -> ExecutionOut:
+async def submit(
+    session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, body: FinalizeRequest | None = None
+) -> ExecutionOut:
     """The admin's finalization (remodeling decision 193): every card submitted, then the open rounds left
     (items without a card) close with the marker of now and the count goes to validation. The cut is the
     first finalization (204); a recount never moves it (119). A movement marks the item but never blocks
-    (decision 6, D8)."""
+    (decision 6, D8). The body may carry the last day of sales of a closing (sales decision 205)."""
     execution = await get_or_404(session, ctx, execution_id, for_update=True)
     if execution.status == ExecutionStatus.AWAITING_VALIDATION.value:
         return await execution_out(session, ctx, execution)
@@ -374,6 +376,13 @@ async def submit(session: AsyncSession, ctx: SecurityContext, execution_id: uuid
     opened = [(round_, by_item[round_.count_item_id].item_id) for round_ in rounds.values() if round_.status == RoundStatus.OPEN.value]
     checks = await movement_check.check(session, ctx, opened)
     now = datetime.now(UTC)
+    day = body.last_sales_day if body else None
+    suggested = None
+    if day is not None:  # refused before any write: the count stays in progress
+        marks = [round_.marked_at for round_ in rounds.values() if round_.marked_at is not None]
+        first, last = sales_day.measured_span(marks, fallback=execution.cut or now)
+        sales_day.check(execution.kind, day, first, now)
+        suggested = sales_day.suggested_sales_day(last)
     # All or nothing: a failure leaves every round open and the execution in progress (case 46)
     async with session.begin_nested():
         for round_, _ in opened:
@@ -386,6 +395,8 @@ async def submit(session: AsyncSession, ctx: SecurityContext, execution_id: uuid
             session, ctx, execution_id=execution.id, event_type=EventType.SUBMITTED,
             details={"items": len(countable), "excluded": len(items) - len(countable), "cards": len(card_rows)},
         )  # fmt: skip
+        if day is not None:
+            await sales_day.record(session, ctx, execution, day, suggested)
     await session.commit()
     _log("stock_count_execution_submitted", ctx, execution_id=str(execution.id), items=len(countable))
     return await execution_out(session, ctx, execution)

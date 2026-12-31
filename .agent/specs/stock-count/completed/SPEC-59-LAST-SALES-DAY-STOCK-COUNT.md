@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI) + migração |
-| Dependências | [Sales 27](../sales/completed/SPEC-27-OVERLAP-CONFIRMATION-SALES.md) (só a cadeia de migração), [Stock-Count 51](./completed/SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (concluída) |
-| Bloqueia     | [Stock-Count 60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md), [Stock-Count 61](./SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) |
-| Referência   | [Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões **205**, **207 a 211**, 220, 227; [ADR-003 de vendas](../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md); fatos F2 a F4 e F12 |
+| Dependências | [Sales 27](../../sales/completed/SPEC-27-OVERLAP-CONFIRMATION-SALES.md) (só a cadeia de migração), [Stock-Count 51](./SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (concluída) |
+| Bloqueia     | [Stock-Count 60](../SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md), [Stock-Count 61](../SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) |
+| Referência   | [Acordo](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões **205**, **207 a 211**, 220, 227; [ADR-003 de vendas](../../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md); fatos F2 a F4 e F12 |
 
 ---
 
@@ -237,17 +237,17 @@ Mensagens: "Só uma contagem completa tem dia de vendas." e "O último dia de ve
 
 - Testes que comparam a resposta inteira do detalhe ou da finalização: procurar com `grep -rn "ExecutionOut\|set(.*keys" backend/tests/modules/stock_count`. O campo novo entra nulo.
 - `test_stock_count_models.py`: se confere a lista de `EventType` ou as colunas, acrescentar.
-- Notas de revisão ao concluir: [Stock-Count 51](./completed/SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (a finalização aceita corpo) e [Stock-Count 06](./completed/SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) (trilha filtrada).
+- Notas de revisão ao concluir: [Stock-Count 51](./SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (a finalização aceita corpo) e [Stock-Count 06](./SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) (trilha filtrada).
 
 ## 9. Critérios de aceite
 
-- [ ] Finalizar sem corpo funciona como antes, e o dia fica nulo.
-- [ ] O dia só é gravado por ação do admin; a sugestão nunca é gravada sozinha.
-- [ ] Toda mudança do dia tem evento com autor, data, valor anterior e novo.
-- [ ] Nenhuma resposta ao estoquista ou ao cozinheiro traz o dia, nem na trilha nem no total dela.
-- [ ] CMV em R$, validação e estorno não mudam (suíte da contagem verde).
-- [ ] Migração: sobe do zero, `downgrade` recusa com dado e desce sem dado, `alembic check` limpo.
-- [ ] `TEST_DB=local uv run pytest` verde.
+- [x] Finalizar sem corpo funciona como antes, e o dia fica nulo.
+- [x] O dia só é gravado por ação do admin; a sugestão nunca é gravada sozinha.
+- [x] Toda mudança do dia tem evento com autor, data, valor anterior e novo.
+- [x] Nenhuma resposta ao estoquista ou ao cozinheiro traz o dia, nem na trilha nem no total dela.
+- [x] CMV em R$, validação e estorno não mudam (suíte da contagem verde).
+- [x] Migração: sobe do zero, `downgrade` recusa com dado e desce sem dado, `alembic check` limpo.
+- [x] `TEST_DB=local uv run pytest` verde.
 
 ## 10. Casos de teste
 
