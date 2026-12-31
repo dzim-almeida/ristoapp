@@ -4,6 +4,8 @@ _2026-12-26 · O que o módulo entrega ao cliente. É a base para o design. Não
 
 > **Revisão 2 (2026-12-27):** alinhada à Proposta D, escolhida pelo usuário. Mudaram os números do topo (§3), a divisão do CMV (§4.2), a comparação entre períodos (§2.3) e os pratos (§4.3). Entraram o grupo Produção (§4.1) e os limites por bloco (§4.7).
 
+> **Revisão 3 (2026-12-31):** trechos vencidos pela união com a `develop` e pela conferência com o código, sem mudar decisão do usuário. O grupo se chama "Preparos" (§4.1, §4.7 e §10; a parte do caminho continua "Produção"). As vendas do ciclo seguem o dia confirmado em cada contagem, com os motivos de falta que a Contagem já usa (§5 e §9). Grupo fora do CMV mostra só as compras (§4.1). Item de revenda pode ficar sem preço (§4.3). Somar ciclos do CMV % usa só os de vendas confiáveis (§2.2). "Dias sem vendas" já existe (§9). As decisões em aberto estão no [índice das specs](../../specs/dashboard/README.md) §3.
+
 Motivos e alternativas de cada decisão: [`VISAO-DE-NEGOCIO.md`](./VISAO-DE-NEGOCIO.md).
 
 ## 1. O que é
@@ -43,7 +45,7 @@ As datas reais e a quantidade de ciclos aparecem junto do período escolhido.
 2. No filtro por mês, cada ciclo entra inteiro no mês em que tem mais dias. No empate, vale o mês em que termina.
 3. "Ciclo em aberto" não tem CMV do período, CMV % nem gasto acima do previsto. Os demais dados são parciais.
 4. Sem nenhum ciclo completo, o Dashboard abre em "Ciclo em aberto". Sem nenhuma contagem completa, o período é "Desde o início do uso", até hoje.
-5. Ao somar ciclos, os percentuais são recalculados sobre os totais, e o estoque é o da última contagem.
+5. Ao somar ciclos, os percentuais são recalculados sobre os totais, e o estoque é o da última contagem. O CMV % usa só os ciclos com vendas confiáveis e diz quantos entraram.
 
 ### 2.3. Comparação entre períodos
 
@@ -108,10 +110,10 @@ Todo ranking é ordenado por R$, com o percentual ao lado.
 |------------|---------|
 | Por grupo | Estoque inicial, compras, estoque final, CMV em R$ e % do CMV do período |
 | Por insumo, ao abrir o grupo | Os mesmos dados |
-| Grupos fora do CMV | À parte, só com as compras. O estoque aparece se tiver sido contado |
+| Grupos fora do CMV | À parte, só com as compras. A contagem completa não conta esses grupos |
 
 - **Estoque contado por grupo** tem seção própria, antes das outras: o valor total e a divisão pelos grupos. A cor é do grupo e não muda com a posição.
-- **Grupo Produção:** reúne os preparos da cozinha. Os insumos usados neles já estão nos outros grupos. Por isso, só a variação do estoque de preparos entra no CMV (estoque inicial − estoque final), e o valor pode ser negativo. A linha mostra estoque inicial, quanto foi produzido, quanto saiu e estoque final.
+- **Grupo Preparos** (chamado "Produção" até 2026-12-30, inclusive nas contagens antigas): reúne os preparos da cozinha. Os insumos usados neles já estão nos outros grupos. Por isso, só a variação do estoque de preparos entra no CMV (estoque inicial − estoque final), e o valor pode ser negativo. A linha mostra estoque inicial, quanto foi produzido, quanto saiu e estoque final.
 - Quando houver ajuste de custo no período, ele aparece na conta do grupo.
 - Insumo com CMV negativo (contou mais do que deveria haver) aparece com aviso.
 
@@ -151,7 +153,7 @@ Todo ranking é ordenado por R$, com o percentual ao lado.
 - Nome, custo, CMV % e quantidade aparecem ao passar o mouse ou tocar no prato.
 - Sem vendas, custo e preço são os das fichas de hoje, e a tela diz isso. É o único dado fora do período escolhido.
 - Vendas anteriores à gravação do custo do prato aparecem como "estimado", com o custo atual da ficha.
-- Prato sem custo completo fica fora do gráfico e entra em uma linha com a quantidade deles. Todo prato tem preço na ficha, então a falta de preço não tira nenhum.
+- Prato sem custo completo fica fora do gráfico e entra em uma linha com a quantidade deles. Todo prato tem preço na ficha. Item de revenda usa o preço cobrado: vendido sem valor em R$, também fica fora.
 - Itens de revenda, como bebidas, entram quando foram vendidos no período.
 - **Leva a:** ficha técnica do prato ou insumo de revenda.
 
@@ -204,8 +206,8 @@ Todo ranking é ordenado por R$, com o percentual ao lado.
 
 | Dado | Máximo no sistema | Na tela | O resto |
 |------|-------------------|---------|---------|
-| Grupos, no Estoque contado | 10 por empresa. O grupo Produção, criado pelo sistema, pode ser o 11º | Todos | — |
-| Grupos, em Grupos e insumos | Os mesmos 11 | Até 6, todos. Com mais de 6, os 5 maiores e Produção | "Outros N grupos" e "Ver todos" |
+| Grupos, no Estoque contado | 10 por empresa. O grupo Preparos, criado pelo sistema, pode ser o 11º | Todos | — |
+| Grupos, em Grupos e insumos | Os mesmos 11 | Até 6, todos. Com mais de 6, os 5 maiores e Preparos | "Outros N grupos" e "Ver todos" |
 | Insumos do grupo aberto | Sem limite | 5 maiores | "Ver os N insumos" |
 | Pratos | Sem limite | Todos com custo e preço, no gráfico | "Ver todos os pratos" e "Ver quais" ficaram fora |
 | Preço dos insumos | Sem limite | 5 maiores diferenças | "Ver todos" |
@@ -222,8 +224,9 @@ O número afetado fica vazio e diz o motivo. Os demais continuam.
 | Situação | Efeito |
 |----------|--------|
 | Há dias sem venda lançada | Sem CMV % e gasto acima do previsto no ciclo. O CMV por caminho usa a forma sem vendas, com o motivo |
-| Um lançamento de vendas cruza o início ou o fim do período | O mesmo da linha acima |
-| Vendas lançadas sem valor em R$ | Sem CMV %; o gasto acima do previsto continua |
+| Um lançamento de vendas cruza o começo ou o fim dos dias de um ciclo | O mesmo da linha acima |
+| O último dia de vendas de uma das contagens não foi confirmado, ou um período foi lançado duas vezes sem confirmar | O mesmo da linha acima |
+| Vendas lançadas sem valor em R$, ou com o faturamento a confirmar | Sem CMV %; o gasto acima do previsto continua |
 | Produto vendido marcado como "Ignorar", ou ficha com insumo sem custo | O gasto acima do previsto aparece, com aviso de que pode estar maior que o real |
 | O restaurante nunca lançou vendas | CMV % e gasto acima do previsto não aparecem. O CMV por caminho usa a forma sem vendas (§4.2), e os pratos vêm só das fichas (§4.3) |
 | Nenhuma contagem completa | Sem CMV nem estoque contado. Os demais dados vão desde o início do uso até hoje, e os preços comparam com a compra anterior |
@@ -264,12 +267,14 @@ Hoje o Painel é a primeira tela de todos. O **estoquista** passa a abrir em Est
 | Hábito do restaurante | Sem ele |
 |-----------------------|---------|
 | Fazer contagens completas com regularidade | Não há CMV nem estoque contado atualizado |
-| Lançar vendas de todos os dias, sem cruzar a data da contagem | Não há CMV % nem gasto acima do previsto |
+| Lançar vendas de todos os dias ou marcar os dias sem vendas, e confirmar o último dia de vendas em cada contagem | Não há CMV % nem gasto acima do previsto |
 | Manter as fichas técnicas atualizadas | O previsto pelas fichas fica errado |
 | Informar o fornecedor na entrada | A compra aparece em "Sem fornecedor" |
 | Registrar as perdas com causa | A perda vira "Sem causa informada" ou não explicado |
 
-**Dia fechado:** o dia sem funcionamento será marcado em Vendas ("Não abrimos neste dia") e deixará de contar como dia sem venda lançada. Entra quando a comparação com vendas for religada.
+**Dias do ciclo:** as vendas de um ciclo vão do dia seguinte ao último dia de vendas confirmado na primeira contagem até o confirmado na segunda.
+
+**Dia fechado:** pronto em Vendas, como "Dias sem vendas" (Sales 26). O dia marcado não conta como venda que falta.
 
 ## 10. Exemplo completo
 
@@ -290,7 +295,7 @@ Dados fictícios, com contas que fecham. Servem de conteúdo para o design.
 | Hortifrúti | R$ 1.900 | R$ 6.800 | R$ 2.100 | R$ 6.600 | 15,3% | 10,2% |
 | Laticínios | R$ 2.100 | R$ 5.900 | R$ 2.100 | R$ 5.900 | 13,7% | 10,2% |
 | Secos | R$ 3.100 | R$ 3.700 | R$ 3.300 | R$ 3.500 | 8,1% | 16,1% |
-| Produção (produzido R$ 9.100, saiu R$ 9.300) | R$ 1.300 | — | R$ 1.100 | R$ 200 | 0,5% | 5,4% |
+| Preparos (produzido R$ 9.100, saiu R$ 9.300) | R$ 1.300 | — | R$ 1.100 | R$ 200 | 0,5% | 5,4% |
 | **Total** | **R$ 20.200** | **R$ 43.400** | **R$ 20.500** | **R$ 43.100** | **100%** | **100%** |
 | Limpeza (fora do CMV) | Não contado | R$ 2.300 | Não contado | — | — | — |
 

@@ -356,3 +356,13 @@ Resumo dos objetivos de cada spec, em uma página: [RESUMO-OBJETIVOS](./RESUMO-O
 | [Stock-Count 65](./completed/SPEC-65-FRONT-REVIEW-DRAFT-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | A conferência salva sozinha e restaura |
 | [Stock-Count 66](./completed/SPEC-66-FRONT-LEAVE-GUARD-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | Aviso ao sair com edição não salva (Conferência e Nova Contagem) |
 | [Stock-Count 67](./completed/SPEC-67-FRONT-COUNT-REPORT-TABS-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | Relatório da contagem com gráficos e a aba "Ciclo" |
+
+## Série do Painel, lote 2
+
+Leituras que o [Painel](../dashboard/README.md) precisa. Escritas em 2026-12-31, **esperando aprovação**. A ordem do lote está no índice do Painel.
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Stock-Count 70](./SPEC-70-CLOSINGS-READ-STOCK-COUNT.md) | Backend | Backlog | Contagens completas, grupo gravado de cada insumo e dias de vendas do ciclo no `public.py` |
+| [Stock-Count 71](./SPEC-71-CMV-READING-STOCK-COUNT.md) | Backend | Backlog | CMV dos ciclos por insumo e por caminho, estoque contado e previsto pelas fichas |
+| [Stock-Count 72](./SPEC-72-NESTED-PRODUCTION-STOCK-COUNT.md) | Backend | Backlog | "Produção" sem o preparo usado em outro preparo. Depende da decisão A do usuário |

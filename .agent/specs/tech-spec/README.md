@@ -165,3 +165,11 @@ Leituras e dados que o [Painel](../../docs/dashboard/ARQUITETURA.md) vai usar. E
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
 | Tech-spec 24 | [`SPEC-24-DISH-FINANCIALS-CONTRACT-TECH-SPEC.md`](./completed/SPEC-24-DISH-FINANCIALS-CONTRACT-TECH-SPEC.md) | Backend | Concluída (2026-12-27) | Custo, preço, CMV % e selo dos pratos no `recipes/public.py` |
+
+## 7. Série do Painel, lote 2
+
+Leituras que o [Painel](../dashboard/README.md) precisa. Escritas em 2026-12-31, **esperando aprovação**. A ordem do lote está no índice do Painel.
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Tech-spec 39 | [`SPEC-39-DISH-HEALTH-TECH-SPEC.md`](./SPEC-39-DISH-HEALTH-TECH-SPEC.md) | Backend | Backlog | `dish_cmv`: CMV % e selo de qualquer custo e preço, com a régua da ficha |

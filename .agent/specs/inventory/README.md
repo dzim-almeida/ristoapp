@@ -245,3 +245,12 @@ Leituras e dados que o [Painel](../../docs/dashboard/ARQUITETURA.md) vai usar. E
 |------|--------|----------|---------|
 | [Inventory 66 — Cor fixa do grupo de insumo](./completed/SPEC-66-GROUP-COLOR-POSITION-INVENTORY.md) | Backend (migração) | Concluída (2026-12-27) | Posição da cor no grupo e em `ItemGroupRef` |
 | [Inventory 67 — Compras por insumo e fornecedor e preço de referência](./completed/SPEC-67-PURCHASE-TOTALS-REFERENCE-PRICE-INVENTORY.md) | Backend | Concluída (2026-12-27) | `get_purchase_totals` e `get_supplier_last_purchases` no `public.py` |
+
+## 16. Série do Painel, lote 2
+
+Leituras que o [Painel](../dashboard/README.md) precisa. Escritas em 2026-12-31, **esperando aprovação**. A ordem do lote está no índice do Painel.
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Inventory 71](./SPEC-71-LOSSES-BY-CAUSE-INVENTORY.md) | Backend | Backlog | `get_loss_totals`: perdas por causa e intervalo de datas |
+| [Inventory 72](./SPEC-72-DASHBOARD-READS-INVENTORY.md) | Backend | Backlog | Grupo que conta no CMV, número de compras e as duas últimas compras de cada insumo |

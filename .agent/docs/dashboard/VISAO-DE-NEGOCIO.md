@@ -2,6 +2,8 @@
 
 _2026-12-26 · Status: dados, filtro, nomes e organização da tela decididos com o usuário; design em andamento; relatório adiado. Não é acordo nem spec._
 
+> **Revisão (2026-12-31):** corrigidos os trechos que a `develop` e o código mudaram (§2.1, §3.1 e §5). Nenhuma decisão da §7 mudou.
+
 O que o módulo entrega, em detalhe: [`ESPECIFICACAO-DO-MODULO.md`](./ESPECIFICACAO-DO-MODULO.md). Este documento guarda os motivos.
 
 ## 1. Em resumo
@@ -32,8 +34,8 @@ Sem nenhum ciclo completo, a tela abre em "Ciclo em aberto".
 - **Só ciclos completos entram.** Um ciclo incompleto (insumo sem medição) fica fora de **todos** os dados, com aviso.
 - Uma contagem incompleta tira **dois** ciclos: o que termina nela e o que começa nela. A contagem tardia recupera os dois, enquanto nenhuma outra contagem completa tiver começado depois.
 - Contagens parciais não fecham ciclo e não aparecem no filtro.
-- Compras, vendas, perdas e preços usam as mesmas datas dos ciclos. Assim, estoque inicial + compras − estoque final explica o CMV.
-- Um lançamento de vendas que cruza o início ou o fim do período conta, nas vendas, onde termina. O CMV % e o gasto acima do previsto ficam vazios, porque não dá para separar os dias.
+- Compras, perdas e preços usam as mesmas datas dos ciclos; as vendas, os dias confirmados em cada contagem completa ([ADR-003 de vendas](../sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md)). Assim, estoque inicial + compras − estoque final explica o CMV.
+- Um lançamento de vendas que cruza o começo ou o fim dos dias de um ciclo não conta em nenhum dos dois. O CMV % e o gasto acima do previsto ficam vazios, porque não dá para separar os dias.
 
 ### 2.2. Agrupar ciclos em meses
 
@@ -68,7 +70,7 @@ Os números do topo, os blocos e os cálculos estão na [especificação, §3 e 
 - **Preço:** média paga por insumo contra o período anterior. Sem compra nele, vale a última compra antes dele, com a data.
 - **Fornecedor mais caro:** compara só compras feitas do mesmo insumo. Se o outro fornecedor não vendeu no período, vale a última compra dele, com a data. Entrada sem fornecedor fica fora da comparação.
 - **Não explicado** não é desvio: inclui porção maior, erro de ficha e erro de contagem.
-- **Perda** lançada em Movimentações tem motivo em texto livre e aparece como "Sem causa informada". Vencimento não é uma causa separada no sistema.
+- **Perda** lançada em Movimentações tem motivo em texto livre e aparece como "Sem causa informada". O vencimento é gravado como causa ("Vencida") no descarte de lote e na conferência da contagem: como mostrá-lo está em aberto ([índice das specs](../../specs/dashboard/README.md) §3, decisão C).
 
 ## 4. Mensagens e falta de dado
 
@@ -99,7 +101,7 @@ Os números do topo, os blocos e os cálculos estão na [especificação, §3 e 
 
 O resto é consulta sobre dados já gravados.
 
-**Conferir ao detalhar:** o CMV por insumo não pode contar duas vezes o que virou preparo; o custo do prato precisa separar a parte dos grupos fora do CMV; as vendas do ciclo vão do dia seguinte à contagem inicial até o dia da final, o que desloca um dia se a contagem for feita de manhã.
+**Conferir ao detalhar:** o CMV por insumo não pode contar duas vezes o que virou preparo; o custo do prato precisa separar a parte dos grupos fora do CMV. ~~As vendas do ciclo podiam deslocar um dia se a contagem fosse de manhã~~: resolvido pelo dia de vendas confirmado (Stock-Count 59).
 
 ## 6. Fora do escopo
 

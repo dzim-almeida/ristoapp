@@ -167,3 +167,11 @@ Leituras e dados que o [Painel](../../docs/dashboard/ARQUITETURA.md) vai usar. E
 |------|--------|----------|---------|
 | [Sales 23 — Custo do prato gravado na venda](./completed/SPEC-23-DISH-COST-ON-SALE-SALES.md) | Backend (migração) | Concluída (2026-12-27) | Custo unitário, preço do cardápio e falta de custo em cada produto vendido |
 | [Sales 24 — Uma venda é uma porção](./completed/SPEC-24-ONE-SALE-ONE-PORTION-SALES.md) | Backend | Concluída (2026-12-27) | Consumo esperado de uma porção por prato vendido, igual ao custo da ficha |
+
+## 6. Série do Painel, lote 2
+
+Leituras que o [Painel](../dashboard/README.md) precisa. Escritas em 2026-12-31, **esperando aprovação**. A ordem do lote está no índice do Painel.
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Sales 44](./SPEC-44-DISH-SALES-READ-SALES.md) | Backend | Backlog | `get_dish_sales`: quanto cada prato ou revenda vendeu, com o julgamento de `get_sales_summaries` |

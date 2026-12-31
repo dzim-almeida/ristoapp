@@ -37,13 +37,13 @@ flowchart LR
 
 | Módulo | O que o Painel lê | Situação | Bloco da tela |
 |--------|-------------------|----------|---------------|
-| `stock_count` | Ciclos, partes do CMV, estoque contado, grupo gravado em cada contagem completa, ciclo em aberto | Falta expor (lote 2) | Período, números, estoque, caminho, grupos, resultado por ciclo |
+| `stock_count` | Ciclos, partes do CMV, estoque contado, grupo gravado em cada contagem completa, ciclo em aberto | Specs escritas: Stock-Count 70 e 71 | Período, números, estoque, caminho, grupos, resultado por ciclo |
 | `inventory` | Compras por insumo e fornecedor, preço anterior | Pronto (Inventory 67) | Preço dos insumos, Fornecedores |
 | `inventory` | Cor fixa do grupo | Pronto (Inventory 66) | Estoque contado |
-| `inventory` | Perdas por causa | Falta expor (lote 2) | Perdas por causa |
+| `inventory` | Perdas por causa | Spec escrita: Inventory 71 | Perdas por causa |
 | `recipes` | Custo, preço e CMV % dos pratos ativos | Pronto (Tech-spec 24) | Pratos |
 | `production` | Valor dos preparos usados em outros preparos | Pronto (Production 27) | Caminho do CMV |
-| `sales` | Vendas do período, faturamento, dias que faltam e custo do prato gravado na venda | `get_sales_summaries` pronta (Sales 28); custo gravado (Sales 23) e uma porção por venda (Sales 24). Falta a leitura por prato | Pratos vendidos, Vendas, CMV %, previsto |
+| `sales` | Vendas do período, faturamento, dias que faltam e custo do prato gravado na venda | `get_sales_summaries` pronta (Sales 28); custo gravado (Sales 23) e uma porção por venda (Sales 24). Leitura por prato: spec escrita, Sales 44 | Pratos vendidos, Vendas, CMV %, previsto |
 
 ## 3. Backend (`backend/src/modules/dashboard/`)
 
@@ -58,13 +58,15 @@ flowchart LR
 
 **Uma rota por origem do dado**, e não uma por cartão:
 
-| Rota (proposta) | Conteúdo | Por que separada |
+| Rota | Conteúdo | Por que separada |
 |-----------------|----------|------------------|
 | `/periods` | Opções do filtro e as datas reais | Abre o campo de período |
 | `/cmv` | Números do topo, estoque, caminho, perdas, grupos e resultado por ciclo | Tudo sai de uma única leitura dos ciclos, a mais pesada |
-| `/dishes` | Pratos | Vem das fichas, não dos ciclos |
+| `/dishes/chart` | Pontos do gráfico de pratos | Vem das fichas e das vendas, não do livro |
 | `/purchases` | Preço dos insumos e fornecedores | Vem das compras |
-| Listas "Ver todos" | Uma por lista, paginada | Só carregam quando abertas |
+| `/items`, `/dishes`, `/prices`, `/suppliers` | As listas "Ver todos", paginadas | Só carregam quando abertas |
+
+Fechadas nas [specs do lote 2](../../specs/dashboard/README.md), que trazem de onde vem cada dado da tela.
 
 Se uma rota falhar, só os blocos dela mostram erro.
 

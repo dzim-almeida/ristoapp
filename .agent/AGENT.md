@@ -25,6 +25,7 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 | `sales` (vendas e baixa de estoque) | Implementado (até Sales 43) | `@/docs/sales/` | `@/specs/sales/` |
 | `stock-count` (contagens de estoque; backend `stock_count`, frontend `features/stock-count`) | Implementado (Stock-Count 01–44 e remodelagem 49–58, [ADR-004](./docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md); ver o SUMMARY) | `@/docs/stock-count/` | `@/specs/stock-count/` |
 | `ci` (integração contínua e loop de PR) | Implementado (CI-01 e CI-02) | `@/docs/ci/` | `@/specs/ci/` |
+| `dashboard` (Painel, só de leitura) | Lote 1 (dados nos outros módulos) implementado; specs do lote 2 (backend, Dashboard 01–06) escritas, esperando aprovação | `@/docs/dashboard/` | `@/specs/dashboard/` |
 | `purchasing` (compras: fornecedores, pedidos, recebimento) | Onda 1 (Fornecedores) implementada: backend Inventory 52–54 e frontend Purchasing 01–04; Onda 2 (Compras) implementada: backend Stock-Count 39, Inventory 55 e Purchasing 01–04, frontend Purchasing 05–09 e Transactions 22 (lista, Nova compra, Sugestão de Compras, recebimento por Pedido, ajustes e encerramento); Onda 3 implementada: backend Inventory 55 Revisão 3 e Purchasing 10–13, frontend Purchasing 14–19 (Fornecedores no menu Compras, listas de compra, "Fazer compra" pela lista, Visão Geral completa e Análise de preços); Purchasing 20 (troca de unidade do insumo) | `@/docs/purchasing/` | `@/specs/purchasing/` |
 
 ### Stack
