@@ -7,7 +7,7 @@
 ### Adicionado
 - "Reabrir grupo" (`POST /stock-count/executions/{id}/cards/{card_id}/reopen`): o responsável do grupo ou o administrador, enquanto a contagem não foi finalizada. Voltam a abrir só os itens fechados pelo último envio; medições, etiquetas lidas e a marca de estoque ficam. Evento "Grupo reaberto" na trilha.
 ### Alterado
-- Os textos que mandavam pedir a recontagem para corrigir um grupo enviado agora falam da reabertura; depois da finalização, continuam falando da recontagem.
+- Os textos que mandavam pedir a recontagem para corrigir um grupo enviado agora falam da reabertura; depois da finalização, continuam falando da recontagem. A mensagem da API para um item já enviado (`ITEM_NOT_EDITABLE`) também mudou.
 ### Decisões
 - Revisa, por pedido do usuário, as decisões 194 e 197 da remodelagem e a linha da ADR-004.
 

@@ -165,6 +165,8 @@ async def test_after_the_submission_the_card_is_read_only(client, as_cook, cards
     detail = await client.get(f"{EXECUTIONS_URL}/{cards['execution']['id']}", headers=as_cook)
 
     assert (again.status_code, error(again)["code"]) == (409, "ITEM_NOT_EDITABLE")
+    # True for a recount and for a reopened card (Stock-Count 71)
+    assert error(again)["message"] == "Este item já foi enviado e não pode ser alterado agora."
     assert detail.json()["data"]["cards"][0]["submitted_by_name"] == "Cozinheiro A"
 
 
