@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Dashboard 01](./SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md), [Inventory 67](../inventory/completed/SPEC-67-PURCHASE-TOTALS-REFERENCE-PRICE-INVENTORY.md) e [72](../inventory/completed/SPEC-72-DASHBOARD-READS-INVENTORY.md) |
+| Dependências | [Dashboard 01](./completed/SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md), [Inventory 67](../inventory/completed/SPEC-67-PURCHASE-TOTALS-REFERENCE-PRICE-INVENTORY.md) e [72](../inventory/completed/SPEC-72-DASHBOARD-READS-INVENTORY.md) |
 | Bloqueia     | [Dashboard 06](./SPEC-06-FULL-EXAMPLE-DASHBOARD.md) |
 | Referência   | [Especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.4, §4.5 e §4.7; Inventory 67 §6.4 (regras); Figma telas 1, 3, 4, 7, 8, 9, 11-1 e 14 |
 

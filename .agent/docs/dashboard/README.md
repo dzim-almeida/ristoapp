@@ -1,6 +1,6 @@
 # Dashboard — Painel
 
-Módulo em **planejamento**. A rota `/painel` existe e mostra uma tela provisória (NAV-01).
+Backend em implementação (lote 2); a tela `/painel` ainda é a provisória (NAV-01). O que mudou: [`CHANGELOG.md`](./CHANGELOG.md).
 
 ## Ordem de leitura
 

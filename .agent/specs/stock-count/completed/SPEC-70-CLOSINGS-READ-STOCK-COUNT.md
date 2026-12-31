@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração e sem rota |
 | Dependências | [Stock-Count 60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) |
-| Bloqueia     | [Stock-Count 71](./SPEC-71-CMV-READING-STOCK-COUNT.md), [Dashboard 01](../../dashboard/SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md) |
+| Bloqueia     | [Stock-Count 71](./SPEC-71-CMV-READING-STOCK-COUNT.md), [Dashboard 01](../../dashboard/completed/SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md) |
 | Referência   | [Especificação do Painel](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §2; [visão](../../../docs/dashboard/VISAO-DE-NEGOCIO.md) decisões 2, 4 e 22 |
 
 ---

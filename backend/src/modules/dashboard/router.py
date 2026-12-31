@@ -1,0 +1,23 @@
+"""Routes of the dashboard: read only, the admin only, and every one of them with the same period (Dashboard 01 §4)."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.core.database.session import get_db
+from src.core.schemas import SuccessResponse
+from src.modules.auth.public import AdminContext
+from src.modules.dashboard.schemas.common import PeriodQuery
+from src.modules.dashboard.schemas.periods import PeriodsOut
+from src.modules.dashboard.services import periods
+
+router = APIRouter(prefix="/api/v1/dashboard", tags=["dashboard"])
+
+
+@router.get("/periods", response_model=SuccessResponse[PeriodsOut])
+async def list_periods(
+    ctx: AdminContext, query: Annotated[PeriodQuery, Query()], session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[PeriodsOut]:
+    """The options of the period field and the period chosen, with its dates and what was left out of it."""
+    return SuccessResponse(data=await periods.list_periods(session, ctx, query))

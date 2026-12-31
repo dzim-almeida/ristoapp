@@ -19,7 +19,7 @@ Os caminhos aqui são conferidos por `python3 .agent/tools/check_harness.py --ch
 | `sales` | `backend/src/modules/sales/` | `frontend/src/features/sales/` | `.agent/docs/sales/` | `.agent/specs/sales/` |
 | `stock-count` | `backend/src/modules/stock_count/` | `frontend/src/features/stock-count/` | `.agent/docs/stock-count/` | `.agent/specs/stock-count/` |
 | `purchasing` | `backend/src/modules/purchasing/` (compra, entregas e recebimentos; Purchasing 01) e `backend/src/modules/inventory/` (fornecedores e vendedores: `supplier_*`, `suppliers`; Inventory 52) | `frontend/src/features/purchasing/` (Fornecedores em `/compras/fornecedores`: Purchasing 01–04 e 14; Compras em `/compras`: lista, Nova compra, Sugestão, recebimento e encerramento, Purchasing 05–09; base das listas de compra, Purchasing 14) | `.agent/docs/purchasing/` | `.agent/specs/purchasing/` |
-| `dashboard` (specs do backend escritas, sem código) | — | `frontend/src/features/dashboard/` (tela provisória) | `.agent/docs/dashboard/` | `.agent/specs/dashboard/` |
+| `dashboard` | `backend/src/modules/dashboard/` (só leitura; Dashboard 01) | `frontend/src/features/dashboard/` (tela provisória) | `.agent/docs/dashboard/` | `.agent/specs/dashboard/` |
 
 Notas:
 
@@ -67,5 +67,6 @@ Só por `public.py` do outro módulo (testado em `backend/tests/test_architectur
 | `sales` | `auth`, `inventory`, `recipes` |
 | `stock-count` | `auth`, `inventory` |
 | `purchasing` | `auth`, `inventory`, `stock-count` |
+| `dashboard` | `auth`, `stock-count` |
 
 No frontend, as features só leem a sessão de `auth` (`store.ts` e `types.ts`). `settings` não importa as páginas que agrupa: o `router.ts` as junta.

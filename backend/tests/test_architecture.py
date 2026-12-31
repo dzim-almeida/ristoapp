@@ -593,6 +593,27 @@ def test_stock_count_public_contract_exposes_the_readings_and_no_model():
     assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
 
 
+def test_the_dashboard_only_reads_and_nobody_reads_it():
+    """Dashboard 01 · case 24: no contract of its own, no table, no commit and no SQL."""
+    dashboard = SRC / "modules" / "dashboard"
+    readers = [
+        f"{_where(path, line)} imports {name}"
+        for path in _python_files(SRC / "modules")
+        if not path.is_relative_to(dashboard)
+        for line, name in _imported_modules(path)
+        if name.startswith("src.modules.dashboard")
+    ]
+    imported = {name for path in _python_files(dashboard) for _, name in _imported_modules(path)}
+
+    assert readers == []
+    assert not (dashboard / "public.py").exists() and not (dashboard / "database").exists()
+    assert not {name for name in imported if name.startswith("sqlalchemy")} - {
+        "sqlalchemy.ext.asyncio",
+        "sqlalchemy.ext.asyncio.AsyncSession",
+    }
+    assert not [path for path in _python_files(dashboard) if ".commit(" in path.read_text(encoding="utf-8")]
+
+
 # Inventory 52 §6.7 (Q3): the rest of the inventory uses suppliers only through services/supplier_bridge.py
 SUPPLIER_FILES = {
     "database/supplier_model.py",
