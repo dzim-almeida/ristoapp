@@ -2,6 +2,16 @@
 
 > Entradas anteriores a 2026-12-13: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Revisão de UX no navegador (frontend)
+**Módulos afetados:** sales e components (entrada própria). Sales 32, 36, 37, 38, 41 e 42, Revisão 2. V1 a V13 com o backend local, em 1280, 768 e 390 px.
+### Corrigido
+- Contagem do filtro "A ligar" parada depois de ligar; foco perdido ao ler o arquivo, recusar, ligar em lote, confirmar e cancelar.
+- Em 768 px, ações do histórico e coluna "Ligado a" fora da tela; em 390 px, "R$" separado do número e busca cortada.
+- O mesmo valor não lido em dois avisos; dica do período que não valia para o período do campo; cobertura no registro manual do histórico.
+### Alterado
+- Atraso e dias faltantes num aviso só; "Marcar sem vendas" fecha o diálogo ao marcar; quem nunca lançou vê só a lista vazia.
+- Registro manual sem cartões vazios e com títulos próprios; "não mudou o estoque" vira uma linha no detalhe; ordem por faturamento em "Todas as situações".
+
 ## 2026-12-31 — Endereço com um dia que não existe (frontend)
 **Módulos afetados:** sales (frontend). Sales 37 e 41, achado na revisão do fim da série.
 ### Corrigido

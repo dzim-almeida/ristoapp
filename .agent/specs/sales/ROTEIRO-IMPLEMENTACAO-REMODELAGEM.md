@@ -5,7 +5,7 @@
 | Série | 17 specs: Sales 30 a 43, Stock-Count 63 e 64, UI 21 |
 | Acordo | [Remodelagem das telas de vendas](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md), decisões 229 a 270 |
 | Branch | `feat/sales-remodel`, a partir da `feat/sales-cmv` (PR 63). Um commit por spec. PR só a pedido do usuário |
-| Situação | Acordo fechado em 2026-12-31, com P1 a P5 aceitas pelo usuário. Grupos A, B e C implementados em 2026-12-31, com a suíte completa verde. Pendente: verificação no navegador (V1 a V13), na sessão corretiva de UX |
+| Situação | Acordo fechado em 2026-12-31, com P1 a P5 aceitas pelo usuário. Grupos A, B e C implementados em 2026-12-31, com a suíte completa verde. V1 a V13 verificados no navegador na sessão corretiva de UX, em 2026-12-31 |
 
 Este roteiro fixa a ordem, os cuidados e a verificação. A regra está na spec.
 

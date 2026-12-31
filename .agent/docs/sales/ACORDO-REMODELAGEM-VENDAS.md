@@ -1,6 +1,6 @@
 # Acordo — remodelagem das telas de vendas
 
-_Última atualização: 2026-12-31 · Status: **fechado**. As correções do relatório de validação, o fluxo em uma página e as cinco recomendações da §6 (P1 a P5) foram aprovados pelo usuário em 2026-12-31. Os detalhes marcados [P] seguem como nas specs. Implementado em 2026-12-31; falta a verificação no navegador._
+_Última atualização: 2026-12-31 · Status: **fechado**. As correções do relatório de validação, o fluxo em uma página e as cinco recomendações da §6 (P1 a P5) foram aprovados pelo usuário em 2026-12-31. Os detalhes marcados [P] seguem como nas specs. Implementado e verificado no navegador em 2026-12-31._
 
 As telas de vendas gravam número errado em alguns arquivos, sem avisar, e pedem quatro páginas para uma tarefa semanal. Esta série corrige primeiro os números e depois refaz o lançamento numa página só, no padrão da importação de fichas.
 

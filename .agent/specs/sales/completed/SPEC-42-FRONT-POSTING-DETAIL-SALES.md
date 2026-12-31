@@ -9,6 +9,8 @@
 | Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **254, 256 a 260**; fato F9. Sem frame no Figma |
 
 > **Revisão 1 (2026-12-31), implementação.** (1) "% do total" tem uma casa só quando não é inteira ("5%", "4,9%", "0,3%"), para não mostrar "0%" em quem vendeu pouco. (2) Sem o insumo nas linhas, "Ligado a" mostra só "Item de revenda". (3) A legenda do cartão Faturamento é uma das três da §7.1: com faturamento a confirmar, só "A confirmar". A dica da cobertura saiu com o cartão dela. (4) "A cobertura não aparece em lugar nenhum" (§7.1) foi aplicada ao detalhe; a tabela do histórico (Sales 41) segue mostrando "100% com ficha ou revenda" no registro manual. (5) Larguras (1280, 768 e 390 px) e axe conferidos nas stories com Playwright, com 169 produtos e um registro manual: sem rolagem em 1280 e 768. O diálogo com o teclado aberto e o navegador (V12) ficam para a sessão corretiva de UX; suíte completa no fim do grupo C ([roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md) §4).
+>
+> **Revisão 2 (2026-12-31), sessão de UX no navegador.** (1) "Este lançamento não mudou o estoque..." passa de quadro no topo a uma linha sob as abas: não pede ação, e com outro aviso empurrava os números para baixo. (2) Confirmar o faturamento ou o período repetido mostra um aviso flutuante de sucesso, e o foco vai para o título (antes se perdia); o mesmo depois de cancelar. (3) O item (4) da Revisão 1 foi resolvido na Sales 41, Revisão 2. (4) V12 e o diálogo de cancelar com a tela baixa (390 × 500 px, simulando o teclado) conferidos no navegador: campo e botões à vista.
 
 ---
 
