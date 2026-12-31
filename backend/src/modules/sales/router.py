@@ -46,6 +46,7 @@ from src.modules.sales.services import (
     periods,
     reversing,
     review,
+    value_confirmation,
 )
 from src.modules.sales.services import status as sales_status
 
@@ -283,6 +284,14 @@ async def confirm_overlap(
 ) -> SuccessResponse[PostingDetailOut]:
     """Declares that postings with days in common are different sales (decisions 216 and 217)."""
     return SuccessResponse(data=await overlaps.confirm_overlap(session, ctx, posting_id, payload))
+
+
+@router.post("/postings/{posting_id}/value-confirmation", response_model=SuccessResponse[PostingDetailOut])
+async def confirm_posting_value(
+    posting_id: uuid.UUID, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[PostingDetailOut]:
+    """Says the revenue is right without the products that have no value (Sales 31; decision 237)."""
+    return SuccessResponse(data=await value_confirmation.confirm_value(session, ctx, posting_id))
 
 
 # --- status and rhythm (Sales 09) ---------------------------------------------------------------

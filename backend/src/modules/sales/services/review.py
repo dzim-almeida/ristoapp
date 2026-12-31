@@ -13,6 +13,8 @@ from src.modules.sales.database import repository
 from src.modules.sales.database.model import LinkTarget, PostingStatus
 from src.modules.sales.schemas.imports import PostingNoticeOut
 from src.modules.sales.schemas.postings import (
+    MissingProductOut,
+    MissingValueOut,
     PostingRequest,
     PreviewItemOut,
     PreviewOut,
@@ -20,6 +22,7 @@ from src.modules.sales.schemas.postings import (
     PreviewSummaryOut,
 )
 from src.modules.sales.services import closed_days, periods, planning
+from src.modules.sales.services.missing_values import Missing
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +72,17 @@ def summary_out(plan: planning.Plan, lines: list[planning.ExpectedLine]) -> Prev
     )
 
 
+def missing_value_out(missing: Missing) -> MissingValueOut:
+    return MissingValueOut(
+        count=missing.count,
+        accepted=missing.accepted,
+        products=[
+            MissingProductOut(code=p.code, name=p.name, quantity=p.quantity, unread=p.value_unread)
+            for p in missing.products
+        ],
+    )
+
+
 async def preview_posting(session: AsyncSession, ctx: TenantContext, request: PostingRequest) -> PreviewOut:
     """Never adds, flushes nor commits (§6.4 step 9)."""
     periods.validate_period(request.period)
@@ -104,6 +118,7 @@ async def preview_posting(session: AsyncSession, ctx: TenantContext, request: Po
         summary=summary_out(plan, lines),
         warnings=plan.warnings,
         closed_days=marked,
+        missing_value=missing_value_out(plan.missing),
         items=[
             item_out(line, infos[line.item_id])
             for line in sorted(lines, key=lambda line: (normalize_name(infos[line.item_id].name), line.item_id))

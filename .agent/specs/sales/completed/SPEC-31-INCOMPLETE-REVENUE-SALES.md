@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), com migração |
-| Dependências | [Sales 30](./completed/SPEC-30-NUMBERS-VALUE-QUESTION-SALES.md) |
-| Bloqueia     | [Sales 32](./SPEC-32-FRONT-READ-REVENUE-SALES.md), [Stock-Count 63](../stock-count/SPEC-63-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md), Sales 35 e 39 |
-| Referência   | [Acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **234 a 238**, 269, P1 e P2; fatos F3, F4; decisões 218 e 221 do [acordo do CMV](../../docs/sales/ACORDO-VENDAS-E-CMV.md) |
+| Dependências | [Sales 30](./SPEC-30-NUMBERS-VALUE-QUESTION-SALES.md) |
+| Bloqueia     | [Sales 32](../SPEC-32-FRONT-READ-REVENUE-SALES.md), [Stock-Count 63](../../stock-count/SPEC-63-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md), Sales 35 e 39 |
+| Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **234 a 238**, 269, P1 e P2; fatos F3, F4; decisões 218 e 221 do [acordo do CMV](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) |
+
+> **Revisão 1 (2026-12-31), implementação.** (1) `confirm_value` ficou em `services/value_confirmation.py`, e a regra pura em `missing_values.py`: o plano importa a regra, e o caso de uso precisa do detalhe, o que fecharia um ciclo de importação. (2) O `201` de `POST /postings` segue sem os campos novos, como diz a §5.2; o caso 02 confere `value_pending` pelo detalhe. (3) Arquivo de apoio a mais: `tests/modules/stock_count/test_cmv_revenue.py` monta o `SalesSummary` e ganhou `incomplete_value`. (4) O `downgrade` foi exercido em banco próprio (caso 25), não pela linha de comando. (5) A suíte completa fica para o fim do grupo C ([roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md) §4).
 
 ---
 
@@ -177,19 +179,19 @@ O preenchimento vem **antes** de criar a `CHECK`. `down_revision` = a migração
 
 ## 8. Ajustes em outras specs e testes
 
-Notas já aplicadas: Sales [05](./completed/SPEC-05-REVIEW-SALES.md), [06](./completed/SPEC-06-CONFIRM-POSTING-SALES.md), [08](./completed/SPEC-08-REVERSAL-HISTORY-SALES.md) e [28](./completed/SPEC-28-WINDOW-SUMMARY-SALES.md).
+Notas já aplicadas: Sales [05](./SPEC-05-REVIEW-SALES.md), [06](./SPEC-06-CONFIRM-POSTING-SALES.md), [08](./SPEC-08-REVERSAL-HISTORY-SALES.md) e [28](./SPEC-28-WINDOW-SUMMARY-SALES.md).
 
 Testes que comparam a resposta inteira da conferência, da lista ou do detalhe ganham as chaves. Os que lançam arquivo com parte sem valor e leem `revenue` em `test_sales_expected.py` passam a confirmar.
 
-**Conflito previsto com a `feat/dashboard`:** `confirming.py` e `model.py` (ver o [roteiro](./ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md) §1.1).
+**Conflito previsto com a `feat/dashboard`:** `confirming.py` e `model.py` (ver o [roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md) §1.1).
 
 ## 9. Critérios de aceite
 
-- [ ] Nenhuma soma parcial chega à contagem sem autor e hora de confirmação.
-- [ ] Com os 15 produtos do rodízio aceitos uma vez, o relatório seguinte não pede nada.
-- [ ] O faturamento e a cobertura gravados nos lançamentos existentes não mudam na migração.
-- [ ] Corpo sem os campos novos responde como hoje.
-- [ ] `alembic upgrade head` e `check` limpos; suíte inteira verde com `TEST_DB=local`.
+- [x] Nenhuma soma parcial chega à contagem sem autor e hora de confirmação.
+- [x] Com os 15 produtos do rodízio aceitos uma vez, o relatório seguinte não pede nada.
+- [x] O faturamento e a cobertura gravados nos lançamentos existentes não mudam na migração.
+- [x] Corpo sem os campos novos responde como hoje.
+- [ ] `alembic upgrade head` e `check` limpos; suíte inteira verde com `TEST_DB=local`. `upgrade` e `check` limpos; **pendente:** a suíte inteira, que roda no fim do grupo C.
 
 ## 10. Casos de teste
 

@@ -2,6 +2,7 @@
 them commits: the transaction belongs to the use case."""
 
 import uuid
+from collections.abc import Sequence
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Protocol
@@ -138,6 +139,17 @@ async def upsert_link(
     )
     assert link is not None
     return link
+
+
+async def mark_sold_without_value(session: AsyncSession, *, company_id: uuid.UUID, keys: Sequence[str]) -> None:
+    """Only the mark: the destination of the link is not touched (Sales 31 §6.2)."""
+    if not keys:
+        return
+    await session.execute(
+        update(SaleProductLink)
+        .where(SaleProductLink.company_id == company_id, SaleProductLink.product_key.in_(keys))
+        .values(sold_without_value=True, updated_at=func.now())
+    )
 
 
 async def delete_link(session: AsyncSession, link: SaleProductLink) -> None:

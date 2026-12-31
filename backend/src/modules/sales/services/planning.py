@@ -22,6 +22,7 @@ from src.modules.sales.database.model import LinkTarget
 from src.modules.sales.schemas.links import CoverageOut
 from src.modules.sales.schemas.postings import ManualLineIn, PostingRequest, PreviewWarningOut
 from src.modules.sales.services import pairing
+from src.modules.sales.services.missing_values import Missing, missing_products
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +39,7 @@ class PlanProduct:
     item_id: uuid.UUID | None
     recipe_code: str | None  # copies for the history
     recipe_name: str | None
+    value_unread: bool = False  # file only (Sales 31)
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,6 +66,7 @@ class Plan:
     requests: list[ExpectedItem]  # one per item, sorted by id, quantities unrounded
     coverage: CoverageOut
     warnings: list[PreviewWarningOut]
+    missing: Missing  # products without value (Sales 31); empty in the manual entry
 
 
 def compute_coverage(products: list[PlanProduct], revenue: Decimal | None = None) -> CoverageOut:
@@ -135,7 +138,10 @@ def _warnings(
     return warnings
 
 
-async def _file_products(session: AsyncSession, ctx: TenantContext, request: PostingRequest) -> list[PlanProduct]:
+async def _file_products(
+    session: AsyncSession, ctx: TenantContext, request: PostingRequest
+) -> tuple[list[PlanProduct], set[str]]:
+    """The products and the keys already accepted without value, from the same links."""
     keys = pairing.check_keys(request.rows)
     links = await repository.links_by_keys(session, company_id=ctx.company_id, keys=keys)
     missing = [row.code for row, key in zip(request.rows, keys, strict=True) if key not in links]
@@ -158,9 +164,10 @@ async def _file_products(session: AsyncSession, ctx: TenantContext, request: Pos
                 item_id=link.item_id,
                 recipe_code=None,
                 recipe_name=None,
+                value_unread=row.value_unread,
             )
         )
-    return products
+    return products, {key for key, link in links.items() if link.sold_without_value}
 
 
 async def _manual_products(
@@ -203,8 +210,9 @@ async def _manual_products(
 
 async def build_plan(session: AsyncSession, ctx: TenantContext, request: PostingRequest) -> Plan:
     """Destinations, formula, coverage and warnings of a posting (§6.3)."""
+    accepted: set[str] = set()
     if request.source == "file":
-        products = await _file_products(session, ctx, request)
+        products, accepted = await _file_products(session, ctx, request)
     else:
         products = await _manual_products(session, ctx, request.lines)
     recipes = await get_production_recipes(session, ctx, {p.recipe_id for p in products if p.recipe_id})
@@ -230,4 +238,5 @@ async def build_plan(session: AsyncSession, ctx: TenantContext, request: Posting
         requests=requests,
         coverage=compute_coverage(products, request.revenue),
         warnings=_warnings(products, recipes, items),
+        missing=missing_products(products, accepted),
     )

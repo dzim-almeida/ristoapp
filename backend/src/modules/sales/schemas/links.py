@@ -25,6 +25,7 @@ class ProductRowIn(BaseModel):
     quantity: SoldQuantity
     unit_price: SaleMoney | None = None
     revenue: SaleMoney | None = None  # None = no value (decision 25)
+    value_unread: bool = False  # the file has a value there that is not a number (Sales 31)
 
 
 class ProductRowsIn(BaseModel):

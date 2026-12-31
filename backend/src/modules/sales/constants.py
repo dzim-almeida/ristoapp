@@ -58,6 +58,8 @@ MANUAL_QUANTITY_MAX = Decimal("999999.999")
 # Review (Sales 05)
 PRODUCTS_MAX = IMPORT_MAX_ROWS
 
+MISSING_PRODUCTS_SHOWN = 20  # products without value named by the review (Sales 31)
+
 # Reversal and history (Sales 08)
 POSTINGS_SEARCH_MAX_LENGTH = 120
 

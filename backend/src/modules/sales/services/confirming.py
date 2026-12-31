@@ -131,6 +131,8 @@ async def build_posting_out(session: AsyncSession, ctx: TenantContext, posting: 
 def _posting_row(ctx: SecurityContext, request: PostingRequest, plan: planning.Plan, *, code_year: int, code_number: int, confirmed_at: datetime) -> SalePosting:
     revenue = plan.coverage.revenue
     has_revenue = revenue.total > 0
+    # Counted here again, never taken from the screen (Sales 31 D3)
+    value_confirmed = request.value_confirmed and plan.missing.count > 0
     file = request.file
     return SalePosting(
         id=uuid.uuid4(),  # known before the flush
@@ -153,6 +155,10 @@ def _posting_row(ctx: SecurityContext, request: PostingRequest, plan: planning.P
         total_units=plan.coverage.units.total,
         covered_units=plan.coverage.units.covered,
         consumption_value=Decimal("0.00"),
+        missing_value_products=plan.missing.count,
+        value_confirmed_at=confirmed_at if value_confirmed else None,
+        value_confirmed_by=ctx.user_id if value_confirmed else None,
+        value_confirmed_by_name=ctx.name if value_confirmed else None,
     )
 
 
@@ -210,6 +216,8 @@ async def confirm_posting(session: AsyncSession, ctx: SecurityContext, request: 
             actor_name=ctx.name,
         )
         await repository.add_products(session, _product_rows(ctx, posting, plan))
+        if posting.value_confirmed_at is not None:  # the blank ones ask nothing from now on (decision 236)
+            await repository.mark_sold_without_value(session, company_id=ctx.company_id, keys=plan.missing.keys)
         infos = await get_stock_items(session, ctx, [request.item_id for request in plan.requests])
         lines = planning.expected_lines(plan.requests, infos)
         await repository.add_lines(
@@ -239,6 +247,7 @@ async def confirm_posting(session: AsyncSession, ctx: SecurityContext, request: 
             "products": len(plan.products),
             "items": len(lines),
             "closed_days_undone": len(reopened),
+            "missing_value_products": plan.missing.count,
         },
     )
     return await build_posting_out(session, ctx, posting)

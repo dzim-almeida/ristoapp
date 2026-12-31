@@ -97,6 +97,9 @@ class PostingRequest(BaseModel):
     # The postings of the review the admin declared to be other sales (decision 217); a pair he did not
     # see stays pending. The review takes the same body and ignores it
     overlap_confirmations: OverlapIds = Field(default_factory=list)
+    # The revenue is right without the products that have no value, file only (decision 236). The review
+    # takes the same body and ignores it
+    value_confirmed: bool = False
 
     @model_validator(mode="after")
     def body_matches_the_source(self) -> Self:
@@ -106,6 +109,8 @@ class PostingRequest(BaseModel):
             raise ValueError("Um registro manual leva só os itens adicionados.")
         if self.source == "file" and self.revenue is not None:
             raise ValueError("O valor total é só do registro manual.")
+        if self.source == "manual" and self.value_confirmed:
+            raise ValueError("A confirmação do faturamento é só de arquivo.")
         return self
 
     @property
@@ -146,6 +151,19 @@ class PreviewWarningOut(BaseModel):
     name: str  # the recipe or the item
 
 
+class MissingProductOut(BaseModel):
+    code: str
+    name: str
+    quantity: Decimal
+    unread: bool  # the file has something there, and it is not a number
+
+
+class MissingValueOut(BaseModel):
+    count: int  # without value and not accepted before; 0 = nothing to confirm
+    accepted: int  # without value, accepted in an earlier posting: only information
+    products: list[MissingProductOut]  # up to 20, the unread first, then the larger quantity
+
+
 class PreviewOut(BaseModel):
     period: PreviewPeriodOut
     overlaps: list[OverlapOut]  # warning only (decision 24)
@@ -156,6 +174,7 @@ class PreviewOut(BaseModel):
     warnings: list[PreviewWarningOut]  # decision 12: inactive recipes still count
     items: list[PreviewItemOut]  # by name
     closed_days: list[date]  # marked as without sales: the confirmation undoes them (decision 214)
+    missing_value: MissingValueOut
 
 
 # --- the confirmed posting (Sales 06 §5) -------------------------------------------------------

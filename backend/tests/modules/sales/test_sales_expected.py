@@ -365,3 +365,52 @@ async def test_nothing_to_read(db_session, ctx, statements):
 
     assert {summary.gaps for summary in empty.values()} == {(SalesGap.EMPTY_WINDOW,)}
     assert statements == []
+
+
+# --- revenue to be confirmed (Sales 31 §10, cases 21 to 23; decision 234) ------------------------
+
+
+def pending_columns() -> dict:
+    """A file posting with one product without value nobody accepted."""
+    return {
+        "source": "file", "file_name": "v.csv", "file_size": 10, "uploaded_at": datetime.now(UTC),
+        "missing_value_products": 1,
+    }  # fmt: skip
+
+
+async def test_a_pending_posting_hides_the_revenue(read, tomato, add_posting):
+    """Sales 31 · case 21."""
+    posting = await add_posting(0, 6, {tomato: ("10", "1.00")}, revenue="700.00", file_hash="a" * 64, **pending_columns())
+
+    summary = await read()
+
+    assert (summary.revenue, summary.covered_revenue, summary.gaps) == (None, None, ())
+    assert refs(summary.incomplete_value) == [ref(posting)]
+    assert summary.without_value == ()
+    assert summary.items == {tomato.id: ItemSales(quantity=Decimal(10), value=Decimal("1.00"))}
+
+
+async def test_a_confirmed_revenue_is_summed(read, add_posting, admin_a):
+    """Sales 31 · case 22."""
+    await add_posting(
+        0, 6, revenue="700.00", file_hash="a" * 64, value_confirmed_at=datetime.now(UTC),
+        value_confirmed_by=admin_a[0].id, value_confirmed_by_name="Admin A", **pending_columns(),
+    )  # fmt: skip
+
+    summary = await read()
+
+    assert (summary.revenue, summary.incomplete_value) == (Decimal("700.00"), ())
+
+
+async def test_a_cancelled_pending_posting_does_not_count(read, add_posting, admin_a):
+    """Sales 31 · case 23."""
+    await add_posting(
+        0, 6, revenue="700.00", file_hash="a" * 64, status="reversed", reversed_at=datetime.now(UTC),
+        reversed_by=admin_a[0].id, reversed_by_name="Admin A", reversal_reason="Arquivo errado mesmo",
+        **pending_columns(),
+    )  # fmt: skip
+    await add_posting(0, 6, revenue="300.00")
+
+    summary = await read()
+
+    assert (summary.revenue, summary.incomplete_value) == (Decimal("300.00"), ())

@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Sales 31](./SPEC-31-INCOMPLETE-REVENUE-SALES.md), [Sales 33](./SPEC-33-OPERATIONAL-DAY-SALES.md) |
+| Dependências | [Sales 31](./completed/SPEC-31-INCOMPLETE-REVENUE-SALES.md), [Sales 33](./SPEC-33-OPERATIONAL-DAY-SALES.md) |
 | Bloqueia     | [Sales 41](./SPEC-41-FRONT-HISTORY-SALES.md) |
 | Referência   | [Acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **258, 261 a 263**, 269 |
 

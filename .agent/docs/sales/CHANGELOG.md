@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-12-13: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Sales 31: faturamento incompleto só vale depois de confirmado (backend)
+**Módulos afetados:** sales (backend), stock-count (só a leitura das vendas). Migração `a77b57b483d2`.
+### Adicionado
+- `POST /postings/{posting_id}/value-confirmation`; `value_confirmed` e `value_unread` no corpo; `missing_value` na conferência; `total_revenue` e `value_pending` na lista; no detalhe, os produtos sem valor e quem confirmou. O produto confirmado em branco não pergunta de novo.
+- `SalesSummary.incomplete_value`: lançamento a confirmar tira o faturamento e a parte com ficha da janela; o consumo esperado não muda.
+### Alterado
+- A migração marca "a confirmar" os lançamentos de arquivo com parte dos produtos sem valor (P2). Faturamento e cobertura gravados não mudam.
+
 ## 2026-12-31 — Sales 30: números do relatório e a pergunta do "Valor" (backend)
 **Módulos afetados:** sales (backend). Migração `142cf00e0f31` (`value_confirmed` em `sale_column_profiles`).
 ### Adicionado

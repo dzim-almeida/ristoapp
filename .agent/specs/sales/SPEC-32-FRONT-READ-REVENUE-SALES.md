@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Sales 30](./completed/SPEC-30-NUMBERS-VALUE-QUESTION-SALES.md), [Sales 31](./SPEC-31-INCOMPLETE-REVENUE-SALES.md) |
+| Dependências | [Sales 30](./completed/SPEC-30-NUMBERS-VALUE-QUESTION-SALES.md), [Sales 31](./completed/SPEC-31-INCOMPLETE-REVENUE-SALES.md) |
 | Bloqueia     | [Sales 34](./SPEC-34-RESALE-SUGGESTIONS-SALES.md) (no ar), Sales 36 e 37, [Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **229 a 238**. **Sem frame no Figma** (decisão do usuário nesta série) |
 

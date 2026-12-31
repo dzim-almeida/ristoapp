@@ -77,7 +77,7 @@ Acordo: [remodelagem das telas de vendas](../../docs/sales/ACORDO-REMODELAGEM-VE
 | Ordem | Spec | Camada | Situação | O que entrega |
 |-------|------|--------|----------|---------------|
 | A1 | [Sales 30](./completed/SPEC-30-NUMBERS-VALUE-QUESTION-SALES.md) | Backend + migração | Concluída (2026-12-31) | `R$`, milhar e número ambíguo; pergunta "por unidade ou total?" |
-| A2 | [Sales 31](./SPEC-31-INCOMPLETE-REVENUE-SALES.md) | Backend + migração | Backlog | Faturamento de parte dos produtos só vale depois de confirmado; faturamento no histórico |
+| A2 | [Sales 31](./completed/SPEC-31-INCOMPLETE-REVENUE-SALES.md) | Backend + migração | Concluída (2026-12-31) | Faturamento de parte dos produtos só vale depois de confirmado; faturamento no histórico |
 | A3 | [Stock-Count 63](../stock-count/SPEC-63-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) | Backend | Backlog | Motivo "faturamento a confirmar" no CMV |
 | A4 | [Sales 32](./SPEC-32-FRONT-READ-REVENUE-SALES.md) | Frontend | Backlog | Pergunta, valores não lidos e faturamento lido nas telas de hoje |
 | A5 | [Stock-Count 64](../stock-count/SPEC-64-FRONT-REVENUE-LABELS-STOCK-COUNT.md) | Frontend | Backlog | Texto do motivo e nome da cobertura na Contagem |
@@ -150,7 +150,7 @@ Prefixo `/api/v1/sales`, `Cache-Control: no-store`, `AdminContext` (exceto `GET 
 | `POST /links/undo` | Sales 18 |
 | `GET /closed-days`, `POST /closed-days`, `DELETE /closed-days/{day}` | Sales 26 |
 | `POST /postings/{posting_id}/overlap-confirmation` | Sales 27 |
-| `POST /postings/{posting_id}/value-confirmation` (planejada) | Sales 31 |
+| `POST /postings/{posting_id}/value-confirmation` | Sales 31 |
 | `GET /missing-days` (planejada) | Sales 40 |
 
 ## 4. Referências

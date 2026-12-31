@@ -57,6 +57,8 @@ class PostingListOut(BaseModel):
     items_count: int  # lines of the posting
     reversed_at: datetime | None
     reversed_by_name: str | None
+    total_revenue: Decimal | None  # None = the posting has no value
+    value_pending: bool  # products without value nobody confirmed yet (Sales 31)
 
 
 class PostingsSummaryOut(BaseModel):
@@ -85,6 +87,10 @@ class PostingDetailOut(PostingOut):
     reversal: PostingReversalOut | None  # filled when status is "reversed"
     pending_overlaps: list[OverlapOut]  # pairs not declared yet, newest first, up to PERIOD_OVERLAPS_SHOWN
     pending_overlaps_total: int
+    missing_value_products: int
+    value_pending: bool
+    value_confirmed_at: datetime | None
+    value_confirmed_by_name: str | None
 
 
 class ReversalIn(BaseModel):

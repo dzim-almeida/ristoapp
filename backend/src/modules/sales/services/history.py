@@ -71,6 +71,8 @@ async def list_postings(session: AsyncSession, ctx: TenantContext, query: Postin
             items_count=aggregates[posting.id][1],
             reversed_at=posting.reversed_at,
             reversed_by_name=posting.reversed_by_name,
+            total_revenue=posting.total_revenue,
+            value_pending=posting.value_pending,
         )
         for posting in postings
     ], total
@@ -113,6 +115,10 @@ async def detail_out(session: AsyncSession, ctx: TenantContext, posting: SalePos
         reversal=reversal,
         pending_overlaps=[periods.overlap_out(other) for other in pending],
         pending_overlaps_total=pending_total,
+        missing_value_products=posting.missing_value_products,
+        value_pending=posting.value_pending,
+        value_confirmed_at=posting.value_confirmed_at,
+        value_confirmed_by_name=posting.value_confirmed_by_name,
     )
 
 

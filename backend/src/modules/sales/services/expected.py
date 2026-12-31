@@ -3,8 +3,9 @@
 
 A posting counts only when its whole period is inside the window. One that crosses an edge, a day with
 no posting and not marked as without sales, or two postings sharing a day that nobody declared to be
-different sales leave the window without comparison, with every reason. A posting without value hides
-only the revenue: the expected consumption depends on quantities alone.
+different sales leave the window without comparison, with every reason. A posting without value, or with a
+revenue of part of the products not confirmed yet, hides only the revenue: the expected consumption
+depends on quantities alone.
 """
 
 import uuid
@@ -61,7 +62,8 @@ class SalesSummary:
     crossing: tuple[PostingRef, ...]
     overlaps: tuple[tuple[PostingRef, PostingRef], ...]  # the pairs not confirmed
     without_value: tuple[PostingRef, ...]  # inside the window, without revenue (decision 219)
-    revenue: Decimal | None  # 2 places; None with a gap or a posting without value
+    incomplete_value: tuple[PostingRef, ...]  # inside the window, revenue of part of the products not confirmed (234)
+    revenue: Decimal | None  # 2 places; None with a gap or a posting without or with incomplete value
     covered_revenue: Decimal | None  # the part with a recipe or a resale item; None along with revenue
     items: Mapping[uuid.UUID, ItemSales] | None  # None with a gap; an item nobody sold is absent
 
@@ -156,10 +158,11 @@ def _summary(
     window: SalesWindow, reading: _Reading, lines: Mapping[uuid.UUID, Sequence[tuple[uuid.UUID, Decimal, Decimal]]]
 ) -> SalesSummary:
     without_value = tuple(p for p in reading.whole if p.total_revenue is None)
+    incomplete = tuple(p for p in reading.whole if p.value_pending)
     revenue = covered = None
     items: dict[uuid.UUID, ItemSales] | None = None
     if not reading.gaps:
-        if not without_value:
+        if not without_value and not incomplete:
             revenue = sum((p.total_revenue for p in reading.whole), Decimal("0.00"))
             covered = sum((p.covered_revenue for p in reading.whole), Decimal("0.00"))
         items = {}
@@ -174,6 +177,7 @@ def _summary(
         crossing=tuple(map(_ref, reading.crossing)),
         overlaps=tuple((_ref(a), _ref(b)) for a, b in reading.overlaps),
         without_value=tuple(map(_ref, without_value)),
+        incomplete_value=tuple(map(_ref, incomplete)),
         revenue=revenue,
         covered_revenue=covered,
         items=items,
