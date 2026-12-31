@@ -70,7 +70,7 @@ Acordo: [vendas de volta à contagem e ao CMV](../../docs/sales/ACORDO-VENDAS-E-
 | 8 | [Stock-Count 61](../stock-count/completed/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | Frontend | Concluída (2026-12-30) | Dia de vendas na finalização e no resultado; faturamento, CMV % e motivos |
 | 9 | [Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Backlog | Religar a leitura, documentos e verificação no navegador |
 
-### Série da remodelagem das telas (em implementação)
+### Série da remodelagem das telas (grupo A implementado)
 
 Acordo: [remodelagem das telas de vendas](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) (decisões 229 a 270). Ordem, publicação e verificação no [roteiro da série](./ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md). As Sales 23 e 24 existem só na `feat/dashboard`.
 
@@ -80,7 +80,7 @@ Acordo: [remodelagem das telas de vendas](../../docs/sales/ACORDO-REMODELAGEM-VE
 | A2 | [Sales 31](./completed/SPEC-31-INCOMPLETE-REVENUE-SALES.md) | Backend + migração | Concluída (2026-12-31) | Faturamento de parte dos produtos só vale depois de confirmado; faturamento no histórico |
 | A3 | [Stock-Count 63](../stock-count/completed/SPEC-63-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) | Backend | Concluída (2026-12-31) | Motivo "faturamento a confirmar" no CMV |
 | A4 | [Sales 32](./completed/SPEC-32-FRONT-READ-REVENUE-SALES.md) | Frontend | Concluída (2026-12-31) | Pergunta, valores não lidos e faturamento lido nas telas de hoje |
-| A5 | [Stock-Count 64](../stock-count/SPEC-64-FRONT-REVENUE-LABELS-STOCK-COUNT.md) | Frontend | Backlog | Texto do motivo e nome da cobertura na Contagem |
+| A5 | [Stock-Count 64](../stock-count/completed/SPEC-64-FRONT-REVENUE-LABELS-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | Texto do motivo e nome da cobertura na Contagem |
 | B1 | [Sales 33](./SPEC-33-OPERATIONAL-DAY-SALES.md) | Backend | Backlog | Dia operacional em todo o módulo |
 | B2 | [Sales 34](./SPEC-34-RESALE-SUGGESTIONS-SALES.md) | Backend | Backlog | Sugestão de item de revenda; ficha inativa de mesmo nome |
 | B3 | [Sales 35](./SPEC-35-PARTIAL-PREVIEW-COLUMNS-SALES.md) | Backend | Backlog | Consumo esperado com produtos a ligar; colunas reconhecidas no erro |

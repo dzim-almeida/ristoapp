@@ -5,7 +5,7 @@
 | Série | 17 specs: Sales 30 a 43, Stock-Count 63 e 64, UI 21 |
 | Acordo | [Remodelagem das telas de vendas](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md), decisões 229 a 270 |
 | Branch | `feat/sales-remodel`, a partir da `feat/sales-cmv` (PR 63). Um commit por spec. PR só a pedido do usuário |
-| Situação | Acordo fechado em 2026-12-31, com P1 a P5 aceitas pelo usuário. Grupo A em implementação |
+| Situação | Acordo fechado em 2026-12-31, com P1 a P5 aceitas pelo usuário. Grupo A implementado em 2026-12-31 (navegador e suíte completa pendentes); B e C não implementados |
 
 Este roteiro fixa a ordem, os cuidados e a verificação. A regra está na spec.
 
@@ -21,7 +21,7 @@ Este roteiro fixa a ordem, os cuidados e a verificação. A regra está na spec.
 | A2 | [Sales 31 — Faturamento incompleto](./completed/SPEC-31-INCOMPLETE-REVENUE-SALES.md) | Backend + migração | A1 | Médio | `tdd`, `migration` |
 | A3 | [Stock-Count 63 — Motivo no CMV](../stock-count/completed/SPEC-63-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) | Backend | A2 | Pequeno | `tdd` |
 | A4 | [Sales 32 — Faturamento lido nas telas de hoje](./completed/SPEC-32-FRONT-READ-REVENUE-SALES.md) | Frontend | A1, A2 | Médio | `tdd`, `design`, `verify` |
-| A5 | [Stock-Count 64 — Textos na Contagem](../stock-count/SPEC-64-FRONT-REVENUE-LABELS-STOCK-COUNT.md) | Frontend | A3 | Pequeno | `tdd` |
+| A5 | [Stock-Count 64 — Textos na Contagem](../stock-count/completed/SPEC-64-FRONT-REVENUE-LABELS-STOCK-COUNT.md) | Frontend | A3 | Pequeno | `tdd` |
 
 **Grupo B — uma página.**
 

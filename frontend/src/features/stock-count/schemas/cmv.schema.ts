@@ -51,6 +51,8 @@ export const cycleSalesSchema = z.object({
   crossing_postings: z.array(salesPostingSchema),
   overlaps: z.array(z.object({ first: salesPostingSchema, second: salesPostingSchema })),
   postings_without_value: z.array(salesPostingSchema),
+  /** Revenue of part of the products, not confirmed yet; absent in an API before Stock-Count 63. */
+  postings_incomplete_value: z.array(salesPostingSchema).default([]),
   covered_percent: decimalTextSchema.nullable(),
 })
 

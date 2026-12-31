@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-21: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Stock-Count 64: faturamento a confirmar e nome da cobertura (frontend)
+**Módulos afetados:** stock-count (frontend). Só aparece com a leitura das vendas ligada.
+### Alterado
+- O ciclo sem CMV % por faturamento a confirmar diz qual lançamento confirmar, com o link no código; "Com ficha" vira "Faturamento com ficha ou revenda", no ciclo e no CMV do período.
+
 ## 2026-12-31 — Stock-Count 63: motivo "faturamento a confirmar" (backend)
 **Módulos afetados:** stock-count (backend). Sem migração; a leitura segue desligada.
 ### Adicionado

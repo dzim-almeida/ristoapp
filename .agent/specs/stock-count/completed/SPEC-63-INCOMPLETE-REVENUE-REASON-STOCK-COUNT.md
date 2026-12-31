@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração |
 | Dependências | [Sales 31](../../sales/completed/SPEC-31-INCOMPLETE-REVENUE-SALES.md), [Stock-Count 60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) |
-| Bloqueia     | [Stock-Count 64](../SPEC-64-FRONT-REVENUE-LABELS-STOCK-COUNT.md), [Stock-Count 62](../SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
+| Bloqueia     | [Stock-Count 64](./SPEC-64-FRONT-REVENUE-LABELS-STOCK-COUNT.md), [Stock-Count 62](../SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **239**, 234, 269; decisão 218 do [acordo do CMV](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) |
 
 > **Revisão 1 (2026-12-31), implementação.** Como a spec pede. O caso 07 ganhou um teste próprio, além do de papéis que já existia. A suíte completa fica para o fim do grupo C ([roteiro da remodelagem](../../sales/ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md) §4).

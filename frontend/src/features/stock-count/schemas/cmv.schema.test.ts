@@ -56,3 +56,11 @@ describe('the sales of the cycle (Stock-Count 61 · case 06)', () => {
     expect(parsed.sales).toEqual(sales)
   })
 })
+
+describe('the postings to be confirmed (Stock-Count 64 · case 04)', () => {
+  it('reads an empty list when an older API does not send them', () => {
+    const { postings_incomplete_value: _postings, ...sales } = SOLD_CYCLE.sales!
+    const parsed = cmvCyclesSchema.parse({ ...CMV_CYCLES, cycles: [{ ...SOLD_CYCLE, sales }] })
+    expect(parsed.cycles[0]!.sales!.postings_incomplete_value).toEqual([])
+  })
+})

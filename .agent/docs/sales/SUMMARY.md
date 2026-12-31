@@ -1,6 +1,6 @@
 # Sales — Resumo da implementação
 
-_Última atualização: 2026-12-31 (remodelagem planejada; aviso de saldo sem uso); 2026-12-30 (série das vendas e do CMV, Sales 25 a 29); 2026-12-23 (Sales 22: insumo ligado ao caixa não troca de unidade); 2026-12-04 (Sales 21: telas sem baixa nem divergência); 2026-11-23 (aviso de divergências; desempenho e crescimento medidos); 2026-11-22 (Sales 18 e 19, UI 16 e o aviso de período mais curto); 2026-11-21 (Sales 16 e 17 e as correções do relatório "Correções para Vendas", depois da série: Transactions 17, Inventory 25, Sales 10 a 15, UI-14 e Inventory 26; verificação final V1 a V14 feita)_
+_Última atualização: 2026-12-31 (grupo A da remodelagem: Sales 30 a 32; aviso de saldo sem uso); 2026-12-30 (série das vendas e do CMV, Sales 25 a 29); 2026-12-23 (Sales 22: insumo ligado ao caixa não troca de unidade); 2026-12-04 (Sales 21: telas sem baixa nem divergência); 2026-11-23 (aviso de divergências; desempenho e crescimento medidos); 2026-11-22 (Sales 18 e 19, UI 16 e o aviso de período mais curto); 2026-11-21 (Sales 16 e 17 e as correções do relatório "Correções para Vendas", depois da série: Transactions 17, Inventory 25, Sales 10 a 15, UI-14 e Inventory 26; verificação final V1 a V14 feita)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -25,6 +25,8 @@ _Última atualização: 2026-12-31 (remodelagem planejada; aviso de saldo sem us
 | Frontend | Telas sem baixa nem divergência: consumo esperado na conferência e no resultado, "Cancelado" e cancelamento só com justificativa, `/vendas/divergencias` redireciona | Sales 21 |
 | Frontend | Correções do relatório: cores de risco no ritmo, duração como campo, busca do registro manual na barra de filtros, conferência abrindo em "Todos", menu "Ações" no resultado | Revisões das Sales 10, 11, 13 e 14 |
 | Backend | Insumo ligado a um produto do caixa não troca de unidade até a ligação ser desfeita | Sales 22 |
+| Backend | Números do relatório no padrão brasileiro, número ambíguo pela pista do arquivo e a pergunta "por unidade ou total?" (salva no perfil); faturamento de parte dos produtos a confirmar, ao lançar ou depois, com o produto "vendido sem valor" lembrado na ligação | Sales 30, 31 |
+| Frontend | Faturamento lido no envio, na conferência, no detalhe e no histórico; pergunta do "Valor", valores e linhas não lidos, produtos sem valor com confirmação; sugestão de item de revenda pronta para a Sales 34 | Sales 32 |
 | Backend + frontend | Total vendido opcional no registro manual; dias sem vendas (marcar, desmarcar e desfazer ao lançar); "São vendas diferentes" para períodos repetidos; leitura única das vendas para a contagem (`public.get_sales_summaries`) | Sales 25 a 29 |
 
 ## Arquivos principais
@@ -78,7 +80,9 @@ Ordem de grandeza: ~35 MB/ano por restaurante no ritmo diário (linhas e índice
 **Sinais para fazer:** uma ação em lote passando de 5 s no Neon; um restaurante com mais de 500 pratos ativos ou relatórios acima de 1.000 produtos; o banco passando de 70% do limite do plano do Neon. As melhorias 1 a 4 não mudam a API nem a tela: uma spec só de backend (Sales 20).
 
 ## Pendências conhecidas
-- **Remodelagem das telas planejada, não implementada** ([acordo](./ACORDO-REMODELAGEM-VENDAS.md), [roteiro](../../specs/sales/ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md)). Até o grupo A dela, **o faturamento pode sair errado sem aviso**: coluna "Valor" com o total é multiplicada pela quantidade, `1.200` em texto vira 1,2, `R$ 49,00` fica sem valor e a soma de parte dos produtos vale como o todo.
+- **Remodelagem das telas** ([acordo](./ACORDO-REMODELAGEM-VENDAS.md), [roteiro](../../specs/sales/ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md)): o **grupo A está implementado** (números certos e faturamento lido). Faltam os grupos B (uma página) e C (histórico e detalhe). Pendentes do grupo A: a suíte completa do backend e do frontend (roda no fim do grupo C) e a verificação no navegador (V1 a V4, 1280, 768 e 390 px, axe), numa sessão corretiva de UX no fim.
+- **Antes de religar o CMV %** (Stock-Count 62): o admin confere no histórico o faturamento dos lançamentos já gravados e cancela o que estiver multiplicado (roteiro §7).
+- Migrações do grupo A: `142cf00e0f31` e `a77b57b483d2`, antes da API no ar. Ordem de publicação: migração, API, frontend.
 - **Vendas ainda não alimentam o CMV nem o relatório da contagem** (`SALES_COMPARISON_ENABLED = False`). Tudo o que a série pede está pronto (Sales 25 a 29 e Stock-Count 59 a 61), menos o grupo A da remodelagem. Falta religar ([Stock-Count 62](../../specs/stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md)), que espera a Sales 24 do Painel ("uma venda é uma porção") chegar à `develop`.
 - As migrações das Sales 26 e 27 foram validadas com `upgrade` e `check`; o `downgrade` delas não foi rodado.
 - Pareamento v2 visto no app local com o relatório real (Pendentes, "Escolher", aceitar e "Selecionar grupo" em Pareados), sem confirmar o diálogo de "Desfazer selecionados" nem o de "Ignorar restantes" contra o backend: os dois estão cobertos por testes da tela e da API.

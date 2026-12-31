@@ -75,8 +75,8 @@ const LINK = 'font-semibold underline underline-offset-2 hover:no-underline focu
           <dd data-part="sales-revenue" class="text-xl font-bold text-text tabular-nums">{{ formatMoney(cycle.revenue ?? '0') }}</dd>
         </div>
         <div v-if="covered" class="flex flex-col gap-0.5">
-          <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Com ficha</dt>
-          <dd data-part="sales-covered" class="text-xl font-bold text-text tabular-nums">{{ covered }} <span class="text-xs font-medium text-text-muted">do faturamento</span></dd>
+          <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Faturamento com ficha ou revenda</dt>
+          <dd data-part="sales-covered" class="text-xl font-bold text-text tabular-nums">{{ covered }}</dd>
         </div>
       </dl>
       <p v-if="period" data-part="sales-period" class="text-xs text-text-muted">{{ period }}</p>

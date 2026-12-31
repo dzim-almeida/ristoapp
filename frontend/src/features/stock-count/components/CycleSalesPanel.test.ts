@@ -43,15 +43,24 @@ const links = () => wrapper!.findAll('a').map((node) => [node.text(), node.attri
 describe('CycleSalesPanel (Stock-Count 61 · cases 13 and 14)', () => {
   it('shows the CMV %, the revenue and how much of it has a recipe, with the days of the sales', async () => {
     await panel(SOLD_CYCLE)
-    expect([text('sales-percent'), text('sales-revenue'), text('sales-covered')]).toEqual(['27,7%', 'R$ 2.800,00', '92% do faturamento'])
+    expect([text('sales-percent'), text('sales-revenue'), text('sales-covered')]).toEqual(['27,7%', 'R$ 2.800,00', '92%'])
     expect(text('sales-period')).toBe('Vendas de 23/11 a 29/11/2026.')
     expect(text('sales-uncovered')).toBe('O restante vem de produtos sem ficha ou em Ignorar. Eles entram no faturamento, mas não no consumo esperado.')
     expect(wrapper!.find('[data-part="sales-reason"]').exists()).toBe(false)
   })
 
+  it('names the covered part as in Vendas', async () => {
+    // Stock-Count 64 · case 03
+    await panel(SOLD_CYCLE)
+    const term = wrapper!.get('[data-part="sales-covered"]').element.previousElementSibling!
+    expect(term.textContent!.trim()).toBe('Faturamento com ficha ou revenda')
+    // The longer label wraps inside its card: never truncated
+    expect(term.className).not.toContain('truncate')
+  })
+
   it('has no sentence about the rest with everything covered', async () => {
     await panel({ ...SOLD_CYCLE, sales: { ...CYCLE_SALES, covered_percent: '100.0' } })
-    expect(text('sales-covered')).toBe('100% do faturamento')
+    expect(text('sales-covered')).toBe('100%')
     expect(wrapper!.find('[data-part="sales-uncovered"]').exists()).toBe(false)
   })
 
