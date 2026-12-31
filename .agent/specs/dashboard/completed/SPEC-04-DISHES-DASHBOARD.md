@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Em andamento (desde 2026-12-31) |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Dashboard 01](../dashboard/completed/SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md), [Sales 44](../sales/completed/SPEC-44-DISH-SALES-READ-SALES.md), [Tech-spec 24](../tech-spec/completed/SPEC-24-DISH-FINANCIALS-CONTRACT-TECH-SPEC.md) e [39](../tech-spec/completed/SPEC-39-DISH-HEALTH-TECH-SPEC.md) |
-| Bloqueia     | [Dashboard 06](../dashboard/SPEC-06-FULL-EXAMPLE-DASHBOARD.md) |
-| Referência   | [Especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.3; [visão](../../docs/dashboard/VISAO-DE-NEGOCIO.md) decisões 15, 19 e 20; Figma telas 1, 4, 5, 6, 11-1 e 14-1; decisão 24 da mesma visão |
+| Dependências | [Dashboard 01](./SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md), [Sales 44](../../sales/completed/SPEC-44-DISH-SALES-READ-SALES.md), [Tech-spec 24](../../tech-spec/completed/SPEC-24-DISH-FINANCIALS-CONTRACT-TECH-SPEC.md) e [39](../../tech-spec/completed/SPEC-39-DISH-HEALTH-TECH-SPEC.md) |
+| Bloqueia     | [Dashboard 06](../SPEC-06-FULL-EXAMPLE-DASHBOARD.md) |
+| Referência   | [Especificação](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.3; [visão](../../../docs/dashboard/VISAO-DE-NEGOCIO.md) decisões 15, 19 e 20; Figma telas 1, 4, 5, 6, 11-1 e 14-1; decisão 24 da mesma visão |
+
+> **Revisão 1 (2026-12-31, implementação):** as funções puras (`dish_rows` e as somas) ficam em `services/dish_rows.py`, e `services/dishes.py` só lê e pagina. Empresa sem nenhum lançamento confirmado responde `recipes`, mesmo com dias marcados sem venda. `cycles` é 0 sem contagem completa e em período vazio. O caso 18 compara 5 e 25 pratos.
 
 ---
 
@@ -129,9 +131,9 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] Sem vendas, os números de cada prato são os da tela da ficha.
-- [ ] Com a chave das vendas ligada ou desligada, muda o conteúdo, não a forma da resposta.
-- [ ] Casos da §10 verdes (só os arquivos desta spec; a suíte completa roda no fim do lote).
+- [x] Sem vendas, os números de cada prato são os da tela da ficha.
+- [x] Com a chave das vendas ligada ou desligada, muda o conteúdo, não a forma da resposta.
+- [x] Casos da §10 verdes (só os arquivos desta spec; a suíte completa roda no fim do lote).
 
 ## 10. Casos de teste
 

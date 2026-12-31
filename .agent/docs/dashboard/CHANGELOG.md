@@ -1,5 +1,10 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-31 — Dashboard 04: `GET /dashboard/dishes/chart` e `GET /dashboard/dishes` (backend)
+**Módulos afetados:** dashboard (backend). Sem migração.
+### Adicionado
+- Custo, CMV % e quantidade vendida de cada prato ativo e item de revenda. As quantidades somam só os ciclos com vendas confiáveis, e a resposta diz quantos entraram. Sem nenhum, vale a ficha de hoje.
+
 ## 2026-12-31 — Dashboard 03: `GET /dashboard/items` (backend)
 **Módulos afetados:** dashboard (backend). Sem migração.
 ### Adicionado
