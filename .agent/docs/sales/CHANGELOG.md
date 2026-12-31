@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-13: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Endereço com um dia que não existe (frontend)
+**Módulos afetados:** sales (frontend). Sales 37 e 41, achado na revisão do fim da série.
+### Corrigido
+- `?de=` e `?ate=` com um dia que não existe (`2026-02-30`) quebravam a tela de lançar e o diálogo dos dias sem vendas; agora o período é ignorado.
+
 ## 2026-12-31 — Sales 43: restos da baixa de estoque (frontend, script e docs)
 **Módulos afetados:** sales, components, transactions e stock-count (entradas próprias nos três).
 ### Removido

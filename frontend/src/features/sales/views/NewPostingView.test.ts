@@ -782,6 +782,14 @@ describe('NewPostingView: leaving, modes and addresses', () => {
     expect(router.currentRoute.value.query).toEqual({ modo: 'manual' })
   })
 
+  it('ignores a day that does not exist in the address', async () => {
+    // Sales 37 §5: an invalid period is ignored, also when only the calendar says so
+    await mountView('/vendas/novo?de=2026-09-31&ate=2026-10-02')
+
+    expect(usePostingDraftStore().period).toEqual({ start: '2026-11-10', end: '2026-11-17' })
+    expect(router.currentRoute.value.query).toEqual({})
+  })
+
   it('says everything is posted when there is nothing to suggest', async () => {
     // Sales 37 §8.2 (decision 251)
     vi.mocked(salesService.getStatus).mockResolvedValue(salesStatus({ posted_until: '2026-11-17' }))

@@ -34,9 +34,8 @@ import {
   SHORTFALLS_NOTICE,
   TO_QUERY,
 } from '../constants'
-import { daySchema } from '../schemas/posting.schema'
 import type { MissingRange, PostingDetail, PostingListEntry, PostingsQuery, Rhythm } from '../types'
-import { operationalToday, rangeTitle, salesRange } from '../utils'
+import { isCalendarDay, operationalToday, rangeTitle, salesRange } from '../utils'
 
 const router = useRouter()
 const route = useRoute()
@@ -99,9 +98,8 @@ const daysToMark = ref<DateRange | null>(null)
 
 /** A range of the URL, only when both days are valid and in order. */
 function queryRange(): DateRange | null {
-  const start = daySchema.safeParse(route.query[FROM_QUERY])
-  const end = daySchema.safeParse(route.query[TO_QUERY])
-  return start.success && end.success && start.data <= end.data ? { start: start.data, end: end.data } : null
+  const [start, end] = [route.query[FROM_QUERY], route.query[TO_QUERY]]
+  return isCalendarDay(start) && isCalendarDay(end) && start <= end ? { start, end } : null
 }
 
 function openClosedDays(): void {

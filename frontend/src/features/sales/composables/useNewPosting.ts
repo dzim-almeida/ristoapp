@@ -19,6 +19,7 @@ import {
   buildPostingRequest,
   computeCounts,
   computeCoverage,
+  isCalendarDay,
   operationalToday,
   postingBarStatus,
   resaleItemIds,
@@ -31,7 +32,6 @@ import { usePeriodCheck } from './usePeriodCheck'
 import { usePeriodSuggestion } from './usePeriodSuggestion'
 import { usePostingPreview } from './usePostingPreview'
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/
 const PERIOD_CODES = new Set(['PERIOD_INVALID', 'PERIOD_TOO_LONG'])
 
 /** The destinations of the products: a change of any asks for a new review. */
@@ -72,7 +72,7 @@ export function useNewPosting() {
   const asked = { [FROM_QUERY]: route.query[FROM_QUERY], [TO_QUERY]: route.query[TO_QUERY] }
   if (asked[FROM_QUERY] !== undefined || asked[TO_QUERY] !== undefined) {
     const [start, end] = [asked[FROM_QUERY], asked[TO_QUERY]]
-    if (typeof start === 'string' && typeof end === 'string' && DAY.test(start) && DAY.test(end) && !periodError({ start, end }, today.value)) {
+    if (isCalendarDay(start) && isCalendarDay(end) && !periodError({ start, end }, today.value)) {
       draft.setPeriod({ start, end })
       filled = true
     }

@@ -263,6 +263,16 @@ describe('SalesView', () => {
     expect(router.currentRoute.value.query).toEqual({})
   })
 
+  it('opens the dialog empty when the address asks for a day that does not exist', async () => {
+    // Sales 41 · §5
+    vi.spyOn(salesService, 'listPostings').mockResolvedValue(postingsPage(POSTINGS))
+    vi.spyOn(salesService, 'listClosedDays').mockResolvedValue([])
+    await mountView('/vendas?abrir=dias-sem-vendas&de=2026-02-30&ate=2026-02-30')
+
+    expect(wrapper!.findComponent(BaseDateRangePicker).props('modelValue')).toEqual({ start: null, end: null })
+    expect(router.currentRoute.value.query).toEqual({})
+  })
+
   it('keeps the whole page when the missing days cannot be read', async () => {
     // Sales 41 · case 06
     vi.spyOn(salesService, 'listPostings').mockResolvedValue(postingsPage(POSTINGS))

@@ -137,6 +137,12 @@ export function formatWeekday(day: string): string {
   return WEEKDAYS[new Date(dayNumber(day) * DAY_MS).getUTCDay()]!
 }
 
+/** A day of the calendar as text: "2026-02-30" has the shape and is not one. For values of the URL:
+ *  the date picker throws on an impossible day. */
+export function isCalendarDay(value: unknown): value is string {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && dayFromNumber(dayNumber(value)) === value
+}
+
 export function addDays(day: string, days: number): string {
   return dayFromNumber(dayNumber(day) + days)
 }
