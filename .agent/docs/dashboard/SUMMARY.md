@@ -1,6 +1,6 @@
 # Dashboard — Resumo da implementação
 
-_Última atualização: 2026-12-31 (Dashboard 06)_
+_Última atualização: 2026-12-31 (Stock-Count 62, fim do lote 2)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -20,9 +20,9 @@ _Última atualização: 2026-12-31 (Dashboard 06)_
 ## Como usar / integrar
 - Toda rota recebe os mesmos parâmetros de período (Dashboard 01 §4.2). De onde vem cada dado da tela: [índice das specs](../../specs/dashboard/README.md).
 - O módulo não refaz conta de outro: os números vêm do `public.py` de quem é dono deles. Ninguém importa o `dashboard`.
-- Com a comparação com vendas desligada, ou sem nenhum lançamento, a resposta tem o mesmo formato, na forma "Sem vendas".
+- A comparação com vendas está ligada desde a Stock-Count 62. Com ela desligada de novo, ou sem nenhum lançamento, a resposta tem o mesmo formato, na forma "Sem vendas".
 
 ## Pendências conhecidas
 - **Lote 3:** as telas. `/painel` ainda mostra a tela provisória (NAV-01).
-- **Decisão D:** o que o admin faz com as vendas lançadas pela conta antiga ([Stock-Count 62](../../specs/stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) §6.4).
+- **Decisão D:** o que o admin faz com as vendas lançadas pela conta antiga ([Stock-Count 62](../../specs/stock-count/completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) §6.4).
 - O total de novembro no "gasto acima do previsto" é 9,8%; a tela 3 do Figma mostra 9,7%, montado com valores já arredondados.

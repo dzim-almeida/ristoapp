@@ -2,13 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Backend (uma constante e testes) + documentação + verificação no navegador |
-| Dependências | Sales [25](../sales/completed/SPEC-25-MANUAL-REVENUE-SALES.md), [26](../sales/completed/SPEC-26-CLOSED-DAYS-SALES.md), [27](../sales/completed/SPEC-27-OVERLAP-CONFIRMATION-SALES.md), [28](../sales/completed/SPEC-28-WINDOW-SUMMARY-SALES.md) e [29](../sales/completed/SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md); Stock-Count [59](./completed/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md), [60](./completed/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) e [61](./completed/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md); **grupo A da remodelagem de vendas:** Sales [30](../sales/completed/SPEC-30-NUMBERS-VALUE-QUESTION-SALES.md), [31](../sales/completed/SPEC-31-INCOMPLETE-REVENUE-SALES.md) e [32](../sales/completed/SPEC-32-FRONT-READ-REVENUE-SALES.md), Stock-Count [68](./completed/SPEC-68-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) e [69](./completed/SPEC-69-FRONT-REVENUE-LABELS-STOCK-COUNT.md) |
-| Bloqueia     | Lote 3 do Painel. É a **última spec do [lote 2](../dashboard/README.md)**, depois da Dashboard 06 |
-| Referência   | [Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisão **228** e §5; [ADR-003 de vendas](../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md); decisão 147 do [acordo da contagem](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) |
+| Dependências | Sales [25](../../sales/completed/SPEC-25-MANUAL-REVENUE-SALES.md), [26](../../sales/completed/SPEC-26-CLOSED-DAYS-SALES.md), [27](../../sales/completed/SPEC-27-OVERLAP-CONFIRMATION-SALES.md), [28](../../sales/completed/SPEC-28-WINDOW-SUMMARY-SALES.md) e [29](../../sales/completed/SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md); Stock-Count [59](./SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md), [60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) e [61](./SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md); **grupo A da remodelagem de vendas:** Sales [30](../../sales/completed/SPEC-30-NUMBERS-VALUE-QUESTION-SALES.md), [31](../../sales/completed/SPEC-31-INCOMPLETE-REVENUE-SALES.md) e [32](../../sales/completed/SPEC-32-FRONT-READ-REVENUE-SALES.md), Stock-Count [68](./SPEC-68-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) e [69](./SPEC-69-FRONT-REVENUE-LABELS-STOCK-COUNT.md) |
+| Bloqueia     | Lote 3 do Painel. É a **última spec do [lote 2](../../dashboard/README.md)**, depois da Dashboard 06 |
+| Referência   | [Acordo](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisão **228** e §5; [ADR-003 de vendas](../../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md); decisão 147 do [acordo da contagem](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) |
 
-> **Revisão 1 (2026-12-31) — dependência nova ([acordo da remodelagem](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) 229 a 239):** só religar depois do grupo A. Hoje o sistema pode multiplicar o faturamento pela quantidade ou somar só parte dos produtos, sem avisar: o CMV % sairia errado com aparência de certo, contra a 218. Antes de ligar, o admin confere no histórico o faturamento dos lançamentos já gravados. Critério de aceite acrescentado na §9.
+> **Revisão 1 (2026-12-31) — dependência nova ([acordo da remodelagem](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) 229 a 239):** só religar depois do grupo A. Hoje o sistema pode multiplicar o faturamento pela quantidade ou somar só parte dos produtos, sem avisar: o CMV % sairia errado com aparência de certo, contra a 218. Antes de ligar, o admin confere no histórico o faturamento dos lançamentos já gravados. Critério de aceite acrescentado na §9.
 
 > **Revisão 2 (2026-12-31):** a `develop` foi unida à `feat/dashboard`, que tem a Sales 24. Dentro dessa branch, o pré-requisito abaixo está cumprido.
 
@@ -21,7 +21,14 @@
 > - **Vendas antigas e tarefas do admin:** §6.4, com a **decisão D** do usuário em aberto.
 > - **Fluxos do navegador** reescritos na §6.3, porque as telas de Vendas mudaram depois do roteiro.
 
-> **Pré-requisito fora da série:** a Sales 24 do Painel ("uma venda é uma porção", hoje na `feat/dashboard`) precisa estar na `develop` antes de religar. Sem ela, o esperado de pratos com mais de uma porção sai errado, contra a decisão 218. Ver o [roteiro](../sales/ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md) §1.1.
+> **Revisão 4 (2026-12-31, implementação):**
+>
+> - **Suíte completa do backend com as vendas ligadas:** 4.969 testes; 4.968 passaram. O que falhou, `test_stock_count_foundation.py::test_the_public_contract_exposes_no_model`, não tem relação com a chave: repetia à mão a lista do contrato, que cresceu nas Stock-Count 70 e 71. Agora ele só confere que nenhum model sai no contrato; os nomes são do `test_architecture.py`. Rodado de novo o arquivo dele: verde.
+> - **Casos 36 e 37** são um teste só, `test_as_it_goes_live`. Com a chave desligada nos arquivos que têm os dois lados, só ele falha, como deve: ele confere a constante de verdade.
+> - **Navegador:** os 12 fluxos conferidos na pilha local, em 1280 px, e os de V8 também em 390 px. O V1 é na finalização, não na validação: a pergunta do dia fica em "Finalizar contagem".
+> - **A decisão D segue em aberto** e não bloqueia esta spec: nenhuma das opções muda o código. O V12 mostrou o problema ("Vendas" maior que o CMV e "Não explicado" negativo) e a saída recomendada: cancelar e lançar de novo acerta os dois.
+
+> **Pré-requisito fora da série:** a Sales 24 do Painel ("uma venda é uma porção", hoje na `feat/dashboard`) precisa estar na `develop` antes de religar. Sem ela, o esperado de pratos com mais de uma porção sai errado, contra a decisão 218. Ver o [roteiro](../../sales/ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md) §1.1.
 
 ---
 
@@ -97,7 +104,7 @@ Os testes da Stock-Count 60 que ligam a constante por `monkeypatch` continuam co
 
 ### 6.3. Verificação no navegador
 
-Com a skill `verify`, no banco local e com contas fictícias. São os fluxos V1 a V10 da §5 do [roteiro](../sales/ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md), com estes ajustes para as telas de hoje:
+Com a skill `verify`, no banco local e com contas fictícias. São os fluxos V1 a V10 da §5 do [roteiro](../../sales/ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md), com estes ajustes para as telas de hoje:
 
 | Fluxo | O que muda em relação ao roteiro |
 |-------|----------------------------------|
@@ -111,7 +118,7 @@ Com a skill `verify`, no banco local e com contas fictícias. São os fluxos V1 
 
 As respostas do Painel com a chave ligada são conferidas por teste (Dashboard 02 a 06). As telas dele são do lote 3.
 
-**Dados.** O caminho é o do [aprendizado de 2026-12-30](../../docs/stock-count/learn/2026-12-30-closed-cycles-for-browser-checks.md): comprar com `received_at` no passado e mover o corte **antes** de validar. `backend/scripts/seed_cmv_cycles.py` monta ciclos pela API, mas todos com a hora de agora, e fechamentos do mesmo dia caem em `empty_window`. O script fica no scratchpad, não versionado. O dia de vendas se confirma pela tela.
+**Dados.** O caminho é o do [aprendizado de 2026-12-30](../../../docs/stock-count/learn/2026-12-30-closed-cycles-for-browser-checks.md): comprar com `received_at` no passado e mover o corte **antes** de validar. `backend/scripts/seed_cmv_cycles.py` monta ciclos pela API, mas todos com a hora de agora, e fechamentos do mesmo dia caem em `empty_window`. O script fica no scratchpad, não versionado. O dia de vendas se confirma pela tela.
 
 ### 6.4. Vendas já lançadas
 
@@ -164,16 +171,16 @@ As notas de revisão da §8 de cada spec da série já devem ter sido aplicadas 
 
 ## 9. Critérios de aceite
 
-- [ ] O grupo A da remodelagem de vendas está na branch: um lançamento com faturamento a confirmar deixa o ciclo sem CMV %, com o motivo.
-- [ ] A Sales 24 do Painel está na branch: vender 1 de um prato de 4 porções espera um quarto da ficha (cumprido na `feat/dashboard`; provado por `test_sales_portions.py`).
-- [ ] `SALES_COMPARISON_ENABLED = True`, e a suíte inteira do backend verde com `TEST_DB=local uv run pytest`.
-- [ ] Os casos com a constante desligada continuam passando por `monkeypatch`.
-- [ ] `grep -rn "switched off\|while SALES_COMPARISON_ENABLED is off"` só acha o que descreve o desligamento por escolha.
-- [ ] `TEST_DB=local` com a chave desligada nos arquivos de teste do Painel e da Contagem que têm os dois lados: verdes, porque cada caso fixa a chave.
-- [ ] A decisão D respondida e a lista de tarefas do admin entregue ao usuário.
-- [ ] Os 12 fluxos da verificação final com a evidência no relatório; o que não deu para verificar fica escrito, com o motivo.
-- [ ] CMV em R$ dos ciclos de teste igual antes e depois de ligar.
-- [ ] `python3 .agent/tools/check_harness.py` sem achados.
+- [x] O grupo A da remodelagem de vendas está na branch: um lançamento com faturamento a confirmar deixa o ciclo sem CMV %, com o motivo.
+- [x] A Sales 24 do Painel está na branch: vender 1 de um prato de 4 porções espera um quarto da ficha (cumprido na `feat/dashboard`; provado por `test_sales_portions.py`).
+- [x] `SALES_COMPARISON_ENABLED = True`, e a suíte inteira do backend verde com `TEST_DB=local uv run pytest`.
+- [x] Os casos com a constante desligada continuam passando por `monkeypatch`.
+- [x] `grep -rn "switched off\|while SALES_COMPARISON_ENABLED is off"` só acha o que descreve o desligamento por escolha.
+- [x] `TEST_DB=local` com a chave desligada nos arquivos de teste do Painel e da Contagem que têm os dois lados: verdes, porque cada caso fixa a chave.
+- [ ] A decisão D respondida (em aberto com o usuário; não bloqueia, Revisão 4). A lista de tarefas do admin está na §6.4.
+- [x] Os 12 fluxos da verificação final com a evidência no relatório; o que não deu para verificar fica escrito, com o motivo.
+- [x] CMV em R$ dos ciclos de teste igual antes e depois de ligar.
+- [x] `python3 .agent/tools/check_harness.py` sem achados.
 
 ## 10. Casos de teste
 

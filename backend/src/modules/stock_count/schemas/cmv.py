@@ -130,9 +130,9 @@ class CycleOut(BaseModel):
     composition: CycleCompositionOut
     partial_counts: int  # partial counts validated inside it: the screen explains the average cost (ADR-003 §3)
     revisions: list[CycleRevisionOut]  # oldest first; empty = never revised
-    revenue: Decimal | None  # None while the comparison is off or not reliable
+    revenue: Decimal | None  # None without a reliable revenue
     cmv_percent: Decimal | None  # 2 places, idem
-    sales: CycleSalesOut | None  # None while SALES_COMPARISON_ENABLED is off
+    sales: CycleSalesOut | None  # None only with the comparison off by choice
 
 
 class IncompleteCycleOut(BaseModel):

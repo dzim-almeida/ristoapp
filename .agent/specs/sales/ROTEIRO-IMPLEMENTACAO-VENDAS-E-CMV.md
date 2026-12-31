@@ -6,7 +6,7 @@
 | Acordo | [Vendas de volta à contagem e ao CMV](../../docs/sales/ACORDO-VENDAS-E-CMV.md), decisões 205 a 228 |
 | ADR | [ADR-003](../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md) |
 | Branch | `feat/sales-cmv` (uma para a série, um commit por spec, PR único para a `develop` no fim, só a pedido do usuário) |
-| Situação | Passos 1 a 8 implementados em 2026-12-30. Passo 9 (religar) parado: a Sales 24 ainda não está na `develop` |
+| Situação | **Concluída.** Passos 1 a 8 em 2026-12-30; passo 9 (religar) em 2026-12-31, na `feat/dashboard`, com os fluxos V1 a V12 conferidos |
 
 Este roteiro fixa a ordem, os cuidados e a verificação. A regra está na spec.
 
@@ -24,7 +24,7 @@ Este roteiro fixa a ordem, os cuidados e a verificação. A regra está na spec.
 | 6 | [Stock-Count 60 — Vendas no CMV e no relatório](../stock-count/completed/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) | `stock-count` | Backend | 4, 5 | `tdd` |
 | 7 | [Sales 29 — Telas de vendas](./completed/SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) | `sales` | Frontend | 1, 2, 3 | `tdd`, `design` |
 | 8 | [Stock-Count 61 — Telas da contagem e do CMV](../stock-count/completed/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | `stock-count` | Frontend | 6, 7 | `tdd`, `design` |
-| 9 | [Stock-Count 62 — Religar](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | `stock-count` | Backend + docs | todas, **e a Sales 24 do Painel na `develop`** (§1.1) | `tdd`, `verify` |
+| 9 | [Stock-Count 62 — Religar](../stock-count/completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | `stock-count` | Backend + docs | todas, **e a Sales 24 do Painel na `develop`** (§1.1) | `tdd`, `verify` |
 
 ```mermaid
 flowchart LR
@@ -38,6 +38,8 @@ flowchart LR
 **Cadeia de migração:** `d953578246e2` (head em 2026-12-30, já com a `develop` unida) → Sales 26 → Sales 27 → Stock-Count 59. Antes de gerar cada uma, `uv run alembic heads`. Se a `develop` ganhou migração nova, parar e avisar (skill `migration` §1.3).
 
 ### 1.1. Trabalho paralelo: a `feat/dashboard`
+
+> **Resolvido (2026-12-31):** a `develop` foi unida à `feat/dashboard`, e o passo 9 foi feito nela. A Sales 24 chega à `develop` no mesmo PR do Painel.
 
 A `feat/dashboard`, ainda fora da `develop` em 2026-12-30, tem as **Sales 23** (custo do prato gravado na venda) e **Sales 24** (uma venda é uma porção). Por isso esta série começa na 25.
 

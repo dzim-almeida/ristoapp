@@ -84,7 +84,7 @@ Não importa de outra feature: os atalhos usam a rota pelo nome.
 
 ## 5. Vendas ligadas e a forma "Sem vendas"
 
-A comparação com vendas volta no fim do lote 2 ([Stock-Count 62](../../specs/stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md), liberada pelo usuário em 2026-12-31). A API responde sempre no mesmo formato.
+A comparação com vendas foi religada em 2026-12-31, no fim do lote 2 ([Stock-Count 62](../../specs/stock-count/completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md), liberada pelo usuário). A API responde sempre no mesmo formato.
 
 A forma "Sem vendas" (tela 5 do Figma) continua existindo: "Saída sem registro" no caminho, pratos pelas fichas e CMV em R$ por ciclo. Ela aparece quando:
 

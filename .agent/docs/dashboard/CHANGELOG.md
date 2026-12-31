@@ -1,5 +1,10 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-31 — Fim do lote 2: vendas religadas (Stock-Count 62)
+**Módulos afetados:** stock-count (backend).
+### Alterado
+- O Painel passa a responder CMV %, "Vendas" no caminho e gasto acima do previsto, sem mudança no código dele.
+
 ## 2026-12-31 — Dashboard 06: o exemplo completo (testes)
 **Módulos afetados:** dashboard (testes e documentos).
 ### Adicionado

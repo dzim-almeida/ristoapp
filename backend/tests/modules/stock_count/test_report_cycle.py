@@ -1,4 +1,5 @@
-"""The cycle in the report of a count, the losses of the ledger and the sales switched off (Stock-Count 30 §10, cases 25 to 29)."""
+"""The cycle in the report of a count, the losses of the ledger and the sales without a
+confirmed day (Stock-Count 30 §10, cases 25 to 29)."""
 
 from decimal import Decimal
 
@@ -76,12 +77,12 @@ async def test_losses_of_the_ledger(client, as_admin, add_movement, tomato):  # 
     assert (item["losses"], item["losses_value"]) == ("0.300", "6.00")
 
 
-async def test_sales_do_not_enter_the_report(client, as_admin, tomato, make_posting):  # noqa: F811
-    """Case 29 (147)."""
+async def test_a_closing_without_a_confirmed_day_is_not_compared(client, as_admin, tomato, make_posting):  # noqa: F811
+    """Case 29, revised by Stock-Count 62: the only item of the company, so each count is a closing."""
     await counted(client, as_admin, tomato, "10")
     await make_posting()
     second, _ = await counted(client, as_admin, tomato, "7")
 
     item = row_of(await report_of(client, as_admin, second), "Tomate")
 
-    assert (item["expected"], item["expected_value"], item["sales_gaps"]) == (None, None, [])
+    assert (item["expected"], item["expected_value"], item["sales_gaps"]) == (None, None, ["sales_day_unconfirmed"])

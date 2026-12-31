@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-31: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Vendas religadas na Contagem (Stock-Count 62)
+**Módulos afetados:** stock-count (backend). Sem mudança no código de vendas.
+### Alterado
+- Os lançamentos passam a dar o CMV %, "Vendas" na composição do CMV e o esperado por insumo no relatório da contagem.
+
 ## 2026-12-31 — Sales 44: quanto cada prato vendeu no período (backend)
 **Módulos afetados:** sales (backend). Sem rota, sem migração.
 ### Adicionado

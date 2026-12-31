@@ -96,7 +96,7 @@ Os números do topo, os blocos e os cálculos estão na [especificação, §3 e 
 |------|--------|--------------|
 | **Custo do prato em cada lançamento de vendas** | Hoje a venda guarda o custo teórico por insumo, não por prato. É o mais urgente: só vale daqui para frente. Lançamentos antigos aparecem como "estimado", com o custo atual da ficha | Média |
 | ~~Foto do valor em estoque por grupo~~ | Não é mais necessária: a contagem completa já grava o grupo de cada insumo (decisão 22) | — |
-| **Religar a comparação com vendas** | Base do CMV % e do gasto acima do previsto. Revê a decisão 147 da Contagem | Média a alta |
+| ~~Religar a comparação com vendas~~ (feito, Stock-Count 62) | Base do CMV % e do gasto acima do previsto. Revê a decisão 147 da Contagem | Média a alta |
 | **Agrupamento dos ciclos por mês** | Regra de leitura, sem tabela | Baixa |
 
 O resto é consulta sobre dados já gravados.
@@ -137,7 +137,7 @@ Os avisos atuais eram um pedido do piloto: **avisar a equipe** de que não entra
 | 17 | Gráficos em SVG próprio, sem biblioteca nova (2026-12-27) | D3, Unovis e ECharts: as partes difíceis seriam código próprio de qualquer forma |
 | 18 | Conformidade com o Figma no conteúdo do Painel. No menu, no topo e no rodapé, só os textos | Copiar tudo: o sino e o "Servidor Online" não têm função real por trás |
 | 19 | O custo do prato na venda sai antes do resto, como entrega separada | Junto com o Painel: mais vendas ficariam "estimadas" |
-| 20 | A comparação com vendas volta no fim do lote 2 ([Stock-Count 62](../../specs/stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md)), junto com o Painel. **Liberada pelo usuário em 2026-12-31** ("Sim eu libero a religacao"); muda a decisão de 2026-12-27, que a deixava para o futuro. A versão "Sem vendas" continua para quem não lança vendas ou não confirmou os dias | Painel sem vendas para todos no começo |
+| 20 | **Religada em 2026-12-31.** A comparação com vendas volta no fim do lote 2 ([Stock-Count 62](../../specs/stock-count/completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md)), junto com o Painel. **Liberada pelo usuário em 2026-12-31** ("Sim eu libero a religacao"); muda a decisão de 2026-12-27, que a deixava para o futuro. A versão "Sem vendas" continua para quem não lança vendas ou não confirmou os dias | Painel sem vendas para todos no começo |
 | 21 | O dia sem funcionamento é marcado em Vendas. **Pronto** como "Dias sem vendas" (Sales 26) | Cadastrar as folgas fixas da semana |
 | 22 | O grupo de cada insumo no passado vem do que a contagem completa já grava. Nas contagens antigas, vale o grupo atual. **Substitui a tabela das decisões 5 e 6** | Tabela nova com a foto do estoque |
 | 23 | "Produção" tem o mesmo valor na Contagem e no Painel, sem o preparo usado em outro preparo (decisão A do lote 2; usuário, 2026-12-31: "Aprovo tudo") | Só o Painel descontar: dois valores para o mesmo nome |
@@ -190,7 +190,7 @@ Conferido em 2026-12-26, só por leitura do código.
 |------|------|
 | Ciclos, ciclo incompleto e contagem incompleta tirando dois ciclos | `backend/src/modules/stock_count/services/cmv.py` (`build_cycles`, `Cycle.closed`) |
 | Contagem tardia e registro do fechamento | `backend/src/modules/stock_count/services/closings.py` |
-| Comparação com vendas desligada | `backend/src/modules/stock_count/constants.py` (`SALES_COMPARISON_ENABLED`) |
+| Comparação com vendas (religada em 2026-12-31) | `backend/src/modules/stock_count/constants.py` (`SALES_COMPARISON_ENABLED`) |
 | Consumo teórico por insumo gravado na venda | `backend/src/modules/sales/database/model.py` (`SalePostingLine`) |
 | Venda sem custo por prato | `backend/src/modules/sales/database/model.py` (`SalePostingProduct`) |
 | Preço pago, fornecedor e data do fato | `backend/src/modules/inventory/database/model.py` (`StockMovement`) |

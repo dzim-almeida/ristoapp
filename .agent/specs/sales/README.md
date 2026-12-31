@@ -1,8 +1,8 @@
-# Specs de Vendas e baixa de estoque (`sales`) — RistoApp
+# Specs de Vendas (`sales`) — RistoApp
 
-Índice das specs do módulo `sales`: o administrador lança as vendas por arquivo CSV/Excel do caixa, por produto ou por registro manual, e o sistema baixa os insumos pelas fichas técnicas. O planejamento está no [acordo](../../docs/sales/ACORDO.md), nas ADRs ([001](../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) e [002](../../docs/sales/adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md)) e no [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
+Índice das specs do módulo `sales`: o administrador lança as vendas por arquivo CSV/Excel do caixa, por produto ou por registro manual, e o sistema calcula o que as fichas esperavam, para comparar com a contagem e o CMV. As vendas não mexem no estoque desde a Sales 20. O planejamento está no [acordo](../../docs/sales/ACORDO.md), nas ADRs ([001](../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) e [002](../../docs/sales/adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md)) e no [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 
-**Situação do módulo:** backend implementado em 2026-11-19 (Inventory 23 e 24, Transactions 18, Sales 01 a 09, na `feat/sales`); frontend (Transactions 17, Inventory 25 e 26, Sales 10 a 15, UI-14) em backlog. As 23 specs foram escritas em 2026-11-18; revisões feitas na escrita e na implementação estão como notas no topo de cada spec. A numeração das tabelas abaixo é a definitiva.
+**Situação do módulo:** implementado (até a Sales 44), com a leitura das vendas no CMV ligada desde 2026-12-31 (Stock-Count 62). Da primeira série: backend implementado em 2026-11-19 (Inventory 23 e 24, Transactions 18, Sales 01 a 09, na `feat/sales`); frontend (Transactions 17, Inventory 25 e 26, Sales 10 a 15, UI-14) implementado depois. As 23 specs foram escritas em 2026-11-18; revisões feitas na escrita e na implementação estão como notas no topo de cada spec. A numeração das tabelas abaixo é a definitiva.
 
 **Como usar este índice:** encontre a spec na tabela e abra só ela, quando existir.
 
@@ -68,7 +68,7 @@ Acordo: [vendas de volta à contagem e ao CMV](../../docs/sales/ACORDO-VENDAS-E-
 | 6 | [Stock-Count 60](../stock-count/completed/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) | Backend | Concluída (2026-12-30) | CMV %, motivos e composição com vendas; relatório pela mesma data |
 | 7 | [Sales 29](./completed/SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) | Frontend | Concluída (2026-12-30) | Valor no manual, dias sem vendas e período repetido nas telas |
 | 8 | [Stock-Count 61](../stock-count/completed/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | Frontend | Concluída (2026-12-30) | Dia de vendas na finalização e no resultado; faturamento, CMV % e motivos |
-| 9 | [Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Backlog | Religar a leitura, documentos e verificação no navegador |
+| 9 | [Stock-Count 62](../stock-count/completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Concluída (2026-12-31) | Religar a leitura, documentos e verificação no navegador |
 
 ### Série da remodelagem das telas (implementada; navegador pendente)
 

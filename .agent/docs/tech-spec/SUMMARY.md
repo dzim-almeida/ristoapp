@@ -1,6 +1,6 @@
 # Fichas Técnicas (`tech-spec`) — Resumo da implementação
 
-_Última atualização: 2026-12-31 (develop junta na `feat/dashboard`); 2026-12-30 (Tech-spec 25 a 38: importação de pratos e preparos e revisão das fichas, juntas); 2026-12-27 (Tech-spec 24: custo, preço e CMV % dos pratos no contrato público); 2026-12-23 (Tech-spec 23: fichas na troca de unidade do insumo); 2026-12-12 (Tech-spec 20 e 21, fim da série dos grupos); 2026-11-06 (Tech-spec 10 e 11, série da parte 3 do `production`); 2026-10-26 (Tech-spec 08, fim da série; verificação final feita)_
+_Última atualização: 2026-12-31 (Tech-spec 39, selo do prato no contrato público); 2026-12-31 (develop junta na `feat/dashboard`); 2026-12-30 (Tech-spec 25 a 38: importação de pratos e preparos e revisão das fichas, juntas); 2026-12-27 (Tech-spec 24: custo, preço e CMV % dos pratos no contrato público); 2026-12-23 (Tech-spec 23: fichas na troca de unidade do insumo); 2026-12-12 (Tech-spec 20 e 21, fim da série dos grupos); 2026-11-06 (Tech-spec 10 e 11, série da parte 3 do `production`); 2026-10-26 (Tech-spec 08, fim da série; verificação final feita)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -33,6 +33,7 @@ _Última atualização: 2026-12-31 (develop junta na `feat/dashboard`); 2026-12-
 | Frontend | Lista com colunas por tipo, "Custo incompleto" e cartões no celular | Tech-spec 36 |
 | Frontend | Formulário com custos que somam o total, aviso do insumo sem custo, pergunta antes de sair e cópia (`?copiar={id}`) | Tech-spec 37 |
 | Frontend | Página de detalhe para todos os papéis e para o aparelho, com exclusão, duplicação e histórico; edição em rota própria | Tech-spec 38 |
+| Backend | `dish_cmv` no contrato público: CMV % e selo de qualquer custo e preço, com a régua da ficha, para o Painel | Tech-spec 39 |
 
 ## Arquivos principais
 - `backend/src/modules/recipes/` — `routers/`, `services/` (`recipes.py`, `listing.py`, `composition.py`, `costing.py`, `tree.py`, `import_*.py` e `imports.py` da importação, `single_dish.py`), `costing.py` (contas puras), `database/`, `schemas/`

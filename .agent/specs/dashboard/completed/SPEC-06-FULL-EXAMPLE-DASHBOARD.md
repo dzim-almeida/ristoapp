@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-31) |
 | Camada       | Backend (só testes e documentos) |
 | Dependências | Dashboard [01](./SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md), [02](./SPEC-02-CMV-DASHBOARD.md), [03](./SPEC-03-ITEMS-LIST-DASHBOARD.md), [04](./SPEC-04-DISHES-DASHBOARD.md) e [05](./SPEC-05-PURCHASES-DASHBOARD.md) |
-| Bloqueia     | [Stock-Count 62](../../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md), que fecha o lote |
+| Bloqueia     | [Stock-Count 62](../../stock-count/completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md), que fecha o lote |
 | Referência   | [Especificação](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §10; Figma telas 1, 2 e 5 |
 
 ---

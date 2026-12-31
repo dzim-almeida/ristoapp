@@ -117,7 +117,7 @@ class Parts:
 
     @property
     def unexplained(self) -> Decimal:
-        """Raw that left the stock and did not become semi (decision 85). With sales off (147) it holds the
+        """Raw that left the stock and did not become semi (decision 85). Without the sales of the cycle it holds the
         direct use in dishes as well (COMO-FUNCIONA): never called theft (decision 117)."""
         return self.raw_counted - self.semi_produced
 

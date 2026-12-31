@@ -327,7 +327,7 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 | 5 | [Stock-Count 59 — Último dia de vendas no fechamento](./completed/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) | Backend + migração | Concluída (2026-12-30) | 205, 207 a 211 | Sales 27 |
 | 6 | [Stock-Count 60 — Vendas no CMV e no relatório, pela mesma data](./completed/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) | Backend | Concluída (2026-12-30) | 206, 211, 218, 221, 222, 224 a 226 | Sales 28, Stock-Count 59 |
 | 8 | [Stock-Count 61 — Dia de vendas, faturamento e CMV % nas telas](./completed/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | Frontend | Concluída (2026-12-30) | 205 a 211, 218, 221, 222, 224 | Stock-Count 60, Sales 29 |
-| 9 | [Stock-Count 62 — Religar as vendas](./SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Backlog, liberada em 2026-12-31: fecha o lote 2 do Painel | 228 | todas |
+| 9 | [Stock-Count 62 — Religar as vendas](./completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Concluída (2026-12-31) | 228 | todas |
 
 **Da remodelagem de vendas** ([acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md), decisões 239 e 258; [roteiro](../sales/ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md)), antes da 62:
 
@@ -366,4 +366,4 @@ Leituras que o [Painel](../dashboard/README.md) precisa. Escritas e aprovadas pe
 | [Stock-Count 70](./completed/SPEC-70-CLOSINGS-READ-STOCK-COUNT.md) | Backend | Concluída (2026-12-31) | Contagens completas, grupo gravado de cada insumo e dias de vendas do ciclo no `public.py` |
 | [Stock-Count 71](./completed/SPEC-71-CMV-READING-STOCK-COUNT.md) | Backend | Concluída (2026-12-31) | CMV dos ciclos por insumo e por caminho, estoque contado e previsto pelas fichas |
 | [Stock-Count 72](./completed/SPEC-72-NESTED-PRODUCTION-STOCK-COUNT.md) | Backend | Concluída (2026-12-31) | "Produção" sem o preparo usado em outro preparo. |
-| [Stock-Count 62](./SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Backlog | Última do lote: religa as vendas |
+| [Stock-Count 62](./completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Concluída (2026-12-31) | Última do lote: religa as vendas |

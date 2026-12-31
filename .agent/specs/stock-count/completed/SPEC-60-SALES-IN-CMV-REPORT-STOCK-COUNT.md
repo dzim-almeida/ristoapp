@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI), sem migração |
 | Dependências | [Sales 28](../../sales/completed/SPEC-28-WINDOW-SUMMARY-SALES.md), [Stock-Count 59](./SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) |
-| Bloqueia     | [Stock-Count 61](./SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md), [Stock-Count 62](../SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
+| Bloqueia     | [Stock-Count 61](./SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md), [Stock-Count 62](./SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões **206**, 209, **211**, 216, **218**, 219, **221**, **222**, 223, **224**, **225**, **226**, 220, 227; §1.3 (medições); fatos F2, F3, F8 e F9 |
 
 > **Revisão (2026-12-31) — planejada, ainda não implementada ([acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) 239):** entra o motivo `incomplete_value`, faturamento a confirmar ([Stock-Count 68](./SPEC-68-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md)).

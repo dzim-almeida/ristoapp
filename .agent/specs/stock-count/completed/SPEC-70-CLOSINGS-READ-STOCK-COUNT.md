@@ -94,7 +94,7 @@ Para cada contagem, os insumos que ela exigiu (`stock_count_closing_items`), pel
 
 ### 6.4. A chave das vendas nos testes
 
-A [Stock-Count 62](../SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) liga `SALES_COMPARISON_ENABLED` no fim do lote. Por isso, **todo teste novo do lote que dependa das vendas fixa a chave**, ligada ou desligada, com `switch_sales`, que troca o valor nos módulos que importam a constante. Assim nada quebra quando ela mudar, e o caminho de volta continua provado. O código novo do lote pergunta por `sales_comparison_on()`, sem importar a constante em mais nenhum arquivo.
+A [Stock-Count 62](./SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) liga `SALES_COMPARISON_ENABLED` no fim do lote. Por isso, **todo teste novo do lote que dependa das vendas fixa a chave**, ligada ou desligada, com `switch_sales`, que troca o valor nos módulos que importam a constante. Assim nada quebra quando ela mudar, e o caminho de volta continua provado. O código novo do lote pergunta por `sales_comparison_on()`, sem importar a constante em mais nenhum arquivo.
 
 ## 7. Decisões desta spec
 
