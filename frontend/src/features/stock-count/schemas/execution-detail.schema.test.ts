@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { EXECUTIONS, executionDetail, executionInProgress } from '../test-support/fixtures'
+import { EXECUTIONS, executionDetail, executionInProgress, SALES_DAY } from '../test-support/fixtures'
 import { executionSchema } from './execution-detail.schema'
 import { executionListSchema } from './execution.schema'
 
@@ -28,5 +28,14 @@ describe('the cards of the execution (Stock-Count 56 · case 37)', () => {
     const missing: Record<string, unknown> = { ...base.groups[0] }
     delete missing.submitted_at
     expect(executionSchema.safeParse({ ...base, groups: [missing] }).success).toBe(false)
+  })
+})
+
+describe('the day of sales of a closing (Stock-Count 61 · case 06)', () => {
+  it('reads it, and reads as null what an older API does not send', () => {
+    expect(executionSchema.parse(executionDetail({ sales_day: SALES_DAY })).sales_day).toEqual(SALES_DAY)
+    const older: Record<string, unknown> = { ...executionDetail() }
+    delete older.sales_day
+    expect(executionSchema.parse(older).sales_day).toBeNull()
   })
 })

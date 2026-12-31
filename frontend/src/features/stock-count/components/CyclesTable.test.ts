@@ -6,7 +6,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { CYCLE_ROUTE_NAME } from '../constants'
-import { CYCLES } from '../test-support/fixtures'
+import { CYCLE_SALES, CYCLES } from '../test-support/fixtures'
 import { mockScreenWidth } from '../test-support/test-screen'
 import CyclesTable from './CyclesTable.vue'
 
@@ -19,7 +19,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function mountTable() {
+async function mountTable(cycles = CYCLES) {
   const empty = { render: () => null }
   const router = createRouter({
     history: createMemoryHistory(),
@@ -29,7 +29,7 @@ async function mountTable() {
     ],
   })
   await router.push('/contagem')
-  wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(CyclesTable, { cycles: CYCLES })) }, { attachTo: document.body, global: { plugins: [router] } })
+  wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(CyclesTable, { cycles })) }, { attachTo: document.body, global: { plugins: [router] } })
   await flushPromises()
 }
 
@@ -56,5 +56,39 @@ describe('CyclesTable', () => {
     expect(cards[0]!.get('[data-part="cycle-code"]').element.tagName).toBe('A')
     expect(cards.map((card) => card.get('[data-part="cycle-total"]').text())).toEqual(['R$ 689,40', 'R$ 1.436,05', 'R$ 761,20'])
     expect(cards.map((card) => card.get('[data-part="cycle-situation"]').text())).toEqual(['Fechado', 'Fechado', 'Revisado em 06/12'])
+  })
+})
+
+describe('CyclesTable with the sales read (Stock-Count 61 · case 16)', () => {
+  const SOLD = [
+    { ...CYCLES[0]!, revenue: '2800.00', cmv_percent: '24.62', sales: CYCLE_SALES },
+    { ...CYCLES[1]!, sales: { ...CYCLE_SALES, reasons: ['missing_days', 'missing_value'] } },
+    { ...CYCLES[2]!, sales: { ...CYCLE_SALES, reasons: ['sales_day_unconfirmed'] } },
+  ]
+  const column = (part: string) => wrapper!.findAll(`[data-part="${part}"]`).map((node) => node.text())
+  const headers = () => wrapper!.findAll('thead th').map((node) => node.text())
+
+  it('keeps the four columns of today without the sales', async () => {
+    mockScreenWidth(1280)
+    await mountTable()
+    expect(headers()).toEqual(['Ciclo', 'Contagem', 'CMV fechado', 'Situação'])
+  })
+
+  it('has the revenue and the CMV %, or the first reason with the way to the cycle', async () => {
+    mockScreenWidth(1280)
+    await mountTable(SOLD)
+    expect(headers()).toEqual(['Ciclo', 'Contagem', 'CMV fechado', 'Faturamento', 'CMV %', 'Situação'])
+    expect(column('cycle-revenue')).toEqual(['R$ 2.800,00', '—', '—'])
+    expect(column('cycle-percent')).toEqual(['24,6%', 'Faltam vendas', 'Dia não confirmado'])
+    expect(wrapper!.findAll('[data-part="cycle-percent"] a').map((node) => node.attributes('href'))).toEqual(
+      [SOLD[1]!, SOLD[2]!].map((cycle) => `/contagem/cmv/ciclos/${cycle.end.execution.id}`),
+    )
+  })
+
+  it('puts both in the card on a phone', async () => {
+    mockScreenWidth(390)
+    await mountTable(SOLD)
+    expect(column('cycle-revenue')).toEqual(['R$ 2.800,00', '—', '—'])
+    expect(column('cycle-percent')).toEqual(['24,6%', 'Faltam vendas', 'Dia não confirmado'])
   })
 })

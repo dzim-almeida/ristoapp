@@ -92,6 +92,30 @@ class CancelRequest(BaseModel):
     reason: Reason
 
 
+class FinalizeRequest(BaseModel):
+    """The optional body of the finalization."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    last_sales_day: date | None = None  # closings only; None keeps what is there (decisions 209 and 211)
+
+
+class SalesDayRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    last_sales_day: date
+
+
+class SalesDayOut(BaseModel):
+    """The last day of sales a closing includes (sales decisions 205 to 211). Admin only."""
+
+    suggested: date | None  # by the latest measurement; None before any
+    confirmed: date | None  # None: no CMV % (209)
+    earliest: date  # the limits of decision 208
+    latest: date
+    spans_days: bool  # the measurements lead to different suggestions
+
+
 class ExecutionOrigin(StrEnum):
     ROUTINE = "routine"
     AD_HOC = "ad_hoc"
@@ -216,6 +240,7 @@ class ExecutionOut(ExecutionListOut):
     last_saved_at: datetime | None
     groups: list[GroupProgressOut]
     overlaps: list[OverlapOut]
+    sales_day: SalesDayOut | None  # closings only, admin only, while the sales are read (sales decision 227)
 
 
 class PreviewGroupOut(BaseModel):

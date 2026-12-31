@@ -6,7 +6,7 @@ import { h } from 'vue'
 import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router'
 
 import type { Role } from '@/features/auth/types'
-import { BaseDecimalInput, BaseIconButton, BaseInput, BaseSegmentedControl, BaseTooltipProvider } from '@/shared/components'
+import { BaseDecimalInput, BaseIconButton, BaseInput, BaseProgress, BaseSegmentedControl, BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME } from '../constants'
 import { executionInProgress, executionItem, ITEM_LABELS, SEMI_ITEM, NOW, page, PENDING_ITEM } from '../test-support/fixtures'
@@ -14,6 +14,7 @@ import { stockCountService } from '../service'
 import { mockScreenWidth } from '../test-support/test-screen'
 import { signIn } from '../test-support/test-utils'
 import type { Execution, ExecutionItem } from '../types'
+import MeasureItemCard from '../components/MeasureItemCard.vue'
 import MeasureView from './MeasureView.vue'
 
 const SELF = { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza' }
@@ -44,10 +45,11 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function mountView(execution: Execution, items: ExecutionItem[] = [executionItem(), PENDING_ITEM], role: Role = 'stockist', query = '', wholeCount: ExecutionItem[] = items) {
+async function mountView(execution: Execution, items: ExecutionItem[] | null = [executionItem(), PENDING_ITEM], role: Role = 'stockist', query = '', wholeCount: ExecutionItem[] = items ?? []) {
   signIn(role)
   vi.spyOn(stockCountService, 'getExecution').mockResolvedValue(execution)
-  vi.spyOn(stockCountService, 'listExecutionItems').mockResolvedValue(page(items))
+  // null: the test brings its own server()
+  if (items) vi.spyOn(stockCountService, 'listExecutionItems').mockResolvedValue(page(items))
   vi.spyOn(stockCountService, 'listAllExecutionItems').mockResolvedValue(wholeCount)
   router = createRouter({
     history: createMemoryHistory(),
@@ -62,7 +64,8 @@ async function mountView(execution: Execution, items: ExecutionItem[] = [executi
     { render: () => h(BaseTooltipProvider, () => h(RouterView)) },
     {
       attachTo: document.body,
-      global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }]] },
+      // The same staleTime of the app: a list already read is not asked again for 30 s
+      global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } }) }]] },
     },
   )
   await flushPromises()
@@ -70,6 +73,32 @@ async function mountView(execution: Execution, items: ExecutionItem[] = [executi
 
 const lastQuery = () => vi.mocked(stockCountService.listExecutionItems).mock.lastCall![1]
 const inputs = () => wrapper!.findAllComponents(BaseDecimalInput)
+
+/** A small server: each tab answers with what is saved at the moment it is asked. */
+function server() {
+  let items = [executionItem(), PENDING_ITEM]
+  vi.spyOn(stockCountService, 'listExecutionItems').mockImplementation(async (_id, query) => page(items.filter((item) => !query.status || item.status === query.status)))
+  vi.spyOn(stockCountService, 'saveMeasurements').mockImplementation(async (_id, itemId, body) => {
+    const saved: ExecutionItem = { ...items.find((item) => item.id === itemId)!, status: 'counted', total: '2.000', version: body.version + 1 }
+    items = items.map((item) => (item.id === itemId ? saved : item))
+    return saved
+  })
+}
+const names = () => wrapper!.findAll('[data-part="measure-item"]').map((node) => node.attributes('aria-label'))
+async function openTab(tab: string) {
+  wrapper!.getComponent(BaseSegmentedControl).vm.$emit('update:modelValue', tab)
+  await flushPromises()
+}
+async function measure(item: ExecutionItem) {
+  const card = wrapper!.findAllComponents(MeasureItemCard).find((node) => node.props('item').id === item.id)!
+  card.findAllComponents(BaseDecimalInput)[0]!.vm.$emit('update:modelValue', '2')
+  await flushPromises()
+}
+async function saveNow() {
+  await vi.advanceTimersByTimeAsync(600)
+  await flushPromises()
+}
+const FLOUR = PENDING_ITEM.item.name
 
 describe('MeasureView', () => {
   it('reads the tab and the search from the URL, with the totals of the group in the tabs', async () => {
@@ -162,7 +191,7 @@ describe('MeasureView', () => {
     await mountView(other)
 
     expect(inputs().every((input) => input.props('disabled'))).toBe(true)
-    expect(wrapper!.get('[data-part="card-banner"]').text()).toBe('Este cartão é de Carla Lima. Só o responsável mede. Peça ao administrador para atribuí-lo a você.')
+    expect(wrapper!.get('[data-part="card-banner"]').text()).toBe('Este grupo é de Carla Lima. Só o responsável mede. Peça ao administrador para atribuí-lo a você.')
     expect(wrapper!.find('[data-part="status-banner"]').exists()).toBe(false)
     expect(wrapper!.find('[data-part="submit-card"]').exists()).toBe(false)
     wrapper!.unmount()
@@ -170,12 +199,12 @@ describe('MeasureView', () => {
     // The admin can assume the card
     const assign = vi.spyOn(stockCountService, 'assignCard').mockResolvedValue(MINE)
     await mountView(other, [executionItem(), PENDING_ITEM], 'admin')
-    expect(wrapper!.get('[data-part="card-banner"]').text()).toContain('Este cartão é de Carla Lima. Só o responsável mede.')
+    expect(wrapper!.get('[data-part="card-banner"]').text()).toContain('Este grupo é de Carla Lima. Só o responsável mede.')
     expect(inputs().every((input) => input.props('disabled'))).toBe(true)
-    await wrapper!.findAll('button').find((node) => node.text() === 'Assumir cartão')!.trigger('click')
+    await wrapper!.findAll('button').find((node) => node.text() === 'Assumir grupo')!.trigger('click')
     await flushPromises()
     expect(assign).toHaveBeenCalledWith(other.id, GROUP.id, SELF.id)
-    expect(wrapper!.text()).toContain(`Você assumiu o cartão ${GROUP.name}.`)
+    expect(wrapper!.text()).toContain(`Você assumiu o grupo ${GROUP.name}.`)
   })
 
   it('lets the responsible of the card measure even when the count is of another person', async () => {
@@ -196,14 +225,16 @@ describe('MeasureView', () => {
     await mountView(sent)
     expect(inputs().every((input) => input.props('disabled'))).toBe(true)
     expect(wrapper!.get('[data-part="card-banner"]').text()).toContain('Enviado por Rafael Souza')
-    expect(wrapper!.get('[data-part="card-banner"]').text()).toContain('O cartão está só para leitura. Para corrigir, o administrador pede a recontagem.')
+    await wrapper!.get('[data-part="toggle-details"]').trigger('click')
+    expect(wrapper!.getComponent(BaseProgress).props('tone')).toBe('success')
+    expect(wrapper!.get('[data-part="card-banner"]').text()).toContain('O grupo está só para leitura. Para corrigir, o administrador pede a recontagem.')
     expect(wrapper!.find('[data-part="submit-card"]').exists()).toBe(false)
     wrapper!.unmount()
 
     const old = executionInProgress({ responsible: SELF, groups: MINE.groups.map((group) => (group.id === GROUP.id ? { ...group, responsible: null } : group)) })
     await mountView(old)
     expect(inputs().every((input) => input.props('disabled'))).toBe(true)
-    expect(wrapper!.get('[data-part="card-banner"]').text()).toBe('Sem responsável gravado. Este cartão é de uma contagem anterior à divisão por responsável.')
+    expect(wrapper!.get('[data-part="card-banner"]').text()).toBe('Sem responsável gravado. Este grupo é de uma contagem anterior à divisão por responsável.')
   })
 
   it('sends the card from the foot: the dialog, the call and the way back to the progress with the notice', async () => {
@@ -214,12 +245,12 @@ describe('MeasureView', () => {
     await wrapper!.get('[data-part="submit-card"]').trigger('click')
     await flushPromises()
     expect(submit).not.toHaveBeenCalled()
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain(`Enviar o cartão ${GROUP.name}?`)
-    ;[...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((node) => node.textContent?.trim() === 'Enviar cartão')!.click()
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain(`Enviar o grupo ${GROUP.name}?`)
+    ;[...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((node) => node.textContent?.trim() === 'Enviar grupo')!.click()
     await flushPromises()
     expect(submit).toHaveBeenCalledWith(MINE.id, GROUP.id)
     expect(router.currentRoute.value.name).toBe(EXECUTION_ROUTE_NAME)
-    expect(router.options.history.state.notice).toBe(`Cartão ${GROUP.name} enviado.`)
+    expect(router.options.history.state.notice).toBe(`Grupo ${GROUP.name} enviado.`)
   })
 
   it('names the pending items instead of sending a card that is not complete', async () => {
@@ -230,10 +261,13 @@ describe('MeasureView', () => {
     await wrapper!.get('[data-part="submit-card"]').trigger('click')
     await flushPromises()
     expect(submit).not.toHaveBeenCalled()
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Ainda há insumos sem medição neste cartão')
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Ainda há insumos sem medição neste grupo')
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView')
     ;[...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((node) => node.textContent?.trim() === 'Ver itens pendentes')!.click()
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ aba: 'pendentes' })
+    // The router keeps the position on a filter of the count, so the screen goes to the list itself
+    expect(scrolled.mock.contexts).toContain(wrapper!.get('[data-part="items-card"]').element)
   })
 
   it.each(['awaiting_validation', 'cancelled'] as const)('keeps a %s count read only', async (status) => {
@@ -469,7 +503,7 @@ describe('MeasureView · the foot of the group (Stock-Count 41)', () => {
     await mountView(withGroups([{ counted: 6 }, { counted: 6 }, { counted: 0 }], [1, 3, 2]))
     expect(wrapper!.find('[data-part="next-group"]').exists()).toBe(false)
     expect(back()).toHaveLength(1)
-    expect(wrapper!.get('[data-part="submit-card"]').text()).toBe('Enviar cartão')
+    expect(wrapper!.get('[data-part="submit-card"]').text()).toBe('Enviar grupo')
     wrapper!.unmount()
 
     // Someone else's card (or sent): the way back is the primary action as before
@@ -504,5 +538,72 @@ describe('MeasureView · the foot of the group (Stock-Count 41)', () => {
 
     expect(router.currentRoute.value.params.groupId).toBe(execution.groups[1]!.id)
     expect(document.body.textContent).toContain('Há medições que ainda não foram salvas')
+  })
+})
+
+// Stock-Count 10, Revisão 9: the tabs follow what was saved
+describe('MeasureView · the status tabs', () => {
+  it('keeps the measured item while the person types, and drops it on the way back to "Pendentes"', async () => {
+    server()
+    await mountView(MINE, null, 'stockist', '?aba=pendentes')
+
+    await measure(PENDING_ITEM)
+    const reads = vi.mocked(stockCountService.listExecutionItems).mock.calls.length
+    await saveNow()
+    expect(names()).toEqual([FLOUR])
+    expect(vi.mocked(stockCountService.listExecutionItems).mock.calls).toHaveLength(reads)
+
+    await openTab('all')
+    await openTab('pending')
+    expect(names()).toEqual([])
+  })
+
+  it('shows the item just counted in a "Contados" already read', async () => {
+    server()
+    await mountView(MINE, null, 'stockist', '?aba=contados')
+    await openTab('pending')
+
+    await measure(PENDING_ITEM)
+    await saveNow()
+    await openTab('counted')
+    expect(names()).toContain(FLOUR)
+  })
+
+  it('shows a skeleton, not the list of the other tab, while a tab loads', async () => {
+    server()
+    await mountView(MINE, null, 'stockist', '?aba=pendentes')
+    vi.mocked(stockCountService.listExecutionItems).mockImplementation(() => new Promise(() => {}))
+
+    await openTab('counted')
+    expect(names()).toEqual([])
+    expect(wrapper!.get('[data-part="items-card"]').find('[aria-busy="true"]').exists()).toBe(true)
+  })
+
+  it('brings the list and the counters up to date after a save of a card already gone', async () => {
+    server()
+    await mountView(MINE, null, 'stockist', '?aba=pendentes')
+    const detail = vi.mocked(stockCountService.getExecution).mock.calls.length
+
+    // The tab changes before the 600 ms: the card goes and sends on its way out
+    await measure(PENDING_ITEM)
+    await openTab('counted')
+    await saveNow()
+
+    expect(stockCountService.saveMeasurements).toHaveBeenCalledTimes(1)
+    expect(names()).toContain(FLOUR)
+    expect(vi.mocked(stockCountService.getExecution).mock.calls.length).toBeGreaterThan(detail)
+  })
+
+  it('does not bring the old list back after leaving the screen with a measured item on it', async () => {
+    server()
+    await mountView(MINE, null, 'stockist', '?aba=pendentes')
+    await measure(PENDING_ITEM)
+    await saveNow()
+
+    await router.push({ name: EXECUTION_ROUTE_NAME, params: { executionId: MINE.id } })
+    await flushPromises()
+    await router.push(`/contagem/execucoes/${MINE.id}/grupos/${GROUP.id}?aba=pendentes`)
+    await flushPromises()
+    expect(names()).toEqual([])
   })
 })

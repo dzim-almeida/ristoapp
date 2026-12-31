@@ -42,6 +42,7 @@ UNEXPLAINED_AMBER_PERCENT = 15
 
 # Period CMV (Stock-Count 23), provisional values to calibrate with the client (count decision 131)
 OPERATIONAL_DAY_START_HOUR = 4  # the closing after midnight counts on the right day
+SALES_DAY_SPLIT_HOUR = 12  # counted before it: the sales of the day before (sales decision 207)
 CMV_PERIOD_MAX_DAYS = 366
 
 # Sales next to the CMV are kept and switched off (count decision 147; Stock-Count 30 D5)

@@ -6,7 +6,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { ApiError } from '@/shared/api/errors'
 
-import { importResult, linkOf, pairingProduct, RECIPE_CALABRESA } from '../fixtures'
+import { importResult, linkOf, pairingProduct, RECIPE_CALABRESA, RESALE_SUGGESTION } from '../fixtures'
 import { salesService } from '../service'
 import { usePostingDraftStore } from '../store'
 import type { PairingLink, PairingProduct } from '../types'
@@ -108,7 +108,7 @@ describe('usePairing', () => {
 
     expect(await pairing.undoMany([pizza, soda])).toBe(false)
 
-    expect(pairing.undoError.value).toBe('Nenhum vínculo foi desfeito. Erro interno.')
+    expect(pairing.undoError.value).toBe('Nenhuma ligação foi desfeita. Erro interno.')
     expect(usePostingDraftStore().pairing!.map((product) => product.status)).toEqual(['ignored', 'ignored'])
   })
 
@@ -144,7 +144,7 @@ describe('usePairing', () => {
   })
 })
 
-const SUGGESTION = { kind: 'recipe' as const, recipe: RECIPE_CALABRESA, similarity: '0.920', confidence: 'high' as const, reason: 'SIMILAR_NAME' as const }
+const SUGGESTION = { kind: 'recipe' as const, recipe: RECIPE_CALABRESA, item: null, similarity: '0.920', confidence: 'high' as const, reason: 'SIMILAR_NAME' as const }
 
 function resolved(products: PairingProduct[]) {
   return { products, coverage: computeCoverage(products), counts: computeCounts(products) }
@@ -161,3 +161,24 @@ function draftWith(overrides: Partial<PairingProduct> = {}): PairingProduct[] {
   return products
 }
 
+
+describe('usePairing · resale suggestions', () => {
+  it('accepts a resale suggestion as a resale item', async () => {
+    // Sales 32 · case 13
+    const product = pairingProduct({ status: 'suggested', suggestion: RESALE_SUGGESTION })
+    const draft = usePostingDraftStore()
+    draft.setImport(importResult(), new File(['x'], 'curva.csv'))
+    draft.setPairing([product])
+    const save = vi.spyOn(salesService, 'saveLink').mockResolvedValue(linkOf(product, { target_kind: 'resale_item', item: RESALE_SUGGESTION.item }))
+
+    await setup().accept(product)
+
+    expect(save).toHaveBeenCalledWith({
+      code: product.code,
+      name: product.name,
+      target_kind: 'resale_item',
+      item_id: RESALE_SUGGESTION.item!.id,
+    })
+    expect(draft.pairing![0]!.status).toBe('linked')
+  })
+})

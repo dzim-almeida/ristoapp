@@ -10,6 +10,10 @@
 
 > **Revisão 2 (2026-12-21) — notas da implementação:** (a) `SelectionSummary` ganhou a prop `chosenGroups` (id e nome dos grupos escolhidos): sem ela a nota "Sem insumo para contar, fica de fora" não saberia quais grupos o usuário marcou. (b) `executionScopeSchema` ganhou `item_groups` e o `ExecutionHeaderCard` o rótulo "Grupos de insumo" para esse escopo. (c) O fixture `GROUP_OPTIONS` virou `ITEM_GROUP_OPTIONS` (três grupos de insumo, o terceiro "Carnes e Aves"), e o `CATEGORIES` fica só para os itens do fixture de busca. (d) Caso 20: a busca do teste é "car" ("Carnes e Aves"), porque o fixture não tem "Laticínios". (e) `CountSettingsFields` marca o texto de ajuda com `data-part="responsible-help"`; `CardResponsiblesSection` usa o valor `null` da opção "Mesmo da contagem" do `BaseSelect`. (f) As stories de `NewCountView` foram reescritas (`Grupos`, `Completa`, `GrandeDemais`, `Insumos`, `Estoquista`, `Tablet`, `Celular`). (g) Verificação no navegador: não feita nesta spec, fica para o fim da série.
 
+> **Revisão (2026-12-31):** sair da Nova Contagem com nome, seleção ou responsáveis alterados pede confirmação ([Stock-Count 66](./SPEC-66-FRONT-LEAVE-GUARD-STOCK-COUNT.md)).
+
+> **Revisão (2026-12-31):** nos textos de tela, "cartão" passa a ser "grupo" (a parte da contagem que alguém mede e envia). Identificadores, códigos `CARD_*`, rotas e contrato não mudam.
+
 ---
 
 ## 1. Objetivo

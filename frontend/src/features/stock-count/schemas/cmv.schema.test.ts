@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { ADJUSTED_CYCLE_DETAIL, CMV_CYCLES, CMV_EMPTY, CYCLE_DETAIL, CYCLES } from '../test-support/fixtures'
+import { ADJUSTED_CYCLE_DETAIL, CMV_CYCLES, CMV_EMPTY, CYCLE_DETAIL, CYCLES, SOLD_CYCLE } from '../test-support/fixtures'
 import { cmvCyclesSchema, cycleDetailSchema, cycleRevisionSchema } from './cmv.schema'
 
 describe('cmvCyclesSchema', () => {
@@ -35,5 +35,32 @@ describe('cycleDetailSchema', () => {
     // Stock-Count 32 · case 12
     expect(cycleDetailSchema.parse(CYCLE_DETAIL)).toEqual(CYCLE_DETAIL)
     expect(CYCLE_DETAIL.items.some((item) => item.negative)).toBe(true)
+  })
+})
+
+describe('the sales of the cycle (Stock-Count 61 · case 06)', () => {
+  it('reads as null what an older API does not send', () => {
+    const { sales: _sales, ...cycle } = SOLD_CYCLE
+    const { sales: _expected, ...composition } = cycle.composition
+    const period = { start: CMV_CYCLES.start, end: CMV_CYCLES.end, total: CMV_CYCLES.total, cycles: [{ ...cycle, composition }], incomplete: [] }
+    const parsed = cmvCyclesSchema.parse(period)
+    expect(parsed.sales).toBeNull()
+    expect(parsed.cycles[0]!.sales).toBeNull()
+    expect(parsed.cycles[0]!.composition.sales).toBeNull()
+  })
+
+  it('keeps a reason it does not know and the totals of the period', () => {
+    const sales = { cycles_used: 1, cmv: '775.70', revenue: '2800.00', cmv_percent: '27.70', covered_percent: '92.0' }
+    const parsed = cmvCyclesSchema.parse({ ...CMV_CYCLES, cycles: [{ ...SOLD_CYCLE, sales: { ...SOLD_CYCLE.sales, reasons: ['future_reason'] } }], sales })
+    expect(parsed.cycles[0]!.sales!.reasons).toEqual(['future_reason'])
+    expect(parsed.sales).toEqual(sales)
+  })
+})
+
+describe('the postings to be confirmed (Stock-Count 69 · case 04)', () => {
+  it('reads an empty list when an older API does not send them', () => {
+    const { postings_incomplete_value: _postings, ...sales } = SOLD_CYCLE.sales!
+    const parsed = cmvCyclesSchema.parse({ ...CMV_CYCLES, cycles: [{ ...SOLD_CYCLE, sales }] })
+    expect(parsed.cycles[0]!.sales!.postings_incomplete_value).toEqual([])
   })
 })

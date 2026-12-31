@@ -6,6 +6,7 @@ import { EVENTS_PAGE_SIZE } from '@/features/stock-count/constants'
 import { executionSchema } from '@/features/stock-count/schemas/execution-detail.schema'
 import { executionItemSchema } from '@/features/stock-count/schemas/item.schema'
 import { pendingsPreviewSchema, pendingsSchema } from '@/features/stock-count/schemas/pendings.schema'
+import { reviewDraftOutSchema, type ReviewDraftBody, type ReviewDraftOut } from '@/features/stock-count/schemas/review-draft.schema'
 import { countReportSchema } from '@/features/stock-count/schemas/report.schema'
 import { cmvCyclesSchema, cycleDetailSchema } from '@/features/stock-count/schemas/cmv.schema'
 import { itemLotSchema, resultItemSchema, resultSummarySchema } from '@/features/stock-count/schemas/result.schema'
@@ -49,6 +50,7 @@ const resultSummaryEnvelope = successEnvelope(resultSummarySchema)
 const lotsEnvelope = successEnvelope(itemLotSchema.array())
 const roundsEnvelope = successEnvelope(roundSchema.array())
 const eventsEnvelope = paginatedEnvelope(eventSchema)
+const reviewDraftEnvelope = successEnvelope(reviewDraftOutSchema)
 const pendingsEnvelope = successEnvelope(pendingsSchema)
 const pendingsPreviewEnvelope = successEnvelope(pendingsPreviewSchema)
 
@@ -132,6 +134,17 @@ export const reviewService = {
       discards: discards.map((portion_id) => ({ portion_id })),
     })
     return pendingsPreviewEnvelope.parse(data).data
+  },
+
+  /** The decisions of the review kept on the server (Stock-Count 64, admin). */
+  async getReviewDraft(id: string): Promise<ReviewDraftOut> {
+    const { data } = await http.get<unknown>(`/stock-count/executions/${id}/review-draft`)
+    return reviewDraftEnvelope.parse(data).data
+  },
+
+  async saveReviewDraft(id: string, body: ReviewDraftBody): Promise<ReviewDraftOut> {
+    const { data } = await http.put<unknown>(`/stock-count/executions/${id}/review-draft`, body)
+    return reviewDraftEnvelope.parse(data).data
   },
 
   async validateExecution(id: string, body: ValidateBody): Promise<Execution> {

@@ -400,3 +400,10 @@ Origem `[U]`: aprovações do usuário em 2026-12-06 sobre a Revisão 9 e as rod
 | A3 | Troca do rótulo "Esperado" por "Estoque atual" aprovada nos frames aprovados das rodadas 1 a 4 e nas telas da rodada 5. **Pendente de execução no Figma**: será feita na sessão de revisão das specs de frontend, não na de documentos | [U] 2026-12-06 |
 | A4 | Divergência da decisão 149 (Inventory 37, Revisão 1) resolvida pela opção (a): as seis chamadas de `ledger.append` datadas pelo fato ficam como estão, incluindo `items.change_base_unit` e `production_output.post_production_output`. A decisão 149 passa a ter essas duas exceções. Registrado na Inventory 37, Revisão 2 | [U] 2026-12-06 |
 | A5 | Teste de contrato `tests/test_architecture.py`: as duas exceções passam a ser aceitas. A alteração do teste fica para uma sessão de código; nenhum `.py` foi alterado nesta revisão | [U] 2026-12-06 |
+
+## Revisão 11 — pote não encontrado pode ser descartado (2026-12-31)
+
+| Nº | Decisão | Origem |
+|----|---------|--------|
+| 205 | O pote (lote inteiro) não encontrado aceita "Descartada", como a porção: sai como perda (`waste`), pelo saldo do lote no momento da validação, e não como consumo. Revoga "Pote não encontrado nunca é 'Descartada'" (Stock-Count 31, Revisão 2; Stock-Count 16, Revisão 12). Implementada na [Stock-Count 63](../../specs/stock-count/completed/SPEC-63-POT-DISCARD-STOCK-COUNT.md) | [U] 2026-12-31 |
+| 206 | As decisões da Conferência são salvas como rascunho no servidor, um por contagem, com versão; o rascunho não grava nada no estoque e o `validate` recalcula tudo. Reabre a opção B recusada na Stock-Count 16, Revisão 12 ([Stock-Count 64](../../specs/stock-count/completed/SPEC-64-REVIEW-DRAFT-STOCK-COUNT.md) e 65) | [U] 2026-12-31 |

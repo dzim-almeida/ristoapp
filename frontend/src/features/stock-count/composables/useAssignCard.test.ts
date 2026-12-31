@@ -49,14 +49,14 @@ describe('useAssignCard', () => {
       .mockRejectedValueOnce(new ApiError(422, 'CARD_RESPONSIBLE_INVALID', 'x'))
     const { api, invalidate } = await setup(useAssignCard)
 
-    expect(await api.assign(ID, CARD, DAVI.id, SELF)).toBe('Cartão Bebidas do Salão atribuído a Davi Santos.')
+    expect(await api.assign(ID, CARD, DAVI.id, SELF)).toBe('Grupo Bebidas do Salão atribuído a Davi Santos.')
     expect(assign).toHaveBeenCalledWith(ID, CARD.id, DAVI.id)
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['stock-count'] })
 
-    expect(await api.assign(ID, CARD, SELF, SELF)).toBe('Você assumiu o cartão Bebidas do Salão.')
+    expect(await api.assign(ID, CARD, SELF, SELF)).toBe('Você assumiu o grupo Bebidas do Salão.')
 
     expect(await api.assign(ID, CARD, DAVI.id, SELF)).toBeNull()
-    expect(api.error.value).toBe('Este cartão já foi enviado. Para corrigir, peça a recontagem dos itens na conferência.')
+    expect(api.error.value).toBe('Este grupo já foi enviado. Para corrigir, peça a recontagem dos itens na conferência.')
     expect(await api.assign(ID, CARD, DAVI.id, SELF)).toBeNull()
     expect(api.error.value).toBe('Escolha um responsável ativo (administrador, estoquista ou cozinheiro).')
   })

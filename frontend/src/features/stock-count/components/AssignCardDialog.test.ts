@@ -34,7 +34,7 @@ describe('AssignCardDialog', () => {
   it('assumes with the own id, or assigns to the one chosen; the same person is not a change', async () => {
     // Stock-Count 56 · case 42
     await open(CARLA)
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Atribuir o cartão Bebidas do Salão')
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Atribuir o grupo Bebidas do Salão')
     expect(button('Atribuir').disabled).toBe(true)
 
     button('Assumir eu mesmo').click()

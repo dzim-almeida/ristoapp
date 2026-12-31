@@ -5,14 +5,15 @@ import { computed } from 'vue'
 import type { SaveIndicatorState } from '../composables/useSaveTracker'
 import { instantTime } from '../utils'
 
-const { state, savedAt = null } = defineProps<{
+const { state, savedAt = null, errorText = 'Erro ao salvar' } = defineProps<{
   state: SaveIndicatorState
   savedAt?: string | null
+  errorText?: string
 }>()
 
 const text = computed(() => {
   if (state === 'saving') return 'Salvando…'
-  if (state === 'error') return 'Erro ao salvar'
+  if (state === 'error') return errorText
   if (state === 'saved' && savedAt) return `Salvo às ${instantTime(savedAt)}`
   return ''
 })

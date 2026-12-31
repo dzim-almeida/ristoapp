@@ -10,7 +10,7 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME } from '../constants'
-import { ASSIGNED_EVENT, executionInProgress, executionItem, ITEM_GROUP_OPTIONS, NOW, page, PENDING_ITEM, RESPONSIBLES, SEMI_ITEM } from '../test-support/fixtures'
+import { ASSIGNED_EVENT, executionInProgress, executionItem, ITEM_GROUP_OPTIONS, NOW, page, PENDING_ITEM, RESPONSIBLES, SALES_DAY, SEMI_ITEM } from '../test-support/fixtures'
 import { stockCountService } from '../service'
 import { mockScreenWidth } from '../test-support/test-screen'
 import { LATER_ROUTES, signIn } from '../test-support/test-utils'
@@ -92,14 +92,14 @@ describe('ExecutionProgressView', () => {
     expect(wrapper!.get('[data-part="instructions"]').text()).toContain('Contar primeiro a geladeira do salão.')
     expect(wrapper!.text()).toContain('2 insumos desta contagem também estão em CT-0030')
     expect(wrapper!.findAll('[data-part="group-card"]')).toHaveLength(3)
-    expect(wrapper!.get('#groups-title').text()).toBe('Cartões')
-    expect(wrapper!.text()).toContain('Cada cartão é um grupo de insumo.')
+    expect(wrapper!.get('#groups-title').text()).toBe('Grupos')
+    expect(wrapper!.text()).toContain('O responsável mede e envia cada grupo.')
     expect(wrapper!.text()).not.toContain('Categorias')
     expect(wrapper!.find('[data-part="status-banner"]').exists()).toBe(false)
     // The stockist has no button to finalize: only the count of the cards sent
     expect(button('Finalizar contagem')).toBeUndefined()
     expect(button('Enviar contagem')).toBeUndefined()
-    expect(wrapper!.get('[data-part="submit-missing"]').text()).toBe('0 de 3 cartões enviados. O administrador finaliza a contagem.')
+    expect(wrapper!.get('[data-part="submit-missing"]').text()).toBe('0 de 3 grupos enviados. O administrador finaliza a contagem.')
   })
 
   it('keeps the footer of the admin at the foot of the page, with the cards left to send and the button off (UI 18)', async () => {
@@ -108,7 +108,7 @@ describe('ExecutionProgressView', () => {
 
     const bar = wrapper!.get('[data-part="primary-action"]')
     expect(bar.classes()).toEqual(expect.arrayContaining(['sticky', 'bottom-4']))
-    expect(bar.get('[data-part="submit-missing"]').text()).toBe('1 de 3 cartões enviados.')
+    expect(bar.get('[data-part="submit-missing"]').text()).toBe('1 de 3 grupos enviados.')
     expect(bar.get('[data-part="missing-cards"]').text()).toBe('Faltam enviar: Bebidas do Salão, Descartáveis.')
     expect(bar.findAll('button').map((node) => node.text())).toEqual(['Finalizar contagem'])
     expect(bar.get('button').attributes()).toHaveProperty('disabled')
@@ -120,7 +120,7 @@ describe('ExecutionProgressView', () => {
     const finalize = vi.spyOn(stockCountService, 'finalizeExecution').mockResolvedValue(MINE)
     await mountView(withCards(executionInProgress({ responsible: SELF }), [SENT, SENT, SENT]), 'admin')
 
-    expect(wrapper!.get('[data-part="submit-missing"]').text()).toBe('Todos os cartões foram enviados.')
+    expect(wrapper!.get('[data-part="submit-missing"]').text()).toBe('Todos os grupos foram enviados.')
     expect(wrapper!.find('[data-part="missing-cards"]').exists()).toBe(false)
     expect(button('Finalizar contagem')!.attributes()).not.toHaveProperty('disabled')
     await button('Finalizar contagem')!.trigger('click')
@@ -135,13 +135,13 @@ describe('ExecutionProgressView', () => {
     expect(wrapper!.text()).toContain('Contagem finalizada. Agora é com a conferência.')
   })
 
-  it('shows the cards of the user first, with the responsible of each and the badge "Seu cartão"', async () => {
+  it('shows the cards of the user first, with the responsible of each and the badge "Seu grupo"', async () => {
     // Stock-Count 56 · cases 02 and 03
     await mountView(withCards(executionInProgress({ responsible: CARLA }), [{ responsible: CARLA }, { responsible: SELF }, { responsible: CARLA }]))
 
     expect(names()).toEqual(['Bebidas do Salão', 'Insumos Secos e Grãos', 'Descartáveis'])
     const cards = wrapper!.findAll('[data-part="group-card"]')
-    expect(cards[0]!.get('[data-part="card-mine"]').text()).toBe('Seu cartão')
+    expect(cards[0]!.get('[data-part="card-mine"]').text()).toBe('Seu grupo')
     expect(cards[0]!.get('[data-part="card-responsible"]').text()).toContain('Responsável: Rafael Souza')
     expect(cards[1]!.find('[data-part="card-mine"]').exists()).toBe(false)
     expect(cards[1]!.get('[data-part="card-responsible"]').text()).toContain('Responsável: Carla Lima')
@@ -166,11 +166,11 @@ describe('ExecutionProgressView', () => {
     await wrapper!.get('[data-part="card-actions"] button').trigger('click')
     await flushPromises()
     expect(submit).not.toHaveBeenCalled()
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Enviar o cartão Insumos Secos e Grãos?')
-    dialogButton('Enviar cartão').click()
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Enviar o grupo Insumos Secos e Grãos?')
+    dialogButton('Enviar grupo').click()
     await flushPromises()
     expect(submit).toHaveBeenCalledWith(MINE.id, MINE.groups[0]!.id)
-    expect(wrapper!.text()).toContain('Cartão Insumos Secos e Grãos enviado.')
+    expect(wrapper!.text()).toContain('Grupo Insumos Secos e Grãos enviado.')
   })
 
   it('names the items left of a card without calling the API, and opens the pending ones', async () => {
@@ -182,7 +182,7 @@ describe('ExecutionProgressView', () => {
     await wrapper!.get('[data-part="card-actions"] button').trigger('click')
     await flushPromises()
     expect(submit).not.toHaveBeenCalled()
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Ainda há insumos sem medição neste cartão')
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Ainda há insumos sem medição neste grupo')
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Farinha de Trigo')
     dialogButton('Ver itens pendentes').click()
     await flushPromises()
@@ -207,17 +207,17 @@ describe('ExecutionProgressView', () => {
     await first.findAll('[data-part="card-actions"] button')[0]!.trigger('click')
     await flushPromises()
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Você vai enviá-lo no lugar dele.')
-    dialogButton('Enviar cartão').click()
+    dialogButton('Enviar grupo').click()
     await flushPromises()
     expect(submit).toHaveBeenCalledWith(MINE.id, MINE.groups[0]!.id)
 
     await first.findAll('[data-part="card-actions"] button')[1]!.trigger('click')
     await flushPromises()
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Atribuir o cartão Insumos Secos e Grãos')
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Atribuir o grupo Insumos Secos e Grãos')
     dialogButton('Assumir eu mesmo').click()
     await flushPromises()
     expect(assign).toHaveBeenCalledWith(MINE.id, MINE.groups[0]!.id, SELF.id)
-    expect(wrapper!.text()).toContain('Você assumiu o cartão Insumos Secos e Grãos.')
+    expect(wrapper!.text()).toContain('Você assumiu o grupo Insumos Secos e Grãos.')
 
     wrapper!.unmount()
     await mountView(base)
@@ -358,7 +358,7 @@ describe('ExecutionProgressView on a phone (Stock-Count 13)', () => {
 
     const bar = wrapper!.get('[data-part="total-bar"]')
     expect(bar.classes()).toEqual(expect.arrayContaining(['sticky', 'top-16']))
-    expect(bar.text().replace(/\s+/g, ' ')).toBe('6 de 15 insumos contados0/3 cartões')
+    expect(bar.text().replace(/\s+/g, ' ')).toBe('6 de 15 insumos contados0/3 grupos')
     const card = document.querySelector('[data-part="execution-card"]')!
     expect(Boolean(bar.element.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
     expect(progressBars()).toHaveLength(1)
@@ -428,5 +428,33 @@ describe('ExecutionProgressView on a phone (Stock-Count 13)', () => {
 
     await mountView(withCards(executionInProgress({ responsible: SELF }), [{ responsible: SELF }]))
     expect(button('Ler etiquetas da contagem')).toBeDefined()
+  })
+})
+
+describe('ExecutionProgressView, the day of sales (Stock-Count 61 · case 10)', () => {
+  const closing = () => withCards(executionInProgress({ responsible: SELF, sales_day: SALES_DAY }), [SENT, SENT, SENT])
+  const open = async () => {
+    await mountView(closing(), 'admin')
+    await button('Finalizar contagem')!.trigger('click')
+    await flushPromises()
+  }
+
+  it('finalizes with the day shown in the dialog', async () => {
+    const finalize = vi.spyOn(stockCountService, 'finalizeExecution').mockResolvedValue(closing())
+    await open()
+    dialogButton('Finalizar contagem').click()
+    await flushPromises()
+    expect(finalize).toHaveBeenCalledWith(MINE.id, '2026-11-23')
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+  })
+
+  it('keeps the dialog open with the refusal of the day in the field', async () => {
+    const message = 'O último dia de vendas deve ficar entre 22/11/2026 e 24/11/2026.'
+    vi.spyOn(stockCountService, 'finalizeExecution').mockRejectedValue(new ApiError(422, 'SALES_DAY_INVALID', message))
+    await open()
+    dialogButton('Finalizar contagem').click()
+    await flushPromises()
+    expect(document.querySelector('[role="dialog"] [data-part="error"]')!.textContent).toContain(message)
+    expect(wrapper!.text()).not.toContain('Contagem finalizada. Agora é com a conferência.')
   })
 })

@@ -1,6 +1,78 @@
 # Stock-Count — Histórico de alterações
 
-> Entradas anteriores a 2026-12-18: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
+> Entradas anteriores a 2026-12-21: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
+
+## 2026-12-31 — Sales 43: seeds de verificação voltam a rodar
+**Módulos afetados:** stock-count (`backend/scripts`, só dados de teste).
+### Corrigido
+- `seed_count_and_label.py` e `seed_cmv_cycles.py` voltam a terminar num banco limpo: grupos das categorias de ficha, grupos de insumo no lugar dos de contagem, nome e envio por cartão, leitura por QR da estoquista e perda declarada num aparelho da cozinha.
+
+## 2026-12-31 — Stock-Count 69: faturamento a confirmar e nome da cobertura (frontend)
+**Módulos afetados:** stock-count (frontend). Só aparece com a leitura das vendas ligada.
+### Alterado
+- O ciclo sem CMV % por faturamento a confirmar diz qual lançamento confirmar, com o link no código; "Com ficha" vira "Faturamento com ficha ou revenda", no ciclo e no CMV do período.
+
+## 2026-12-31 — Stock-Count 68: motivo "faturamento a confirmar" (backend)
+**Módulos afetados:** stock-count (backend). Sem migração; a leitura segue desligada.
+### Adicionado
+- `sales.reasons` pode trazer `incomplete_value`, com os lançamentos em `sales.postings_incomplete_value`: o ciclo fica sem CMV % até o faturamento ser confirmado no lançamento, e não entra na soma do período. O CMV em R$ não muda.
+
+## 2026-12-31 — Stock-Count 67: relatório da contagem com gráficos
+**Módulos afetados:** stock-count (frontend)
+### Adicionado
+- Aba "Contagem" no relatório de toda contagem validada: números da contagem e maiores faltas e sobras; diferença por grupo e por categoria, com os recontados; saiu e previsto pelas produções, com as perdas declaradas; evolução da acuracidade. Cada bloco carrega e falha sozinho.
+### Alterado
+- O CMV do ciclo e o "Consumo por insumo" ficam na aba "Ciclo" (`?aba=ciclo`), que só aparece quando a contagem fecha ciclo. O relatório abre na aba "Contagem".
+### Corrigido
+- A contagem completa que não fecha ciclo não diz mais "Contagem parcial" no relatório.
+### Decisões
+- A acuracidade só se compara com contagens do mesmo tipo (completa ou parcial). O insumo de uso direto em prato fica fora da comparação com as produções (decisão 118).
+
+## 2026-12-31 — Contagem: melhorias de uso
+**Módulos afetados:** stock-count (backend e frontend)
+### Adicionado
+- Gaveta de pendências: "Pedir recontagem (N)" no rodapé, com o mesmo diálogo do pé da tela, quando há insumo marcado.
+- Gaveta de pendências: "Dar entrada em todas as sobras (N)" (2 ou mais), com um motivo só para as sobras ainda abertas e não marcadas para recontagem; cada uma continua podendo ser desfeita.
+- Rascunho das decisões da conferência no servidor (`GET`/`PUT /executions/{id}/review-draft`, tabela `stock_count_review_drafts`, migração `95598b92b5a7`; Stock-Count 64).
+- A Conferência salva sozinha as decisões (800 ms depois da última mudança) e as traz de volta ao abrir; o cabeçalho mostra "Salvo às" ou "Não salvo", e um conflito de versão recarrega a versão do servidor (Stock-Count 65).
+- Sair da Conferência com decisão não salva, ou da Nova Contagem com nome, seleção ou responsáveis alterados, pede confirmação (rota e fechar a aba), pela guarda compartilhada `useLeaveGuard` (Stock-Count 66).
+
+### Alterado
+- Conferência: o pote não encontrado pode ser "Descartada"; sai como perda pelo saldo do lote, e não como consumo (Stock-Count 63, acordo 205).
+- Na tela, a parte da contagem que alguém mede e envia passa a se chamar "grupo" no lugar de "cartão" (frontend e mensagens da API). Identificadores, códigos `CARD_*`, rotas e contrato não mudam; "grupo de insumo" continua sendo o cadastro do estoque.
+
+## 2026-12-31 — Correções da contagem: erros e visual
+**Módulos afetados:** stock-count (frontend)
+### Corrigido
+- Conferência: o pote não encontrado não oferece mais "Descartada" (o servidor recusava só na validação).
+- Conferência: prévia dos descartes recusada ou sem resposta bloqueia "Validar e baixar", com aviso e "Tentar novamente".
+- Medição: os filtros por situação acompanham o que foi salvo (o medido sai de "Pendentes" ao voltar e aparece em "Contados"), a troca de aba não mostra a lista da aba anterior e o salvamento de quem já saiu da tela atualiza lista e contadores.
+### Alterado
+- Cartão enviado em verde (selo, barra de progresso e "Enviado por"), no progresso, na medição e nas telas do cozinheiro.
+- Clicar num cartão ou filtro (Visão Geral, medição, Conferência, Resultado, cartão do cozinheiro) não leva mais a tela ao topo; "Ver itens pendentes" rola até a lista.
+
+## 2026-12-30 — Stock-Count 61: dia de vendas, faturamento e CMV % nas telas
+**Módulos afetados:** stock-count (frontend). Só aparece com a leitura das vendas ligada.
+### Adicionado
+- A finalização pergunta o último dia de vendas; o resultado mostra, confirma ou corrige o dia.
+- Ciclo e relatório mostram faturamento, CMV % e quanto dele tem ficha, ou o motivo de não haver, com o caminho para resolver; o CMV por período diz quantos ciclos entraram na porcentagem.
+- "Vendas" na composição do CMV e "Esperado das vendas" no consumo por insumo; o evento do dia na trilha.
+
+## 2026-12-30 — Stock-Count 60: vendas no CMV e no relatório pela mesma data (backend)
+**Módulos afetados:** stock-count (backend). Sem migração; a leitura segue desligada.
+### Alterado
+- CMV % e relatório usam o último dia de vendas confirmado: a janela vai do dia seguinte ao do fechamento anterior até o do fechamento final. Nas contagens parciais e tardias, a linha do insumo usa a regra da hora da própria medição.
+- O ciclo diz por que não há CMV % (`sales.reasons`, todos os motivos) e a cobertura; o período soma só os ciclos confiáveis (`sales.cycles_used`).
+- A composição ganha "vendas" (esperado dos insumos brutos do ciclo), que sai do não explicado; o CMV em R$ não muda.
+- O esperado segue a troca de unidade do insumo; as vendas de todos os ciclos são lidas de uma vez.
+
+## 2026-12-30 — Stock-Count 59: último dia de vendas no fechamento (backend)
+**Módulos afetados:** stock-count (backend). Migração `c8ffefdd8a8c` (coluna `last_sales_day` e evento `sales_day_set`).
+### Adicionado
+- A finalização aceita, opcionalmente, o último dia de vendas do fechamento; `PATCH /stock-count/executions/{id}/sales-day` confirma ou corrige depois, também validado ou estornado. Cada mudança tem evento na trilha.
+- O detalhe ganha `sales_day` (sugestão pela hora da medição, dia confirmado, limites e aviso de medições que atravessam dias), só para o admin e só com a leitura das vendas ligada.
+### Alterado
+- A trilha esconde o evento do dia de quem não é admin. `operational_day` mora em `services/sales_day.py`.
 
 ## 2026-12-30 — "Produzido", "Comprado" e "Só em preparos" (Tech-spec 35)
 **Módulos afetados:** stock-count (frontend)
@@ -96,105 +168,3 @@
 ### Corrigido
 - —
 
-## 2026-12-21 — Stock-Count 52: abertura por grupo de insumo, com responsável em cada cartão (backend)
-**Módulos afetados:** stock-count (backend)
-### Adicionado
-- Escopo `item_groups` em `POST /stock-count/executions` e na prévia (`item_group_ids`, até 20 grupos de insumo): traz os insumos contáveis (ativos e inativos com saldo) dos grupos escolhidos, contem ou não no CMV; grupo sem insumo contável não gera cartão.
-- `cards` no corpo de abertura (`item_group_id` + `responsible_id`): o responsável de cada cartão, com o da contagem como padrão. Erros `CARD_RESPONSIBLE_INVALID` (`field = "cards"`) e `SELECTION_INVALID` para cartão repetido ou que não existe; o estoquista só indica a si mesmo (`403 EXECUTION_ACTION_FORBIDDEN`). A prévia mostra o `responsible` padrão de cada grupo.
-- Migração `3c9d2e51a7b4`: o CHECK do escopo da execução aceita `item_groups`.
-### Alterado
-- Todo escopo (`all`, `item_groups`, `items`) divide a contagem em cartões pelos grupos de insumo, por nome; as contagens corretiva e tardia nascem assim também, com o responsável da contagem.
-### Removido
-- Os escopos `categories` e `groups` (grupos de contagem) ao abrir: respondem `422 VALIDATION_ERROR`. As contagens antigas seguem legíveis.
-- As rotas `POST /routines/{id}/occurrences` e `/occurrences/cancel` (`404`); rotinas e agenda saem na Stock-Count 53.
-### Corrigido
-- —
-
-## 2026-12-21 — Stock-Count 51: finalização pelo admin, corte na finalização, recontagem e reatribuição por cartão (backend)
-**Módulos afetados:** stock-count (backend)
-### Adicionado
-- `POST /stock-count/executions/{id}/cards/{card_id}/assign` (só admin): reatribui um cartão não enviado a admin, estoquista ou cozinheiro (inclusive o admin assumindo); evento `assigned` com `card`. Erros `CARD_ALREADY_SUBMITTED` e `CARD_RESPONSIBLE_INVALID`.
-- Erro `COUNT_NOT_ALL_CARDS_SENT` (409) na finalização, com o nome de cada cartão pendente.
-### Alterado
-- `POST /stock-count/executions/{id}/submit` passa a ser a finalização: só o admin, com todos os cartões enviados; o corte (`cut_at`) é gravado na primeira finalização (antes, no primeiro envio). O evento `submitted` da finalização traz `cards` nos detalhes.
-- A recontagem reabre o cartão do item e, com `responsible_id`, reatribui só esse cartão (o responsável da execução muda apenas para item sem cartão; o cozinheiro pode receber o cartão).
-- `assign` da execução volta a trocar só o responsável da execução (os cartões deixam de segui-lo).
-- Cancelar a contagem é só do admin (o estoquista responsável deixa de cancelar).
-### Removido
-- O aviso `recounted_after_cut` (decisão 119): com o corte na finalização, o livro já leva a medição da recontagem ao corte.
-### Corrigido
-- —
-
-## 2026-12-21 — Stock-Count 50: cozinheiro no módulo, acesso por cartão e envio do cartão (backend)
-**Módulos afetados:** stock-count (backend)
-### Adicionado
-- O cozinheiro entra nas rotas de contagem: lista só as contagens em andamento ou aguardando validação em que tem cartão e vê só os próprios cartões (`CookExecutionListOut`, `CookExecutionOut` e `CookItemOut`: sem esperado, saldo, outras contagens, responsável da contagem nem cartão alheio).
-- `POST /stock-count/executions/{execution_id}/cards/{card_id}/submit`: fecha as rodadas dos itens do cartão, grava o envio no cartão e um evento `submitted` com `card`; a contagem continua em andamento. Reenvio é idempotente; admin envia qualquer cartão.
-- Erros `CARD_NOT_FOUND` (404) e `CARD_NOT_YOURS` (403).
-### Alterado
-- Medir, ler e desfazer etiqueta exige ser o responsável do **cartão do item** (admin e estoquista incluídos); item sem cartão segue o responsável da execução. O cozinheiro nunca digita código de etiqueta.
-- Contagem sem cartão do cozinheiro, ou fora de em andamento e aguardando validação, responde `404 EXECUTION_NOT_FOUND` a ele (antes: `403 FORBIDDEN_ROLE`).
-### Corrigido
-- —
-
-## 2026-12-21 — Stock-Count 49: nome da contagem, responsável por cartão e rotina arquivada (dados)
-**Módulos afetados:** stock-count (backend + migração `7b8f707fa0d9`)
-### Adicionado
-- `name` (1 a 80 caracteres, sem unicidade) obrigatório em `POST /stock-count/executions`, `/corrections` e `/late-counts`; erro de nome é `VALIDATION_ERROR` com `field = "name"`.
-- `name` e `display_name` (o nome, senão `CT-NNNN`) na lista e no detalhe da execução; a busca da lista também procura no nome.
-- Cada cartão (grupo congelado) tem `responsible`, `submitted_at` e `submitted_by_name`. O cartão nasce com o responsável da execução; a migração preenche os cartões das contagens abertas.
-- `archived_at` na rotina (só a coluna; o uso é da Stock-Count 53).
-### Alterado
-- Reatribuir a execução (rota `assign` e recontagem com outro responsável) leva junto os cartões ainda não enviados, até a Stock-Count 51.
-- O frontend atual não envia `name`: a criação de contagem pela tela fica indisponível até a Stock-Count 55 (série numa branch só, PR único no fim).
-### Corrigido
-- —
-
-## 2026-12-23 — Stock-Count 44: contagem, CMV e consumo na troca de unidade do insumo (backend)
-**Módulos afetados:** stock-count (backend). Sem migração.
-### Adicionado
-- Grupos e itens ainda não medidos de contagem aberta passam para o insumo novo.
-- CMV do ciclo, consumo (Sugestão de Compras) e relatório tratam o antigo e o novo como um insumo só: o CMV do ciclo da troca é o mesmo que seria sem ela.
-- A troca é recusada quando o insumo já foi medido numa contagem aberta ou ficou sem medição num fechamento que ainda aceita contagem atrasada.
-### Alterado
-- Estornar ou corrigir contagem que mediu um insumo trocado depois responde `409 COUNT_ITEM_REPLACED`.
-
-## 2026-12-22 — Stock-Count 43: "Ajuste de custo" no cartão e na tabela do CMV (frontend)
-**Módulos afetados:** stock-count (frontend). Usa a Stock-Count 42. Sem frame no Figma.
-### Adicionado
-- Cartão "CMV do ciclo" (relatório da contagem e detalhe do ciclo): com ajuste de custo no ciclo, a conta ganha o bloco "Ajuste de custo" entre Compras e Saldo final (saldo inicial + compras + ajuste − saldo final = CMV), com o valor sem sinal (`R$ 510,00`) e o operador "−" antes dele quando o ajuste baixou o estoque (decisão do usuário, Revisão 2 da spec); o anel do estoque passa a "Estoque do ciclo · inicial + compras + ajuste" e a legenda ganha a linha "Ajuste de custo".
-- Tabela de insumos do ciclo: coluna "Ajuste de custo" entre Entradas e Saldo final, e o mesmo campo no cartão do celular, só quando o ciclo ou um insumo tem ajuste.
-- `cost_adjustments_value` nos schemas do ciclo e do insumo do ciclo.
-### Verificado
-- Vitest do `stock-count` (131 arquivos), `vue-tsc -p tsconfig.app.json` e lint.
-
-## 2026-12-22 — Stock-Count 42: ajuste de custo no CMV do ciclo (backend)
-**Módulos afetados:** stock-count (backend). Usa a Inventory 60. Sem rota ou migração.
-### Adicionado
-- `cost_adjustments_value` no ciclo (`CycleOut`) e no insumo do ciclo (`CycleItemOut`): soma das linhas `cost_adjustment` do ciclo, com sinal.
-### Alterado
-- Fórmula do CMV: saldo inicial + entradas + ajuste de custo − saldo final. O ajuste não é consumo nem "outras saídas"; entra no valor do estoque do ciclo (`stock_value`). O detalhe do ciclo lista também o insumo que só teve ajuste.
-- `services/consumption.py` deixa o ajuste fora do consumo (relatório e leitura pública do `purchasing`).
-### Verificado
-- 5 testes novos (`test_cmv_cost_adjustment.py`) e a suíte do backend inteira.
-
-## 2026-12-20 — Nomenclatura: "embalagem" passa a se chamar "fardo"
-Troca de terminologia nos textos, nas mensagens da API, nos testes, nas specs e nos docs deste módulo, sem mudança de comportamento. Detalhes no [Inventory](../inventory/CHANGELOG.md).
-
-## 2026-12-19 — Barra de ações e próximo grupo na medição (Stock-Count 40 e 41)
-**Módulos afetados:** stock-count (frontend)
-### Adicionado
-- Medição: "Próximo grupo" (primário, abre quando o grupo está todo contado ou excluído) e "Voltar ao progresso" (secundário) no fim de cada grupo; no último grupo só o voltar.
-- Perguntar antes de trocar de grupo com medição não salva.
-### Alterado
-- Formulários de grupo e rotina, contagem avulsa, conferência e progressão usam a `BaseActionBar` (flutua também no desktop); a ação primária da progressão sai do cabeçalho.
-- A seção "Categorias" da progressão e os textos "nesta categoria" da medição passam a "Grupos" e "neste grupo".
-
-## 2026-12-18 — Stock-Count 39: leitura pública do consumo por ciclo validado (backend)
-**Módulos afetados:** stock-count (backend). Sem rota, migração ou campo novo.
-### Adicionado
-- `get_item_consumption` e `ItemConsumption` no `public.py`, o primeiro contrato do módulo: consumo (sem entradas nem perdas), dias e ciclos por insumo, na janela dos últimos ciclos validados que somam `min_window_days`. Ciclo por insumo; contagem estornada não é corte; insumo contado uma vez, ou com janela de menos de 1 dia, fica de fora. Duas consultas, qualquer que seja o número de insumos. Lido pelo `purchasing` (Insumos importantes).
-### Alterado
-- `services/report.py` passa a usar `consumed_quantity` e `consumed_value` de `services/consumption.py`; o relatório não muda.
-### Verificado
-- 17 testes novos (casos 01 a 16, com o 11 em dois) e a suíte do backend (ver o resumo da sessão).

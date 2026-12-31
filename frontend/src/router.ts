@@ -3,6 +3,7 @@
 import {
   createRouter,
   isNavigationFailure,
+  type LocationQuery,
   type Router,
   type RouterHistory,
   type RouteRecordRaw,
@@ -44,6 +45,8 @@ declare module 'vue-router' {
      * feature decides. Device routes also carry `public`, so the auth guard asks for no login.
      */
     device?: boolean
+    /** A filter in the query (anything but `pagina`) keeps the position of this screen (NAV-01, Revisão 8). */
+    keepScrollOnFilter?: boolean
   }
 }
 
@@ -112,10 +115,21 @@ const deviceShellRoute: RouteRecordRaw = {
 // Public routes first: the not-found route of the signed-in area must not catch /login nor the device
 export const routes: RouteRecordRaw[] = [...authRoutes, ...operationalDeviceRoutes, deviceShellRoute, appShellRoute]
 
-/** Back/forward keeps the position; an anchor scrolls to it; any other page starts at the top. */
-export const scrollBehavior: RouterScrollBehavior = (to, _from, savedPosition) => {
+/** Something in the query other than the page changed: a filter, a tab or a search. */
+function filterChanged(to: LocationQuery, from: LocationQuery): boolean {
+  const keys = new Set([...Object.keys(to), ...Object.keys(from)])
+  keys.delete('pagina')
+  return [...keys].some((key) => String(to[key]) !== String(from[key]))
+}
+
+/**
+ * Back/forward keeps the position; an anchor scrolls to it; a filter of a screen that asks for it
+ * (`keepScrollOnFilter`) does not scroll; anything else starts at the top.
+ */
+export const scrollBehavior: RouterScrollBehavior = (to, from, savedPosition) => {
   if (savedPosition) return savedPosition
   if (to.hash) return { el: to.hash }
+  if (to.meta.keepScrollOnFilter && to.path === from.path && filterChanged(to.query, from.query)) return false
   return { top: 0 }
 }
 

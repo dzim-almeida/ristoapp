@@ -45,12 +45,12 @@ const waiting = computed(() => execution.status === 'awaiting_validation')
           <span class="flex min-w-0 flex-1 flex-col gap-1.5">
             <span class="font-medium text-text">{{ card.name }}</span>
             <span class="text-sm text-text-muted">{{ card.counted }} de {{ card.total }} insumos</span>
-            <BaseProgress :value="card.counted + card.excluded" :max="card.total" size="sm" :label="`Progresso de ${card.name}`" />
-            <span v-if="cookCardSubmittedText(card, selfName, now)" data-part="card-submitted" class="text-sm font-medium text-violet">
+            <BaseProgress :value="card.counted + card.excluded" :max="card.total" size="sm" :tone="cardState(card) === 'submitted' ? 'success' : 'brand'" :label="`Progresso de ${card.name}`" />
+            <span v-if="cookCardSubmittedText(card, selfName, now)" data-part="card-submitted" class="text-sm font-medium text-success-text">
               {{ cookCardSubmittedText(card, selfName, now) }}
             </span>
           </span>
-          <BaseBadge v-if="cardState(card) === 'submitted'" tone="violet" shape="pill" size="sm" uppercase dot class="shrink-0">Enviado</BaseBadge>
+          <BaseBadge v-if="cardState(card) === 'submitted'" tone="success" shape="pill" size="sm" uppercase dot class="shrink-0">Enviado</BaseBadge>
           <span v-else class="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary">
             Abrir<ChevronRight class="size-4" aria-hidden="true" />
           </span>

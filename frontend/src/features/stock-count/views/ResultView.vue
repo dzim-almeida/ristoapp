@@ -25,6 +25,8 @@ import ReverseCountDialog from '../components/ReverseCountDialog.vue'
 import ReviewHeaderCards from '../components/ReviewHeaderCards.vue'
 import ReviewTableInsights from '../components/ReviewTableInsights.vue'
 import RoundsDrawer from '../components/RoundsDrawer.vue'
+import SalesDayCard from '../components/SalesDayCard.vue'
+import SalesDayDialog from '../components/SalesDayDialog.vue'
 import { useCreateCorrection } from '../composables/useCreateCorrection'
 import { useCreateLateCount } from '../composables/useCreateLateCount'
 import { useExcludedItems } from '../composables/useExcludedItems'
@@ -34,6 +36,7 @@ import { useResponsibles } from '../composables/useResponsibles'
 import { useResult, useResultFilters, useResultItems } from '../composables/useResult'
 import { useResultSummary } from '../composables/useResultSummary'
 import { useReverseExecution } from '../composables/useReverseExecution'
+import { useSetSalesDay } from '../composables/useSetSalesDay'
 import { EXECUTION_ROUTE_NAME, MOVEMENTS_ROUTE_NAME, OVERVIEW_ROUTE_NAME, PAGE_SIZE, REVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
 import type { LateCountFormValues } from '../schemas/late-count-form.schema'
 import type { ReverseCountBody } from '../schemas/review-actions.schema'
@@ -126,6 +129,21 @@ async function createLate(values: LateCountFormValues): Promise<void> {
   if (await lateCounting.create(executionId.value, values)) lateOpen.value = false
 }
 
+// --- the last day of sales of a closing (admin, Stock-Count 61 §8.3) ----------------------------------
+// The API sends it only for a closing and while the sales are read; a reason of the CMV % leads here
+const salesDay = computed(() => (isAdmin.value ? (execution.value?.sales_day ?? null) : null))
+const salesDayOpen = ref(initialAction === 'sales-day')
+const settingSalesDay = useSetSalesDay()
+watch(salesDayOpen, (isOpen) => {
+  if (isOpen) settingSalesDay.reset()
+})
+async function saveSalesDay(day: string): Promise<void> {
+  const saved = await settingSalesDay.save(executionId.value, day)
+  if (!saved) return
+  notice.value = saved
+  salesDayOpen.value = false
+}
+
 // --- the reversal (admin, Stock-Count 20 §9.3) --------------------------------------------------------
 const reverseOpen = ref(initialAction === 'reverse')
 const reversing = useReverseExecution()
@@ -193,7 +211,7 @@ function openMovements(item: ResultItem): void {
       <h1 id="result-title" class="sr-only">Resultado</h1>
       <BaseEmptyState
         title="Resultado ainda não disponível"
-        description="O resultado só aparece depois que a contagem é finalizada. Os responsáveis enviam os cartões e o administrador finaliza a contagem."
+        description="O resultado só aparece depois que a contagem é finalizada. Os responsáveis enviam os grupos e o administrador finaliza a contagem."
         :icon="TriangleAlert"
       >
         <template #actions>
@@ -239,6 +257,7 @@ function openMovements(item: ResultItem): void {
         </template>
       </BaseAlert>
       <ReviewHeaderCards :execution="execution" :labels="labels" />
+      <SalesDayCard v-if="salesDay" :sales-day="salesDay" @edit="salesDayOpen = true" />
       <CorrectedNotice v-if="execution.corrected_by" :corrected-by="execution.corrected_by" />
 
       <ResultSummaryCards v-if="isAdmin" :summary="summary.data.value ?? null" :loading="summary.isPending.value" />
@@ -261,7 +280,6 @@ function openMovements(item: ResultItem): void {
           v-model:search-text="searchText"
           :filters="filters"
           :groups="execution.groups"
-          :by-card="byCard"
           :is-admin="isAdmin"
           class="border-b border-divider bg-surface-muted/40 p-5"
           @change="setFilter"
@@ -306,6 +324,15 @@ function openMovements(item: ResultItem): void {
         @retry="events.refetch()"
       />
 
+      <SalesDayDialog
+        v-if="salesDay"
+        v-model:open="salesDayOpen"
+        :sales-day="salesDay"
+        :pending="settingSalesDay.pending.value"
+        :error="settingSalesDay.error.value"
+        :day-error="settingSalesDay.dayError.value"
+        @confirm="saveSalesDay"
+      />
       <RoundsDrawer v-model:open="roundsOpen" :execution-id="executionId" :item="target" />
       <ItemLabelsDrawer v-model:open="labelsOpen" :execution-id="executionId" :item="target" />
       <ReverseCountDialog

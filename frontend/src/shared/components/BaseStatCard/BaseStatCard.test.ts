@@ -87,4 +87,12 @@ describe('BaseStatCard in the Movements Figma (UI-07)', () => {
     expect(caption.text()).toBe('contado há 3 dias')
     expect(caption.find('.text-amber').exists()).toBe(true)
   })
+
+  it('keeps a long amount on one line when asked to fit, and only then', () => {
+    const card = (value: string, fit?: boolean) => mount(BaseStatCard, { props: { label: 'Faturamento', value, icon: Users, fit } }).get('dd').classes()
+
+    expect(card('R$ 1.234.567,89', true)).toEqual(expect.arrayContaining(['whitespace-nowrap', 'text-base']))
+    expect(card('R$ 9.266,92', true)).toEqual(expect.arrayContaining(['whitespace-nowrap', 'text-xl']))
+    expect(card('R$ 1.234.567,89')).not.toContain('whitespace-nowrap')
+  })
 })

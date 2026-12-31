@@ -38,6 +38,19 @@ describe('useReviewState', () => {
     expect(state.body(true, [])).toMatchObject({ irregular_pots: [] })
   })
 
+  it('writes one reason for several surpluses, each one kept and undone on its own (Stock-Count 32 D3)', () => {
+    const state = useReviewState()
+    expect(state.resolveSurplusEntries(['a', 'b'], 'curto')).toBe(false)
+    expect(state.body(true).accepted_surpluses).toEqual([])
+    expect(state.resolveSurplusEntries(['a', 'b'], 'Compra sem nota lançada.')).toBe(true)
+    expect(state.body(true).accepted_surpluses).toEqual([
+      { item_id: 'a', reason: 'Compra sem nota lançada.' },
+      { item_id: 'b', reason: 'Compra sem nota lançada.' },
+    ])
+    state.undo({ ...surplus, item: { ...surplus.item, id: 'a' } })
+    expect(state.body(true).accepted_surpluses).toEqual([{ item_id: 'b', reason: 'Compra sem nota lançada.' }])
+  })
+
   it('drops an accepted pot whose pending left the answer', () => {
     const state = useReviewState()
     state.acceptPot(potPortion, 'Pote completado com molho do mesmo lote.', true)
@@ -145,6 +158,39 @@ describe('useReviewState', () => {
     expect(state.recountMarked('a')).toBe(false)
     state.forget('b')
     expect(state.recountIds()).toHaveLength(0)
+  })
+
+  it('takes a snapshot of the decisions and restores it in place of the current ones (Stock-Count 65)', () => {
+    const state = useReviewState()
+    expect(state.snapshot()).toEqual({ surpluses: [], labels: [], pots: [], recounts: [] })
+    state.resolveSurplusEntry('a', 'Compra sem nota lançada.')
+    state.resolveSurplusKept('b')
+    state.resolveDiscard('p1', 'Vencida', 'Venceu antes da contagem.')
+    state.resolveUnread('p2')
+    state.justifyUsed('p3', 'A porção continua usada na cozinha.')
+    state.acceptPot('p4', 'Pote completado com molho do mesmo lote.', false)
+    state.markRecount('c')
+    const draft = state.snapshot()
+    expect(draft).toEqual({
+      surpluses: [
+        { item_id: 'a', kind: 'entry', reason: 'Compra sem nota lançada.' },
+        { item_id: 'b', kind: 'kept' },
+      ],
+      labels: [
+        { portion_id: 'p1', kind: 'discard', cause: 'Vencida', reason: 'Venceu antes da contagem.' },
+        { portion_id: 'p2', kind: 'unread' },
+        { portion_id: 'p3', kind: 'justify', reason: 'A porção continua usada na cozinha.' },
+      ],
+      pots: [{ portion_id: 'p4', reason: 'Pote completado com molho do mesmo lote.', reissue_label: false }],
+      recounts: ['c'],
+    })
+
+    const other = useReviewState()
+    other.resolveSurplusKept('z')
+    // The server sends null for the fields a kind does not have
+    other.restore({ ...draft, surpluses: [draft.surpluses[0]!, { item_id: 'b', kind: 'kept', reason: null }] })
+    expect(other.snapshot()).toEqual(draft)
+    expect(other.body(true)).toEqual(state.body(true))
   })
 
   it('drops the marks of items that left the count, and clears them once the recount is asked', () => {

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import type { Cycle } from '../schemas/cmv.schema'
 import type { CycleStatus } from '../schemas/report.schema'
-import { ADJUSTED_CYCLE, REPORT } from '../test-support/fixtures'
+import { ADJUSTED_CYCLE, REPORT, SOLD_CYCLE, UNSOLD_CYCLE } from '../test-support/fixtures'
 import CycleCmvCard from './CycleCmvCard.vue'
 
 let wrapper: VueWrapper | undefined
@@ -148,7 +148,7 @@ describe('CycleCmvCard (the "CMV do ciclo" card, G01i-1 with the rings)', () => 
 
   it('has no stock ring and no share without stock in the cycle, and only the track in the composition', async () => {
     // Stock-Count 34 · case 11
-    const none = { unexplained: '0.00', production: '0.00', adjustments: '0.00', losses: '0.00', others: '0.00', surpluses: '0.00' }
+    const none = { sales: null, unexplained: '0.00', production: '0.00', adjustments: '0.00', losses: '0.00', others: '0.00', surpluses: '0.00' }
     await card(cycleWith({ total: '0.00', opening_value: '0.00', entries_value: '0.00', closing_value: '0.00', stock_value: '0.00', stock_cmv_percent: null, composition: none }))
     expect(wrapper!.find(`${STOCK} [data-part="ring-empty"]`).exists()).toBe(true)
     expect(wrapper!.find(`${STOCK} svg[viewBox="0 0 184 184"]`).exists()).toBe(false)
@@ -169,5 +169,22 @@ describe('CycleCmvCard (the "CMV do ciclo" card, G01i-1 with the rings)', () => 
     const zeroed = { raw_counted: '0.00', semi_produced: '0.00', semi_out: '0.00', losses: '0.00', surpluses: '0.00', adjustments: '0.00', others: '0.00' }
     await card(cycleWith({ parts: zeroed }))
     expect(legend(COMPOSITION).map(([, , value]) => value)).toEqual(['R$ 678,70', 'R$ 81,80', 'R$ 12,00', 'R$ 3,20', '–'])
+  })
+})
+
+describe('CycleCmvCard with the sales read (Stock-Count 61)', () => {
+  it('has the CMV % between the equation and the rings, and the sales in the composition with their slice', async () => {
+    await card(SOLD_CYCLE)
+    expect(wrapper!.get('[data-part="sales-percent"]').text()).toBe('27,7%')
+    expect(legend(COMPOSITION).find(([line]) => line === 'sales')).toEqual(['sales', 'Vendas', 'R$ 400,00'])
+    expect(wrapper!.find(`${COMPOSITION} [data-line="sales"] dt span`).classes()).toContain('bg-indigo-500')
+    expect(wrapper!.findAll(`${COMPOSITION} [data-part="ring-arc"]`).map((arc) => arc.attributes('data-arc'))).toEqual(['unexplained', 'sales', 'production', 'adjustments', 'losses'])
+  })
+
+  it('says why there is no CMV %, and keeps the sales as "–"', async () => {
+    await card(UNSOLD_CYCLE)
+    expect(wrapper!.get('[data-part="cycle-sales"]').text()).toContain('Sem CMV % neste ciclo')
+    expect(wrapper!.get('[data-part="cycle-sales"]').text()).toContain('Faltam vendas de 24/11.')
+    expect(legend(COMPOSITION).find(([line]) => line === 'sales')).toEqual(['sales', 'Vendas', '–'])
   })
 })

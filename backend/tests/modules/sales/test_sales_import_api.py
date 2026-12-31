@@ -45,6 +45,9 @@ async def test_the_csv_sample(client, as_admin):
     assert data["columns"]["source"] == "detected"
     assert data["rows"][0]["line"] == 2
     assert (data["total_units"], data["reversed_postings"], data["skipped"]) == ("499.000", [], [])
+    # The register brings "valor" and "total": nothing to ask (Sales 30)
+    assert (data["value_question"], data["columns"]["value_confirmed"], data["total_revenue"]) == (None, False, "9266.92")
+    assert all(row["unread_value"] is None for row in data["rows"])
     keys = {row["code"]: row["key"] for row in data["rows"]}
     assert keys["394O"] == "394O"
     assert any(code.startswith("0") and keys[code] == code.lstrip("0") for code in keys)
@@ -101,7 +104,32 @@ async def test_a_file_without_the_columns(client, as_admin):
     assert response.status_code == 422
     body = error(response)
     assert body["code"] == "IMPORT_COLUMNS_NOT_FOUND"
-    assert [detail["message"] for detail in body["details"]] == ["a", "b", "c"]
+    assert body["message"] == "Não encontramos as colunas de código, nome e quantidade. Gere o relatório agrupado por Produto/Serviço."
+    assert [(detail["field"], detail["message"]) for detail in body["details"]] == [("headers", "a"), ("headers", "b"), ("headers", "c")]
+
+
+@pytest.mark.parametrize(
+    ("header", "row", "message", "detected"),
+    [
+        (
+            "codigo;nome;qtde_x;valor", "1;Pizza;2;10,00",
+            "Não encontramos a coluna de quantidade.", {"code_column": "codigo", "name_column": "nome", "price_column": "valor"},
+        ),
+        (
+            "cod_x;nome;qtde_x;total", "1;Pizza;2;10,00",
+            "Não encontramos as colunas de código e quantidade.", {"name_column": "nome", "total_column": "total"},
+        ),
+    ],
+)
+async def test_the_missing_columns_and_the_recognized_ones(client, as_admin, header, row, message, detected):
+    """Sales 35 · case 10."""
+    response = await upload(client, as_admin, f"{header}\n{row}\n".encode(), "x.csv")
+
+    body = error(response)
+    assert body["message"] == f"{message} Gere o relatório agrupado por Produto/Serviço."
+    found = {d["field"]: d["message"] for d in body["details"] if d["field"].startswith("detected.")}
+    assert found == {f"detected.{key}": value for key, value in detected.items()}
+    assert [d["message"] for d in body["details"] if d["field"] == "headers"] == header.split(";")
 
 
 def _multipart(data: bytes, name: str = "big.csv") -> tuple[bytes, str]:

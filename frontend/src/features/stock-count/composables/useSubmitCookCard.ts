@@ -7,7 +7,7 @@ import type { Card } from '../types'
 import { useExecutionAction } from './useExecutionActions'
 
 /**
- * "Enviar cartão" of the cook (Stock-Count 57 §7). Success: the answer goes into the cache of the detail and the
+ * "Enviar grupo" of the cook (Stock-Count 57 §7). Success: the answer goes into the cache of the detail and the
  * list is read again. ITEMS_PENDING opens the pending dialog with the names of `details`; CARD_NOT_YOURS and
  * CARD_NOT_FOUND say the card is not his any more (`notYours`).
  */
@@ -18,7 +18,7 @@ export function useSubmitCookCard() {
   })
   const pendingDialog = ref(false)
   const pendingNames = ref<string[]>([])
-  /** The card left the cook: the screen shows "Este cartão não está com você". */
+  /** The card left the cook: the screen shows "Este grupo não está com você". */
   const notYours = ref(false)
 
   async function submit(executionId: string, card: Pick<Card, 'id' | 'name'>): Promise<string | null> {
@@ -26,7 +26,7 @@ export function useSubmitCookCard() {
     notYours.value = false
     if (await action.perform(executionId, card.id)) {
       client.setQueryData(stockCountKeys.cookExecution(executionId), action.result.value)
-      return `Cartão ${card.name} enviado.`
+      return `Grupo ${card.name} enviado.`
     }
     if (action.code.value === 'ITEMS_PENDING') {
       // Not an error line: the dialog says it

@@ -6,7 +6,7 @@ Every function filters by company_id and none of them commits."""
 import uuid
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import and_, case, func, or_, select
@@ -22,19 +22,34 @@ from src.modules.stock_count.database.model import (
 from src.modules.stock_count.database.repository.common import LIVE_ROUND_STATUSES
 
 
+@dataclass(frozen=True, slots=True)
+class PreviousRound:
+    """The measurement before, and the count it came from (its last day of sales, when it is a closing)."""
+
+    marked_at: datetime
+    ledger_marker_end: int | None
+    kind: str  # of the execution
+    last_sales_day: date | None
+
+
 async def previous_rounds(
     session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID, markers: dict[uuid.UUID, datetime]
-) -> dict[uuid.UUID, tuple[datetime, int | None]]:
-    """For each stock item, (marked_at, ledger_marker_end) of the live round of the last other
-    completed count, not reversed, marked before the given marker. Items never counted before are
-    absent."""
+) -> dict[uuid.UUID, PreviousRound]:
+    """For each stock item, the live round of the last other completed count, not reversed, marked before
+    the given marker. Items never counted before are absent."""
     if not markers:
         return {}
     before = or_(
         *(and_(StockCountItem.item_id == item_id, StockCountRound.marked_at < marked_at) for item_id, marked_at in markers.items())
     )
     stmt = (
-        select(StockCountItem.item_id, StockCountRound.marked_at, StockCountRound.ledger_marker_end)
+        select(
+            StockCountItem.item_id,
+            StockCountRound.marked_at,
+            StockCountRound.ledger_marker_end,
+            StockCountExecution.kind,
+            StockCountExecution.last_sales_day,
+        )
         .join(StockCountRound, StockCountRound.count_item_id == StockCountItem.id)
         .join(StockCountExecution, StockCountExecution.id == StockCountItem.execution_id)
         .where(
@@ -49,7 +64,7 @@ async def previous_rounds(
         .order_by(StockCountItem.item_id, StockCountRound.marked_at.desc())
         .distinct(StockCountItem.item_id)
     )
-    return {item_id: (marked_at, end) for item_id, marked_at, end in (await session.execute(stmt)).all()}
+    return {item_id: PreviousRound(*found) for item_id, *found in (await session.execute(stmt)).all()}
 
 
 def _cut():
@@ -104,6 +119,7 @@ class ClosingRow:
     complete: bool  # no item required by the closing is left without a measurement
     reversed_at: datetime | None
     reversal_reason: str | None
+    last_sales_day: date | None  # confirmed by the admin (sales decision 205)
 
 
 async def completed_closings(session: AsyncSession, *, company_id: uuid.UUID) -> list[ClosingRow]:
@@ -125,6 +141,7 @@ async def completed_closings(session: AsyncSession, *, company_id: uuid.UUID) ->
             ~unmeasured,
             StockCountExecution.reversed_at,
             StockCountExecution.reversal_reason,
+            StockCountExecution.last_sales_day,
         )
         .where(
             StockCountExecution.company_id == company_id,

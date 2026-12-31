@@ -20,6 +20,8 @@
 
 > **Revisão 6 (2026-12-22) — ajuste de custo ([Stock-Count 42](./SPEC-42-COST-ADJUSTMENT-CMV-STOCK-COUNT.md)):** a fórmula do CMV ganha a parcela do ajuste manual de custo (Inventory 60): saldo inicial + entradas + ajuste de custo − saldo final. O ajuste fica fora de `parts`, da composição e do consumo; `CycleOut` e `CycleItemOut` ganham `cost_adjustments_value`.
 
+> **Revisão (2026-12-30):** `revenue` e `cmv_percent` passam a ler pela janela do último dia de vendas confirmado, com os motivos em `sales`, e o período ganha um resumo ([Stock-Count 60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md)).
+
 ---
 
 ## 1. Objetivo

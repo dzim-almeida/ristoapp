@@ -488,14 +488,12 @@ def test_production_public_contract_exposes_the_operational_api_and_no_model():
 
 # Sales 20: what the stock count reads of the sales (write-off decision 76)
 SALES_PUBLIC_API = {
-    "DayItem",
-    "ExpectedConsumption",
-    "SalesDay",
+    "ItemSales",
+    "PostingRef",
     "SalesGap",
-    "SalesPeriod",
+    "SalesSummary",
     "SalesWindow",
-    "get_expected_consumption",
-    "get_sales_period",
+    "get_sales_summaries",
     "sales_replacement",  # Sales 22: registered by main.py
 }
 

@@ -7,6 +7,8 @@
 | Substitui | Em parte a [ADR-002](./ADR-002-NOMENCLATURA-DE-INSUMOS-E-FICHAS.md): §2.2 (tipo "Produção" e coluna "Receita"), §2.4 ("Processo") e §2.5; e §3 no que toca o nome do grupo de sistema. Muda o **nome** do grupo da [ADR-003](./ADR-003-GRUPOS-DE-INSUMO.md) §2.4, não a regra |
 | Specs | [Inventory 70](../../../specs/inventory/completed/SPEC-70-PREPARO-NAMING-INVENTORY.md), [Tech-spec 34](../../../specs/tech-spec/completed/SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md) e [35](../../../specs/tech-spec/completed/SPEC-35-FRONT-NAMING-TECH-SPEC.md) |
 
+> **Revisão (2026-12-31), aprovada pelo usuário, ainda não implementada ([acordo da remodelagem de vendas](../../sales/ACORDO-REMODELAGEM-VENDAS.md) 258):** em Vendas, "receita" sai também como faturamento. Passa a ser **"Faturamento"** em tudo, e "Cobertura da receita" vira **"Faturamento com ficha ou revenda"**, em Vendas e na Contagem. Revê a linha "Receita (a ficha)" da §2.1, no que diz de Vendas, e a última linha da §2.2. O filtro de tipo de Vendas, que ainda dizia "Bruto", passa a "Comprado".
+
 ## 1. Contexto
 
 A ADR-002 deixou "Produção" com três sentidos (a ordem, o tipo de ficha e o "processo" da Nova Produção) e previu uma próxima revisão (§5.2). Na prática a tela já mistura: a aba diz "Produção", o rodapé "preparos", a busca de ordens "preparo", a Nova Produção "processo", o subtítulo "preparações" e o relatório da contagem "sub-receita".

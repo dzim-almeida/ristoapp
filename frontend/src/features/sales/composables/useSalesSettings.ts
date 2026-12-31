@@ -7,8 +7,8 @@ import { salesKeys } from '../constants'
 import { salesService } from '../service'
 import type { Rhythm } from '../types'
 
-const SAVE_FAILED = 'Não foi possível salvar o ritmo.'
-const CHOOSE_RHYTHM = 'Escolha um ritmo.'
+const SAVE_FAILED = 'Não foi possível salvar a frequência.'
+const CHOOSE_RHYTHM = 'Escolha uma frequência.'
 
 /**
  * Saves the rhythm (PATCH /sales/settings). The status reads the rhythm too, so both reload
@@ -44,7 +44,7 @@ export function useSalesSettings() {
 }
 
 /**
- * The saved rhythm, read only when the status (which also carries it) failed: the "Ritmo" button
+ * The saved rhythm, read only when the status (which also carries it) failed: the "Frequência" button
  * and the dialog never fall back to the default while a choice is saved (code review of Sales 10).
  */
 export function useSavedRhythm(enabled: Ref<boolean>) {

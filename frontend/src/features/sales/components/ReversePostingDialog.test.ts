@@ -45,7 +45,7 @@ function mountDialog() {
 const dialog = () => document.querySelector('[role="dialog"]')!
 const confirmButton = () => dialog().querySelector<HTMLButtonElement>('[data-part="confirm-reversal"]')!
 async function typeReason(value: string) {
-  const field = dialog().querySelector<HTMLInputElement>('input[name="reason"]')!
+  const field = dialog().querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!
   field.value = value
   field.dispatchEvent(new Event('input'))
   await flushPromises()
@@ -62,9 +62,9 @@ describe('ReversePostingDialog', () => {
     expect(dialog().textContent).toContain('Cancelar o lançamento VD-2026-007?')
     expect(dialog().textContent).toContain('Vendas de 03/11 a 09/11/2026 · 48 insumos')
     expect(dialog().textContent).toContain(
-      'O estoque não muda. O lançamento sai da comparação das contagens, inclusive das já validadas, e fica no histórico como "Cancelado".',
+      'O estoque não muda. O lançamento sai do faturamento e do consumo esperado, e fica no histórico como “Cancelado”.',
     )
-    expect(dialog().textContent).toContain('Obrigatória, de 10 a 400 caracteres.')
+    expect(dialog().textContent).toContain('De 10 a 400 caracteres.')
     expect(dialog().querySelector('input[type="password"]')).toBeNull()
     expect(confirmButton().textContent?.trim()).toBe('Cancelar lançamento')
     expect(confirmButton().disabled).toBe(true)
@@ -115,5 +115,26 @@ describe('ReversePostingDialog', () => {
     expect(reverse).toHaveBeenCalledTimes(2)
     expect(events.gone).toEqual(['Lançamento não encontrado.'])
     expect(open.value).toBe(false)
+  })
+
+  it('takes 10 to 400 characters in a textarea with a counter', async () => {
+    // Sales 42 · case 07
+    mountDialog()
+    await flushPromises()
+    const field = dialog().querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!
+    expect(field.rows).toBe(3)
+    expect(field.maxLength).toBe(400)
+
+    await typeReason('a'.repeat(9))
+    expect(confirmButton().disabled).toBe(true)
+    expect(dialog().textContent).toContain('9/400')
+    await typeReason('a'.repeat(10))
+    expect(confirmButton().disabled).toBe(false)
+    await typeReason('a'.repeat(400))
+    expect(confirmButton().disabled).toBe(false)
+    expect(dialog().textContent).toContain('400/400')
+    await typeReason('a'.repeat(401))
+    expect(confirmButton().disabled).toBe(true)
+    expect(dialog().textContent).toContain('A justificativa pode ter no máximo 400 caracteres.')
   })
 })

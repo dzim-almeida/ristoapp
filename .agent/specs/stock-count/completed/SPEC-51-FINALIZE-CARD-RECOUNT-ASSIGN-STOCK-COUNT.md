@@ -8,6 +8,10 @@
 | Bloqueia     | Stock-Count 52 (abertura com responsável em cada cartão) |
 | Referência   | [Acordo da remodelagem](../../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **189** (D3: cancelar e finalizar com o admin), **193**, **195**, **196**, **204**; [ADR-004](../../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.3 (itens 2, 4 e 5) e §2.6, Q7; decisões 119 e 144 do [acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md). Sem frame |
 
+> **Revisão (2026-12-30):** a finalização aceita um corpo opcional com o último dia de vendas do fechamento ([Stock-Count 59](./SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) §4.1). Sem corpo, nada muda.
+
+> **Revisão (2026-12-31):** nos textos de tela, "cartão" passa a ser "grupo" (a parte da contagem que alguém mede e envia). Identificadores, códigos `CARD_*`, rotas e contrato não mudam.
+
 ---
 
 ## 1. Objetivo

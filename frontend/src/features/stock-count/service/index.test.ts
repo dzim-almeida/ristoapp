@@ -28,6 +28,7 @@ import {
   SEMI_ITEM,
   RESULT_ITEMS,
   page,
+  validatedCount,
 } from '@/features/stock-count/test-support/fixtures'
 import { stockCountService } from '.'
 
@@ -346,5 +347,55 @@ describe('stockCountService, executions (Stock-Count 09 and 54)', () => {
     expect(mock.history.get[1]!.params).toEqual({ start: '2026-11-01', end: '2026-11-30' })
     expect(cycles.cycles).toHaveLength(3)
     expect(detail.items).toHaveLength(4)
+  })
+
+  it('reads and saves the draft of the review decisions (Stock-Count 64 §5)', async () => {
+    const id = REPORT.execution.id
+    const draft = { surpluses: [{ item_id: 'a', kind: 'kept' as const }], labels: [], pots: [], recounts: [] }
+    const data = { version: 1, draft, updated_at: '2026-11-24T12:00:00Z', updated_by_name: 'Marina Alves' }
+    mock.onGet(`/stock-count/executions/${id}/review-draft`).reply(200, { success: true, data: { ...data, version: 0, updated_at: null, updated_by_name: null } })
+    mock.onPut(`/stock-count/executions/${id}/review-draft`).reply(200, { success: true, data })
+
+    expect((await stockCountService.getReviewDraft(id)).version).toBe(0)
+    expect(await stockCountService.saveReviewDraft(id, { version: 0, draft })).toEqual(data)
+    expect(JSON.parse(mock.history.put[0]!.data)).toEqual({ version: 0, draft })
+  })
+
+  it('reads another page of the validated counts only while there are not enough to compare', async () => {
+    // Stock-Count 67 · case 06
+    const current = validatedCount(20, '80')
+    const second = Array.from({ length: 9 }, (_, n) => validatedCount(n + 1, '70'))
+    mock.onGet('/stock-count/executions').reply((config) => {
+      const first = config.params.page === 1
+      return [200, { success: true, ...page(first ? [current] : second, { page: config.params.page, total_pages: 3 }) }]
+    })
+
+    expect(await stockCountService.listPreviousCounts(current)).toHaveLength(7)
+    expect(mock.history.get.map((request) => request.params)).toEqual([1, 2].map((number) => ({ status: 'completed', page: number, page_size: 100 })))
+  })
+})
+
+describe('stockCountService, the day of sales (Stock-Count 61 · case 07)', () => {
+  let mock: MockAdapter
+  beforeEach(() => {
+    mock = new MockAdapter(http)
+    configureSession({ getAccessToken: () => 'token', refreshSession: () => Promise.reject(new Error('x')), onSessionExpired: () => {} })
+  })
+  afterEach(() => mock.restore())
+
+  it('finalizes without a body, with a day and with null, and sets the day of a finalized closing', async () => {
+    const id = 'b5c6d7e8-f9a0-4b1c-8d2e-3f4a5b6c7d8e'
+    mock.onAny().reply(200, { success: true, data: executionDetail() })
+    await stockCountService.finalizeExecution(id)
+    await stockCountService.finalizeExecution(id, '2026-11-23')
+    await stockCountService.finalizeExecution(id, null)
+    await stockCountService.setSalesDay(id, '2026-11-24')
+    const sent = [...mock.history.post!, ...mock.history.patch!].map((request) => [request.method, request.url, request.data ? JSON.parse(request.data as string) : undefined])
+    expect(sent).toEqual([
+      ['post', `/stock-count/executions/${id}/submit`, undefined],
+      ['post', `/stock-count/executions/${id}/submit`, { last_sales_day: '2026-11-23' }],
+      ['post', `/stock-count/executions/${id}/submit`, { last_sales_day: null }],
+      ['patch', `/stock-count/executions/${id}/sales-day`, { last_sales_day: '2026-11-24' }],
+    ])
   })
 })

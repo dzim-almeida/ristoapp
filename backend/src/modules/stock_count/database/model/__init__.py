@@ -49,4 +49,5 @@ from src.modules.stock_count.database.model.items import (
     StockCountMeasurement,
     StockCountRound,
 )
+from src.modules.stock_count.database.model.drafts import StockCountReviewDraft
 from src.modules.stock_count.database.model.events import StockCountCounter, StockCountEvent

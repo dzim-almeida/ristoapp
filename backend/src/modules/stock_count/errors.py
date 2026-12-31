@@ -52,13 +52,13 @@ def execution_status_invalid(status_value: str) -> AppError:
 
 
 def card_not_found() -> AppError:
-    return NotFoundError(code="CARD_NOT_FOUND", message="Cartão não encontrado nesta contagem.")
+    return NotFoundError(code="CARD_NOT_FOUND", message="Grupo não encontrado nesta contagem.")
 
 
 def card_not_yours() -> AppError:
     return ForbiddenError(
         code="CARD_NOT_YOURS",
-        message="Este cartão é de outra pessoa. Peça ao administrador para atribuí-lo a você.",
+        message="Este grupo é de outra pessoa. Peça ao administrador para atribuí-lo a você.",
     )
 
 
@@ -108,6 +108,13 @@ def item_not_found() -> AppError:
 def item_version_conflict() -> AppError:
     return ConflictError(
         code="ITEM_VERSION_CONFLICT", message="Este item foi alterado por outra pessoa. Recarregue para ver o valor atual."
+    )
+
+
+def review_draft_version_conflict() -> AppError:
+    return ConflictError(
+        code="REVIEW_DRAFT_VERSION_CONFLICT",
+        message="As decisões desta conferência foram alteradas em outra tela. Recarregue para continuar.",
     )
 
 
@@ -204,7 +211,7 @@ def recount_card_responsible_invalid() -> AppError:
 def not_all_cards_submitted(names: list[str]) -> AppError:
     return ConflictError(
         code="COUNT_NOT_ALL_CARDS_SENT",
-        message="Ainda há cartões não enviados. Finalize depois que todos forem enviados.",
+        message="Ainda há grupos não enviados. Finalize depois que todos forem enviados.",
         details=[ErrorDetail(field="cards", message=name) for name in names],
     )
 
@@ -212,7 +219,7 @@ def not_all_cards_submitted(names: list[str]) -> AppError:
 def card_already_submitted() -> AppError:
     return ConflictError(
         code="CARD_ALREADY_SUBMITTED",
-        message="Este cartão já foi enviado. Para corrigir, peça a recontagem dos itens.",
+        message="Este grupo já foi enviado. Para corrigir, peça a recontagem dos itens.",
     )
 
 
@@ -227,7 +234,7 @@ def card_responsible_invalid(field: str = "responsible_id") -> AppError:
 def card_responsible_required(names: list[str]) -> AppError:
     return _unprocessable(
         "CARD_RESPONSIBLE_REQUIRED",
-        "Escolha um responsável para cada cartão.",
+        "Escolha um responsável para cada grupo.",
         details=[ErrorDetail(field="cards", message=name) for name in names],
     )
 
@@ -356,6 +363,10 @@ def count_reversed() -> AppError:
 
 
 # --- period CMV (Stock-Count 23) --------------------------------------------------------------
+
+
+def sales_day_invalid(message: str) -> AppError:
+    return _unprocessable("SALES_DAY_INVALID", message, "last_sales_day")
 
 
 def cmv_period_invalid() -> AppError:

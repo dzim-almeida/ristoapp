@@ -10,7 +10,7 @@ from sqlalchemy import func, select, update
 from src.modules.inventory.database.model import StockMovement
 from src.modules.recipes.database.model import RecipeItem
 from src.modules.sales.database.model import SalePosting, SalePostingCounter, SalePostingLine, SalePostingProduct
-from src.modules.sales.services import confirming, planning
+from src.modules.sales.services import clock, confirming, planning
 from tests.modules.sales.conftest import SALES_URL, file_body, manual_body, recipe_line, resale_line, sold
 
 pytestmark = pytest.mark.anyio
@@ -55,7 +55,7 @@ async def test_confirm_ten_pizzas(client, as_admin, db_session, pizza_linked):
 
     data = await confirm(client, as_admin, file_body(sold("001577", "PIZZA GRANDE", "30", "400.00"), **PERIOD))
 
-    year = datetime.now(UTC).year
+    year = clock.operational_today().year
     assert (data["code"], data["status"]) == (f"VD-{year}-001", "confirmed")
     assert {name: item["requested"] for name, item in by_name(data).items()} == {
         "Farinha": "9.000", "Queijo": "6.000", "Molho Base": "2.400",
@@ -182,8 +182,8 @@ async def test_the_counter_per_company(client, as_admin, as_admin_b, pizza_linke
 
 async def test_the_code_follows_the_confirmation_year(client, as_admin, pizza_linked, monkeypatch):
     """Case 09."""
-    monkeypatch.setattr(confirming, "now_utc", lambda: datetime(2027, 1, 1, 0, 5, tzinfo=UTC))
-    today = datetime.now(UTC).date()
+    monkeypatch.setattr(clock, "now_utc", lambda: datetime(2027, 1, 1, 12, 0, tzinfo=UTC))
+    today = clock.operational_today()
 
     data = await confirm(client, as_admin, file_body(sold("001577", "PIZZA", "1"), start=today, end=today))
 
@@ -216,7 +216,7 @@ async def test_a_reversed_file_may_be_posted_again(client, as_admin, pizza_linke
 
 async def test_an_overlap_does_not_block(client, as_admin, pizza_linked, make_posting):
     """Case 12."""
-    today = datetime.now(UTC).date()
+    today = clock.operational_today()
     await make_posting(period_start=today, period_end=today, code_year=1999)
 
     await confirm(client, as_admin, file_body(sold("001577", "PIZZA", "1")))
@@ -226,7 +226,7 @@ async def test_refusals_write_nothing(client, as_admin, db_session, pizza_linked
     """Case 13."""
     await make_link(key="2", code="2", name="RODIZIO")
     inactive = await make_recipe("Antiga", is_active=False)
-    today = datetime.now(UTC).date()
+    today = clock.operational_today()
     bodies = [
         (file_body(sold("9", "X", "1")), "PRODUCT_NOT_LINKED"),
         (file_body(sold("2", "RODIZIO", "1")), "NOTHING_TO_POST"),

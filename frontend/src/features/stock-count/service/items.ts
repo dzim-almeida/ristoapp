@@ -73,9 +73,17 @@ export const itemsService = {
     return executionEnvelope.parse(data).data
   },
 
-  /** The admin's finalization (decision 193): same route as the old submission. */
-  async finalizeExecution(id: string): Promise<Execution> {
-    const { data } = await http.post<unknown>(`/stock-count/executions/${id}/submit`)
+  /** The admin's finalization (decision 193): same route as the old submission. The last day of sales goes
+   * only when the screen showed it; null is "confirm later" (Stock-Count 59). */
+  async finalizeExecution(id: string, lastSalesDay?: string | null): Promise<Execution> {
+    const url = `/stock-count/executions/${id}/submit`
+    const { data } = lastSalesDay === undefined ? await http.post<unknown>(url) : await http.post<unknown>(url, { last_sales_day: lastSalesDay })
+    return executionEnvelope.parse(data).data
+  },
+
+  /** Confirms or corrects the last day of sales of a finalized closing (Stock-Count 59). */
+  async setSalesDay(id: string, lastSalesDay: string): Promise<Execution> {
+    const { data } = await http.patch<unknown>(`/stock-count/executions/${id}/sales-day`, { last_sales_day: lastSalesDay })
     return executionEnvelope.parse(data).data
   },
 

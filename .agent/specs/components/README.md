@@ -50,6 +50,14 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 | UI 19 | [`SPEC-19-ALERT-SCROLL-UI.md`](./completed/SPEC-19-ALERT-SCROLL-UI.md) | Frontend | Concluída (2026-12-19) | `BaseAlert` de erro (`danger` + `live`) rola a página até aparecer |
 | UI 20 | [`SPEC-20-ALERT-FLOATING-UI.md`](./completed/SPEC-20-ALERT-FLOATING-UI.md) | Frontend | Concluída (2026-12-19) | `BaseAlert floating`: o aviso de conclusão flutua no rodapé e some sozinho, no lugar do cartão no topo |
 
+### Série da remodelagem de vendas
+
+Ordem no [roteiro](../sales/ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md).
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| UI 21 | [`SPEC-21-IMPORT-FILE-UPLOAD-SLOTS-UI.md`](./completed/SPEC-21-IMPORT-FILE-UPLOAD-SLOTS-UI.md) | Frontend | Concluída (2026-12-31) | `ImportFileUpload` com conteúdo lido, lista de erros e ação opcionais |
+
 ## 2. Dependências e ordem de implementação
 
 | Spec | Depende de | Por quê |

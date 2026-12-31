@@ -13,13 +13,16 @@ from src.modules.sales.database import repository
 from src.modules.sales.database.model import LinkTarget, PostingStatus
 from src.modules.sales.schemas.imports import PostingNoticeOut
 from src.modules.sales.schemas.postings import (
+    MissingProductOut,
+    MissingValueOut,
     PostingRequest,
     PreviewItemOut,
     PreviewOut,
     PreviewPeriodOut,
     PreviewSummaryOut,
 )
-from src.modules.sales.services import periods, planning
+from src.modules.sales.services import clock, closed_days, periods, planning
+from src.modules.sales.services.missing_values import Missing
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +36,7 @@ async def reversed_notices(session: AsyncSession, ctx: TenantContext, request: P
     notices = []
     for posting in await repository.postings_by_hash(session, company_id=ctx.company_id, file_hash=request.file.sha256):
         if posting.status == PostingStatus.CONFIRMED:
-            raise errors.file_already_posted(posting.id, posting.code, posting.confirmed_at)
+            raise errors.file_already_posted(posting.id, posting.code, clock.local_date(posting.confirmed_at))
         notices.append(
             PostingNoticeOut(
                 posting_id=posting.id, code=posting.code, confirmed_at=posting.confirmed_at, reversed_at=posting.reversed_at
@@ -61,7 +64,7 @@ def item_out(line: planning.ExpectedLine, info: StockItemInfo) -> PreviewItemOut
 
 def summary_out(plan: planning.Plan, lines: list[planning.ExpectedLine]) -> PreviewSummaryOut:
     return PreviewSummaryOut(
-        products=len(plan.products),
+        products=len(plan.products) + len(plan.pending),
         posted_products=sum(1 for p in plan.products if p.target_kind != LinkTarget.IGNORE),
         ignored_products=sum(1 for p in plan.products if p.target_kind == LinkTarget.IGNORE),
         items=len(lines),
@@ -69,14 +72,33 @@ def summary_out(plan: planning.Plan, lines: list[planning.ExpectedLine]) -> Prev
     )
 
 
-async def preview_posting(session: AsyncSession, ctx: TenantContext, request: PostingRequest) -> PreviewOut:
+def missing_value_out(missing: Missing) -> MissingValueOut:
+    return MissingValueOut(
+        count=missing.count,
+        accepted=missing.accepted,
+        products=[
+            MissingProductOut(code=p.code, name=p.name, quantity=p.quantity, unread=p.value_unread)
+            for p in missing.products
+        ],
+    )
+
+
+async def preview_posting(
+    session: AsyncSession, ctx: TenantContext, request: PostingRequest, *, partial: bool = False
+) -> PreviewOut:
     """Never adds, flushes nor commits (§6.4 step 9)."""
     periods.validate_period(request.period)
     notices = await reversed_notices(session, ctx, request)
-    plan = await planning.build_plan(session, ctx, request)
+    plan = await planning.build_plan(session, ctx, request, partial=partial)
     infos = await get_stock_items(session, ctx, [request.item_id for request in plan.requests])
     lines = planning.expected_lines(plan.requests, infos)
     overlaps = await periods.find_overlaps(session, company_id=ctx.company_id, period=request.period)
+    overlaps_total = await repository.count_overlapping(
+        session, company_id=ctx.company_id, period_start=request.period_start, period_end=request.period_end
+    )
+    marked = await closed_days.marked_days(
+        session, company_id=ctx.company_id, start=request.period_start, end=request.period_end
+    )
     logger.info(
         "sales_preview",
         extra={
@@ -92,10 +114,14 @@ async def preview_posting(session: AsyncSession, ctx: TenantContext, request: Po
             start=request.period_start, end=request.period_end, days=(request.period_end - request.period_start).days + 1
         ),
         overlaps=overlaps,
+        overlaps_total=overlaps_total,
         reversed_postings=notices,
         coverage=plan.coverage,
         summary=summary_out(plan, lines),
         warnings=plan.warnings,
+        closed_days=marked,
+        missing_value=missing_value_out(plan.missing),
+        pending_products=len(plan.pending),
         items=[
             item_out(line, infos[line.item_id])
             for line in sorted(lines, key=lambda line: (normalize_name(infos[line.item_id].name), line.item_id))

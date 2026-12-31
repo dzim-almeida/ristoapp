@@ -318,7 +318,41 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 | 9 | [Stock-Count 57 — Cozinheiro na contagem: "Minhas contagens" e o cartão sem valores](./completed/SPEC-57-FRONT-COOK-COUNT-CARD-STOCK-COUNT.md) | Frontend | Concluída (2026-12-21) | 190, 192, 194, 200 | Stock-Count 56, 40, 41 |
 | 10 | [Stock-Count 58 — Conferência e resultado por cartão, recontagem por cartão e textos do corte na finalização](./completed/SPEC-58-FRONT-REVIEW-CARD-RECOUNT-HISTORY-STOCK-COUNT.md) | Frontend | Concluída (2026-12-21) | 195, 197, 201, 202, 204 | Stock-Count 56, 41, 44 |
 
+## Série das vendas no CMV (specs aprovadas)
+
+[Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) (decisões 205 a 228) e [ADR-003 de vendas](../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md). Escrita e aprovada pelo usuário em 2026-12-30. As nove specs, a ordem e a verificação final estão no [roteiro](../sales/ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md). Branch: `feat/sales-cmv`.
+
+| Ordem | Spec | Camada | Situação | Decisões | Depende de |
+|-------|------|--------|----------|----------|------------|
+| 5 | [Stock-Count 59 — Último dia de vendas no fechamento](./completed/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) | Backend + migração | Concluída (2026-12-30) | 205, 207 a 211 | Sales 27 |
+| 6 | [Stock-Count 60 — Vendas no CMV e no relatório, pela mesma data](./completed/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) | Backend | Concluída (2026-12-30) | 206, 211, 218, 221, 222, 224 a 226 | Sales 28, Stock-Count 59 |
+| 8 | [Stock-Count 61 — Dia de vendas, faturamento e CMV % nas telas](./completed/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | Frontend | Concluída (2026-12-30) | 205 a 211, 218, 221, 222, 224 | Stock-Count 60, Sales 29 |
+| 9 | [Stock-Count 62 — Religar as vendas](./SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Backlog | 228 | todas |
+
+**Da remodelagem de vendas** ([acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md), decisões 239 e 258; [roteiro](../sales/ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md)), antes da 62:
+
+| Ordem | Spec | Camada | Situação | Decisões | Depende de |
+|-------|------|--------|----------|----------|------------|
+| A3 | [Stock-Count 68 — Motivo "faturamento a confirmar"](./completed/SPEC-68-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) | Backend | Concluída (2026-12-31) | 239 | Sales 31 |
+| A5 | [Stock-Count 69 — Texto do motivo e nome da cobertura](./completed/SPEC-69-FRONT-REVENUE-LABELS-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | 239, 258 | Stock-Count 68 |
+
+| Método e rota | Papel | Spec |
+|---------------|-------|------|
+| `POST /stock-count/executions/{id}/submit` (corpo opcional) | admin | Stock-Count 59 §4.1 |
+| `PATCH /stock-count/executions/{id}/sales-day` (nova) | admin | Stock-Count 59 §4.2 |
+| `GET /stock-count/cmv`, `/cmv/cycles/{id}` e `/executions/{id}/report` (campos novos) | admin | Stock-Count 60 §4 |
+
 ## Remodelagem da contagem (implementada, em verificação)
 
 Acordo [ACORDO-REMODELAGEM-CONTAGEM](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) e [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md). Specs de backend 49 a 53, Inventory 65 e de frontend 54 a 58, todas concluídas. Falta a verificação ponta a ponta no navegador; o PR único para a `develop` está aberto (PR 55). Ordem, sessões e verificação final no [roteiro](./ROTEIRO-REMODELAGEM.md).
 Resumo dos objetivos de cada spec, em uma página: [RESUMO-OBJETIVOS](./RESUMO-OBJETIVOS.md).
+
+## Melhorias de uso (2026-12-31)
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Stock-Count 63](./completed/SPEC-63-POT-DISCARD-STOCK-COUNT.md) | Backend e frontend | Concluída (2026-12-31) | Pote não encontrado pode ser descartado |
+| [Stock-Count 64](./completed/SPEC-64-REVIEW-DRAFT-STOCK-COUNT.md) | Backend + migração | Concluída (2026-12-31) | Rascunho das decisões da conferência |
+| [Stock-Count 65](./completed/SPEC-65-FRONT-REVIEW-DRAFT-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | A conferência salva sozinha e restaura |
+| [Stock-Count 66](./completed/SPEC-66-FRONT-LEAVE-GUARD-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | Aviso ao sair com edição não salva (Conferência e Nova Contagem) |
+| [Stock-Count 67](./completed/SPEC-67-FRONT-COUNT-REPORT-TABS-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | Relatório da contagem com gráficos e a aba "Ciclo" |

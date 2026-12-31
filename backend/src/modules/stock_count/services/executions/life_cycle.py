@@ -55,6 +55,7 @@ async def cancel(session: AsyncSession, ctx: SecurityContext, execution_id: uuid
     execution.cancelled_at, execution.cancelled_by, execution.cancelled_by_name = _now(), ctx.user_id, ctx.name
     execution.cancel_reason = body.reason
     await record_event(session, ctx, execution_id=execution.id, event_type=EventType.CANCELLED, reason=body.reason)
+    await repository.delete_review_draft(session, company_id=ctx.company_id, execution_id=execution.id)
     await session.commit()
     _log("stock_count_execution_cancelled", ctx, execution_id=str(execution.id))
     return await execution_out(session, ctx, execution)

@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from src.modules.sales.database.model import SaleSettings
-from src.modules.sales.services import status as sales_status
+from src.modules.sales.services import clock
 from tests.modules.operational.conftest import API as DEVICE_API
 from tests.modules.operational.conftest import device_cookie, make_device  # noqa: F401
 from tests.modules.sales.conftest import SALES_URL
@@ -24,7 +24,8 @@ def error(response) -> dict:
 
 @pytest.fixture(autouse=True)
 def fixed_today(monkeypatch):
-    monkeypatch.setattr(sales_status, "today_utc", lambda: TODAY)
+    noon = datetime(TODAY.year, TODAY.month, TODAY.day, 15, tzinfo=UTC)  # noon in São Paulo
+    monkeypatch.setattr(clock, "now_utc", lambda: noon)
 
 
 async def _status(client, headers) -> dict:

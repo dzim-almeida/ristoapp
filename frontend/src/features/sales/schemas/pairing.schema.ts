@@ -26,8 +26,10 @@ export const linkSchema = z.object({
 })
 
 export const suggestionSchema = z.object({
-  kind: z.enum(['recipe', 'ignore']),
+  // `resale_item` arrives with Sales 34: a new value of an enum refuses the whole answer (D4)
+  kind: z.enum(['recipe', 'resale_item', 'ignore']),
   recipe: recipeTargetSchema.nullable(),
+  item: itemTargetSchema.nullable().default(null),
   similarity: decimalTextSchema.nullable(),
   confidence: z.enum(['high', 'review']),
   reason: z.enum(['SAME_NAME', 'SIMILAR_NAME', 'PLACEHOLDER_PRICE', 'PLACEHOLDER_NAME']),
@@ -45,6 +47,8 @@ export const pairingProductSchema = z.object({
   status: z.enum(['linked', 'ignored', 'suggested', 'pending']),
   link: linkSchema.nullable(),
   suggestion: suggestionSchema.nullable(),
+  /** An inactive dish with this name (Sales 34); absent in an API before it. */
+  inactive_recipe: recipeTargetSchema.nullable().default(null),
 })
 
 const coverageShareSchema = z.object({

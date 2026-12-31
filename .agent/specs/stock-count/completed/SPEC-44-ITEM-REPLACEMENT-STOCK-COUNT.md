@@ -18,6 +18,8 @@
 > 5. O uso em fichas do relatório é lido pelo insumo mais novo: as fichas só têm ele.
 > 6. As consultas da troca ficam em `database/repository/item_replacement.py`, novo; `validation.py` do repository não mudou. A leitura do consumo faz uma consulta a mais (a das ligações).
 
+> **Revisão (2026-12-30):** o esperado das vendas do relatório segue a família do insumo, convertido na unidade do novo ([Stock-Count 60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md)).
+
 ---
 
 ## 1. Objetivo

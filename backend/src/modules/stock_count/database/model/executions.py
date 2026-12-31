@@ -96,6 +96,7 @@ class StockCountExecution(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Audi
         CheckConstraint("(completeness IS NULL) = (missing_items IS NULL) AND missing_items >= 0", name="missing_items_consistent"),
         CheckConstraint(_REVERSAL_COLUMNS, name="reversal_consistent"),
         CheckConstraint("name IS NULL OR btrim(name) <> ''", name="name_not_blank"),
+        CheckConstraint("last_sales_day IS NULL OR kind = 'closing'", name="sales_day_only_closing"),
         # Decision 10: one execution per routine and expected date, so a resend never duplicates
         Index(
             EXECUTION_ROUTINE_DATE_INDEX,
@@ -174,6 +175,9 @@ class StockCountExecution(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Audi
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # the last finalization
     # The cut: the first finalization, never moved by a recount (decisions 119 and 204). Read through cut()
     cut_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The last day of sales already out of the stock when it was counted, confirmed by the admin (sales decision
+    # 205). Null: not confirmed, no CMV % (209). Never deduced here: the suggestion is computed on read
+    last_sales_day: Mapped[date | None] = mapped_column(Date)
     completeness: Mapped[str | None] = mapped_column(String(10))  # written by the validation
     missing_items: Mapped[int | None] = mapped_column(Integer)
     validated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

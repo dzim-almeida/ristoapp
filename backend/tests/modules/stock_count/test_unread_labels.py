@@ -147,18 +147,28 @@ async def test_a_pot_not_found_is_listed_and_classified(client, as_admin, db_ses
 
     data = await pendings(client, as_admin, execution)
     refused = await validate(client, as_admin, execution)
-    discarded = await validate(client, as_admin, execution, discards=[discard(pot)])
     response = await validate(client, as_admin, execution, unread_labels=unread(pot))
 
     [label] = data["unread_labels"]
     assert (label["label"]["label_code"], label["portioning"], label["quantity"]) == ("OP-2026-085-1", "whole", "5.000")
     assert label["suggested"] == "left_without_reading"
     assert (refused.status_code, error(refused)["details"][0]["field"]) == (409, "unread_label")
-    assert (discarded.status_code, error(discarded)["code"]) == (422, "PENDING_ITEM_INVALID")  # a pot is never discarded here
     assert response.status_code == 200, response.text
     [line] = await count_lines(db_session, sauce)
     assert (line.movement_type, line.quantity) == ("count_consumption", Decimal(-5000))
     assert (await label_row(db_session, item, whole, 1)).outcome == "pot"
+
+
+async def test_the_hint_is_to_discard_an_expired_pot(client, as_admin, db_session, sauce, portioned, whole):  # noqa: F811
+    """Stock-Count 63: a pot follows the rule of the portions."""
+    await expire(db_session, whole)
+    execution, [item] = await start_count(client, as_admin, [sauce])
+    await read_all(client, as_admin, execution, item, portioned, range(1, 11))
+    await submit(client, as_admin, execution)
+
+    [label] = (await pendings(client, as_admin, execution))["unread_labels"]
+
+    assert (label["portioning"], label["lot_expired"], label["suggested"]) == ("whole", True, "discarded")
 
 
 async def test_a_label_read_after_the_marker_is_not_listed(client, as_admin, as_stockist, sauce, portioned):  # noqa: F811

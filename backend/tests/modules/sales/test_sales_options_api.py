@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 
 from src.modules.inventory.database.model import InventoryAuditLog
 from src.modules.sales.schemas.postings import ManualLineIn, PostingPeriodIn
+from src.modules.sales.services import clock
 from tests.modules.sales.conftest import SALES_URL
 
 pytestmark = pytest.mark.anyio
@@ -175,7 +176,7 @@ def _period_params(start: date, end: date) -> dict:
 async def test_roles(client, as_stockist, as_cook, make_item):
     """Cases 25 and 33 (roles)."""
     item = await make_item(name="Coca", **UNITS)
-    today = datetime.now(UTC).date()
+    today = clock.operational_today()
     calls = [("get", OPTIONS, None), ("post", _mark_url(item.id), None), ("get", f"{SALES_URL}/periods/check", _period_params(today, today))]
     for method, url, params in calls:
         for headers in (as_stockist, as_cook):
@@ -236,7 +237,7 @@ async def test_mark_then_link_without_the_flag(client, as_admin, make_item):
 
 async def test_period_check_lists_the_overlaps(client, as_admin, make_posting):
     """Case 31."""
-    today = datetime.now(UTC).date()
+    today = clock.operational_today()
     first = await make_posting(period_start=today - timedelta(days=10), period_end=today - timedelta(days=4), confirmed_at=datetime.now(UTC) - timedelta(days=3))
     second = await make_posting(period_start=today - timedelta(days=3), period_end=today - timedelta(days=1), confirmed_at=datetime.now(UTC))
 
@@ -250,11 +251,11 @@ async def test_period_check_lists_the_overlaps(client, as_admin, make_posting):
 
 @pytest.mark.parametrize(
     ("start", "end", "code", "field"),
-    [(5, 0, "PERIOD_INVALID", "period_end"), (-100, 0, "PERIOD_TOO_LONG", "period_end"), (2, 3, "PERIOD_INVALID", "period_start")],
+    [(5, 0, "PERIOD_INVALID", "period_end"), (-100, 0, "PERIOD_TOO_LONG", "period_end"), (1, 1, "PERIOD_INVALID", "period_start")],
 )
 async def test_period_check_refuses(client, as_admin, start, end, code, field):
     """Case 32 (days relative to today)."""
-    today = datetime.now(UTC).date()
+    today = clock.operational_today()
 
     response = await client.get(
         f"{SALES_URL}/periods/check", params=_period_params(today + timedelta(days=start), today + timedelta(days=end)), headers=as_admin
@@ -265,7 +266,7 @@ async def test_period_check_refuses(client, as_admin, start, end, code, field):
 
 async def test_period_check_malformed_and_foreign(client, as_admin, as_admin_b, make_posting):
     """Case 33."""
-    today = datetime.now(UTC).date()
+    today = clock.operational_today()
     await make_posting(period_start=today, period_end=today)
 
     malformed = await client.get(f"{SALES_URL}/periods/check", params={"period_start": "x", "period_end": "y"}, headers=as_admin)

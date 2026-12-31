@@ -46,7 +46,7 @@ describe('CardsSummary', () => {
   it('shows each card with its responsible and who sent it, even the admin in the place of the responsible', () => {
     // Stock-Count 58 · case 01
     const summary = mountSummary([HORTIFRUTI, LATICINIOS])
-    expect(summary.get('h2').text()).toBe('Cartões')
+    expect(summary.get('h2').text()).toBe('Grupos')
     expect(summary.text()).toContain('A validação vale para a contagem inteira.')
     const rows = summary.findAll('[data-part="summary-card"]')
     // The frozen order, not the order of the props

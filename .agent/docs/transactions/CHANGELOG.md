@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Sales 43: origem "Vendas (antigas)"
+**Módulos afetados:** transactions (frontend, `movements`).
+### Alterado
+- O filtro de origem "Vendas" passa a "Vendas (antigas)": os registros antigos existem, e novos não entram.
+
 ## 2026-12-25 — Busca de insumo sem categoria
 **Módulos afetados:** transactions (frontend, `movements`)
 ### Corrigido

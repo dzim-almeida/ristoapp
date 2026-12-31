@@ -8,7 +8,7 @@ no item is locked: the sales only compare (count decision 118).
 
 import logging
 import uuid
-from datetime import UTC, datetime
+from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy.exc import IntegrityError
@@ -43,14 +43,9 @@ from src.modules.sales.schemas.postings import (
     PostingProductOut,
     PostingRequest,
 )
-from src.modules.sales.services import pairing, periods, planning, review
+from src.modules.sales.services import clock, overlaps, pairing, periods, planning, review
 
 logger = logging.getLogger(__name__)
-
-
-def now_utc() -> datetime:
-    """The confirmation instant; its UTC year names the code (D4)."""
-    return datetime.now(UTC)
 
 
 def _constraint_name(exc: IntegrityError) -> str | None:
@@ -131,6 +126,8 @@ async def build_posting_out(session: AsyncSession, ctx: TenantContext, posting: 
 def _posting_row(ctx: SecurityContext, request: PostingRequest, plan: planning.Plan, *, code_year: int, code_number: int, confirmed_at: datetime) -> SalePosting:
     revenue = plan.coverage.revenue
     has_revenue = revenue.total > 0
+    # Counted here again, never taken from the screen (Sales 31 D3)
+    value_confirmed = request.value_confirmed and plan.missing.count > 0
     file = request.file
     return SalePosting(
         id=uuid.uuid4(),  # known before the flush
@@ -153,6 +150,10 @@ def _posting_row(ctx: SecurityContext, request: PostingRequest, plan: planning.P
         total_units=plan.coverage.units.total,
         covered_units=plan.coverage.units.covered,
         consumption_value=Decimal("0.00"),
+        missing_value_products=plan.missing.count,
+        value_confirmed_at=confirmed_at if value_confirmed else None,
+        value_confirmed_by=ctx.user_id if value_confirmed else None,
+        value_confirmed_by_name=ctx.name if value_confirmed else None,
     )
 
 
@@ -183,20 +184,36 @@ async def confirm_posting(session: AsyncSession, ctx: SecurityContext, request: 
     periods.validate_period(request.period)
     await review.reversed_notices(session, ctx, request)  # FILE_ALREADY_POSTED before any write
     plan = await planning.build_plan(session, ctx, request)
-    confirmed_at = now_utc()
+    confirmed_at = clock.now_utc()
+    year = clock.operational_day(confirmed_at).year  # names the code (decision 250)
     async with session.begin_nested():  # any failure below undoes everything, the counter included (D1)
-        number = await repository.next_code_number(session, company_id=ctx.company_id, year=confirmed_at.year)
-        code = format_code(confirmed_at.year, number)
-        posting = _posting_row(ctx, request, plan, code_year=confirmed_at.year, code_number=number, confirmed_at=confirmed_at)
+        # Against marking a day as without sales; taken before the counter, as every use case does
+        await repository.lock_sale_days(session, company_id=ctx.company_id)
+        number = await repository.next_code_number(session, company_id=ctx.company_id, year=year)
+        code = format_code(year, number)
+        posting = _posting_row(ctx, request, plan, code_year=year, code_number=number, confirmed_at=confirmed_at)
         try:
             async with session.begin_nested():
                 await repository.add_posting(session, posting)
         except IntegrityError as exc:
             # The double click lost the race on the partial unique index (decision 23; D3)
             if _constraint_name(exc) == POSTING_UNIQUE_FILE_CONSTRAINT:
-                raise errors.file_already_posted(posting.id, code, confirmed_at) from None
+                raise errors.file_already_posted(posting.id, code, clock.local_date(confirmed_at)) from None
             raise
+        # Only the ids sent: a pair that appeared after the review stays pending (decision 217)
+        await overlaps.confirm_pairs(session, ctx, posting, request.overlap_confirmations)
+        # The sale is the stronger fact: a day marked as without sales is undone (decision 214)
+        reopened = await repository.remove_closed_days(
+            session,
+            company_id=ctx.company_id,
+            start=request.period_start,
+            end=request.period_end,
+            actor_id=ctx.user_id,
+            actor_name=ctx.name,
+        )
         await repository.add_products(session, _product_rows(ctx, posting, plan))
+        if posting.value_confirmed_at is not None:  # the blank ones ask nothing from now on (decision 236)
+            await repository.mark_sold_without_value(session, company_id=ctx.company_id, keys=plan.missing.keys)
         infos = await get_stock_items(session, ctx, [request.item_id for request in plan.requests])
         lines = planning.expected_lines(plan.requests, infos)
         await repository.add_lines(
@@ -225,6 +242,8 @@ async def confirm_posting(session: AsyncSession, ctx: SecurityContext, request: 
             "source": request.source,
             "products": len(plan.products),
             "items": len(lines),
+            "closed_days_undone": len(reopened),
+            "missing_value_products": plan.missing.count,
         },
     )
     return await build_posting_out(session, ctx, posting)

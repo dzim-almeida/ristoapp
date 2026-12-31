@@ -30,7 +30,7 @@ const options = computed<SelectOption[]>(() =>
 )
 const target = computed(() => (mode.value === 'assume' ? selfId : mode.value === 'assign' ? chosen.value : null))
 // The responsible of the count starts it; the cards do not move (Stock-Count 51 §6.5, 56 D8)
-const subtitle = 'O responsável da contagem a inicia. Os cartões não mudam: atribua cada cartão no próprio cartão.'
+const subtitle = 'O responsável da contagem a inicia. Os responsáveis dos grupos não mudam: troque cada um no próprio grupo.'
 
 function confirm(): void {
   if (target.value) emit('confirm', target.value)
