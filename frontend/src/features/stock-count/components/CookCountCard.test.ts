@@ -1,6 +1,8 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
+import { BaseBadge, BaseProgress } from '@/shared/components'
+
 import { cookCard, cookExecutionEntry } from '../test-support/fixtures'
 import CookCountCard from './CookCountCard.vue'
 
@@ -37,5 +39,16 @@ describe('CookCountCard', () => {
     expect(row.text()).toContain('Enviado')
     expect(row.text()).not.toContain('Abrir')
     expect(wrapper.get('[data-part="card-submitted"]').text()).toBe('Enviado por você às 14:32')
+  })
+
+  it('shows a sent card in green and leaves an open one as it was (Stock-Count 57, Revisão 4)', () => {
+    const wrapper = mountCard(cookExecutionEntry({ cards: [cookCard({ counted: 6, submitted_at: '2026-11-24T17:32:00Z' }), cookCard({ id: 'c2', position: 3 })] }))
+
+    const rows = wrapper.findAll('[data-part="cook-card-row"]')
+    const [sent, open] = [rows[0]!, rows[1]!]
+    expect(sent.getComponent(BaseBadge).props('tone')).toBe('success')
+    expect(sent.getComponent(BaseProgress).props('tone')).toBe('success')
+    expect(sent.get('[data-part="card-submitted"]').classes()).toContain('text-success-text')
+    expect(open.getComponent(BaseProgress).props('tone')).toBe('brand')
   })
 })

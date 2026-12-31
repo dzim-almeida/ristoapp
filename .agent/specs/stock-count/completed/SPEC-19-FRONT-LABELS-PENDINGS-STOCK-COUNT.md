@@ -51,12 +51,18 @@
 
 > **Revisão (2026-12-21):** "Ler etiquetas da contagem" vale para quem tem cartão não enviado com insumo semi-preparado (`item.groups`); numa contagem sem cartões segue a regra do responsável da contagem; `CARD_NOT_YOURS` vira linha recusada ([Stock-Count 56](./SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) §8.1). O diálogo de envio com o corte virou o de finalização, com o corte "ao finalizar".
 
+> **Revisão (2026-12-31):** o pote não encontrado volta a oferecer "Descartada" ([Stock-Count 63](./SPEC-63-POT-DISCARD-STOCK-COUNT.md)). Revoga a Revisão 13.
+
+> **Revisão (2026-12-31):** o risco aceito de perder as decisões ao recarregar acabou ([Stock-Count 65](./SPEC-65-FRONT-REVIEW-DRAFT-STOCK-COUNT.md)).
+
 ---
 
 > **Revisão 10 (2026-12-07) — Inventory 42:** "Digitar código" só para o admin no app e na contagem (decisão 165; a guarda no servidor para o estoquista é a 168, opção A). Este texto mostra a aba para todos até a Inventory 42, que aplica a regra no app e na contagem. Vale sobre as linhas 60 e 217 (E07b), que mostram a aba para todos.
 > **Revisão 11 (2026-12-07), [Stock-Count 32](./SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md) (concluída em parte):** conferência com etiquetas não encontradas classificadas no card (descartada ou saída sem leitura), pote irregular ainda sem tela (sem frame), etiqueta usada achada resolvida pelo estorno da leitura (D06c-3b, senha na validação) ou pela justificativa (F04n), resultado sem Causa e "Estoque atual".
 
 > **Revisão 12 (2026-12-21), [Stock-Count 58](./SPEC-58-FRONT-REVIEW-CARD-RECOUNT-HISTORY-STOCK-COUNT.md):** sai o aviso "recontado depois do corte" (`recounted_after_cut`): o servidor deixou de emiti-lo na Stock-Count 51 (D2), e o schema, o texto e a fixture dos avisos ficam com quatro tipos.
+
+> **Revisão 13 (2026-12-31):** pote (lote inteiro) não encontrado só oferece "Saída sem leitura": descarte é só de porção ([Stock-Count 31](./SPEC-31-LABELS-POTS-VALIDATION-STOCK-COUNT.md) Revisão 2). Enquanto a prévia dos descartes estiver recusada ou sem resposta, "Validar e baixar" fica desligado; a recusa aparece num aviso com "Tentar novamente".
 
 
 ## 1. Objetivo

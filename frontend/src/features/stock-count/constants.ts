@@ -73,6 +73,8 @@ export const ITEMS_PAGE_SIZE = 50
 /** One page of the cook's counts, with no pagination on the screen (Stock-Count 57 D3). */
 export const COOK_LIST_PAGE_SIZE = 50
 export const AUTOSAVE_DEBOUNCE_MS = 600
+/** The decisions of the review go to the server this long after the last change (Stock-Count 65). */
+export const REVIEW_DRAFT_DEBOUNCE_MS = 800
 /** The `:groupId` of an execution without groups: every item, no group filter (D9). */
 export const ALL_ITEMS_GROUP = 'todos'
 /** The previews wait for a pause in the changes (§8). */
@@ -108,6 +110,7 @@ export const stockCountKeys = {
   pendingsPreview: (id: string, discards: string[]) => ['stock-count', 'executions', 'detail', id, 'pendings', 'preview', ...discards] as const,
   events: (id: string) => ['stock-count', 'executions', 'detail', id, 'events'] as const,
   report: (id: string) => ['stock-count', 'executions', 'detail', id, 'report'] as const,
+  previousCounts: (id: string) => ['stock-count', 'executions', 'detail', id, 'previous'] as const,
   cmvCycles: (start: string, end: string) => ['stock-count', 'cmv', start, end] as const,
   cycle: (executionId: string) => ['stock-count', 'cmv', 'cycle', executionId] as const,
   resultItems: (id: string, divergence: Divergence) => ['stock-count', 'executions', 'detail', id, 'result-all', divergence] as const,
@@ -231,4 +234,18 @@ export const RING_TONE_CLASSES: Record<RingTone, { fill: string; marker: string 
   others: { fill: 'fill-text-muted', marker: 'bg-text-muted' },
   // The color of the dashed marker the legend has without comparison (Stock-Count 61)
   sales: { fill: 'fill-indigo-500', marker: 'bg-indigo-500' },
+}
+
+// --- the bars of the count report (Stock-Count 67 D3) ----------------------------------------------
+
+export type ReportBarTone = 'shortage' | 'surplus' | 'real' | 'estimated' | 'losses'
+
+/** Orange and blue tell a shortage from a surplus for every color vision, without the red and green of a
+ * verdict; consumption and losses keep the colors of the rings. The label and the value are always text. */
+export const REPORT_BAR_CLASSES: Record<ReportBarTone, string> = {
+  shortage: 'bg-orange-600',
+  surplus: 'bg-sky-600',
+  real: 'bg-teal-600',
+  estimated: 'bg-slate-400',
+  losses: 'bg-rose-600',
 }

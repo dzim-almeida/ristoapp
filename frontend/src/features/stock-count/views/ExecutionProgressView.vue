@@ -104,15 +104,15 @@ const plainCard = computed(() => {
   const { total, counted, excluded } = current.progress
   return { name: 'Insumos da contagem', total, counted, excluded }
 })
-/** The first card of the user still open, in the order of the list: "Continuar em {cartão}" (E02n). */
+/** The first card of the user still open, in the order of the list: "Continuar em {grupo}" (E02n). */
 const nextCard = computed(() =>
   inProgress.value ? (cards.value.find((card) => isCardResponsible(card, userId.value) && ['pending', 'partial'].includes(cardState(card))) ?? null) : null,
 )
 const unsentCards = computed(() => pendingCards(execution.value?.groups ?? []))
-/** "{n} de {m} cartões enviados." (the stockist also reads who finalizes). */
+/** "{n} de {m} grupos enviados." (the stockist also reads who finalizes). */
 const cardsText = computed(() => {
   const total = execution.value?.groups.length ?? 0
-  const text = unsentCards.value.length === 0 ? 'Todos os cartões foram enviados.' : `${submittedCount.value} de ${total} cartões enviados.`
+  const text = unsentCards.value.length === 0 ? 'Todos os grupos foram enviados.' : `${submittedCount.value} de ${total} grupos enviados.`
   return isAdmin.value ? text : `${text} O administrador finaliza a contagem.`
 })
 const submittedCount = computed(() => (execution.value?.groups.length ?? 0) - unsentCards.value.length)
@@ -205,7 +205,7 @@ async function confirmSubmitCard(): Promise<void> {
   }
   submitCardTarget.value = null
 }
-/** "Enviar cartão" on the progress card: with items left, it only names them; the API is not called (§8.6). */
+/** "Enviar grupo" on the progress card: with items left, it only names them; the API is not called (§8.6). */
 const pendingCardTarget = ref<Card | null>(null)
 const cardPendingNames = useQuery({
   queryKey: computed(() => [...stockCountKeys.pendingItems(executionId.value), pendingCardTarget.value?.id ?? ''] as const),
@@ -324,9 +324,9 @@ async function cancel(reason: string): Promise<void> {
 
       <section aria-labelledby="groups-title" class="flex flex-col gap-4">
         <div v-if="hasCards">
-          <h2 id="groups-title" class="text-lg font-semibold text-text">Cartões</h2>
+          <h2 id="groups-title" class="text-lg font-semibold text-text">Grupos</h2>
           <p class="mt-0.5 text-sm text-text-muted">
-            Cada cartão é um grupo de insumo. O responsável mede e envia o cartão. A leitura de etiquetas (no topo) vale para os seus cartões.
+            O responsável mede e envia cada grupo. A leitura de etiquetas (no topo) vale para os seus grupos.
           </p>
         </div>
         <h2 v-else id="groups-title" class="text-lg font-semibold text-text">Insumos</h2>

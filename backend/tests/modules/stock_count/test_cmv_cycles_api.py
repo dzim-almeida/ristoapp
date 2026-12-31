@@ -11,7 +11,7 @@ from sqlalchemy import select
 from src.modules.inventory.database.model import StockMovement
 from tests.modules.inventory.conftest import ADMIN_PASSWORD, admin_password  # noqa: F401
 from tests.modules.sales.conftest import make_posting  # noqa: F401
-from tests.modules.stock_count.conftest import error
+from tests.modules.stock_count.conftest import error, unit
 from tests.modules.stock_count.cycle_world import (
     CMV_URL,
     close_at,
@@ -19,10 +19,15 @@ from tests.modules.stock_count.cycle_world import (
     cmv_of,
     day,
     late_at_book,
+    move_cut,
     partial_at,
     put,
 )
+from tests.modules.stock_count.test_closings_api import start_closing
+from tests.modules.stock_count.test_count_labels_api import read
+from tests.modules.stock_count.test_count_markers_api import submit
 from tests.modules.stock_count.test_reversal_api import reverse
+from tests.modules.stock_count.write_off_helpers import EXECUTIONS_URL, discard, measured, portion_id, validate
 
 pytestmark = pytest.mark.anyio
 
@@ -429,3 +434,25 @@ async def test_the_late_count_sets_the_marker_of_its_item(client, as_admin, db_s
     cheese_cmv = Decimal("120.00") + Decimal("480.00")  # the loss of day 7 and the count of the late count
     first_detail = (await client.get(f"{CMV_URL}/cycles/{first['end']['execution']['id']}", headers=as_admin)).json()["data"]
     assert next(i for i in first_detail["items"] if i["name"] == "Queijo")["cmv"] == str(cheese_cmv)
+
+
+async def test_a_discarded_pot_is_a_loss_and_not_a_way_out(client, as_admin, db_session, make_item, make_lot):
+    """Stock-Count 63: the CMV shows what is left of the pot under the losses only."""
+    sauce = await make_item(name="Molho", kind="semi_prepared")
+    pot = await make_lot(sauce, code="OP-2026-085", quantity=5000, cost="0.0128")
+    first, [row] = await start_closing(client, as_admin)
+    await read(client, as_admin, first, row, pot, weight="5", weight_unit="kg")
+    row = (await client.get(f"{EXECUTIONS_URL}/{first['id']}/items", headers=as_admin)).json()["data"][0]
+    await measured(client, as_admin, first, row, unit("0", "kg"))
+    await submit(client, as_admin, first)
+    assert (await validate(client, as_admin, first)).status_code == 200
+    await move_cut(db_session, first, 1)
+    second, [row] = await start_closing(client, as_admin)
+    await measured(client, as_admin, second, row, unit("0", "kg"))
+    await submit(client, as_admin, second)
+    response = await validate(client, as_admin, second, discards=[discard(await portion_id(db_session, pot, 1))])
+    assert response.status_code == 200, response.text
+
+    [cycle] = (await cmv_of(client, as_admin, 1, 40))["cycles"]
+
+    assert (cycle["parts"]["losses"], cycle["parts"]["semi_out"]) == ("64.00", "0")

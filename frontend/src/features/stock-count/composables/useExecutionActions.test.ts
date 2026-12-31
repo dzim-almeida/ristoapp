@@ -68,7 +68,7 @@ describe('execution actions', () => {
 
     expect(await api.finalize(ID)).toBeNull()
     expect(api.pendingDialog.value).toBe(false)
-    expect(api.error.value).toBe('Ainda há cartões não enviados: Bebidas do Salão, Descartáveis. Finalize depois que todos forem enviados.')
+    expect(api.error.value).toBe('Ainda há grupos não enviados: Bebidas do Salão, Descartáveis. Finalize depois que todos forem enviados.')
   })
 
   it('assigns, and tells an inactive responsible', async () => {

@@ -54,7 +54,7 @@ const banner = computed(() => {
         return {
           tone: 'warning' as const,
           icon: UserRound,
-          text: 'Nenhum cartão desta contagem está com você. Você acompanha o progresso; só o responsável de cada cartão mede.',
+          text: 'Nenhum grupo desta contagem está com você. Você acompanha o progresso; só o responsável de cada grupo mede.',
         }
       }
       if (isResponsible || (measure && execution.groups.length > 0)) return null

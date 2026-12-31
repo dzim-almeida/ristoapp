@@ -25,7 +25,7 @@ const {
   labels?: LabelTotals | null
   /** The next card to measure ("Continuar em ..."): red border (Figma 1880). */
   highlighted?: boolean
-  /** The user is the responsible of the card: "Seu cartão". */
+  /** The user is the responsible of the card: "Seu grupo". */
   mine?: boolean
   canSubmit?: boolean
   canAssign?: boolean
@@ -39,13 +39,13 @@ const emit = defineEmits<{ open: []; submit: []; assign: [] }>()
 const full = computed(() => ({ responsible: null, submitted_at: null, submitted_by_name: null, ...card }) as Card & { id?: string; position?: number })
 const state = computed(() => cardState(full.value))
 const chip = computed(() => {
-  if (state.value === 'submitted') return { label: 'ENVIADO', tone: 'violet' as const }
+  if (state.value === 'submitted') return { label: 'ENVIADO', tone: 'success' as const }
   if (state.value === 'counted') return { label: 'CONTADO', tone: 'success' as const }
   return { label: `FALTAM ${cardMissing(card)}`, tone: 'amber' as const }
 })
 const submittedText = computed(() => cardSubmittedText(full.value, now))
 const submitLabel = computed(() =>
-  !mine && card.responsible ? `Enviar no lugar de ${firstName(card.responsible.name)}` : 'Enviar cartão',
+  !mine && card.responsible ? `Enviar no lugar de ${firstName(card.responsible.name)}` : 'Enviar grupo',
 )
 </script>
 
@@ -71,7 +71,7 @@ const submitLabel = computed(() =>
       <span data-part="group-count" class="flex flex-wrap items-baseline gap-x-2 text-sm text-text-muted">
         <span class="text-xl font-bold text-text">{{ card.counted }} de {{ card.total }}</span> insumos
       </span>
-      <BaseProgress :value="card.counted + card.excluded" :max="card.total" size="sm" :label="`Progresso de ${card.name}: ${card.counted} de ${card.total} insumos`" />
+      <BaseProgress :value="card.counted + card.excluded" :max="card.total" size="sm" :tone="state === 'submitted' ? 'success' : 'brand'" :label="`Progresso de ${card.name}: ${card.counted} de ${card.total} insumos`" />
       <span class="flex items-center justify-between gap-3">
         <span v-if="labels" data-part="group-labels" class="inline-flex min-w-0 items-center gap-1.5 text-sm text-text-body">
           <Tag class="size-4 shrink-0 text-text-muted" aria-hidden="true" />{{ labelsText(labels) }}
@@ -85,9 +85,9 @@ const submitLabel = computed(() =>
         <p data-part="card-responsible" class="inline-flex min-w-0 items-center gap-1.5 text-sm text-text-body">
           <UserRound class="size-4 shrink-0 text-text-muted" aria-hidden="true" />{{ cardResponsibleText(full) }}
         </p>
-        <BaseBadge v-if="mine" data-part="card-mine" tone="brand" shape="pill" size="sm">Seu cartão</BaseBadge>
+        <BaseBadge v-if="mine" data-part="card-mine" tone="brand" shape="pill" size="sm">Seu grupo</BaseBadge>
       </div>
-      <p v-if="submittedText" data-part="card-submitted" class="text-sm font-medium text-violet">{{ submittedText }}</p>
+      <p v-if="submittedText" data-part="card-submitted" class="text-sm font-medium text-success-text">{{ submittedText }}</p>
       <div v-if="canSubmit || canAssign" data-part="card-actions" class="flex flex-wrap items-center gap-2">
         <BaseButton v-if="canSubmit" variant="secondary" size="sm" :leading-icon="Send" @click="emit('submit')">{{ submitLabel }}</BaseButton>
         <BaseButton v-if="canAssign" variant="ghost" size="sm" :leading-icon="UserRoundCog" @click="emit('assign')">Atribuir</BaseButton>

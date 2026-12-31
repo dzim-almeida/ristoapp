@@ -1,6 +1,8 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
+import { BaseBadge, BaseProgress } from '@/shared/components'
+
 import { CARLA, DAVI } from '../test-support/fixtures'
 import GroupProgressCard from './GroupProgressCard.vue'
 
@@ -20,11 +22,11 @@ describe('GroupProgressCard', () => {
     expect(partial.emitted('open')).toHaveLength(1)
   })
 
-  it('shows the responsible, the "Seu cartão" badge and the sent line, with ENVIADO', () => {
+  it('shows the responsible, the "Seu grupo" badge and the sent line, with ENVIADO', () => {
     // Stock-Count 56 · case 21
     const mine = mountCard({}, { mine: true })
     expect(mine.get('[data-part="card-responsible"]').text()).toContain('Responsável: Carla Lima')
-    expect(mine.get('[data-part="card-mine"]').text()).toBe('Seu cartão')
+    expect(mine.get('[data-part="card-mine"]').text()).toBe('Seu grupo')
     expect(mountCard().find('[data-part="card-mine"]').exists()).toBe(false)
 
     const sent = mountCard({ counted: 6, submitted_at: '2026-12-21T14:32:00', submitted_by_name: 'Carla Lima' })
@@ -34,10 +36,20 @@ describe('GroupProgressCard', () => {
     expect(mountCard({ responsible: null }).get('[data-part="card-responsible"]').text()).toBe('Sem responsável gravado')
   })
 
-  it('offers "Enviar cartão" or "Enviar no lugar de {nome}" and "Atribuir" outside the opening button', async () => {
+  it('turns the badge, the bar and the sent line green once the card is sent (Stock-Count 56, Revisão 3)', () => {
+    const sent = mountCard({ counted: 6, submitted_at: '2026-12-21T14:32:00', submitted_by_name: 'Carla Lima' })
+    expect(sent.getComponent(BaseBadge).props('tone')).toBe('success')
+    expect(sent.getComponent(BaseProgress).props('tone')).toBe('success')
+    expect(sent.get('[data-part="card-submitted"]').classes()).toContain('text-success-text')
+
+    expect(mountCard({ counted: 6 }).getComponent(BaseProgress).props('tone')).toBe('brand')
+    expect(mountCard().getComponent(BaseBadge).props('tone')).toBe('amber')
+  })
+
+  it('offers "Enviar grupo" or "Enviar no lugar de {nome}" and "Atribuir" outside the opening button', async () => {
     // Stock-Count 56 · case 22
     const own = mountCard({ counted: 6 }, { mine: true, canSubmit: true })
-    expect(own.get('[data-part="card-actions"]').text()).toContain('Enviar cartão')
+    expect(own.get('[data-part="card-actions"]').text()).toContain('Enviar grupo')
     await own.get('[data-part="card-actions"] button').trigger('click')
     expect(own.emitted('submit')).toHaveLength(1)
 

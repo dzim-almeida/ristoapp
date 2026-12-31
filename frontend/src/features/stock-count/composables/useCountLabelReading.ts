@@ -37,7 +37,7 @@ const REFUSED: Record<string, ReadingNotice> = {
   PORTION_NOT_FOUND: { tone: 'danger', title: NOT_FOUND },
 }
 const TRY_AGAIN = 'Não foi possível ler a etiqueta. Tente novamente.'
-const CARD_NOT_YOURS_MESSAGE = 'Este insumo é do cartão de outra pessoa. Só o responsável do cartão lê as etiquetas dele.'
+const CARD_NOT_YOURS_MESSAGE = 'Este insumo é do grupo de outra pessoa. Só o responsável do grupo lê as etiquetas dele.'
 /** No answer of the API (network, unexpected body): the person just tries again. */
 const NO_API_CODE = new Set(['NETWORK_ERROR', 'UNKNOWN', 'INVALID_RESPONSE'])
 const REMOVE_FAILED = 'Não foi possível remover a etiqueta. Tente novamente.'

@@ -16,6 +16,7 @@ Só entram aqui composables sem regra de nenhuma feature.
 | `usePinErrors.ts` | `usePinErrors`, `isPinError` e `formatCountdown`: as recusas do PIN do aparelho como estados de tela (movido da `production`, Operational 10 D2) |
 | `useDeviceSound.ts` | `useDeviceSound().play('ok' \| 'refused')`: os dois sons da leitura no aparelho, pelo Web Audio, sem arquivo (Operational 10 D7) |
 | `useIdleCountdown.ts` | `useIdleCountdown(seconds, onExpire, { active, paused })`: "Fecha sozinho em {s} s"; a atividade reinicia e a gravação pausa (Operational 10 §12.6) |
+| `useLeaveGuard.ts` | `useLeaveGuard(isDirty)`: confirmação ao sair da rota e aviso do navegador ao fechar a aba; a saída para o login passa (Stock-Count 66) |
 | `useLabelReading.ts` | Ponte do diálogo "Ler etiqueta" (Inventory 32 §12.1): uma tela pede para abrir a leitura, por ids, pelo código do lote e o rótulo da porção ou numa OP (`useLabelReading`, `requestLabelReading`) e espera `closed` (com `changed`) ou `unavailable`; a feature `inventory` registra o host (`registerLabelReadingHost`) |
 
 ## Dependências

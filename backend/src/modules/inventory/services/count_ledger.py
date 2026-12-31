@@ -71,7 +71,7 @@ class CountLine:
 
 @dataclass(frozen=True, slots=True)
 class CountDiscard:
-    """A label not found that the admin discards (count decisions 171 and D4): a WASTE line of the
+    """A label or pot not found that the admin discards (count decisions 171 and D4): a WASTE line of the
     count. `cause`: the label of the unified list (Estragou, Queda ou quebra...); `justification`:
     free text of at least DISCARD_JUSTIFICATION_MIN_LENGTH characters."""
 
@@ -498,8 +498,9 @@ async def post_count_discards(
     *,
     cut_at: datetime,
 ) -> CountPosting:
-    """The labels not found that the validation discards (count decision 171): one WASTE line each, at
-    the average cost of the moment, with the reference of the count so that its reversal undoes them.
+    """The labels and pots not found that the validation discards (count decision 171): one WASTE line
+    each, at the average cost of the moment, with the reference of the count so that its reversal undoes
+    them. A portion leaves by its quantity; the label of a whole lot takes what the lot holds now.
     No PIN. All or nothing, and never commits: it runs in the transaction of `post_stock_count`, which
     writes the rest of the count first. The reason of each line is "<cause>: <justification>"."""
     if not discards:
@@ -534,20 +535,19 @@ async def post_count_discards(
     wrong = [pid for pid in portion_ids if stock.portions[pid].status not in _IN_STOCK]
     if wrong:
         raise CountLabelStateError(wrong)
-    parts = []
+    planned: list[tuple[_Part, str]] = []
     for portion_id in sorted(portion_ids, key=lambda pid: (stock.portions[pid].lot_id, pid)):
         portion = stock.portions[portion_id]
         lot = stock.lots[portion.lot_id]
-        if lot.portioning != PortioningKind.PORTIONS:
-            raise InventoryContractError("only the labels of a portioned lot are discarded")
-        if portion.quantity != 0:
-            parts.append(_Part(lot.item_id, lot, portion, -portion.quantity))
-    _check_balances(stock, parts)
+        # The line of a pot carries the lot only, as its count does: the label follows the balance
+        whole = lot.portioning == PortioningKind.WHOLE
+        quantity = lot.balance if whole else portion.quantity
+        if quantity != 0:
+            planned.append((_Part(lot.item_id, lot, None if whole else portion, -quantity), reasons[portion_id]))
+    _check_balances(stock, [part for part, _ in planned])
     posted = [
-        await _write_part(
-            session, ctx, stock, part, reference=reference, reason=reasons[part.portion.id], cut_at=cut_at, waste=True
-        )
-        for part in parts
+        await _write_part(session, ctx, stock, part, reference=reference, reason=reason, cut_at=cut_at, waste=True)
+        for part, reason in planned
     ]
     _check_portioned_lots(stock)
     await session.flush()

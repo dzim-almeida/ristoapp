@@ -82,21 +82,21 @@ describe('RecountBatchDialog', () => {
     it('explains that the cards of the items go back, with the card of each item in a column', async () => {
       // Stock-Count 58 · case 06
       await open(RESULT_ITEMS.slice(0, 3), {}, cards)
-      expect(dialog().textContent).toContain('Os cartões destes itens voltam para medição. Os outros cartões não mudam.')
+      expect(dialog().textContent).toContain('Os grupos destes itens voltam para medição. Os outros grupos não mudam.')
       expect(dialog().textContent).toContain('você finaliza de novo')
-      expect([...dialog().querySelectorAll('th')].map((node) => node.textContent?.trim())).toContain('Cartão')
+      expect([...dialog().querySelectorAll('th')].map((node) => node.textContent?.trim())).toContain('Grupo')
       const names = [...dialog().querySelectorAll('[data-part="item-card"]')].map((node) => node.textContent)
       expect(names).toEqual(RESULT_ITEMS.slice(0, 3).map((row) => row.groups[0]!.name))
     })
 
-    it('starts on "Manter o responsável de cada cartão" and lists everyone, the cook included', async () => {
+    it('starts on "Manter o responsável de cada grupo" and lists everyone, the cook included', async () => {
       // Stock-Count 58 · case 07
       await open(RESULT_ITEMS.slice(0, 3), {}, cards)
       expect(select().props('modelValue')).toBeNull()
       const options = select().props('options') as { value: string | null; label: string }[]
-      expect(options[0]).toEqual({ value: null, label: 'Manter o responsável de cada cartão' })
+      expect(options[0]).toEqual({ value: null, label: 'Manter o responsável de cada grupo' })
       expect(options.map((option) => option.label)).toContain(`${COOK.name} (Cozinheiro)`)
-      expect(dialog().textContent).toContain('Escolher alguém reatribui os cartões destes itens a essa pessoa.')
+      expect(dialog().textContent).toContain('Escolher alguém reatribui os grupos destes itens a essa pessoa.')
     })
 
     it('confirms without changing anyone: no responsible, no name', async () => {
@@ -125,7 +125,7 @@ describe('RecountBatchDialog', () => {
     await open()
     expect(dialog().textContent).toContain('A contagem volta para o responsável')
     expect(dialog().textContent).toContain('Trocar o responsável reatribui a contagem inteira.')
-    expect(dialog().textContent).not.toContain('Os cartões destes itens')
+    expect(dialog().textContent).not.toContain('Os grupos destes itens')
     expect(dialog().querySelector('[data-part="item-card"]')).toBeNull()
     const select = wrapper!.getComponent(BaseSelect)
     expect(select.props('modelValue')).toBe(CURRENT.id)

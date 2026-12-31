@@ -177,6 +177,63 @@ describe('PendingsDrawer', () => {
     expect(events.at(-1)).toEqual(['unread', FRESH.label.portion_id])
   })
 
+  it('a pot not found takes "Descartada" or "Saída sem leitura", worded for the pot (Stock-Count 63)', async () => {
+    const pot: UnreadLabel = { ...EXPIRED, portioning: 'whole', label: { ...EXPIRED.label, label: 'Lote inteiro' } }
+    await open({ pendings: [], unreadLabels: [pot], resultOf: () => undefined, resolutionOf: () => null, labelResolutionOf: () => null, onDiscard: (...args: unknown[]) => events.push(['discard', ...args]) })
+    const node = unreadCard('discarded')
+    await reveal(node)
+    expect(node.querySelectorAll('[role="radio"]')).toHaveLength(2)
+    expect(node.textContent).toContain('O pote foi descartado. Sai como descarte, na validação.')
+    expect(node.textContent).toContain('O pote saiu sem leitura')
+    await choose(node, 'Descartada')
+    await type(node, 'Pote estragado na câmara fria.')
+    buttonIn(node, 'Confirmar').click()
+    await flushPromises()
+    expect(events).toEqual([['discard', pot, 'Vencida', 'Pote estragado na câmara fria.']])
+  })
+
+  it('asks the recount of the marked items from its foot; without marks there is no button (Stock-Count 32 and 58)', async () => {
+    const base = { pendings: [], resultOf: () => undefined, resolutionOf: () => null, labelResolutionOf: () => null }
+    await open(base)
+    expect(buttonIn(root(), 'Pedir recontagem (0)')).toBeUndefined()
+    expect(root().textContent).not.toContain('Pedir recontagem')
+    wrapper!.unmount()
+    document.body.innerHTML = ''
+    await open({ ...base, recountCount: 2, onRequestRecount: () => events.push(['request']) })
+    buttonIn(root(), 'Pedir recontagem (2)').click()
+    expect(events).toEqual([['request']])
+  })
+
+  it('writes one reason for every surplus still open and not marked for the recount (Stock-Count 32 D3)', async () => {
+    const other = (id: string): Pending => ({ ...SURPLUS, item: { ...SURPLUS.item, id } })
+    const [first, second, resolved, marked] = [other('s1'), other('s2'), other('s3'), other('s4')]
+    await open({
+      pendings: [first, second, resolved, marked, USED],
+      resultOf: () => undefined,
+      resolutionOf: (pending: Pending) => (pending === resolved ? { kind: 'surplus', resolution: { kind: 'kept' } } : null),
+      labelResolutionOf: () => null,
+      recountMarked: (itemId: string) => itemId === 's4',
+      onEntryAll: (pendings: Pending[], reason: string) => events.push(['all', pendings.map((pending) => pending.item.id), reason]),
+    })
+    const bulk = () => root().querySelector<HTMLElement>('[data-part="surplus-all"]')!
+    buttonIn(bulk(), 'Dar entrada em todas as sobras (2)').click()
+    await flushPromises()
+    await type(bulk(), 'x'.repeat(9))
+    buttonIn(bulk(), 'Confirmar').click()
+    await flushPromises()
+    expect(events).toEqual([])
+    expect(bulk().textContent).toContain('ao menos 10 caracteres')
+    await type(bulk(), 'Compra sem nota lançada.')
+    buttonIn(bulk(), 'Confirmar').click()
+    await flushPromises()
+    expect(events).toEqual([['all', ['s1', 's2'], 'Compra sem nota lançada.']])
+  })
+
+  it('does not offer the single reason for one surplus only', async () => {
+    await open({ pendings: [SURPLUS], resultOf: () => undefined, resolutionOf: () => null, labelResolutionOf: () => null })
+    expect(root().querySelector('[data-part="surplus-all"]')).toBeNull()
+  })
+
   it('a used label: "Estornar leitura" only when the reading is the way it left; otherwise only "Justificar" (F14n-A2)', async () => {
     // Stock-Count 32 §10.3 and D5
     await open({

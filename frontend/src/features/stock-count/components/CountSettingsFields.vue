@@ -53,7 +53,7 @@ const options = computed<SelectOption[]>(() =>
           />
         </BaseField>
         <p data-part="responsible-help" class="text-xs text-text-muted">
-          {{ locked ? 'O estoquista cria a contagem para si.' : 'Inicia a contagem e fica com os cartões sem outra escolha. O cozinheiro só pode ser responsável de cartão.' }}
+          {{ locked ? 'O estoquista cria a contagem para si.' : 'Inicia a contagem e fica com os grupos sem outro responsável. O cozinheiro só pode ser responsável por grupo.' }}
         </p>
       </div>
       <!-- The whole width: two option cards side by side (Stock-Count 14 §6.7) -->

@@ -14,6 +14,7 @@ from src.modules.stock_count.dependencies import (
     StockCountMemberContext,
     card_dependency,
 )
+from src.modules.stock_count.schemas.drafts import ReviewDraftOut, ReviewDraftRequest
 from src.modules.stock_count.schemas.executions import (
     AssignRequest,
     CancelRequest,
@@ -42,7 +43,7 @@ from src.modules.stock_count.schemas.results import (
     ValidateRequest,
 )
 from src.modules.stock_count.schemas.report import CountReportOut
-from src.modules.stock_count.services import closings, executions, report, reversal, review, validation
+from src.modules.stock_count.services import closings, executions, report, reversal, review, review_draft, validation
 
 router = APIRouter(prefix="/api/v1/stock-count", tags=["stock-count"], dependencies=[card_dependency])
 
@@ -150,6 +151,21 @@ async def preview_pendings(
 ) -> SuccessResponse[PendingsPreviewOut]:
     """The pendencies with the discards chosen so far, written nowhere (Stock-Count 16, Revision 12)."""
     return SuccessResponse(data=await validation.preview_pendings(session, ctx, execution_id, body))
+
+
+@router.get("/executions/{execution_id}/review-draft", response_model=SuccessResponse[ReviewDraftOut])
+async def get_review_draft(
+    execution_id: uuid.UUID, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ReviewDraftOut]:
+    """The decisions saved while the review is open (Stock-Count 64)."""
+    return SuccessResponse(data=await review_draft.get_draft(session, ctx, execution_id))
+
+
+@router.put("/executions/{execution_id}/review-draft", response_model=SuccessResponse[ReviewDraftOut])
+async def save_review_draft(
+    execution_id: uuid.UUID, body: ReviewDraftRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ReviewDraftOut]:
+    return SuccessResponse(data=await review_draft.save_draft(session, ctx, execution_id, body))
 
 
 @router.post("/executions/{execution_id}/validate", response_model=SuccessResponse[ExecutionOut])

@@ -1,7 +1,10 @@
 // Answers of the stock-count API for tests and stories (fictitious names): the report of the count
 // (Stock-Count 21).
 import type { CountReport, ReportItem } from '@/features/stock-count/schemas/report.schema'
+import type { ExecutionListEntry, ResultItem, ResultSummary } from '@/features/stock-count/types'
 import { CYCLE_CT0041 } from './cmv'
+import { execution, ITEM_GROUP_OPTIONS } from './overview'
+import { RESULT_SUMMARY, resultItem } from './review'
 
 export function reportItem(overrides: Partial<ReportItem> = {}): ReportItem {
   return {
@@ -121,4 +124,74 @@ export const PARTIAL_REPORT: CountReport = {
   missing_items: 4,
   cycle: null,
   cycle_status: 'not_a_closing',
+}
+
+// --- the tab "Contagem" (Stock-Count 67) -----------------------------------------------------------
+
+const uuid = (prefix: string, n: number) => `${prefix}-0000-4000-8000-${String(n).padStart(12, '0')}`
+const DRY = { id: ITEM_GROUP_OPTIONS[0]!.id, name: 'Insumos Secos e Grãos' }
+const DRINKS = { id: ITEM_GROUP_OPTIONS[1]!.id, name: 'Bebidas do Salão' }
+const MEATS = { id: ITEM_GROUP_OPTIONS[2]!.id, name: 'Carnes e Aves' }
+
+type Line = [name: string, category: string, groups: ResultItem['groups'], unit: string, difference: string, value: string | null, recounts?: number]
+
+/** Counted items of three groups: one in two groups, one without cost, two recounted. */
+const LINES: Line[] = [
+  ['Filé mignon', 'Carnes', [MEATS], 'kg', '-2.500', '-150.00', 1],
+  ['Vodka Importada 1 L', 'Destilados', [DRINKS], 'un', '-4.000', '-126.90'],
+  ['Cerveja Long Neck 355 ml', 'Bebidas', [DRINKS], 'un', '-7.000', '-87.50'],
+  ['Azeite extravirgem 500 ml', 'Mercearia', [DRY, MEATS], 'un', '-1.000', '-32.00'],
+  ['Refrigerante Cola Lata 350 ml', 'Bebidas', [DRINKS], 'un', '3.000', '38.00'],
+  ['Peito de frango', 'Carnes', [MEATS], 'kg', '1.200', '21.60', 2],
+  ['Molho de Pimenta Artesanal', 'Preparos', [DRY], 'kg', '2.300', null],
+  ['Arroz agulhinha', 'Mercearia', [DRY], 'kg', '0.000', '0.00'],
+  ['Suco Integral de Laranja 1 L', 'Bebidas', [DRINKS], 'un', '0.000', '0.00'],
+  ['Guardanapo', 'Descartáveis', [DRY], 'un', '0.000', '0.00'],
+]
+export const COUNT_REPORT_ITEMS: ResultItem[] = LINES.map(([name, category, groups, unit, difference, value, recounts = 0], index) =>
+  resultItem({
+    id: uuid('1a2b3c4d', index),
+    position: index + 1,
+    item: { id: uuid('2b3c4d5e', index), name, sku: null, category, kind: 'raw', unit },
+    groups,
+    difference,
+    estimated_value: value,
+    cost_missing: value === null,
+    recount_count: recounts,
+  }),
+)
+export const COUNT_REPORT_SUMMARY: ResultSummary = {
+  ...RESULT_SUMMARY,
+  items_total: 10,
+  items_counted: 10,
+  items_excluded: 0,
+  items_with_difference: 7,
+  shortage_count: 4,
+  surplus_count: 3,
+  accuracy: '30.00',
+  items_without_difference: 3,
+  shortage_value: '-396.40',
+  surplus_value: '59.60',
+  net_value: '-336.80',
+  items_without_cost: 1,
+}
+
+/** A validated count of the history; `day` is its day of November 2026. */
+export function validatedCount(day: number, accuracy: string | null, overrides: Partial<ExecutionListEntry> = {}): ExecutionListEntry {
+  const at = `2026-11-${String(day).padStart(2, '0')}T13:00:00Z`
+  return execution({
+    id: uuid('3c4d5e6f', day),
+    code: `CT-00${String(day).padStart(2, '0')}`,
+    name: `Estoque geral ${day}`,
+    display_name: `Estoque geral ${day}`,
+    kind: 'closing',
+    status: 'completed',
+    completeness: 'complete',
+    created_at: at,
+    submitted_at: at,
+    cut_at: at,
+    validated_at: at,
+    accuracy,
+    ...overrides,
+  })
 }

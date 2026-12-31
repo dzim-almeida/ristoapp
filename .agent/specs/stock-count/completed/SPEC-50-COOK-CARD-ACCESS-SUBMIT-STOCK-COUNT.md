@@ -8,6 +8,8 @@
 | Bloqueia     | Stock-Count 51 (finalização, recontagem e reatribuição por cartão), 52 (abertura com responsável em cada cartão) |
 | Referência   | [Acordo da remodelagem](../../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **189** (regra por cartão), **190**, **191**, **192**, **194**, **200**, Pr2; [ADR-004](../../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.3 (itens 2 e 3) e §2.4; aprendizado [campo omitido por papel](../../../docs/stock-count/learn/2026-11-25-role-schemas-by-union.md). Sem frame |
 
+> **Revisão (2026-12-31):** nos textos de tela, "cartão" passa a ser "grupo" (a parte da contagem que alguém mede e envia). Identificadores, códigos `CARD_*`, rotas e contrato não mudam.
+
 ---
 
 ## 1. Objetivo

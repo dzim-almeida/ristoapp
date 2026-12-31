@@ -1,5 +1,10 @@
 # Navegação — Histórico de alterações
 
+## 2026-12-31 — Filtro nas telas de contagem não volta ao topo
+**Módulos afetados:** nav (`router.ts`), stock-count (frontend)
+### Corrigido
+- `scrollBehavior`: com `meta.keepScrollOnFilter`, um filtro na query mantém a posição; trocar só de página continua indo ao topo.
+
 ## 2026-12-19 — Purchasing 14: Fornecedores nas rotas de Compras
 **Módulos afetados:** nav (rotas), purchasing e inventory (frontend).
 ### Alterado

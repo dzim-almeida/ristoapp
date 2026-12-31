@@ -69,7 +69,7 @@ class CauseIn(BaseModel):
 
 
 class DiscardIn(BaseModel):
-    """A label not found that the admin discards: a WASTE line of the count (decisions 171 and 172).
+    """A label or pot not found that the admin discards: a WASTE line of the count (decisions 171 and 172).
     `cause`: the label of the unified list; `reason`: the justification, at least 10 characters."""
 
     model_config = ConfigDict(extra="forbid")

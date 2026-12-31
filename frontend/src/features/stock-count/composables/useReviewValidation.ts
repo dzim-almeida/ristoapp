@@ -13,14 +13,18 @@ export interface ReviewValidationInput {
   rows: Ref<ResultItem[] | undefined>
   pendings: PendingsQuery
   unresolved: Ref<number>
+  /** The preview of the discards is refused or not answered yet. */
+  previewBlocked: Ref<boolean>
   state: ReturnType<typeof useReviewState>
   /** The drawer of the pendings, opened by "Ver pendências" of the dialog (F06). */
   pendingsOpen: Ref<boolean>
+  /** Called before the redirect of a validated count. */
+  onValidated?: () => void
 }
 
 /** "Validar e baixar" of the review: what blocks it, the hint at the foot and the dialog. */
-export function useReviewValidation({ executionId, execution, summary, rows, pendings, unresolved, state, pendingsOpen }: ReviewValidationInput) {
-  const validateAction = useValidateExecution()
+export function useReviewValidation({ executionId, execution, summary, rows, pendings, unresolved, previewBlocked, state, pendingsOpen, onValidated }: ReviewValidationInput) {
+  const validateAction = useValidateExecution(onValidated)
   const allExcluded = computed(() => summary.value !== undefined && summary.value.items_counted === 0)
   const noDivergence = computed(() => summary.value !== undefined && summary.value.items_counted > 0 && summary.value.items_with_difference === 0)
   // "Validar e baixar" waits for every pending and every label not found: a recount is never resolved on this screen
@@ -33,7 +37,8 @@ export function useReviewValidation({ executionId, execution, summary, rows, pen
       (execution.value?.progress.pending ?? 0) > 0 ||
       validateAction.pending.value ||
       pendings.isPending.value ||
-      pendings.isError.value,
+      pendings.isError.value ||
+      previewBlocked.value,
   )
   const validateHint = computed(() => {
     if (marked.value.length > 0) {

@@ -45,15 +45,15 @@ const person = (candidate: Responsible): SelectOption => ({ value: candidate.id,
 // The cook is a card responsible only: a count without cards never offers him (Stock-Count 51 D6)
 const options = computed<SelectOption[]>(() =>
   byCard.value
-    ? [{ value: null, label: 'Manter o responsável de cada cartão' }, ...responsibles.map(person)]
+    ? [{ value: null, label: 'Manter o responsável de cada grupo' }, ...responsibles.map(person)]
     : [{ value: current.id, label: `${current.name} (atual)` }, ...responsibles.filter((candidate) => candidate.id !== current.id && candidate.role !== 'cook').map(person)],
 )
-/** Null is the default of both forms: "Manter o responsável de cada cartão", or the current responsible of an old count. */
+/** Null is the default of both forms: "Manter o responsável de cada grupo", or the current responsible of an old count. */
 const selected = computed(() => (byCard.value ? chosen.value : (chosen.value ?? current.id)))
 
 const columns = computed<TableColumn[]>(() => [
   { key: 'item', label: 'Insumo' },
-  ...(byCard.value ? [{ key: 'card', label: 'Cartão' }] : []),
+  ...(byCard.value ? [{ key: 'card', label: 'Grupo' }] : []),
   { key: 'expected', label: 'Estoque atual', align: 'end' },
   { key: 'physical', label: 'Físico', align: 'end' },
   { key: 'difference', label: 'Diferença', align: 'end' },
@@ -63,7 +63,7 @@ const quantity = (value: string, unit: string) => `${formatDecimal(value)} ${UNI
 const total = computed(() => items.length)
 const description = computed(() =>
   byCard.value
-    ? 'Os cartões destes itens voltam para medição. Os outros cartões não mudam. Depois de medidos, os cartões são enviados de novo e você finaliza de novo.'
+    ? 'Os grupos destes itens voltam para medição. Os outros grupos não mudam. Depois de medidos, os grupos são enviados de novo e você finaliza de novo.'
     : 'A contagem volta para o responsável, que mede só estes itens e envia de novo.',
 )
 const cardName = (item: ResultItem) => cardOfItem(item, cards)?.name ?? '—'
@@ -71,7 +71,7 @@ const cardName = (item: ResultItem) => cardOfItem(item, cards)?.name ?? '—'
 function confirm(): void {
   if (!check.value.success || total.value === 0) return
   const picked = selected.value
-  // With cards, only "Manter o responsável de cada cartão" sends none; an old count keeps its responsible by choosing him
+  // With cards, only "Manter o responsável de cada grupo" sends none; an old count keeps its responsible by choosing him
   const reassign = picked !== null && (byCard.value || picked !== current.id)
   const named = responsibles.find((candidate) => candidate.id === picked)?.name
   const name = reassign ? (named ?? current.name) : byCard.value ? null : current.name
@@ -129,7 +129,7 @@ watch(total, (count) => {
       </BaseField>
       <BaseField
         label="Responsável pela recontagem"
-        :hint="byCard ? 'Escolher alguém reatribui os cartões destes itens a essa pessoa.' : 'Trocar o responsável reatribui a contagem inteira.'"
+        :hint="byCard ? 'Escolher alguém reatribui os grupos destes itens a essa pessoa.' : 'Trocar o responsável reatribui a contagem inteira.'"
       >
         <BaseSelect :model-value="selected" :options="options" @update:model-value="chosen = ($event as string | null) ?? null" />
       </BaseField>

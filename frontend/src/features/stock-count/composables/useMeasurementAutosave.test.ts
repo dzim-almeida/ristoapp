@@ -166,7 +166,7 @@ describe('useMeasurementAutosave', () => {
 
   it('asks the screen to read the execution again when the card is of another person (CARD_NOT_YOURS)', async () => {
     // Stock-Count 56 · case 31
-    vi.spyOn(stockCountService, 'saveMeasurements').mockRejectedValue(new ApiError(403, 'CARD_NOT_YOURS', 'Este cartão é de Carla Lima.'))
+    vi.spyOn(stockCountService, 'saveMeasurements').mockRejectedValue(new ApiError(403, 'CARD_NOT_YOURS', 'Este grupo é de Carla Lima.'))
     const { api } = setup()
 
     api.edit([row('1')])

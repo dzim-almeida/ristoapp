@@ -71,14 +71,14 @@ const notes = computed(() => {
         <span data-part="count" :class="['text-4xl font-bold', problem ? 'text-danger-text' : 'text-text']">{{ number(preview?.item_count ?? 0) }}</span>
         <span class="text-sm text-text-muted">{{ countLabel }}</span>
       </p>
-      <p v-if="!problem && preview" data-part="card-count" class="text-sm text-text-muted">{{ plural(cards, 'cartão', 'cartões') }}</p>
+      <p v-if="!problem && preview" data-part="card-count" class="text-sm text-text-muted">{{ plural(cards, 'grupo', 'grupos') }}</p>
       <p v-if="problem" data-part="problem" class="flex items-start gap-1.5 text-sm text-danger-text" role="alert">
         <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />{{ problem }}
       </p>
     </div>
 
     <div v-if="scope === 'item_groups' && preview && preview.groups.length > 0" class="flex flex-col gap-2 md:px-6">
-      <h3 class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Por cartão</h3>
+      <h3 class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Por grupo</h3>
       <ul class="flex flex-col gap-1.5 text-sm" data-part="by-group">
         <li v-for="group in preview.groups" :key="group.id" class="flex justify-between gap-3">
           <span class="text-text-body">{{ group.name }}</span>

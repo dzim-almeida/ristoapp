@@ -64,6 +64,20 @@
 
 > **Revisão 20 (2026-12-21), [Stock-Count 58](./SPEC-58-FRONT-REVIEW-CARD-RECOUNT-HISTORY-STOCK-COUNT.md):** a legenda do cartão "Corte" do cabeçalho da conferência e do resultado passa de "primeiro envio" para "finalização" (o corte é gravado na finalização do admin, decisão 204), e o rótulo "Responsável" vira "Responsável da contagem".
 
+> **Revisão 21 (2026-12-31):** no §10.2, o pote não encontrado não tem a opção "Descartada" (só "Saída sem leitura", com o texto falando em "O pote"). A prévia recusada bloqueia a validação e mostra um aviso ([Stock-Count 19](./SPEC-19-FRONT-LABELS-PENDINGS-STOCK-COUNT.md) Revisão 13).
+
+> **Revisão (2026-12-31):** o rodapé da gaveta de pendências ganha "Pedir recontagem (N)" quando há N insumos marcados; abre o mesmo `RecountBatchDialog`, por cima da gaveta.
+
+> **Revisão (2026-12-31):** D3: o motivo da entrada continua obrigatório, mas pode ser escrito uma vez. Com 2 ou mais sobras abertas (fora as marcadas para recontagem), a gaveta oferece "Dar entrada em todas as sobras (N)"; a API recebe o mesmo motivo repetido em cada item, sem mudança de contrato.
+
+> **Revisão (2026-12-31):** §10.2: o pote não encontrado volta a ter "Descartada", com o texto "O pote foi descartado..." ([Stock-Count 63](./SPEC-63-POT-DISCARD-STOCK-COUNT.md)). Revoga a Revisão 21.
+
+> **Revisão (2026-12-31):** as decisões da Conferência deixam de ficar só em memória: são salvas no servidor e restauradas ao abrir ([Stock-Count 65](./SPEC-65-FRONT-REVIEW-DRAFT-STOCK-COUNT.md)). O "recarregar começa de novo" não vale mais.
+
+> **Revisão (2026-12-31):** sair com decisão ainda não salva pede confirmação ([Stock-Count 66](./SPEC-66-FRONT-LEAVE-GUARD-STOCK-COUNT.md)).
+
+> **Revisão (2026-12-31):** §10.7: o cartão "CMV do ciclo" e o "Consumo por insumo" ficam na aba "Ciclo" (`?aba=ciclo`), sem mudar regra nem texto. A contagem parcial mantém o aviso e a tabela, abaixo dos blocos novos. A completa que não fecha ciclo deixa de mostrar o cartão com "Contagem parcial" e ganha a tabela de consumo ([Stock-Count 67](./SPEC-67-FRONT-COUNT-REPORT-TABS-STOCK-COUNT.md)).
+
 ## 1. Objetivo
 
 1. **Fechamento e contagem tardia nas telas:** toda contagem que cobre todos os insumos ativos, em qualquer dia (Q1A), aparece com o chip **"Fecha o ciclo"**; a parcial com **"Parcial · não fecha"** (1A; R1); a tardia como **Tardia de CT-NNNN**. O fechamento validado com insumos sem medição mostra quantos faltam e o botão **"Contar os que faltaram"** (145).
