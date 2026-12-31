@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI) + migração |
 | Dependências | [Sales 20](./SPEC-20-ANALYTIC-SALES-SALES.md) (concluída) |
-| Bloqueia     | [Sales 27](./SPEC-27-OVERLAP-CONFIRMATION-SALES.md) (cadeia de migração), [Sales 28](./SPEC-28-WINDOW-SUMMARY-SALES.md), [Sales 29](../SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) |
+| Bloqueia     | [Sales 27](./SPEC-27-OVERLAP-CONFIRMATION-SALES.md) (cadeia de migração), [Sales 28](./SPEC-28-WINDOW-SUMMARY-SALES.md), [Sales 29](./SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) |
 | Referência   | [Acordo](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões **212 a 215**, 220, 227; [ADR-003](../../../docs/sales/adr/ADR-003-DIA-DE-VENDAS-DO-FECHAMENTO.md) §2 item 3 |
 
 ---

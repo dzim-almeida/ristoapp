@@ -2,12 +2,14 @@ import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
 import { IMPORT_TIMEOUT_MS, POSTINGS_PAGE_SIZE } from './constants'
+import { closedDaysSchema } from './schemas/closed-days.schema'
 import { importResultSchema, periodCheckSchema } from './schemas/import.schema'
 import { acceptedSchema, itemOptionSchema, linkSchema, productOptionsSchema, resolveSchema } from './schemas/pairing.schema'
 import { postingListSchema, postingsSummarySchema, salesStatusSchema, settingsSchema } from './schemas/posting.schema'
 import { postingDetailSchema, postingSchema, previewSchema } from './schemas/review.schema'
 import type { ReversalPayload } from './schemas/reversal.schema'
 import type {
+  ClosedDay,
   ItemOption,
   Posting,
   PostingDetail,
@@ -45,6 +47,7 @@ const itemOptionEnvelope = successEnvelope(itemOptionSchema)
 const previewEnvelope = successEnvelope(previewSchema)
 const postingEnvelope = successEnvelope(postingSchema)
 const postingDetailEnvelope = successEnvelope(postingDetailSchema)
+const closedDaysEnvelope = successEnvelope(closedDaysSchema)
 
 /** Parameters of GET /sales/postings (Sales 08 §5): only the filters in use. */
 export function toListParams(query: PostingsQuery): Record<string, string | number> {
@@ -166,6 +169,27 @@ export const salesService = {
   async reversePosting(postingId: string, payload: ReversalPayload): Promise<PostingDetail> {
     const { data } = await http.post<unknown>(`/sales/postings/${postingId}/reversal`, payload)
     return postingDetailEnvelope.parse(data).data
+  },
+
+  /** "São vendas diferentes": the pairs stop being pending (Sales 27). */
+  async confirmOverlap(postingId: string, otherIds: string[]): Promise<PostingDetail> {
+    const { data } = await http.post<unknown>(`/sales/postings/${postingId}/overlap-confirmation`, { posting_ids: otherIds })
+    return postingDetailEnvelope.parse(data).data
+  },
+
+  /** The marked days of [start, end], by day (Sales 26). */
+  async listClosedDays(start: string, end: string): Promise<ClosedDay[]> {
+    const { data } = await http.get<unknown>('/sales/closed-days', { params: { start, end } })
+    return closedDaysEnvelope.parse(data).data
+  },
+
+  async markClosedDays(start: string, end: string): Promise<ClosedDay[]> {
+    const { data } = await http.post<unknown>('/sales/closed-days', { start, end })
+    return closedDaysEnvelope.parse(data).data
+  },
+
+  async unmarkClosedDay(day: string): Promise<void> {
+    await http.delete(`/sales/closed-days/${encodeURIComponent(day)}`)
   },
 
   /** "Marcar como revenda e adicionar" (Sales 13 D3): the item comes back marked. */

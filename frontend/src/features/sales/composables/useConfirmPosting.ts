@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { CONFIRM_FAILED, POSTING_ROUTE_NAME, salesKeys } from '../constants'
+import { CONFIRM_FAILED, POSTING_ROUTE_NAME, salesKeys, STOCK_COUNT_KEY } from '../constants'
 import { salesService } from '../service'
 import { usePostingDraftStore } from '../store'
 import type { PostingRequest } from '../types'
@@ -10,7 +10,7 @@ import { toPostingError, type PostingError } from './usePostingPreview'
 
 /**
  * "Confirmar lançamento" (Sales 14 §8): one request at a time (a double click posts once, decision
- * 23); on success the stock and the movements are read again, the draft goes and the result
+ * 23); on success the stock, the movements and the counts are read again, the draft goes and the result
  * replaces the review in the history (D3, D4).
  */
 export function useConfirmPosting() {
@@ -30,6 +30,8 @@ export function useConfirmPosting() {
       void queryClient.invalidateQueries({ queryKey: salesKeys.all })
       // The balance, the stock cards and the movements (['inventory', 'movements'])
       void queryClient.invalidateQueries({ queryKey: ['inventory'] })
+      // A new sale changes the CMV % of the counts
+      void queryClient.invalidateQueries({ queryKey: STOCK_COUNT_KEY })
       draft.reset()
       await router.replace({ name: POSTING_ROUTE_NAME, params: { postingId: posting.id }, state: { confirmed: posting.code } })
     } catch (failure) {
@@ -39,5 +41,9 @@ export function useConfirmPosting() {
     }
   }
 
-  return { confirming, error, confirm }
+  function clearError(): void {
+    error.value = null
+  }
+
+  return { confirming, error, confirm, clearError }
 }

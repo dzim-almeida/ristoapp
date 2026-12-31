@@ -1,5 +1,13 @@
 # Sales — Histórico de alterações
 
+## 2026-12-30 — Sales 29: valor, dias sem vendas e período repetido (frontend)
+**Módulos afetados:** sales (frontend). Sem frame no Figma (decisão do usuário).
+### Adicionado
+- Registro manual com "Valor total vendido (opcional)"; diálogo "Dias sem vendas" no histórico (também por `/vendas?abrir=dias-sem-vendas`); "São vendas diferentes" na conferência e no detalhe.
+- Avisos de dia marcado que a confirmação desfaz e de lançamento sem valor.
+### Alterado
+- O aviso de período repetido diz o efeito no CMV % em vez de "O sistema só avisa: você decide.". Vendas novas, dias marcados e pares confirmados releem a contagem.
+
 ## 2026-12-30 — Sales 28: leitura única das vendas para a contagem (backend)
 **Módulos afetados:** sales, stock-count (backend, só os chamadores). Sem migração e sem rota.
 ### Alterado

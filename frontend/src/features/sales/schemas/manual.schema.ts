@@ -26,6 +26,23 @@ export const manualQuantitySchema = z
     if (value > MANUAL_QUANTITY_MAX) return fail(QUANTITY_MAX)
   })
 
+const REVENUE_POSITIVE = 'Informe um valor maior que zero ou deixe em branco.'
+const REVENUE_MAX = 'Valor acima do permitido.'
+/** The backend limit of the total of a manual entry (Sales 25). */
+const MANUAL_REVENUE_MAX = 999_999_999_999.99
+
+/** The total sold in the period (Sales 29 §6): blank is fine, zero is not (Sales 25 D2). */
+export const manualRevenueSchema = z
+  .string()
+  .nullable()
+  .superRefine((raw, ctx) => {
+    const text = (raw ?? '').trim().replace(',', '.')
+    if (!text) return
+    const value = Number(text)
+    if (!(value > 0)) ctx.addIssue({ code: 'custom', message: REVENUE_POSITIVE })
+    else if (value > MANUAL_REVENUE_MAX) ctx.addIssue({ code: 'custom', message: REVENUE_MAX })
+  })
+
 const manualLineSchema = z.object({
   key: z.string(),
   kind: z.enum(['recipe', 'resale_item']),

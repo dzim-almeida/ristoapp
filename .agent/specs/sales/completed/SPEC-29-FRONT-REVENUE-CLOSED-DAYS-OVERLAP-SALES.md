@@ -2,13 +2,17 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-30) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Sales 25](./completed/SPEC-25-MANUAL-REVENUE-SALES.md), [Sales 26](./completed/SPEC-26-CLOSED-DAYS-SALES.md), [Sales 27](./completed/SPEC-27-OVERLAP-CONFIRMATION-SALES.md) |
-| Bloqueia     | [Stock-Count 61](../stock-count/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) (liga para "Dias sem vendas"), [Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
-| Referência   | [Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões 212 a 219, 227 e P5. **Sem frame no Figma** |
+| Dependências | [Sales 25](./SPEC-25-MANUAL-REVENUE-SALES.md), [Sales 26](./SPEC-26-CLOSED-DAYS-SALES.md), [Sales 27](./SPEC-27-OVERLAP-CONFIRMATION-SALES.md) |
+| Bloqueia     | [Stock-Count 61](../../stock-count/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) (liga para "Dias sem vendas"), [Stock-Count 62](../../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
+| Referência   | [Acordo](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões 212 a 219, 227 e P5. **Sem frame no Figma** |
 
 > **Aprovada em 2026-12-30 pelo usuário**, sem frame no Figma (P5: reaproveitar os componentes de `shared/components`) e com os textos da §8.
+
+---
+
+> **Revisão 1 (2026-12-30), implementação:** (1) `overlap_confirmations` só vai no corpo quando há ids: o backend anterior recusa campo desconhecido, e o frontend pode entrar no ar antes dele. No backend novo, omitir e mandar `[]` é o mesmo. (2) A §8.1 não dá o rótulo do campo do valor: ficou "Total do período". (3) Com um só lançamento além da lista, o texto vai no singular: "Há mais 1 lançamento nesses dias. Confirme o outro no detalhe deste lançamento." (4) A passada no navegador (V2 a V5) fica para a verificação do fim da série.
 
 ---
 
@@ -167,15 +171,15 @@ Decisão sempre pelo `code`.
 
 ## 11. Critérios de aceite
 
-- [ ] Registro manual com valor vai com `revenue`; sem valor, o corpo é o de hoje.
-- [ ] Nenhum par é confirmado sem o admin marcar a caixa ou clicar no botão.
-- [ ] Os ids enviados são exatamente os da lista mostrada.
-- [ ] O texto "O sistema só avisa: você decide." não existe mais no código.
-- [ ] Marcar, desmarcar, confirmar par e confirmar lançamento relêem Vendas e Contagem.
-- [ ] Teclado e leitor de tela: rótulo em todos os campos, avisos com `live`.
-- [ ] Vendas continua só do admin (guarda atual).
-- [ ] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` verdes.
-- [ ] No navegador (skill `verify`, junto com a série): os fluxos V2 a V5 do [roteiro](./ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md), também em 390 px.
+- [x] Registro manual com valor vai com `revenue`; sem valor, o corpo é o de hoje.
+- [x] Nenhum par é confirmado sem o admin marcar a caixa ou clicar no botão.
+- [x] Os ids enviados são exatamente os da lista mostrada.
+- [x] O texto "O sistema só avisa: você decide." não existe mais no código.
+- [x] Marcar, desmarcar, confirmar par e confirmar lançamento relêem Vendas e Contagem.
+- [x] Teclado e leitor de tela: rótulo em todos os campos, avisos com `live`.
+- [x] Vendas continua só do admin (guarda atual).
+- [x] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` verdes.
+- [ ] (no fim da série) No navegador (skill `verify`, junto com a série): os fluxos V2 a V5 do [roteiro](../ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md), também em 390 px.
 
 ## 12. Casos de teste
 
@@ -206,4 +210,4 @@ Relógio fixo (`vi.setSystemTime`) onde houver "hoje".
 
 ## 13. Ajustes em outras specs
 
-Ao concluir: notas de revisão na [Sales 13](./completed/SPEC-13-FRONT-MANUAL-ENTRY-SALES.md), na [Sales 14](./completed/SPEC-14-FRONT-REVIEW-RESULT-SALES.md) e na [Sales 21](./completed/SPEC-21-FRONT-ANALYTIC-SALES-SALES.md).
+Ao concluir: notas de revisão na [Sales 13](./SPEC-13-FRONT-MANUAL-ENTRY-SALES.md), na [Sales 14](./SPEC-14-FRONT-REVIEW-RESULT-SALES.md) e na [Sales 21](./SPEC-21-FRONT-ANALYTIC-SALES-SALES.md).

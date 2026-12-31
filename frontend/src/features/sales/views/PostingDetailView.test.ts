@@ -9,11 +9,12 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { POSTING_ROUTE_NAME, SALES_ROUTE_NAME } from '../constants'
-import { postingDetail } from '../fixtures'
+import { OVERLAP, postingDetail } from '../fixtures'
 import { salesService } from '../service'
 import PostingDetailView from './PostingDetailView.vue'
 
 let router: Router
+let queryClient: QueryClient
 let wrapper: VueWrapper | undefined
 const stub = { render: () => null }
 
@@ -24,11 +25,12 @@ async function mountView({ state = {} } = {}) {
   ]
   router = createRouter({ history: createMemoryHistory(), routes })
   await router.push({ name: POSTING_ROUTE_NAME, params: { postingId: postingDetail().id }, state })
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   wrapper = mount(
     { render: () => h(BaseTooltipProvider, () => h(PostingDetailView)) },
     {
       attachTo: document.body,
-      global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }]] },
+      global: { plugins: [router, [VueQueryPlugin, { queryClient }]] },
     },
   )
   await flushPromises()
@@ -185,5 +187,66 @@ describe('PostingDetailView', () => {
       expect(dialog().querySelector('[data-part="reverse-error"]')!.textContent).toContain('Este lançamento já foi cancelado.')
       expect(salesService.getPosting).toHaveBeenCalledTimes(2)
     })
+  })
+
+  const other = { ...OVERLAP, posting_id: '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e08', code: 'VD-2026-008', period_start: '2026-11-08', period_end: '2026-11-14' }
+  const pending = () => postingDetail({ pending_overlaps: [other], pending_overlaps_total: 1 })
+
+  it('declares a pair from the detail and says so', async () => {
+    // Sales 29 · case 13
+    vi.mocked(salesService.getPosting).mockResolvedValueOnce(pending()).mockResolvedValue(postingDetail())
+    const confirm = vi.spyOn(salesService, 'confirmOverlap').mockResolvedValue(postingDetail())
+    await mountView()
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+
+    expect(wrapper!.get('[data-part="pending-overlaps"]').text()).toContain('08/11 e 09/11 em comum')
+    await wrapper!.get('[data-part="pending-overlaps"] button').trigger('click')
+    await flushPromises()
+
+    expect(confirm).toHaveBeenCalledWith(postingDetail().id, [other.posting_id])
+    expect(wrapper!.find('[data-part="pending-overlaps"]').exists()).toBe(false)
+    expect(wrapper!.get('[data-part="notice"]').text()).toBe('Confirmado: VD-2026-007 e VD-2026-008 são vendas diferentes.')
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sales'] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['stock-count'] })
+  })
+
+  it('shows no pending pair on a cancelled posting, and the posting without value', async () => {
+    // Sales 29 · case 13 and §8.3
+    vi.mocked(salesService.getPosting).mockResolvedValue(
+      postingDetail({
+        status: 'reversed',
+        reversal: { reversed_at: '2026-11-16T13:02:00Z', reversed_by_name: 'Marcos Silva', reason: 'Arquivo errado' },
+        pending_overlaps: [other],
+        pending_overlaps_total: 1,
+      }),
+    )
+    await mountView()
+    expect(wrapper!.find('[data-part="pending-overlaps"]').exists()).toBe(false)
+    wrapper!.unmount()
+
+    vi.mocked(salesService.getPosting).mockResolvedValue(
+      postingDetail({ coverage: { ...postingDetail().coverage, revenue: { covered: '0.00', total: '0.00', percent: null } } }),
+    )
+    await mountView()
+    expect(wrapper!.get('[data-part="no-value"]').text()).toBe(
+      'Este lançamento não tem valor de venda, e por isso o CMV % das contagens desses dias não aparece. Para incluir o valor, cancele e lance de novo.',
+    )
+  })
+
+  it.each([
+    ['OVERLAP_INVALID', 'O lançamento mudou. Os dados foram atualizados.', 2],
+    ['POSTING_ALREADY_REVERSED', 'O lançamento mudou. Os dados foram atualizados.', 2],
+    ['SERVICE_UNAVAILABLE', 'Não foi possível confirmar. Tente de novo.', 1],
+  ])('explains %s of a pair', async (code, message, reads) => {
+    // Sales 29 · case 14
+    vi.mocked(salesService.getPosting).mockResolvedValue(pending())
+    vi.spyOn(salesService, 'confirmOverlap').mockRejectedValue(new ApiError(409, code, 'x'))
+    await mountView()
+
+    await wrapper!.get('[data-part="pending-overlaps"] button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper!.get('[data-part="notice"]').text()).toBe(message)
+    expect(salesService.getPosting).toHaveBeenCalledTimes(reads)
   })
 })

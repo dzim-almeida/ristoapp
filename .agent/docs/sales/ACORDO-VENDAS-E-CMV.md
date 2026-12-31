@@ -144,7 +144,7 @@ Specs escritas em 2026-12-30. Uma branch para a série (`feat/sales-cmv`), um co
 | 4 | [Sales 28](../../specs/sales/completed/SPEC-28-WINDOW-SUMMARY-SALES.md) | Backend | Leitura única das vendas para a contagem: motivos, cobertura, faturamento e valor esperado de várias janelas numa consulta | 216, 218, 219, 221, 226 | Sales 25, 26, 27 |
 | 5 | [Stock-Count 59](../../specs/stock-count/completed/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) | Backend + migração | Último dia de vendas no fechamento | 205, 207 a 211 | Sales 27 (cadeia de migração) |
 | 6 | [Stock-Count 60](../../specs/stock-count/completed/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) | Backend | CMV % e relatório com a mesma data, vendas na composição, troca de unidade | 206, 211, 218, 221, 222, 224 a 226 | Sales 28, Stock-Count 59 |
-| 7 | [Sales 29](../../specs/sales/SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) | Frontend | Valor no manual, dias sem vendas, período repetido | 212 a 219 | Sales 25, 26, 27 |
+| 7 | [Sales 29](../../specs/sales/completed/SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) | Frontend | Valor no manual, dias sem vendas, período repetido | 212 a 219 | Sales 25, 26, 27 |
 | 8 | [Stock-Count 61](../../specs/stock-count/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | Frontend | Dia de vendas na finalização e depois; faturamento, CMV %, motivos e esperado, escondidos enquanto a leitura estiver desligada | 205 a 211, 218, 221, 222, 224 | Stock-Count 60 |
 | 9 | [Stock-Count 62](../../specs/stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Religar: constante, os 4 testes que afirmam o contrário, documentação, verificação no navegador | 228 | todas |
 

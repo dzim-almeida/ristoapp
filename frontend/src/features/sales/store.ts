@@ -17,6 +17,8 @@ export const usePostingDraftStore = defineStore('sales-posting-draft', () => {
   const pairing = shallowRef<PairingProduct[] | null>(null)
   /** The manual entry (Sales 13): the newest line first. */
   const manualLines = ref<ManualLine[]>([])
+  /** The total sold in the period of the manual entry, optional (Sales 25). */
+  const manualRevenue = ref<string | null>(null)
 
   const hasImport = computed(() => imported.value !== null && file.value !== null)
 
@@ -27,6 +29,7 @@ export const usePostingDraftStore = defineStore('sales-posting-draft', () => {
     // Other rows: the pairing is resolved again
     pairing.value = null
     manualLines.value = []
+    manualRevenue.value = null
   }
 
   /** Switching the mode keeps the period and clears the other mode (Sales 13 D5). */
@@ -39,6 +42,7 @@ export const usePostingDraftStore = defineStore('sales-posting-draft', () => {
       pairing.value = null
     } else {
       manualLines.value = []
+      manualRevenue.value = null
     }
   }
 
@@ -56,6 +60,10 @@ export const usePostingDraftStore = defineStore('sales-posting-draft', () => {
   function setQuantity(key: string, quantity: string | null): void {
     const line = manualLines.value.find((current) => current.key === key)
     if (line) line.quantity = quantity
+  }
+
+  function setManualRevenue(value: string | null): void {
+    manualRevenue.value = value
   }
 
   function setPeriod(next: PostingPeriod | null): void {
@@ -78,6 +86,7 @@ export const usePostingDraftStore = defineStore('sales-posting-draft', () => {
     period.value = null
     pairing.value = null
     manualLines.value = []
+    manualRevenue.value = null
   }
 
   return {
@@ -87,6 +96,8 @@ export const usePostingDraftStore = defineStore('sales-posting-draft', () => {
     period,
     pairing,
     manualLines,
+    manualRevenue,
+    setManualRevenue,
     hasImport,
     setImport,
     setSource,

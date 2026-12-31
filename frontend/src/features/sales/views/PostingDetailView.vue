@@ -6,12 +6,15 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/components'
 
+import PendingOverlaps from '../components/PendingOverlaps.vue'
 import PostingHeader from '../components/PostingHeader.vue'
 import PostingItemsTable from '../components/PostingItemsTable.vue'
 import PostingResultCards from '../components/PostingResultCards.vue'
 import ReversePostingDialog from '../components/ReversePostingDialog.vue'
+import { useConfirmOverlap } from '../composables/useConfirmOverlap'
 import { usePosting } from '../composables/usePosting'
 import { POSTING_FAILED, POSTING_GONE, SALES_ROUTE_NAME } from '../constants'
+import type { Overlap } from '../types'
 import { formatDateAt, formatShortPeriod } from '../utils'
 
 const route = useRoute()
@@ -54,6 +57,19 @@ function onReversed(reversed: { code: string }): void {
 // The cancellation already reloaded ['sales'] (useReversePosting): the posting is read again
 function onGone(text: string): void {
   notice.value = { tone: 'warning', text }
+}
+
+// --- repeated periods (Sales 29 §8.3) ----------------------------------------------------------------
+const pairs = useConfirmOverlap()
+
+async function declare(overlap: Overlap): Promise<void> {
+  if (!posting.value) return
+  const { id, code } = posting.value
+  confirmedCode.value = null
+  const failure = await pairs.confirm(id, overlap.posting_id)
+  notice.value = failure
+    ? { tone: 'warning', text: failure }
+    : { tone: 'info', text: `Confirmado: ${code} e ${overlap.code} são vendas diferentes.` }
 }
 
 // The title exists only with the posting: before it (loading, error) the section has a name of its own
@@ -105,6 +121,13 @@ const reversalText = computed(() => {
         Este lançamento não baixou nada do estoque. Ele entra na comparação das contagens que cobrem
         {{ formatShortPeriod(posting.period_start, posting.period_end) }}, como consumo esperado.
       </BaseAlert>
+      <template v-if="posting.status === 'confirmed'">
+        <PendingOverlaps :posting="posting" :busy="pairs.confirming.value" @confirm="declare" />
+        <BaseAlert v-if="posting.coverage.revenue.percent === null" tone="neutral" :icon="Info" live data-part="no-value">
+          Este lançamento não tem valor de venda, e por isso o CMV % das contagens desses dias não aparece. Para incluir o valor,
+          cancele e lance de novo.
+        </BaseAlert>
+      </template>
       <PostingResultCards :posting="posting" />
       <PostingItemsTable :items="posting.items" />
       <ReversePostingDialog v-if="cancelTarget" v-model:open="cancelling" :posting="cancelTarget" @reversed="onReversed" @gone="onGone" />

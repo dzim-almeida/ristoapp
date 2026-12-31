@@ -81,3 +81,29 @@ describe('usePostingDraftStore', () => {
     expect(draft.source).toBeNull()
   })
 })
+
+describe('usePostingDraftStore: the total of the manual entry (Sales 29)', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it('keeps the total while the period changes, and drops it with the manual entry', () => {
+    // Sales 29 · case 03
+    const draft = usePostingDraftStore()
+    const fill = () => {
+      draft.setSource('manual')
+      draft.setManualRevenue('2800.00')
+    }
+
+    fill()
+    draft.setPeriod({ start: '2026-11-09', end: '2026-11-15' })
+    expect(draft.manualRevenue).toBe('2800.00')
+
+    draft.setSource('file')
+    expect(draft.manualRevenue).toBeNull()
+    fill()
+    draft.setImport(importResult(), file())
+    expect(draft.manualRevenue).toBeNull()
+    fill()
+    draft.reset()
+    expect(draft.manualRevenue).toBeNull()
+  })
+})

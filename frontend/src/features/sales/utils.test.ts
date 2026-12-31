@@ -28,6 +28,8 @@ import {
   missingQuantity,
   optionSubtitle,
   toManualLines,
+  formatWeekday,
+  operationalToday,
   typeLabel,
   buildPostingRequest,
   formatDateAt,
@@ -304,5 +306,29 @@ describe('expected consumption utils (Sales 21)', () => {
       RESALE_ITEM_ID,
       'f0000000-0000-4000-8000-000000000001',
     ])
+  })
+})
+
+describe('revenue and operational day utils (Sales 29)', () => {
+  const period = { start: '2026-11-09', end: '2026-11-15' }
+  const manual = (manualRevenue: string | null) =>
+    buildPostingRequest({ source: 'manual', period, imported: null, manualLines: [manualLine()], manualRevenue })!
+
+  it('sends the total of the manual entry only when filled', () => {
+    // Sales 29 · case 01
+    expect(manual('2800.00')).toMatchObject({ source: 'manual', revenue: '2800.00' })
+    for (const blank of [null, '', '  ']) expect(manual(blank)).not.toHaveProperty('revenue')
+    const file = buildPostingRequest({ source: 'file', period, imported: importResult(), manualLines: [], manualRevenue: '10.00' })!
+    expect(file).not.toHaveProperty('revenue')
+  })
+
+  it('reads today as the operational day of São Paulo, which turns at 4 a.m.', () => {
+    // Sales 29 · case 02 (count decision 131)
+    expect(operationalToday(new Date('2026-11-20T03:00:00-03:00'))).toBe('2026-11-19')
+    expect(operationalToday(new Date('2026-11-20T05:00:00-03:00'))).toBe('2026-11-20')
+  })
+
+  it('writes a day with its weekday', () => {
+    expect([formatWeekday('2026-11-10'), formatWeekday('2026-11-14')]).toEqual(['Ter', 'Sáb'])
   })
 })

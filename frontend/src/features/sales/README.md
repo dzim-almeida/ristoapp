@@ -12,8 +12,8 @@ Telas do módulo `sales` (só admin, decisão 33): o administrador lança as ven
 |---------|------------------|
 | `route.ts` | `salesRoutes` (`/vendas`) |
 | `views/` | `SalesView` (histórico), `NewPostingView` (envio e período), `PairingView` (pareamento), `ReviewView` (conferência) e `PostingDetailView` (resultado) |
-| `components/` | Histórico (cartões, filtros, tabela, selo, lembrete, orientação, ritmo), envio (etapas, arquivo, colunas, período, sobreposição, linhas ignoradas), pareamento (cobertura, tabela, seletor, sugestão), conferência e resultado (cartões, avisos, consumo esperado por insumo com busca e tipo) e o diálogo de cancelar |
-| `composables/` | Histórico (`usePostings`, `usePostingsFilters`, `useSalesStatus`, `useSalesSettings`...) , envio (`useImportFile`, `usePeriodCheck`, `usePostingDraftGuard`) pareamento (`usePairing`, `useProductOptions`), conferência e resultado (`usePostingPreview`, `useConfirmPosting`, `usePosting`, `useExpectedItems`) e cancelamento (`useReversePosting`) |
+| `components/` | Histórico (cartões, filtros, tabela, selo, lembrete, orientação, ritmo e o diálogo dos dias sem vendas), envio (etapas, arquivo, colunas, período, sobreposição, valor do registro manual, linhas ignoradas), pareamento (cobertura, tabela, seletor, sugestão), conferência e resultado (cartões, avisos, períodos repetidos pendentes, consumo esperado por insumo com busca e tipo) e o diálogo de cancelar |
+| `composables/` | Histórico (`usePostings`, `usePostingsFilters`, `useSalesStatus`, `useSalesSettings`...) , envio (`useImportFile`, `usePeriodCheck`, `usePostingDraftGuard`) pareamento (`usePairing`, `useProductOptions`), conferência e resultado (`usePostingPreview`, `useConfirmPosting`, `usePosting`, `useExpectedItems`) cancelamento (`useReversePosting`), dias sem vendas (`useClosedDays`) e vendas diferentes num período repetido (`useConfirmOverlap`) |
 | `store.ts` | `usePostingDraftStore`: o lançamento em curso (arquivo, colunas, período), só na memória |
 | `service.ts` | `salesService`: chamadas de `/sales` e os parâmetros da lista |
 | `schemas/` | Schemas zod das respostas e dos filtros na URL |

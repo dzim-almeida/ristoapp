@@ -2,12 +2,12 @@ import { ref, shallowRef } from 'vue'
 
 import { toApiError } from '@/shared/api/errors'
 
-import { PREVIEW_FAILED } from '../constants'
+import { OVERLAP_CHANGED, PREVIEW_FAILED } from '../constants'
 import { salesService } from '../service'
 import type { PostingRequest, Preview } from '../types'
 
 /** Where an error of the review or the confirmation sends the admin back (Sales 14 §6). */
-export type PostingErrorAction = 'retry' | 'back' | 'pairing' | 'upload' | 'open-posting'
+export type PostingErrorAction = 'retry' | 'back' | 'pairing' | 'upload' | 'open-posting' | 'recalculate'
 
 export interface PostingError {
   code: string
@@ -28,6 +28,10 @@ export function toPostingError(failure: unknown, fallback: string): PostingError
     case 'PERIOD_INVALID':
     case 'PERIOD_TOO_LONG':
       return { code: error.code, message: error.message, action: 'upload' }
+    // A posting declared as other sales changed or is gone (Sales 29 §9)
+    case 'OVERLAP_INVALID':
+    case 'POSTING_NOT_FOUND':
+      return { code: error.code, message: OVERLAP_CHANGED, action: 'recalculate' }
     case 'NOTHING_TO_POST':
     case 'LINK_TARGET_INVALID':
     case 'DUPLICATED_LINE':

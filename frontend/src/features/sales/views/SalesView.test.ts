@@ -194,4 +194,22 @@ describe('SalesView', () => {
     expect(settings).toHaveBeenCalledTimes(1)
     expect(wrapper!.text()).toContain('Ritmo: Diário')
   })
+
+  it('opens the days without sales from the header and from a link, and clears the URL', async () => {
+    // Sales 29 · case 17
+    vi.spyOn(salesService, 'listPostings').mockResolvedValue(postingsPage(POSTINGS))
+    const list = vi.spyOn(salesService, 'listClosedDays').mockResolvedValue([])
+    await mountView('/vendas')
+    expect(list).not.toHaveBeenCalled()
+    await wrapper!.findAll('button').find((node) => node.text() === 'Dias sem vendas')!.trigger('click')
+    await flushPromises()
+    expect(document.body.textContent).toContain('Marque os dias em que o restaurante não vendeu.')
+    wrapper!.unmount()
+    document.body.innerHTML = ''
+
+    await mountView('/vendas?abrir=dias-sem-vendas')
+
+    expect(document.body.textContent).toContain('Marque os dias em que o restaurante não vendeu.')
+    expect(router.currentRoute.value.query).toEqual({})
+  })
 })
