@@ -1,6 +1,6 @@
 # Sales — Resumo da implementação
 
-_Última atualização: 2026-12-30 (série das vendas e do CMV, Sales 25 a 29); 2026-12-23 (Sales 22: insumo ligado ao caixa não troca de unidade); 2026-12-04 (Sales 21: telas sem baixa nem divergência); 2026-11-23 (aviso de divergências; desempenho e crescimento medidos); 2026-11-22 (Sales 18 e 19, UI 16 e o aviso de período mais curto); 2026-11-21 (Sales 16 e 17 e as correções do relatório "Correções para Vendas", depois da série: Transactions 17, Inventory 25, Sales 10 a 15, UI-14 e Inventory 26; verificação final V1 a V14 feita)_
+_Última atualização: 2026-12-31 (remodelagem planejada; aviso de saldo sem uso); 2026-12-30 (série das vendas e do CMV, Sales 25 a 29); 2026-12-23 (Sales 22: insumo ligado ao caixa não troca de unidade); 2026-12-04 (Sales 21: telas sem baixa nem divergência); 2026-11-23 (aviso de divergências; desempenho e crescimento medidos); 2026-11-22 (Sales 18 e 19, UI 16 e o aviso de período mais curto); 2026-11-21 (Sales 16 e 17 e as correções do relatório "Correções para Vendas", depois da série: Transactions 17, Inventory 25, Sales 10 a 15, UI-14 e Inventory 26; verificação final V1 a V14 feita)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -16,7 +16,7 @@ _Última atualização: 2026-12-30 (série das vendas e do CMV, Sales 25 a 29); 
 | Frontend | Registro manual: busca em três grupos, marcação na hora, quantidades | Sales 13 |
 | Frontend | Conferência (cartões, avisos, problemas primeiro, lote) e resultado do lançamento | Sales 14 |
 | Frontend | Divergências por insumo com o diálogo de resolução; estorno do lançamento com justificativa e senha | Sales 15 |
-| Frontend | Aviso de saldo desatualizado (`shared/components`) e o uso na Visão Geral e no detalhe do insumo | UI-14, Inventory 26 |
+| Frontend | Aviso de saldo desatualizado em `shared/components`. **Sem uso desde 2026-12-03** (Inventory 26, Revisão 2): o lembrete de atraso só existe em Vendas | UI-14, Inventory 26 |
 | Backend | `POST /links/ignore`: ignorar vários produtos, tudo ou nada | Sales 16 |
 | Frontend | Pareamento: seleção, "Ignorar selecionados" e "Ignorar restantes", botão "Ignorar" por linha, grupo "Com sugestão" no topo, etiquetas e coluna de ações, sugestão de volta ao desfazer | Sales 17 |
 | Backend | `POST /links/undo`: desfazer vários vínculos, tudo ou nada, com as sugestões de volta | Sales 18 |
@@ -30,12 +30,12 @@ _Última atualização: 2026-12-30 (série das vendas e do CMV, Sales 25 a 29); 
 ## Arquivos principais
 - `backend/src/modules/sales/` — `router.py`, `services/` (importação, pareamento, conferência, confirmação, cancelamento, estado), `schemas/`, `database/`
 - `frontend/src/features/sales/` — views `SalesView`, `NewPostingView`, `PairingView`, `ReviewView`, `PostingDetailView`; `store.ts` com o rascunho do lançamento (só memória, ADR-002)
-- `frontend/src/shared/components/StaleBalance/` — marcador, legenda e lembrete
+- `frontend/src/shared/components/StaleBalance/` — marcador, legenda e lembrete, sem uso (remoção proposta na [Sales 43](../../specs/sales/SPEC-43-CLEANUP-SALES.md))
 
 ## Como usar / integrar
 - Rotas por nome, escritas como texto nas outras features: `vendas-novo`, `vendas-lancamento` (`params.postingId`), `vendas-divergencias`.
 - Depois de confirmar, resolver ou estornar, invalidar `['sales']` e `['inventory']` (saldo, cartões e Movimentações).
-- O estoque lê `GET /sales/status` pela chave `['sales', 'status']`, com schema próprio; o cozinheiro e o aparelho não chamam.
+- Só as telas de Vendas leem `GET /sales/status`. A rota continua aberta ao estoquista, sem quem a use.
 - O rascunho do lançamento vive só em memória: recarregar volta ao envio com o aviso.
 
 ## Verificação final (2026-11-20)
@@ -78,7 +78,8 @@ Ordem de grandeza: ~35 MB/ano por restaurante no ritmo diário (linhas e índice
 **Sinais para fazer:** uma ação em lote passando de 5 s no Neon; um restaurante com mais de 500 pratos ativos ou relatórios acima de 1.000 produtos; o banco passando de 70% do limite do plano do Neon. As melhorias 1 a 4 não mudam a API nem a tela: uma spec só de backend (Sales 20).
 
 ## Pendências conhecidas
-- **Vendas ainda não alimentam o CMV nem o relatório da contagem** (`SALES_COMPARISON_ENABLED = False`). Tudo o que a série pede está pronto (Sales 25 a 29 e Stock-Count 59 a 61). Falta religar ([Stock-Count 62](../../specs/stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md)), que espera a Sales 24 do Painel ("uma venda é uma porção") chegar à `develop`.
+- **Remodelagem das telas planejada, não implementada** ([acordo](./ACORDO-REMODELAGEM-VENDAS.md), [roteiro](../../specs/sales/ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md)). Até o grupo A dela, **o faturamento pode sair errado sem aviso**: coluna "Valor" com o total é multiplicada pela quantidade, `1.200` em texto vira 1,2, `R$ 49,00` fica sem valor e a soma de parte dos produtos vale como o todo.
+- **Vendas ainda não alimentam o CMV nem o relatório da contagem** (`SALES_COMPARISON_ENABLED = False`). Tudo o que a série pede está pronto (Sales 25 a 29 e Stock-Count 59 a 61), menos o grupo A da remodelagem. Falta religar ([Stock-Count 62](../../specs/stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md)), que espera a Sales 24 do Painel ("uma venda é uma porção") chegar à `develop`.
 - As migrações das Sales 26 e 27 foram validadas com `upgrade` e `check`; o `downgrade` delas não foi rodado.
 - Pareamento v2 visto no app local com o relatório real (Pendentes, "Escolher", aceitar e "Selecionar grupo" em Pareados), sem confirmar o diálogo de "Desfazer selecionados" nem o de "Ignorar restantes" contra o backend: os dois estão cobertos por testes da tela e da API.
 - "Aceitar sugestões" na barra de seleção dos pendentes ficou para depois (decisão do usuário, 2026-11-22).

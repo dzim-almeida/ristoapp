@@ -8,6 +8,8 @@
 | Bloqueia     | Inventory 26 |
 | Referência   | [Acordo do `sales`](../../../docs/sales/ACORDO.md) decisões 30 e 31; Figma "UI-14 - Aviso de saldo desatualizado (componente)" (`663:417`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`; [roteiro](../../sales/ROTEIRO-IMPLEMENTACAO.md) §3.9 |
 
+> **Revisão (2026-12-31) — proposta, à espera do usuário ([acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) 266, P3):** remover os componentes `StaleBalance*`, sem uso desde 2026-12-03 e com texto que deixou de valer ([Sales 43](../../sales/SPEC-43-CLEANUP-SALES.md)).
+
 **Revisões:**
 
 - **Rev. 1 (2026-11-18, Inventory 26):** o `BaseTable` só aceitava texto no cabeçalho (`BaseTable.vue:83-84`); para o marcador ao lado de "SALDO" ganha o espaço opcional `header-{key}` (§6.7, caso 16).

@@ -8,6 +8,8 @@
 | Bloqueia     | Sales 06 |
 | Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 10 a 16, 24, 25 e 34; Figma "Conferência" (`653:327`); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
+> **Revisão (2026-12-31) — planejada, ainda não implementada ([acordo da remodelagem](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md)):** a resposta ganha os produtos sem valor ([Sales 31](../SPEC-31-INCOMPLETE-REVENUE-SALES.md)) e aceita `?partial=true`, com produto a ligar ([Sales 35](../SPEC-35-PARTIAL-PREVIEW-COLUMNS-SALES.md), 249).
+
 > **Revisão 6 (2026-12-30):** a resposta ganha `overlaps_total` ([Sales 27](./SPEC-27-OVERLAP-CONFIRMATION-SALES.md)).
 >
 > **Revisão 5 (2026-12-30):** a resposta ganha `closed_days`, os dias marcados como sem vendas que o período cobre e que a confirmação vai desfazer ([Sales 26](./SPEC-26-CLOSED-DAYS-SALES.md), decisão 214).

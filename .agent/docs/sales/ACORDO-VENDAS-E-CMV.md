@@ -6,6 +6,8 @@ _Última atualização: 2026-12-30 · Status: **fechado**. As recomendações [U
 
 > **Revisão 2 (2026-12-30), numeração:** as specs de vendas desta série passam a ser **Sales 25 a 29**. A 23 e a 24 já existem na `feat/dashboard`, e a 24 dela ("uma venda é uma porção") é pré-requisito para religar ([roteiro](../../specs/sales/ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md) §1.1).
 
+> **Revisão 3 (2026-12-31):** o [acordo da remodelagem](./ACORDO-REMODELAGEM-VENDAS.md) reforça a **218** (faturamento de parte dos produtos só vale depois de confirmado, 234) e a **228** (religar espera também o grupo A daquela série).
+
 As vendas foram desligadas da contagem de propósito enquanto o módulo era remodelado (decisão 147 do [acordo da contagem e da etiqueta](../stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md)). A tela de vendas continua funcionando e gravando lançamentos, mas o CMV e o relatório da contagem não leem nada deles. Esta série corrige o que daria número errado e só então religa a leitura.
 
 **Numeração:** começa na **205**, depois da 204 do [acordo da remodelagem](../stock-count/ACORDO-REMODELAGEM-CONTAGEM.md), porque a série revisa decisões da contagem. As decisões 1 a 36 do [acordo de vendas](./ACORDO.md) têm numeração própria e são citadas como "Vendas 24". **Origem:** `[U]` aprovada pelo usuário em 2026-12-30; `[P]` proposta do agente.

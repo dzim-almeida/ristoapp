@@ -8,6 +8,8 @@
 | Bloqueia     | Sales 05 |
 | Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 2, 12, 20, 25 a 28 e fato F16; Figma "Pareamento" (`649:2`); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
+> **Revisão (2026-12-31) — planejada, ainda não implementada ([acordo da remodelagem](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md)):** a sugestão inclui itens de revenda e aponta a ficha inativa de mesmo nome ([Sales 34](../SPEC-34-RESALE-SUGGESTIONS-SALES.md), 252 e 253). A cobertura de parte dos produtos deixa de valer como faturamento completo ([Sales 31](../SPEC-31-INCOMPLETE-REVENUE-SALES.md), 234).
+
 > **Revisão 1 (2026-11-18) — só unidades (Sales 05):** o insumo de revenda precisa ter **base `un`**. `LINK_TARGET_INVALID` ganha "O item de revenda precisa estar em unidades (un)." (`field` `item_id`) e o caso 37.
 >
 > **Revisão 3 (2026-11-20) — ignorar em lote:** `POST /links/ignore` entrou pela [Sales 16](./SPEC-16-IGNORE-PRODUCTS-SALES.md); as rotas desta spec não mudam. Produtos ligados continuam sem `suggestion` (§5): a tela pede a sugestão de novo ao desfazer (Sales 17).

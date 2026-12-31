@@ -8,6 +8,8 @@
 | Bloqueia     | [Sales 28](./SPEC-28-WINDOW-SUMMARY-SALES.md), [Sales 29](./SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) |
 | Referência   | [Acordo](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões **219**, 220, 221, 227; fatos F6 e F10; Vendas 29 do [acordo de vendas](../../../docs/sales/ACORDO.md) |
 
+> **Revisão (2026-12-31) — planejada, ainda não implementada ([acordo da remodelagem](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md)):** nenhuma mudança na regra; na tela, "Valor total vendido" vira "Faturamento do período" ([Sales 37](../SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md), 258).
+
 ---
 
 ## 1. Objetivo

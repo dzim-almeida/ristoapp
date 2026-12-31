@@ -8,6 +8,8 @@
 | Bloqueia     | Sales 19 |
 | Referência   | [Sales 16](./SPEC-16-IGNORE-PRODUCTS-SALES.md); [Sales 03](./SPEC-03-PAIRING-SALES.md) §4 e §6.6; [mockup v2](https://claude.ai/artifact/U8kdhTeoLaUTTi4xAJP4sE) aprovado em 2026-11-22 ("pode seguir com as recomendações e implementar", decisões 1 e 3 do mockup) |
 
+> **Revisão (2026-12-31) — planejada, ainda não implementada ([acordo da remodelagem](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md)):** nenhuma mudança na rota; desfazer a ligação apaga também a marca "vendido sem valor" ([Sales 31](../SPEC-31-INCOMPLETE-REVENUE-SALES.md), 236).
+
 > **Revisão 1 (2026-11-22) — conclusão:** 11 testes em `test_sales_undo_api.py` (caso 05 em três parametrizações), escritos antes do código; suíte do backend com `TEST_DB=local` verde (2120 testes). O alias `IgnoreProductsIn` previsto no §5 não foi mantido (nenhum arquivo usava o nome antigo). A falha forçada do caso 07 usa `link_not_found` (404). `code-review`: sem achados. Nenhum arquivo de produção fora da lista.
 
 ## 1. Objetivo
