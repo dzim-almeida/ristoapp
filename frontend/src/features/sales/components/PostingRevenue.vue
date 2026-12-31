@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 import { BaseBadge } from '@/shared/components'
 import { formatMoney } from '@/shared/utils/decimal'
 
@@ -7,6 +9,11 @@ import { formatPercent } from '../utils'
 
 /** The revenue of one posting of the history: the cell of the table and the line of the card. */
 const { posting } = defineProps<{ posting: PostingListEntry }>()
+
+const note = computed(() => {
+  if (posting.total_revenue === null) return 'sem valor'
+  return posting.source === 'manual' ? null : `${formatPercent(posting.revenue_percent)} com ficha ou revenda`
+})
 </script>
 
 <template>
@@ -20,8 +27,9 @@ const { posting } = defineProps<{ posting: PostingListEntry }>()
         {{ formatMoney(posting.total_revenue) }}
       </span>
       <BaseBadge v-if="posting.value_pending" data-part="value-pending" tone="amber" shape="pill" size="sm">A confirmar</BaseBadge>
-      <span data-part="coverage" class="max-w-28 text-right text-2xs text-text-muted">
-        {{ posting.total_revenue === null ? 'sem valor' : `${formatPercent(posting.revenue_percent)} com ficha ou revenda` }}
+      <!-- A manual entry is always whole: its share says nothing (Sales 42 §7.1) -->
+      <span v-if="note" data-part="coverage" class="max-w-28 text-right xl:max-w-none text-2xs text-text-muted">
+        {{ note }}
       </span>
     </template>
   </span>

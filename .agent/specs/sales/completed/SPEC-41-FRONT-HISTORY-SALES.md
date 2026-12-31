@@ -9,6 +9,8 @@
 | Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **256 a 259, 261 a 264**; fato F10. Sem frame no Figma |
 
 > **Revisão 1 (2026-12-31), implementação.** (1) As opções do período dizem "Vendas de todas as datas", "Vendas deste mês", "Vendas do mês passado", "Vendas dos últimos 30 dias" e "Vendas dos últimos 90 dias" (contração em português); o campo ficou com 240 px. (2) Os rótulos da frequência são "Diária", "Semanal" e "Mensal", e as mensagens de erro do diálogo falam em "frequência". (3) Havendo lançamentos a confirmar e sem faturamento ao mesmo tempo, o cartão mostra os dois, separados por " · ". (4) Arquivo de apoio a mais: `PostingRevenue.vue`, o faturamento de um lançamento na tabela e no cartão do celular. (5) O foco volta depois da animação do diálogo: à linha, ao título do bloco ou, se o bloco sumiu, ao título da página. (6) A story passou a usar os espaçamentos do `MainLayout` e a registrar as rotas de lançar e de detalhe; larguras (1280, 768 e 390 px) e axe conferidos nela com Playwright: tabela sem rolagem em 1280, rolagem dentro do cartão em 768, cartões em 390. (7) Navegador (V10 a V13) na sessão corretiva de UX; suíte completa no fim do grupo C ([roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md) §4).
+>
+> **Revisão 2 (2026-12-31), sessão de UX no navegador.** (1) Atraso e dias faltantes juntos viram **um** aviso, "Faltam vendas para lançar": o atraso na primeira linha, com "Lançar o que falta", e os intervalos embaixo. Só um dos dois: como antes. (2) Quem nunca lançou não vê o lembrete: a lista vazia já diz, com o mesmo botão. (3) "Marcar" a partir de um intervalo fecha o diálogo, avisa e devolve o foco. (4) Abaixo de 1280 px o responsável vai para baixo do código, e a tabela cabe em 768 px com as ações à vista. (5) Registro manual sem "100% com ficha ou revenda", como a Sales 42 §7.1. (6) Busca "Código, arquivo, produto", sem corte. (7) Faturamento de milhão numa linha só nos cartões. (8) Botões do cabeçalho à direita do título em 1280 px.
 
 ---
 
@@ -147,7 +149,7 @@ Título da seção dos cartões ligado por `aria-labelledby`; mudança do recort
 - [x] Endereços salvos com `periodo=mes`, `situacao=estornado` e `aviso=divergencias` continuam abrindo.
 - [x] `grep -rniE "ritmo|receita|contagem compara" frontend/src/features/sales --include=*.vue` não acha texto de tela.
 - [x] axe sem violações; `test`, `lint` e `vue-tsc` verdes. _axe nas stories, com Playwright._ Suíte completa verde em 2026-12-31, no fim do grupo C: backend 4588, frontend 4167, `vue-tsc`, lint, build e `alembic check`.
-- [ ] No navegador: V10 a V13 do [roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md).
+- [x] No navegador: V10 a V13 do [roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md), com o backend, em 2026-12-31.
 
 ## 13. Casos de teste
 

@@ -506,6 +506,15 @@ export function resaleItemIds(draft: { pairing: PairingProduct[] | null; manualL
   return ids
 }
 
+/** Puts the focus somewhere once nobody has it: a dialog gives it back only after its closing animation. */
+export function focusWhenFree(find: () => HTMLElement | null | undefined, tries = 10): void {
+  setTimeout(() => {
+    const free = !document.activeElement || document.activeElement === document.body
+    if (free) find()?.focus()
+    else if (tries > 0) focusWhenFree(find, tries - 1)
+  }, 50)
+}
+
 /** "Pizza A", "Pizza A e Pizza B", "A, B e C". */
 export function joinNames(names: string[]): string {
   if (names.length <= 1) return names.join('')
@@ -529,6 +538,8 @@ export interface PostingBarState {
   manual: boolean
   /** A file read, or a manual line added. */
   hasContent: boolean
+  /** The file was refused: the admin says which columns are which. */
+  choosingColumns?: boolean
   /** The value column still to be explained, or null. */
   question: string | null
   /** Valid on the screen and not refused by the server; null when missing or broken. */
@@ -548,6 +559,7 @@ export interface PostingBarState {
 export function postingBarStatus(state: PostingBarState): { text: string; ready: boolean } {
   const blocked = (text: string) => ({ text, ready: false })
   if (state.sending) return blocked('Não feche esta página.')
+  if (state.choosingColumns) return blocked('Diga quais são as colunas do relatório.')
   if (!state.hasContent) return blocked(state.manual ? 'Adicione os itens vendidos.' : 'Envie o relatório para começar.')
   if (state.question) return blocked(`Responda o que a coluna “${state.question}” traz.`)
   if (!state.period) return blocked('Informe o período das vendas.')

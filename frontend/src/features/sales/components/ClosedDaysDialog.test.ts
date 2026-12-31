@@ -153,4 +153,14 @@ describe('ClosedDaysDialog', () => {
     expect(wrapper!.findComponent(BaseDateRangePicker).props('modelValue')).toEqual({ start: '2026-09-01', end: '2026-10-01' })
     expect(document.querySelector('[data-part="limit"]')!.textContent).toContain('Marque no máximo 31 dias por vez.')
   })
+
+  it('says what was marked, so the page that asked for it can go on', async () => {
+    vi.spyOn(salesService, 'markClosedDays').mockResolvedValue([])
+    const onMarked = vi.fn()
+    await mountDialog({ initialRange: { start: '2026-11-10', end: '2026-11-12' }, onMarked })
+    document.querySelector<HTMLFormElement>('[role="dialog"] form')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
+    await flushPromises()
+
+    expect(onMarked).toHaveBeenCalledWith({ start: '2026-11-10', end: '2026-11-12' })
+  })
 })

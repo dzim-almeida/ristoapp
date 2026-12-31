@@ -10,7 +10,7 @@ import { useAuthStore } from '@/features/auth/store'
 import { BaseDateRangePicker, BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import { NEW_POSTING_ROUTE_NAME, POSTING_ROUTE_NAME } from '../constants'
-import { closedDay, MISSING_DAYS, OVERDUE_STATUS, postingDetail, POSTINGS, postingsPage, SUMMARY } from '../fixtures'
+import { closedDay, MISSING_DAYS, NEVER_POSTED_STATUS, OVERDUE_STATUS, postingDetail, POSTINGS, postingsPage, SUMMARY } from '../fixtures'
 import { salesService } from '../service'
 import SalesView from './SalesView.vue'
 
@@ -308,9 +308,31 @@ describe('SalesView', () => {
     await flushPromises()
     missing.mockResolvedValue({ ...MISSING_DAYS, ranges: [MISSING_DAYS.ranges[1]!], total_days: 3 })
     buttonNamed('Marcar').click()
-    await flushPromises()
-    buttonNamed('Fechar').click()
     await settle()
-    expect(document.activeElement?.textContent).toBe('Faltam 3 dias de vendas')
+    // Marked from the line: nothing else to do there, so the dialog closes by itself
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(wrapper!.get('[data-part="notice"]').text()).toBe('10/11 marcado como dia sem vendas.')
+    expect(document.activeElement).toBe(wrapper!.get('[data-part="missing-days"] [data-part="title"]').element)
+  })
+
+  it('has one warning when the sales are late and days are missing', async () => {
+    vi.spyOn(salesService, 'listPostings').mockResolvedValue(postingsPage(POSTINGS))
+    vi.mocked(salesService.getMissingDays).mockResolvedValue(MISSING_DAYS)
+    await mountView('/vendas', { newPostingRoute: true })
+
+    expect(wrapper!.find('[data-part="reminder"]').exists()).toBe(false)
+    expect(wrapper!.get('[data-part="late"]').text()).toContain('Vendas lançadas até 09/11, há 10 dias')
+    buttonNamed('Lançar o que falta').click()
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe(NEW_POSTING_ROUTE_NAME)
+  })
+
+  it('leaves the first posting to the empty list, without a warning', async () => {
+    vi.spyOn(salesService, 'listPostings').mockResolvedValue(postingsPage([]))
+    vi.mocked(salesService.getStatus).mockResolvedValue(NEVER_POSTED_STATUS)
+    await mountView('/vendas', { newPostingRoute: true })
+
+    expect(wrapper!.find('[data-part="reminder"]').exists()).toBe(false)
+    expect(wrapper!.text()).toContain('Nenhum lançamento ainda.')
   })
 })

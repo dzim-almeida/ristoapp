@@ -29,13 +29,14 @@ import {
   OPEN_QUERY,
   POSTING_ROUTE_NAME,
   POSTINGS_PAGE_SIZE,
+  FREQUENCY_WORDS,
   RHYTHM_LABELS,
   SHORTFALLS_GONE,
   SHORTFALLS_NOTICE,
   TO_QUERY,
 } from '../constants'
 import type { MissingRange, PostingDetail, PostingListEntry, PostingsQuery, Rhythm } from '../types'
-import { isCalendarDay, operationalToday, rangeTitle, salesRange } from '../utils'
+import { dayMonth, focusWhenFree, isCalendarDay, operationalToday, rangeTitle, salesRange } from '../utils'
 
 const router = useRouter()
 const route = useRoute()
@@ -74,6 +75,14 @@ function retry(): void {
 watch(page, (current) => {
   const totalPages = current?.meta.total_pages ?? 0
   if (totalPages > 0 && filters.value.page > totalPages) void setPage(totalPages)
+})
+
+// Behind and with days missing at the same time: one warning, not two (UX review 2026-12-31)
+const missingRanges = computed(() => (missing.isError.value ? [] : (missing.data.value?.ranges ?? [])))
+const late = computed(() => {
+  const current = status.data.value
+  if (!current?.overdue || current.posted_until === null) return null
+  return { until: current.posted_until, days: current.days_behind ?? 0, frequency: FREQUENCY_WORDS[current.rhythm] }
 })
 
 // The upload (Sales 11) and the posting (Sales 14) arrive later: no button to a missing route (D4)
@@ -123,6 +132,20 @@ watch(closedDaysOpen, (open) => {
   missingDays.value?.restoreFocus(markedFrom, title.value)
   markedFrom = null
 })
+/** Marked from a line of the missing days: that was all there was to do, so the dialog closes. */
+function onMarked({ start, end }: { start: string; end: string }): void {
+  if (markedFrom === null) return
+  markedFrom = null
+  closedDaysOpen.value = false
+  notice.value = {
+    text: start === end ? `${dayMonth(start)} marcado como dia sem vendas.` : `${dayMonth(start)} a ${dayMonth(end)} marcados como dias sem vendas.`,
+    tone: 'success',
+    part: 'notice',
+  }
+  // The line goes away, and the whole block with the last one
+  if (missingRanges.value.length > 1) missingDays.value?.restoreFocus(null, title.value)
+  else focusWhenFree(() => title.value)
+}
 
 // An old shortfalls link (Sales 21 D3): say why, once. A link to the days without sales (Sales 29 §5)
 // opens their dialog, with the range of `?de=&ate=` when given. Both leave the URL clean
@@ -150,6 +173,8 @@ function askCancel(posting: PostingListEntry): void {
 
 function cancelled(posting: PostingDetail): void {
   notice.value = { text: `Lançamento ${posting.code} cancelado. O estoque não mudou.`, tone: 'info', part: 'notice' }
+  // On a phone the button used leaves with the posting cancelled
+  focusWhenFree(() => title.value)
 }
 
 function cancelGone(text: string): void {
@@ -173,7 +198,7 @@ async function saveRhythm(next: Rhythm): Promise<void> {
 
 <template>
   <section aria-labelledby="sales-title" class="flex flex-col gap-6">
-    <header class="flex flex-wrap items-center justify-between gap-4">
+    <header class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
       <div>
         <h1 id="sales-title" ref="pageTitle" tabindex="-1" class="mt-1 text-2xl font-bold tracking-tight text-text focus-visible:outline-none">
           Vendas
@@ -182,7 +207,7 @@ async function saveRhythm(next: Rhythm): Promise<void> {
           Lance as vendas do caixa para acompanhar o faturamento e o consumo esperado pelas fichas. O estoque não muda.
         </p>
       </div>
-      <div data-part="header-actions" class="flex flex-wrap gap-3">
+      <div data-part="header-actions" class="flex flex-wrap gap-3 xl:shrink-0 xl:flex-nowrap">
         <BaseButton variant="secondary" :leading-icon="CalendarDays" class="w-full sm:w-auto" @click="openRhythm">
           Frequência: {{ RHYTHM_LABELS[rhythm] }}
         </BaseButton>
@@ -202,15 +227,18 @@ async function saveRhythm(next: Rhythm): Promise<void> {
     >
       {{ notice.text }}
     </BaseAlert>
-    <PostingReminder v-if="status.data.value" :status="status.data.value" @post="newPosting" />
+    <!-- Without any posting the empty list already says so, with the same button -->
+    <PostingReminder v-if="status.data.value?.posted_until && missingRanges.length === 0" :status="status.data.value" @post="newPosting" />
 
     <MissingDays
       v-if="missing.data.value && !missing.isError.value"
       ref="missingDaysBlock"
       :missing="missing.data.value"
+      :late="late"
       :can-post="canPost"
       @post="postRange"
       @mark="askMark"
+      @post-late="newPosting"
     />
 
     <PostingsSummaryCards
@@ -261,7 +289,7 @@ async function saveRhythm(next: Rhythm): Promise<void> {
     <SalesGuidanceCards />
 
     <ReversePostingDialog v-if="cancelling" v-model:open="cancelOpen" :posting="cancelling" @reversed="cancelled" @gone="cancelGone" />
-    <ClosedDaysDialog v-model:open="closedDaysOpen" :initial-range="daysToMark" />
+    <ClosedDaysDialog v-model:open="closedDaysOpen" :initial-range="daysToMark" @marked="onMarked" />
     <RhythmDialog v-model:open="rhythmOpen" :rhythm="rhythm" :saving="settings.saving.value" :error="settings.error.value" @save="saveRhythm" />
   </section>
 </template>

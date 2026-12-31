@@ -59,4 +59,15 @@ describe('MissingDays', () => {
     expect(mountDays(missing([])).html()).toBe('<!--v-if-->')
     expect(button(mountDays(MISSING_DAYS, false), 'Lançar vendas de 10/11')).toBeUndefined()
   })
+
+  it('takes the delay as its first line, so the page has one warning and not two', async () => {
+    const wrapper = mount(MissingDays, { props: { missing: MISSING_DAYS, canPost: true, late: { until: '2026-11-09', days: 10, frequency: 'semanal' } } })
+
+    expect(wrapper.get('[data-part="title"]').text()).toBe('Faltam vendas para lançar')
+    expect(wrapper.get('[data-part="late"]').text()).toContain('Vendas lançadas até 09/11, há 10 dias')
+    expect(wrapper.get('[data-part="late"]').text()).toContain('Sua frequência é semanal.')
+    expect(wrapper.text()).toContain('E 4 dias entre os lançamentos que você já fez, nos últimos 90 dias:')
+    await wrapper.get('[data-part="late"] button').trigger('click')
+    expect(wrapper.emitted('postLate')).toHaveLength(1)
+  })
 })

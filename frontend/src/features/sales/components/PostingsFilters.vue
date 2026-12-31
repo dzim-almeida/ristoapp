@@ -32,8 +32,8 @@ const emit = defineEmits<{
         type="search"
         :leading-icon="Search"
         :maxlength="SEARCH_MAX"
-        placeholder="Buscar por código, arquivo ou produto..."
-        aria-label="Buscar lançamento"
+        placeholder="Código, arquivo, produto"
+        aria-label="Buscar lançamento por código, arquivo, produto ou responsável"
         clearable
         clear-label="Limpar busca"
         @keydown.enter.prevent="emit('applySearch')"
@@ -45,7 +45,7 @@ const emit = defineEmits<{
       :options="STATUS_OPTIONS"
       label="Filtrar por situação"
       :highlighted="status !== null"
-      class="md:w-48"
+      class="md:w-46"
       @update:model-value="emit('update:status', $event as PostingStatus | null)"
     />
     <BaseSelect
@@ -53,7 +53,7 @@ const emit = defineEmits<{
       :options="SOURCE_OPTIONS"
       label="Filtrar por origem"
       :highlighted="source !== null"
-      class="md:w-48"
+      class="md:w-46"
       @update:model-value="emit('update:source', $event as PostingSource | null)"
     />
     <BaseSelect
@@ -61,7 +61,7 @@ const emit = defineEmits<{
       :options="PERIOD_OPTIONS"
       label="Filtrar pela data das vendas"
       :highlighted="period !== null"
-      class="md:w-60"
+      class="md:w-58"
       @update:model-value="emit('update:period', $event as PeriodPreset | null)"
     />
   </BaseFilterBar>

@@ -46,6 +46,7 @@ const revenueNote = computed(() => {
           :icon="CircleDollarSign"
           :loading="loading"
           compact
+          fit
         >
           <template v-if="revenueNote" #caption><p class="text-text-muted">{{ revenueNote }}</p></template>
         </BaseStatCard>
@@ -57,6 +58,7 @@ const revenueNote = computed(() => {
           :icon="ReceiptText"
           :loading="loading"
           compact
+          fit
         >
           <template #caption><p class="text-text-muted">Pelas fichas do dia de cada lançamento</p></template>
         </BaseStatCard>

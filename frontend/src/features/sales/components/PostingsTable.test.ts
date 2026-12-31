@@ -9,6 +9,7 @@ import { BaseTooltipProvider } from '@/shared/components'
 import { POSTING_ROUTE_NAME } from '../constants'
 import { posting, POSTINGS } from '../fixtures'
 import type { PostingListEntry } from '../types'
+import PostingRevenue from './PostingRevenue.vue'
 import PostingsTable from './PostingsTable.vue'
 
 let wrapper: VueWrapper | undefined
@@ -168,5 +169,13 @@ describe('PostingsTable', () => {
     const table = view.findComponent(PostingsTable)
     expect(table.emitted('open')).toEqual([[POSTINGS[0]]])
     expect(table.emitted('cancel')).toEqual([[POSTINGS[0]]])
+  })
+
+  it('never shows the share with a recipe on a manual entry: it is always whole', () => {
+    // Sales 42 §7.1
+    const manual = { ...POSTINGS[0]!, source: 'manual' as const, total_revenue: '987.00', revenue_percent: '100.0' }
+    const wrapper = mount(PostingRevenue, { props: { posting: manual } })
+
+    expect(wrapper.text()).toBe('R$ 987,00')
   })
 })

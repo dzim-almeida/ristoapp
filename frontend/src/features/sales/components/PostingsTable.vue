@@ -57,7 +57,10 @@ const linksPosting = computed(() => router.hasRoute(POSTING_ROUTE_NAME))
 /** Below 640 px the history is a list of cards, with every action in sight (decision 256). */
 const phone = useMediaQuery('(max-width: 639px)')
 
-const columns: TableColumn[] = [
+/** On a tablet the name goes under the code: with its own column the actions fell off the screen. */
+const narrow = useMediaQuery('(max-width: 1279px)')
+
+const COLUMNS: TableColumn[] = [
   { key: 'code', label: 'Lançamento' },
   { key: 'period', label: 'Vendas de' },
   { key: 'revenue', label: 'Faturamento', align: 'end' },
@@ -65,6 +68,7 @@ const columns: TableColumn[] = [
   { key: 'actor', label: 'Responsável' },
   { key: 'actions', label: 'Ações', hideLabel: true, align: 'end' },
 ]
+const columns = computed(() => (narrow.value ? COLUMNS.filter((column) => column.key !== 'actor') : COLUMNS))
 </script>
 
 <template>
@@ -112,6 +116,7 @@ const columns: TableColumn[] = [
           <!-- The code in mono and the brand color, as Movimentações and Produções (user request 2026-11-20) -->
           <span v-else data-part="code" class="font-mono text-sm font-semibold whitespace-nowrap text-primary">{{ row.code }}</span>
           <span data-part="confirmed-at" class="text-2xs whitespace-nowrap text-text-muted">{{ formatDateTime(row.confirmed_at) }}</span>
+          <span v-if="narrow" data-part="actor" class="max-w-36 truncate text-2xs text-text-muted" :title="row.created_by_name">{{ row.created_by_name }}</span>
         </span>
       </template>
       <template #cell-period="{ row }">
