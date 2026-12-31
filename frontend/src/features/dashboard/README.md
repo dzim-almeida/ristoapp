@@ -1,28 +1,35 @@
-# `frontend/src/features/dashboard/` — Painel (placeholder)
+# `frontend/src/features/dashboard/` — Painel
 
-> Rota e tela provisória do painel inicial.
+> Leitura das rotas `/dashboard`, período no endereço, formatos e cores do Painel. A tela em `/painel` ainda é provisória.
 
 ## Propósito
 
-A tela mostra `ModuleUnderConstruction` até existir a spec do módulo, que troca só a view (NAV-01, R1). Não há lógica, service nem store.
+Frontend do módulo `dashboard`, só de leitura e só do administrador. A Dashboard 07 criou a base (dados, período e formatos); as telas entram nas specs 08 a 15. A tela não soma nem calcula: percentuais, totais e "Outros" vêm da API (Dashboard 07 D1). Dinheiro, quantidade e percentual são texto decimal; só a geometria dos gráficos usa `number`.
 
 ## Arquivos
 
 | Entrada | Responsabilidade |
 |---------|------------------|
-| `route.ts` | `dashboardRoutes`. Rotas filhas do `MainLayout` (NAV-01). |
-| `views/` | `DashboardView.vue`: placeholder |
+| `route.ts` | `dashboardRoutes`. Rotas filhas do `MainLayout` (NAV-01) |
+| `constants.ts` | Chaves de cache `['dashboard', rota, período, ...filtros]`, cores por sentido (`CHART_COLORS`, `GROUP_COLORS`, `PATH_COLORS`, `LOSS_CAUSES`, `SUPPLIER_COLORS`) e os nomes das rotas de destino (`ROUTES`) |
+| `types.ts` | Tipos inferidos dos schemas, a escolha de período (`PeriodChoice`, nulo = padrão) e os filtros das listas |
+| `service.ts` | `dashboardService`: uma função por rota, com a resposta validada pelo zod |
+| `schemas/` | Zod das respostas (um arquivo por arquivo de `backend/src/modules/dashboard/schemas/`) e o período na URL (`period-query`) |
+| `composables/` | `usePeriod` (período na URL), as consultas (`usePeriods`, `useCmv`, `useGroupItems`, `useDishChart`, `usePurchases`) e `useRouteTarget` (destino, ou nada quando a rota não existe) |
+| `utils/` | `format` (dinheiro em reais inteiros, percentual, datas) e `period` (nome e datas do período) |
+| `test-support/` | Só de testes e stories: `fixtures.ts` (o novembro da especificação, gravado do backend) e `test-utils.ts` |
+| `views/` | `DashboardView.vue`: tela provisória até a Dashboard 09 |
 
 ## Dependências
 
-- Usa só `shared/layout` (`ModuleUnderConstruction`).
-- Nenhuma outra feature importa esta.
+- Camadas, em uma direção só: `views → components/composables → service → schemas/types → shared/api` ([regras do frontend](../../../../.agent/rules/frontend-architecture.md)).
+- Usa só `shared/`. Nenhuma outra feature importa esta; os links para outras telas usam o nome da rota.
 
 ## Testes
 
-Sem testes próprios por enquanto. `frontend/src/router.test.ts` testa o roteador.
+Testes ao lado do código (`*.test.ts`). Rodar: `cd frontend && npx vitest run src/features/dashboard`.
 
 ## Docs e specs
 
-- [`nav/SUMMARY.md`](../../../../.agent/docs/nav/SUMMARY.md): rotas da área autenticada
-- [`specs/nav/`](../../../../.agent/specs/nav/README.md): NAV-01
+- [`docs/dashboard/`](../../../../.agent/docs/dashboard/README.md): especificação, arquitetura e Figma
+- [`specs/dashboard/`](../../../../.agent/specs/dashboard/README.md): índice e roteiro da série

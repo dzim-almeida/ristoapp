@@ -1,5 +1,11 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-31 — Dashboard 07: base das telas (frontend)
+**Módulos afetados:** dashboard (frontend). Sem mudança visível: `/painel` continua com a tela provisória.
+### Adicionado
+- Leitura das oito rotas do Painel, com a resposta conferida, e o período guardado no endereço: um link copiado abre igual.
+- Formatos do Painel (reais inteiros, percentuais, datas), cores por sentido e os nomes das telas de destino.
+
 ## 2026-12-31 — Dashboard 02 e 03: ajustes da revisão de código (backend)
 **Módulos afetados:** dashboard e stock-count (backend). Sem mudança no contrato da API.
 ### Corrigido

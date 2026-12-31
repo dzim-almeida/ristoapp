@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-31) |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Frontend (`features/dashboard`) |
-| Dependências | [UI-22](../components/completed/SPEC-22-DASHBOARD-BASE-UI.md); backend [Dashboard 01](./completed/SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md) a [05](./completed/SPEC-05-PURCHASES-DASHBOARD.md) |
+| Dependências | [UI-22](../../components/completed/SPEC-22-DASHBOARD-BASE-UI.md); backend [Dashboard 01](./SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md) a [05](./SPEC-05-PURCHASES-DASHBOARD.md) |
 | Bloqueia     | Dashboard 08 a 15 |
-| Referência   | [Arquitetura](../../docs/dashboard/ARQUITETURA.md) §4; [índice](./README.md) §4 (bloco → campo → rota); [`LINKS.md`](../../docs/dashboard/figma/LINKS.md), Paleta |
+| Referência   | [Arquitetura](../../../docs/dashboard/ARQUITETURA.md) §4; [índice](../README.md) §4 (bloco → campo → rota); [`LINKS.md`](../../../docs/dashboard/figma/LINKS.md), Paleta |
+
+> **Revisão 1 (2026-12-31, implementação):** `useRouteTarget()` devolve uma função `(nome, destino)`, para servir às linhas de uma lista (um composable não roda dentro de `v-for`); fica em `composables/useRouteTarget.ts`. As cores têm um mapa de classes (`CHART_COLORS`), porque o Tailwind só encontra o nome por extenso. Os testes dos schemas das respostas ficaram num arquivo só (`responses.schema.test.ts`). `test-support/test-utils.ts` monta os composables nos testes. As fixtures foram gravadas das respostas reais do backend (mundo da Dashboard 06).
 
 ---
 
@@ -29,7 +31,7 @@ Tudo o que os blocos têm em comum e que não aparece sozinho na tela: ler as oi
 | `composables/usePeriod.ts` | criar | §5 |
 | `composables/{usePeriods,useCmv,useGroupItems,useDishChart,usePurchases}.ts` | criar | §4.2 |
 | `utils/{format,period,index}.ts` | criar | §6 |
-| `test-support/fixtures.ts` | criar | O novembro do exemplo ([especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §10) nas cinco rotas do Painel |
+| `test-support/fixtures.ts` | criar | O novembro do exemplo ([especificação](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §10) nas cinco rotas do Painel |
 | `README.md` | alterar | Nova estrutura |
 | `*.test.ts` ao lado de cada um | criar | §9 |
 
@@ -141,9 +143,9 @@ Preços e "a mais / a menos" usam `formatMoney`, com 2 casas. A conta é em text
 
 ## 8. Critérios de aceite
 
-- [ ] As respostas do exemplo de novembro passam nos schemas, com e sem vendas.
-- [ ] Cada escolha da §5 vai e volta pela URL sem perda.
-- [ ] `check_harness.py` sem achados (README da feature em dia).
+- [x] As respostas do exemplo de novembro passam nos schemas, com e sem vendas.
+- [x] Cada escolha da §5 vai e volta pela URL sem perda.
+- [x] `check_harness.py` sem achados (README da feature em dia).
 
 ## 9. Casos de teste
 

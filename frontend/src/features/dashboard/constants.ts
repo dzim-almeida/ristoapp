@@ -1,0 +1,95 @@
+import type { PeriodParams, Unit } from './types'
+
+/** Items shown under an open group of the CMV table; the rest is in "Por insumo". */
+export const GROUP_ITEMS_PAGE_SIZE = 5
+
+type QueryRoute = 'periods' | 'cmv' | 'items' | 'dishes/chart' | 'purchases'
+
+export const dashboardKeys = {
+  all: ['dashboard'] as const,
+  of: (route: QueryRoute, period: PeriodParams, ...filters: unknown[]) => ['dashboard', route, period, ...filters] as const,
+}
+
+// --- Colors by meaning (Dashboard 07 §6.2) ---------------------------------------------------------
+
+/** Classes of each token of the charts, written in full for Tailwind to find them. `on`: the text over it. */
+export const CHART_COLORS = {
+  red: { bg: 'bg-chart-red', fill: 'fill-chart-red', stroke: 'stroke-chart-red', on: 'text-white' },
+  sky: { bg: 'bg-chart-sky', fill: 'fill-chart-sky', stroke: 'stroke-chart-sky', on: 'text-white' },
+  forest: { bg: 'bg-chart-forest', fill: 'fill-chart-forest', stroke: 'stroke-chart-forest', on: 'text-white' },
+  amber: { bg: 'bg-chart-amber', fill: 'fill-chart-amber', stroke: 'stroke-chart-amber', on: 'text-text-strong' },
+  indigo: { bg: 'bg-chart-indigo', fill: 'fill-chart-indigo', stroke: 'stroke-chart-indigo', on: 'text-white' },
+  mint: { bg: 'bg-chart-mint', fill: 'fill-chart-mint', stroke: 'stroke-chart-mint', on: 'text-text-strong' },
+  lilac: { bg: 'bg-chart-lilac', fill: 'fill-chart-lilac', stroke: 'stroke-chart-lilac', on: 'text-text-strong' },
+  slate: { bg: 'bg-chart-slate', fill: 'fill-chart-slate', stroke: 'stroke-chart-slate', on: 'text-white' },
+  cream: { bg: 'bg-chart-cream', fill: 'fill-chart-cream', stroke: 'stroke-chart-cream', on: 'text-text-strong' },
+  ice: { bg: 'bg-chart-ice', fill: 'fill-chart-ice', stroke: 'stroke-chart-ice', on: 'text-text-strong' },
+  teal: { bg: 'bg-chart-teal', fill: 'fill-chart-teal', stroke: 'stroke-chart-teal', on: 'text-text-strong' },
+  gray: { bg: 'bg-chart-gray', fill: 'fill-chart-gray', stroke: 'stroke-chart-gray', on: 'text-white' },
+  silver: { bg: 'bg-chart-silver', fill: 'fill-chart-silver', stroke: 'stroke-chart-silver', on: 'text-text-strong' },
+  green: { bg: 'bg-chart-green', fill: 'fill-chart-green', stroke: 'stroke-chart-green', on: 'text-text-strong' },
+} as const
+
+export type ChartColor = keyof typeof CHART_COLORS
+
+export const GROUP_COLORS = {
+  /** By `color_position`, 1 to 10: a group keeps its color in every period. */
+  positions: ['red', 'sky', 'forest', 'amber', 'indigo', 'mint', 'lilac', 'slate', 'cream', 'ice'],
+  preparations: 'teal',
+  removed: 'silver',
+} as const satisfies { positions: ChartColor[]; preparations: ChartColor; removed: ChartColor }
+
+interface PathColor {
+  color: ChartColor
+  /** What nobody recorded is hatched. */
+  hatched?: boolean
+}
+
+export const PATH_COLORS = {
+  sales: { color: 'sky' },
+  production: { color: 'teal' },
+  losses: { color: 'red' },
+  adjustments: { color: 'amber' },
+  unexplained: { color: 'red', hatched: true },
+  /** "Não explicado" while there are no sales to compare. */
+  unrecorded: { color: 'sky', hatched: true },
+} as const satisfies Record<string, PathColor>
+
+export const LOSS_CAUSES: Record<string, { label: string; color: ChartColor }> = {
+  spoiled: { label: 'Estragou', color: 'red' },
+  prep_error: { label: 'Erro de preparo', color: 'amber' },
+  unknown: { label: 'Sem causa informada', color: 'gray' },
+  dropped: { label: 'Queda ou quebra', color: 'sky' },
+  other: { label: 'Outro', color: 'mint' },
+  contamination: { label: 'Contaminação', color: 'indigo' },
+  expired: { label: 'Vencida', color: 'lilac' },
+}
+
+export const SUPPLIER_COLORS = {
+  positions: ['sky', 'forest', 'amber', 'indigo', 'mint'],
+  others: 'slate',
+  without: 'silver',
+} as const satisfies { positions: ChartColor[]; others: ChartColor; without: ChartColor }
+
+// --- Texts -----------------------------------------------------------------------------------------
+
+export const UNIT_LABELS: Record<Unit, string> = { kg: 'kg', g: 'g', l: 'L', ml: 'ml', un: 'un' }
+
+// --- Destinations, by the name of the route (Dashboard 07 §6.3) ------------------------------------
+
+export const ROUTES = {
+  countResult: 'contagem-resultado',
+  newCount: 'contagem-nova',
+  periodCmv: 'contagem-cmv',
+  cycle: 'contagem-ciclo',
+  movements: 'movimentacoes',
+  newPosting: 'vendas-novo',
+  posting: 'vendas-lancamento',
+  item: 'estoque-insumo',
+  recipe: 'ficha-tecnica',
+  supplier: 'compras-fornecedor',
+  allItems: 'painel-insumos',
+  allDishes: 'painel-pratos',
+  allPrices: 'painel-precos',
+  allSuppliers: 'painel-fornecedores',
+} as const
