@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-31) |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Frontend (`shared/`) |
-| Dependências | [UI-05](./completed/SPEC-05-FORM-INPUTS-UI.md) (`BaseStatCard`), [UI-06](./completed/SPEC-06-DATE-RANGE-COMBOBOX-UI.md) (`BaseDrawer` `panel`, popover do período) |
-| Bloqueia     | [Dashboard 07](../dashboard/SPEC-07-FRONT-FOUNDATION-DASHBOARD.md) em diante |
-| Referência   | [`LINKS.md` do Painel](../../docs/dashboard/figma/LINKS.md), Paleta e Componentes; Figma telas 1, 10, 10-2, 12 e 13 |
+| Dependências | [UI-05](./SPEC-05-FORM-INPUTS-UI.md) (`BaseStatCard`), [UI-06](./SPEC-06-DATE-RANGE-COMBOBOX-UI.md) (`BaseDrawer` `panel`, popover do período) |
+| Bloqueia     | [Dashboard 07](../../dashboard/SPEC-07-FRONT-FOUNDATION-DASHBOARD.md) em diante |
+| Referência   | [`LINKS.md` do Painel](../../../docs/dashboard/figma/LINKS.md), Paleta e Componentes; Figma telas 1, 10, 10-2, 12 e 13 |
+
+> **Revisão 1 (2026-12-31, implementação):** o tom `info` entrou num tipo próprio, `IndicatorTone` (`IconTileTone` + `info`), aceito pelo `BaseIconTile` e pelo `BaseStatCard`. O `BaseOptionCard` pinta o cartão inteiro por tom e não tem desenho para `info`: ficou como estava. O frame 10-2 desenha o puxador com 40 px e o raio com 20 px; valem os 36 e 16 desta spec.
 
 ---
 
@@ -98,11 +100,11 @@ O arquivo do `stock-count` sobe inteiro para `shared/composables/useScreen.ts` (
 
 ## 6. Critérios de aceite
 
-- [ ] Nenhuma tela atual muda: `BaseStatCard` e `BaseDrawer` sem as opções novas geram o mesmo HTML.
-- [ ] Os 14 tokens existem e respondem como classe (`bg-chart-red`).
-- [ ] `BasePopover` abre, prende a altura à janela, fecha com `Esc` e devolve o foco.
-- [ ] `BaseDrawer side="bottom"` com título, corpo rolável e rodapé fixo em 390 px.
-- [ ] Stories de cada peça nova. `check_harness.py` sem achados.
+- [x] Nenhuma tela atual muda: `BaseStatCard` e `BaseDrawer` sem as opções novas geram o mesmo HTML.
+- [x] Os 14 tokens existem e respondem como classe (`bg-chart-red`).
+- [x] `BasePopover` abre, prende a altura à janela, fecha com `Esc` e devolve o foco.
+- [x] `BaseDrawer side="bottom"` com título, corpo rolável e rodapé fixo em 390 px.
+- [x] Stories de cada peça nova. `check_harness.py` sem achados.
 
 ## 7. Casos de teste
 

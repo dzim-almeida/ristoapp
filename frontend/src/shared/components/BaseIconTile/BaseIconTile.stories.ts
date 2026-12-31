@@ -8,7 +8,7 @@ const meta = {
   component: BaseIconTile,
   args: { icon: User },
   argTypes: {
-    tone: { control: 'inline-radio', options: ['brand', 'neutral', 'violet', 'amber', 'success'] },
+    tone: { control: 'inline-radio', options: ['brand', 'neutral', 'violet', 'amber', 'success', 'info'] },
     look: { control: 'inline-radio', options: ['outline', 'soft', 'solid'] },
     size: { control: 'inline-radio', options: ['sm', 'md'] },
   },
@@ -24,14 +24,14 @@ export const Neutral: Story = { args: { icon: ShieldCheck, tone: 'neutral' } }
 export const Violet: Story = { args: { icon: ShieldCheck, tone: 'violet' } }
 export const Amber: Story = { args: { icon: Store, tone: 'amber' } }
 
-/** The three looks in the five tones (UI-07 §6.3): outline is today's tile. */
+/** The three looks in the six tones (UI-07 §6.3, UI 22): outline is today's tile. */
 export const Looks: Story = {
   render: () => ({
     components: { BaseIconTile },
     setup: () => ({
       Store,
       looks: ['outline', 'soft', 'solid'] as const,
-      tones: ['brand', 'neutral', 'violet', 'amber', 'success'] as const,
+      tones: ['brand', 'neutral', 'violet', 'amber', 'success', 'info'] as const,
     }),
     template: `
       <div class="flex flex-col gap-3">

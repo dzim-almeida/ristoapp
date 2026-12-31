@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada pelo usuário em 2026-12-31) |
 | Camada       | Frontend (`features/dashboard`) |
-| Dependências | [UI-22](../components/SPEC-22-DASHBOARD-BASE-UI.md) (`BasePopover`, `BaseDrawer` inferior, `useScreen`); [Dashboard 07](./SPEC-07-FRONT-FOUNDATION-DASHBOARD.md) |
+| Dependências | [UI-22](../components/completed/SPEC-22-DASHBOARD-BASE-UI.md) (`BasePopover`, `BaseDrawer` inferior, `useScreen`); [Dashboard 07](./SPEC-07-FRONT-FOUNDATION-DASHBOARD.md) |
 | Bloqueia     | Dashboard 09 e 15 |
 | Referência   | Figma [10 · Lista aberta](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2802), [10-1 · Personalizado](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-6421), [10-2 · Celular](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-14483) |
 

@@ -1,4 +1,4 @@
-// Base components of the design system (UI-01 to UI-09, UI 11 to 13, UI 17, NAV-01). Screens import from here:
+// Base components of the design system (UI-01 to UI-09, UI 11 to 13, UI 17, UI 22, NAV-01). Screens import from here:
 // import { BaseButton, BaseField, BaseInput } from '@/shared/components'
 
 export { default as BaseActionBar } from './BaseActionBar/BaseActionBar.vue'
@@ -49,7 +49,7 @@ export { default as BaseFilterBar } from './BaseFilterBar/BaseFilterBar.vue'
 export { default as BaseIconButton } from './BaseIconButton/BaseIconButton.vue'
 export type { IconButtonHoverTone, IconButtonShape } from './BaseIconButton/BaseIconButton.vue'
 export { default as BaseIconTile } from './BaseIconTile/BaseIconTile.vue'
-export type { IconTileLook, IconTileSize, IconTileTone } from './BaseIconTile/BaseIconTile.vue'
+export type { IconTileLook, IconTileSize, IconTileTone, IndicatorTone } from './BaseIconTile/BaseIconTile.vue'
 export { default as BaseInput } from './BaseInput/BaseInput.vue'
 export { default as BaseLabel } from './BaseLabel/BaseLabel.vue'
 export type { BaseLabelProps } from './BaseLabel/BaseLabel.vue'
@@ -62,6 +62,8 @@ export type { OptionCardColumns } from './BaseOptionCardGroup/BaseOptionCardGrou
 export type { OptionCardSize } from './BaseOptionCardGroup/option-card-context'
 export { default as BasePagination } from './BasePagination/BasePagination.vue'
 export { default as BasePasswordInput } from './BasePasswordInput/BasePasswordInput.vue'
+export { default as BasePopover } from './BasePopover/BasePopover.vue'
+export type { PopoverAlign } from './BasePopover/BasePopover.vue'
 export { default as BaseProgress } from './BaseProgress/BaseProgress.vue'
 export type { ProgressSize, ProgressTone } from './BaseProgress/BaseProgress.vue'
 export { default as BaseQrCode } from './BaseQrCode/BaseQrCode.vue'

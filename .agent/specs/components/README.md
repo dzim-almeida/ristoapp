@@ -64,7 +64,7 @@ Ordem no [índice do Painel](../dashboard/README.md) §1.1.
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| UI 22 | [`SPEC-22-DASHBOARD-BASE-UI.md`](./SPEC-22-DASHBOARD-BASE-UI.md) | Frontend | Backlog (aprovada em 2026-12-31) | Tokens de gráfico, `BaseStatCard` `lg`, `BasePopover`, `BaseDrawer` inferior e `useScreen` em `shared` |
+| UI 22 | [`SPEC-22-DASHBOARD-BASE-UI.md`](./completed/SPEC-22-DASHBOARD-BASE-UI.md) | Frontend | Concluída (2026-12-31) | Tokens de gráfico, `BaseStatCard` `lg`, `BasePopover`, `BaseDrawer` inferior e `useScreen` em `shared` |
 
 ## 2. Dependências e ordem de implementação
 

@@ -49,3 +49,12 @@ describe('BaseIconTile looks of the Movements Figma (UI-07)', () => {
     expect(wrapper.classes()).toEqual(expect.arrayContaining(['rounded-xl', 'border', 'bg-primary-soft']))
   })
 })
+
+describe('BaseIconTile info tone (UI 22)', () => {
+  it('is the info color on the neutral tile in the soft look', () => {
+    // case 3
+    const wrapper = mount(BaseIconTile, { props: { icon: Star, tone: 'info', look: 'soft' } })
+
+    expect(wrapper.classes()).toEqual(expect.arrayContaining(['bg-surface-subtle', 'text-info']))
+  })
+})

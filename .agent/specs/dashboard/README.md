@@ -40,7 +40,7 @@ Um commit por spec, na `feat/dashboard`. Por spec, só os testes dos arquivos de
 
 | Ordem | Spec | O que entrega, em uma linha | Situação | Depende de |
 |-------|------|-----------------------------|----------|------------|
-| 1 | [UI 22](../components/SPEC-22-DASHBOARD-BASE-UI.md) | Cores de gráfico, número grande, painel suspenso e painel inferior nos componentes base | Backlog | — |
+| 1 | [UI 22](../components/completed/SPEC-22-DASHBOARD-BASE-UI.md) | Cores de gráfico, número grande, painel suspenso e painel inferior nos componentes base | Concluída (2026-12-31) | — |
 | 2 | [Dashboard 07](./SPEC-07-FRONT-FOUNDATION-DASHBOARD.md) | Ler as rotas, guardar o período no endereço e escrever valores e datas sempre igual | Backlog | 1 |
 | 3 | [Dashboard 08](./SPEC-08-FRONT-PERIOD-FIELD-DASHBOARD.md) | O campo do período, com meses, anos e Personalizado | Backlog | 1, 2 |
 | 4 | [NAV-03](../nav/SPEC-03-HOME-BY-ROLE-NAV.md) | Admin abre no Painel, estoquista em Estoque, cozinheiro em Produções | Backlog | — |

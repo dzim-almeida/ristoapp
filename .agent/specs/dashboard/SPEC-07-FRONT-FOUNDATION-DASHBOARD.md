@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada pelo usuário em 2026-12-31) |
 | Camada       | Frontend (`features/dashboard`) |
-| Dependências | [UI-22](../components/SPEC-22-DASHBOARD-BASE-UI.md); backend [Dashboard 01](./completed/SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md) a [05](./completed/SPEC-05-PURCHASES-DASHBOARD.md) |
+| Dependências | [UI-22](../components/completed/SPEC-22-DASHBOARD-BASE-UI.md); backend [Dashboard 01](./completed/SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md) a [05](./completed/SPEC-05-PURCHASES-DASHBOARD.md) |
 | Bloqueia     | Dashboard 08 a 15 |
 | Referência   | [Arquitetura](../../docs/dashboard/ARQUITETURA.md) §4; [índice](./README.md) §4 (bloco → campo → rota); [`LINKS.md`](../../docs/dashboard/figma/LINKS.md), Paleta |
 
