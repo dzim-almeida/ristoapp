@@ -78,7 +78,7 @@ Acordo: [remodelagem das telas de vendas](../../docs/sales/ACORDO-REMODELAGEM-VE
 |-------|------|--------|----------|---------------|
 | A1 | [Sales 30](./completed/SPEC-30-NUMBERS-VALUE-QUESTION-SALES.md) | Backend + migração | Concluída (2026-12-31) | `R$`, milhar e número ambíguo; pergunta "por unidade ou total?" |
 | A2 | [Sales 31](./completed/SPEC-31-INCOMPLETE-REVENUE-SALES.md) | Backend + migração | Concluída (2026-12-31) | Faturamento de parte dos produtos só vale depois de confirmado; faturamento no histórico |
-| A3 | [Stock-Count 63](../stock-count/SPEC-63-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) | Backend | Backlog | Motivo "faturamento a confirmar" no CMV |
+| A3 | [Stock-Count 63](../stock-count/completed/SPEC-63-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) | Backend | Concluída (2026-12-31) | Motivo "faturamento a confirmar" no CMV |
 | A4 | [Sales 32](./SPEC-32-FRONT-READ-REVENUE-SALES.md) | Frontend | Backlog | Pergunta, valores não lidos e faturamento lido nas telas de hoje |
 | A5 | [Stock-Count 64](../stock-count/SPEC-64-FRONT-REVENUE-LABELS-STOCK-COUNT.md) | Frontend | Backlog | Texto do motivo e nome da cobertura na Contagem |
 | B1 | [Sales 33](./SPEC-33-OPERATIONAL-DAY-SALES.md) | Backend | Backlog | Dia operacional em todo o módulo |

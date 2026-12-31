@@ -19,7 +19,7 @@ Este roteiro fixa a ordem, os cuidados e a verificação. A regra está na spec.
 |-------|------|--------|------------|---------|--------|
 | A1 | [Sales 30 — Números e pergunta do "Valor"](./completed/SPEC-30-NUMBERS-VALUE-QUESTION-SALES.md) | Backend + migração | — | Médio | `tdd`, `migration` |
 | A2 | [Sales 31 — Faturamento incompleto](./completed/SPEC-31-INCOMPLETE-REVENUE-SALES.md) | Backend + migração | A1 | Médio | `tdd`, `migration` |
-| A3 | [Stock-Count 63 — Motivo no CMV](../stock-count/SPEC-63-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) | Backend | A2 | Pequeno | `tdd` |
+| A3 | [Stock-Count 63 — Motivo no CMV](../stock-count/completed/SPEC-63-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) | Backend | A2 | Pequeno | `tdd` |
 | A4 | [Sales 32 — Faturamento lido nas telas de hoje](./SPEC-32-FRONT-READ-REVENUE-SALES.md) | Frontend | A1, A2 | Médio | `tdd`, `design`, `verify` |
 | A5 | [Stock-Count 64 — Textos na Contagem](../stock-count/SPEC-64-FRONT-REVENUE-LABELS-STOCK-COUNT.md) | Frontend | A3 | Pequeno | `tdd` |
 

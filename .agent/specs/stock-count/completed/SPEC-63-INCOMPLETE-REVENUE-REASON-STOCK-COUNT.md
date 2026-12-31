@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Sales 31](../sales/completed/SPEC-31-INCOMPLETE-REVENUE-SALES.md), [Stock-Count 60](./completed/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) |
-| Bloqueia     | [Stock-Count 64](./SPEC-64-FRONT-REVENUE-LABELS-STOCK-COUNT.md), [Stock-Count 62](./SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
-| Referência   | [Acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **239**, 234, 269; decisão 218 do [acordo do CMV](../../docs/sales/ACORDO-VENDAS-E-CMV.md) |
+| Dependências | [Sales 31](../../sales/completed/SPEC-31-INCOMPLETE-REVENUE-SALES.md), [Stock-Count 60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) |
+| Bloqueia     | [Stock-Count 64](../SPEC-64-FRONT-REVENUE-LABELS-STOCK-COUNT.md), [Stock-Count 62](../SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
+| Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **239**, 234, 269; decisão 218 do [acordo do CMV](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) |
+
+> **Revisão 1 (2026-12-31), implementação.** Como a spec pede. O caso 07 ganhou um teste próprio, além do de papéis que já existia. A suíte completa fica para o fim do grupo C ([roteiro da remodelagem](../../sales/ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md) §4).
 
 ---
 
@@ -61,14 +63,14 @@ if summary.incomplete_value:
 
 ## 8. Ajustes em outras specs
 
-Nota já aplicada na [Stock-Count 60](./completed/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) e na [Stock-Count 62](./SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) (dependência).
+Nota já aplicada na [Stock-Count 60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) e na [Stock-Count 62](../SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) (dependência).
 
 ## 9. Critérios de aceite
 
-- [ ] Com a leitura ligada por `monkeypatch`, nenhum ciclo fechado fica sem porcentagem e sem motivo.
-- [ ] Com a leitura desligada, as respostas são as de hoje.
-- [ ] CMV em R$ igual antes e depois de confirmar.
-- [ ] Suíte inteira verde com `TEST_DB=local`.
+- [x] Com a leitura ligada por `monkeypatch`, nenhum ciclo fechado fica sem porcentagem e sem motivo.
+- [x] Com a leitura desligada, as respostas são as de hoje.
+- [x] CMV em R$ igual antes e depois de confirmar.
+- [ ] Suíte inteira verde com `TEST_DB=local`. **Pendente:** roda no fim do grupo C.
 
 ## 10. Casos de teste
 

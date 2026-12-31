@@ -167,7 +167,7 @@ Branch `feat/sales-remodel`. Ordem, cuidados, deploy e verificação no [roteiro
 |-------|------|--------|----------|----------|------------|
 | A1 | [Sales 30](../../specs/sales/completed/SPEC-30-NUMBERS-VALUE-QUESTION-SALES.md) | Backend + migração | Números e pergunta do "Valor" | 229 a 233 | — |
 | A2 | [Sales 31](../../specs/sales/completed/SPEC-31-INCOMPLETE-REVENUE-SALES.md) | Backend + migração | Faturamento incompleto | 234 a 238 | A1 |
-| A3 | [Stock-Count 63](../../specs/stock-count/SPEC-63-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) | Backend | Motivo no CMV | 239 | A2 |
+| A3 | [Stock-Count 63](../../specs/stock-count/completed/SPEC-63-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) | Backend | Motivo no CMV | 239 | A2 |
 | A4 | [Sales 32](../../specs/sales/SPEC-32-FRONT-READ-REVENUE-SALES.md) | Frontend | Pergunta, valores e faturamento nas telas de hoje | 229 a 238 | A1, A2 |
 | A5 | [Stock-Count 64](../../specs/stock-count/SPEC-64-FRONT-REVENUE-LABELS-STOCK-COUNT.md) | Frontend | Texto do motivo e nome da cobertura | 239, 258 | A3 |
 | B1 | [Sales 33](../../specs/sales/SPEC-33-OPERATIONAL-DAY-SALES.md) | Backend | Dia operacional | 250 | — |

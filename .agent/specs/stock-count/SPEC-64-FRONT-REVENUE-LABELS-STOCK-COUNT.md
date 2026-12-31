@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 63](./SPEC-63-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) |
+| Dependências | [Stock-Count 63](./completed/SPEC-63-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) |
 | Bloqueia     | [Stock-Count 62](./SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **239** e **258**. Sem frame no Figma |
 

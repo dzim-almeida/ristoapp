@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-21: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Stock-Count 63: motivo "faturamento a confirmar" (backend)
+**Módulos afetados:** stock-count (backend). Sem migração; a leitura segue desligada.
+### Adicionado
+- `sales.reasons` pode trazer `incomplete_value`, com os lançamentos em `sales.postings_incomplete_value`: o ciclo fica sem CMV % até o faturamento ser confirmado no lançamento, e não entra na soma do período. O CMV em R$ não muda.
+
 ## 2026-12-30 — Stock-Count 61: dia de vendas, faturamento e CMV % nas telas
 **Módulos afetados:** stock-count (frontend). Só aparece com a leitura das vendas ligada.
 ### Adicionado
