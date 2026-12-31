@@ -329,6 +329,13 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 | 8 | [Stock-Count 61 — Dia de vendas, faturamento e CMV % nas telas](./completed/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | Frontend | Concluída (2026-12-30) | 205 a 211, 218, 221, 222, 224 | Stock-Count 60, Sales 29 |
 | 9 | [Stock-Count 62 — Religar as vendas](./SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Backlog | 228 | todas |
 
+**Da remodelagem de vendas** ([acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md), decisões 239 e 258; [roteiro](../sales/ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md)), antes da 62:
+
+| Ordem | Spec | Camada | Situação | Decisões | Depende de |
+|-------|------|--------|----------|----------|------------|
+| A3 | [Stock-Count 68 — Motivo "faturamento a confirmar"](./completed/SPEC-68-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) | Backend | Concluída (2026-12-31) | 239 | Sales 31 |
+| A5 | [Stock-Count 69 — Texto do motivo e nome da cobertura](./completed/SPEC-69-FRONT-REVENUE-LABELS-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | 239, 258 | Stock-Count 68 |
+
 | Método e rota | Papel | Spec |
 |---------------|-------|------|
 | `POST /stock-count/executions/{id}/submit` (corpo opcional) | admin | Stock-Count 59 §4.1 |

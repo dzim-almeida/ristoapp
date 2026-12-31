@@ -1,6 +1,6 @@
 # `frontend/src/features/sales/` — Vendas e consumo esperado
 
-> Histórico de lançamentos de vendas, ritmo, envio, pareamento, conferência, resultado e cancelamento. Desde a Sales 21 as vendas não baixam o estoque: gravam o consumo esperado pelas fichas, que a contagem compara com o real.
+> Histórico de lançamentos de vendas, ritmo, o lançamento numa página só, resultado e cancelamento. Desde a Sales 21 as vendas não baixam o estoque: gravam o consumo esperado pelas fichas, que a contagem compara com o real.
 
 ## Propósito
 
@@ -11,10 +11,10 @@ Telas do módulo `sales` (só admin, decisão 33): o administrador lança as ven
 | Entrada | Responsabilidade |
 |---------|------------------|
 | `route.ts` | `salesRoutes` (`/vendas`) |
-| `views/` | `SalesView` (histórico), `NewPostingView` (envio e período), `PairingView` (pareamento), `ReviewView` (conferência) e `PostingDetailView` (resultado) |
-| `components/` | Histórico (cartões, filtros, tabela, selo, lembrete, orientação, ritmo e o diálogo dos dias sem vendas), envio (etapas, arquivo, colunas, período, sobreposição, valor do registro manual, linhas ignoradas), pareamento (cobertura, tabela, seletor, sugestão), conferência e resultado (cartões, avisos, períodos repetidos pendentes, consumo esperado por insumo com busca e tipo) e o diálogo de cancelar |
-| `composables/` | Histórico (`usePostings`, `usePostingsFilters`, `useSalesStatus`, `useSalesSettings`...) , envio (`useImportFile`, `usePeriodCheck`, `usePostingDraftGuard`) pareamento (`usePairing`, `useProductOptions`), conferência e resultado (`usePostingPreview`, `useConfirmPosting`, `usePosting`, `useExpectedItems`) cancelamento (`useReversePosting`), dias sem vendas (`useClosedDays`) e vendas diferentes num período repetido (`useConfirmOverlap`) |
-| `store.ts` | `usePostingDraftStore`: o lançamento em curso (arquivo, colunas, período), só na memória |
+| `views/` | `SalesView` (histórico), `NewPostingView` (lançar vendas em uma página, `/vendas/novo`) e `PostingDetailView` (resultado) |
+| `components/` | Histórico (dias faltantes, cartões, filtros, tabela e cartões do celular com o faturamento de cada um, selo, lembrete, orientação, frequência e o diálogo dos dias sem vendas); página de lançar (`PostingUploadCard` com o arquivo, o período e as colunas; `ColumnsForm`; `PostingNotices`; `PostingSummaryCards`; `ProductsTable` com as `ProductActions`, o seletor e a sugestão; `PairingBatchDialog`; `ConsumptionTable`; o registro manual e o faturamento dele; `PostingResult`, o resultado na própria página); detalhe (cartões, `SoldProductsTable` com os produtos vendidos, períodos repetidos pendentes) e o diálogo de cancelar |
+| `composables/` | Histórico (`usePostings`, `usePostingsFilters`, `usePostingsSummary`, `useMissingDays`, `useSalesStatus`, `useSalesSettings`...); página de lançar (`useNewPosting`, que junta `useImportFile`, `usePairing`, `usePeriodSuggestion`, `usePeriodCheck`, `usePostingPreview` e `useConfirmPosting`), registro manual (`useManualLines`, `useProductOptions`), detalhe (`usePosting`, `useExpectedItems`), cancelamento (`useReversePosting`), dias sem vendas (`useClosedDays`), vendas diferentes (`useConfirmOverlap`) e faturamento confirmado depois (`useConfirmValue`) |
+| `store.ts` | `usePostingDraftStore`: o lançamento em curso (os dois modos, período, arquivo recusado), só na memória |
 | `service.ts` | `salesService`: chamadas de `/sales` e os parâmetros da lista |
 | `schemas/` | Schemas zod das respostas e dos filtros na URL |
 | `types.ts` | `PostingListEntry`, `PostingsSummary`, `SalesStatus`, `Rhythm`, filtros... |

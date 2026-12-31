@@ -2,9 +2,10 @@
 them commits: the transaction belongs to the use case."""
 
 import uuid
+from collections.abc import Sequence
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Protocol
+from typing import NamedTuple, Protocol
 
 from sqlalchemy import String, and_, cast, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -57,7 +58,7 @@ async def get_column_profile(session: AsyncSession, *, company_id: uuid.UUID) ->
 
 
 async def save_column_profile(
-    session: AsyncSession, *, company_id: uuid.UUID, actor_id: uuid.UUID, mapping: Columns
+    session: AsyncSession, *, company_id: uuid.UUID, actor_id: uuid.UUID, mapping: Columns, value_confirmed: bool
 ) -> None:
     """One profile per company: insert or update (decision 19)."""
     columns = {
@@ -66,6 +67,7 @@ async def save_column_profile(
         "quantity_column": mapping.quantity,
         "price_column": mapping.price,
         "total_column": mapping.total,
+        "value_confirmed": value_confirmed,
     }
     stmt = (
         insert(SaleColumnProfile)
@@ -137,6 +139,17 @@ async def upsert_link(
     )
     assert link is not None
     return link
+
+
+async def mark_sold_without_value(session: AsyncSession, *, company_id: uuid.UUID, keys: Sequence[str]) -> None:
+    """Only the mark: the destination of the link is not touched (Sales 31 §6.2)."""
+    if not keys:
+        return
+    await session.execute(
+        update(SaleProductLink)
+        .where(SaleProductLink.company_id == company_id, SaleProductLink.product_key.in_(keys))
+        .values(sold_without_value=True, updated_at=func.now())
+    )
 
 
 async def delete_link(session: AsyncSession, link: SaleProductLink) -> None:
@@ -219,8 +232,26 @@ def _code_text():
     )
 
 
-def _postings_filter(stmt, *, company_id: uuid.UUID, status, source, search: str | None, confirmed_from, confirmed_to):
-    stmt = stmt.where(SalePosting.company_id == company_id)
+def _fold(column):
+    """Lowercase and without accent, as the search term arrives."""
+    return func.translate(func.lower(func.coalesce(column, "")), _ACCENTED, _PLAIN)
+
+
+def _sales_range(sales_from: date | None, sales_to: date | None) -> list:
+    """A posting with some day in [sales_from, sales_to] (decision 261)."""
+    conditions = []
+    if sales_from is not None:
+        conditions.append(SalePosting.period_end >= sales_from)
+    if sales_to is not None:
+        conditions.append(SalePosting.period_start <= sales_to)
+    return conditions
+
+
+def _postings_filter(
+    stmt, *, company_id: uuid.UUID, status, source, search: str | None, confirmed_from, confirmed_to,
+    sales_from: date | None = None, sales_to: date | None = None,
+):  # fmt: skip
+    stmt = stmt.where(SalePosting.company_id == company_id, *_sales_range(sales_from, sales_to))
     if status is not None:
         stmt = stmt.where(SalePosting.status == status)
     if source is not None:
@@ -230,21 +261,57 @@ def _postings_filter(stmt, *, company_id: uuid.UUID, status, source, search: str
     if confirmed_to is not None:
         stmt = stmt.where(SalePosting.confirmed_at < confirmed_to)
     if search:
-        # The term arrives normalized (no accent, lowercase); the file name is folded the same way
+        # The term arrives normalized (no accent, lowercase); what it is compared with is folded the same way
         pattern = f"%{escape_like(search)}%"
-        file_name = func.translate(func.lower(func.coalesce(SalePosting.file_name, "")), _ACCENTED, _PLAIN)
-        stmt = stmt.where(func.lower(_code_text()).like(pattern, escape="\\") | file_name.like(pattern, escape="\\"))
+        sold = (
+            select(SalePostingProduct.id)
+            .where(
+                SalePostingProduct.company_id == company_id,
+                SalePostingProduct.posting_id == SalePosting.id,
+                _fold(SalePostingProduct.product_name).like(pattern, escape="\\")
+                | _fold(SalePostingProduct.product_code).like(pattern, escape="\\"),
+            )
+            .exists()
+        )
+        stmt = stmt.where(
+            or_(
+                func.lower(_code_text()).like(pattern, escape="\\"),
+                _fold(SalePosting.file_name).like(pattern, escape="\\"),
+                _fold(SalePosting.created_by_name).like(pattern, escape="\\"),
+                sold,
+            )
+        )
     return stmt
 
 
 async def list_postings(
-    session: AsyncSession, *, company_id: uuid.UUID, status, source, search, confirmed_from, confirmed_to, offset: int, limit: int
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    status,
+    source,
+    search,
+    confirmed_from,
+    confirmed_to,
+    sales_from: date | None,
+    sales_to: date | None,
+    offset: int,
+    limit: int,
 ) -> tuple[list[SalePosting], int]:
-    filters = {"status": status, "source": source, "search": search, "confirmed_from": confirmed_from, "confirmed_to": confirmed_to}
+    """By the period, newest first: a week posted late sits where its days are (Sales 39 D3)."""
+    filters = {
+        "status": status, "source": source, "search": search, "confirmed_from": confirmed_from, "confirmed_to": confirmed_to,
+        "sales_from": sales_from, "sales_to": sales_to,
+    }  # fmt: skip
     total = await session.scalar(_postings_filter(select(func.count()).select_from(SalePosting), company_id=company_id, **filters))
     stmt = (
         _postings_filter(select(SalePosting), company_id=company_id, **filters)
-        .order_by(SalePosting.confirmed_at.desc(), SalePosting.id.desc())
+        .order_by(
+            SalePosting.period_end.desc(),
+            SalePosting.period_start.desc(),
+            SalePosting.confirmed_at.desc(),
+            SalePosting.id.desc(),
+        )
         .offset(offset)
         .limit(limit)
     )
@@ -284,6 +351,31 @@ async def confirmed_count_since(session: AsyncSession, *, company_id: uuid.UUID,
         SalePosting.company_id == company_id, SalePosting.status == "confirmed", SalePosting.confirmed_at >= since
     )
     return await session.scalar(stmt) or 0
+
+
+class PostingsFigures(NamedTuple):
+    postings: int
+    total_revenue: Decimal | None
+    covered_revenue: Decimal | None
+    without_value: int
+    value_pending: int
+    consumption_value: Decimal
+
+
+async def postings_figures(
+    session: AsyncSession, *, company_id: uuid.UUID, sales_from: date | None, sales_to: date | None
+) -> PostingsFigures:
+    """The cards of the confirmed postings of a range of sales days, in one query."""
+    stmt = select(
+        func.count(),
+        func.sum(SalePosting.total_revenue),
+        func.sum(SalePosting.covered_revenue),
+        func.count().filter(SalePosting.total_revenue.is_(None)),
+        # SalePosting.value_pending, in SQL
+        func.count().filter(SalePosting.missing_value_products > 0, SalePosting.value_confirmed_at.is_(None)),
+        func.coalesce(func.sum(SalePosting.consumption_value), 0),
+    ).where(SalePosting.company_id == company_id, SalePosting.status == "confirmed", *_sales_range(sales_from, sales_to))
+    return PostingsFigures(*(await session.execute(stmt)).one())
 
 
 async def consumption_of_confirmed(
@@ -344,6 +436,14 @@ async def lines_of_postings(
 
 
 # --- status and settings (Sales 09) -------------------------------------------------------------
+
+
+async def first_period_start(session: AsyncSession, *, company_id: uuid.UUID) -> date | None:
+    """The first day ever posted, among the confirmed postings (Sales 40)."""
+    stmt = select(func.min(SalePosting.period_start)).where(
+        SalePosting.company_id == company_id, SalePosting.status == "confirmed"
+    )
+    return await session.scalar(stmt)
 
 
 async def posting_status_figures(session: AsyncSession, *, company_id: uuid.UUID) -> tuple[date | None, datetime | None]:

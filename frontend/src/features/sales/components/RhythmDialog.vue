@@ -30,15 +30,15 @@ watch(open, (isOpen) => {
 </script>
 
 <template>
-  <BaseDialog v-model:open="open" title="Ritmo de lançamento" :icon="CalendarClock" icon-tone="brand" size="md" :dismissible="!saving">
+  <BaseDialog v-model:open="open" title="Frequência de lançamento" :icon="CalendarClock" icon-tone="neutral" size="md" :dismissible="!saving">
     <div class="flex flex-col gap-5">
       <p class="text-sm text-text-body">
-        Com que frequência você lança as vendas? O sistema só avisa quando passar do ritmo. Você pode lançar quando quiser.
+        De quanto em quanto tempo você lança as vendas? O sistema avisa quando passar disso. Você pode lançar quando quiser.
       </p>
       <BaseAlert v-if="error" tone="danger" live>{{ error }}</BaseAlert>
       <BaseOptionCardGroup
         :model-value="choice"
-        legend="Ritmo de lançamento"
+        legend="Frequência de lançamento"
         :columns="1"
         @update:model-value="choice = ($event ?? choice) as Rhythm"
       >
@@ -48,11 +48,10 @@ watch(open, (isOpen) => {
           :value="option.value"
           :title="option.label"
           :description="option.description"
-          :tone="option.cardTone"
         >
           <template #badge>
-            <!-- The risk color on every option, so they compare at a glance (user review 2026-11-20) -->
-            <BaseBadge :tone="option.badgeTone" shape="pill" size="sm" uppercase dot>
+            <!-- Neutral: the frequency is a choice, not a risk (decision 257) -->
+            <BaseBadge tone="neutral" shape="pill" size="sm" uppercase dot>
               Avisa depois de {{ option.warnAfterDays }} dias
             </BaseBadge>
           </template>
@@ -62,7 +61,7 @@ watch(open, (isOpen) => {
 
     <template #footer>
       <BaseButton variant="secondary" :disabled="saving" @click="open = false">Cancelar</BaseButton>
-      <BaseButton :disabled="choice === rhythm" :loading="saving" @click="emit('save', choice)">Salvar ritmo</BaseButton>
+      <BaseButton :disabled="choice === rhythm" :loading="saving" @click="emit('save', choice)">Salvar</BaseButton>
     </template>
   </BaseDialog>
 </template>

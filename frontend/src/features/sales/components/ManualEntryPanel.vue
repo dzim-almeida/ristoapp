@@ -37,7 +37,7 @@ async function add(option: ProductOption): Promise<void> {
     <footer v-if="manual.lines.value.length > 0" class="border-t border-divider px-6 py-3">
       <p data-part="added-count" class="text-xs text-text-muted" aria-live="polite">
         Exibindo <strong class="font-bold text-text">{{ manual.lines.value.length }}</strong>
-        {{ manual.lines.value.length === 1 ? 'item adicionado' : 'itens adicionados' }}
+        {{ manual.lines.value.length === 1 ? 'item vendido' : 'itens vendidos' }}
       </p>
     </footer>
   </section>

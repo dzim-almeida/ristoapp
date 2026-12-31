@@ -112,6 +112,7 @@ export const CYCLE_SALES: CycleSales = {
   crossing_postings: [],
   overlaps: [],
   postings_without_value: [],
+  postings_incomplete_value: [],
   covered_percent: '92.0',
 }
 

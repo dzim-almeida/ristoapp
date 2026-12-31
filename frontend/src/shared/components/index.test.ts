@@ -40,9 +40,6 @@ const requiredProps: Record<string, Record<string, unknown>> = {
   OperatorStep: { operators: [{ id: 'a', name: 'Ana' }], mode: 'protected', hint: 'Ao completar o PIN, a ação é gravada.' },
   OperatorStrip: { options: [{ id: 'a', name: 'Ana' }] },
   OperatorGrid: { options: [{ id: 'a', name: 'Ana' }] },
-  // UI 14: late, so the reminder renders
-  StaleBalanceCaption: { state: { postedUntil: '2026-11-09', daysBehind: 9, overdue: true } },
-  StaleBalanceReminder: { state: { postedUntil: '2026-11-09', daysBehind: 9, overdue: true } },
   // UI 17
   BaseProgress: { value: 6, max: 15, label: 'Progresso' },
   BaseChipGroup: { options: [{ value: 'mon', label: 'SEG' }], modelValue: [] },
@@ -68,9 +65,6 @@ const noRootElement: Record<string, string> = {
   // single root is checked in BasePagination.test.ts
   BasePagination: 'needs a BaseTooltipProvider above',
   BaseTableFooter: 'needs a BaseTooltipProvider above (its pagination); single root in BaseTableFooter.test.ts',
-  // UI 14: the marker is the trigger of a BaseTooltip; describeStaleBalance is a function
-  StaleBalanceMarker: 'root is the tooltip around the marker',
-  describeStaleBalance: 'a function, not a component',
 }
 
 // Parts that only render inside their group (they inject its context): the menu
@@ -88,14 +82,14 @@ const allNames = Object.keys(components) as (keyof typeof components)[]
 const names = allNames.filter((name) => !(name in noRootElement) && !menuParts.includes(name))
 
 describe('shared/components', () => {
-  it('exports the 60 base components', () => {
+  it('exports the 56 base components', () => {
     // case 38 of UI-04 (36), case 33 of UI-05 (BaseTextarea, BaseDecimalInput, BaseSegmentedControl)
     // UI-08 (BaseQrScanner, BaseLotCodeInput), UI-09 (BaseQrCode, BaseLabel) UI 11 (PinInput, PinPad) and UI 12 (OperatorStrip, OperatorGrid) and Operational 10 (OperatorStep, moved from production)
-    // UI 14 (StaleBalanceCaption, StaleBalanceMarker, StaleBalanceReminder, describeStaleBalance)
+    // UI 14 (the outdated balance notice, removed by Sales 43: the sales no longer change the balance)
     // UI 15 (BaseFilterBar, BaseTableFooter), UI 17 (BaseProgress, BaseChipGroup)
     // Import (ImportFileUpload, moved from inventory so movements can use it too)
     // UI 18 (BaseActionBar)
-    expect(allNames).toHaveLength(60)
+    expect(allNames).toHaveLength(56)
   })
 
   // A single root element is what lets screens pass positioning classes (UI-01 R7).

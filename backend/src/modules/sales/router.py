@@ -24,7 +24,7 @@ from src.modules.sales.schemas.imports import ImportOut
 from src.modules.sales.schemas.links import AcceptedOut, LinkCodesIn, LinkIn, LinkOut, ProductRowsIn, ResolveOut
 from src.modules.sales.schemas.options import ItemOptionOut, ProductOptionsOut, ProductOptionsQuery
 from src.modules.sales.schemas.postings import PeriodCheckOut, PostingOut, PostingPeriodIn, PostingRequest, PreviewOut
-from src.modules.sales.schemas.status import SalesStatusOut, SettingsIn, SettingsOut
+from src.modules.sales.schemas.status import MissingDaysOut, SalesStatusOut, SettingsIn, SettingsOut
 from src.modules.sales.schemas.history import (
     OverlapConfirmationRequest,
     PostingDetailOut,
@@ -36,6 +36,7 @@ from src.modules.sales.schemas.history import (
 )
 from src.modules.sales.services import (
     closed_days,
+    coverage_days,
     confirming,
     history,
     importing,
@@ -46,6 +47,7 @@ from src.modules.sales.services import (
     periods,
     reversing,
     review,
+    value_confirmation,
 )
 from src.modules.sales.services import status as sales_status
 
@@ -74,6 +76,8 @@ MULTIPART_OPENAPI = {
                             field: {"type": "string"}
                             for field in ("code_column", "name_column", "quantity_column", "price_column", "total_column")
                         },
+                        # "true" = the admin decided what the value columns are (Sales 30)
+                        "value_confirmed": {"type": "string"},
                     },
                 }
             }
@@ -93,7 +97,7 @@ async def _bounded(stream: AsyncGenerator[bytes, None], limit: int) -> AsyncGene
         yield chunk
 
 
-async def _read_upload(request: Request) -> tuple[str, bytes, importing.ColumnMapping]:
+async def _read_upload(request: Request) -> tuple[str, bytes, importing.ColumnMapping, bool]:
     if not request.headers.get("content-type", "").startswith("multipart/form-data"):
         raise errors.import_file_unsupported()
     stream = _bounded(request.stream(), IMPORT_MAX_BYTES + IMPORT_MULTIPART_OVERHEAD)
@@ -116,7 +120,7 @@ async def _read_upload(request: Request) -> tuple[str, bytes, importing.ColumnMa
             price=texts.get("price_column"),
             total=texts.get("total_column"),
         )
-        return upload.filename or "", data, mapping
+        return upload.filename or "", data, mapping, texts.get("value_confirmed") == "true"
     finally:
         await form.close()  # the parser's temporary spool goes away with the request
 
@@ -126,8 +130,10 @@ async def import_sales_file(
     request: Request, ctx: AdminContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[ImportOut]:
     """Reads the cash register report without storing it (Sales 02; ADR-002)."""
-    name, data, mapping = await _read_upload(request)
-    result = await importing.import_file(session, ctx, name=name, data=data, mapping=mapping)
+    name, data, mapping, value_confirmed = await _read_upload(request)
+    result = await importing.import_file(
+        session, ctx, name=name, data=data, mapping=mapping, value_confirmed=value_confirmed
+    )
     await session.commit()  # the column profile (D2)
     return SuccessResponse(data=result)
 
@@ -201,6 +207,12 @@ async def check_period(
 # --- days without sales (Sales 26) ----------------------------------------------------------------
 
 
+@router.get("/missing-days", response_model=SuccessResponse[MissingDaysOut])
+async def list_missing_days(ctx: AdminContext, session: AsyncSession = Depends(get_db)) -> SuccessResponse[MissingDaysOut]:
+    """The days without sales nor mark inside what was posted (Sales 40; decision 265)."""
+    return SuccessResponse(data=await coverage_days.missing_days(session, ctx))
+
+
 @router.get("/closed-days", response_model=SuccessResponse[list[ClosedDayOut]])
 async def list_closed_days(
     query: Annotated[ClosedDaysQuery, Query()], ctx: AdminContext, session: AsyncSession = Depends(get_db)
@@ -226,10 +238,14 @@ async def unmark_closed_day(day: date, ctx: AdminContext, session: AsyncSession 
 
 @router.post("/postings/preview", response_model=SuccessResponse[PreviewOut])
 async def preview_posting(
-    payload: PostingRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+    payload: PostingRequest,
+    ctx: AdminContext,
+    partial: Annotated[bool, Query()] = False,
+    session: AsyncSession = Depends(get_db),
 ) -> SuccessResponse[PreviewOut]:
-    """What the posting would expect of the stock; nothing is written (Sales 05)."""
-    return SuccessResponse(data=await review.preview_posting(session, ctx, payload))
+    """What the posting would expect of the stock; nothing is written (Sales 05). With partial=true,
+    products without a link are counted apart instead of refused (Sales 35)."""
+    return SuccessResponse(data=await review.preview_posting(session, ctx, payload, partial=partial))
 
 
 @router.post("/postings", status_code=status.HTTP_201_CREATED, response_model=SuccessResponse[PostingOut])
@@ -279,6 +295,14 @@ async def confirm_overlap(
 ) -> SuccessResponse[PostingDetailOut]:
     """Declares that postings with days in common are different sales (decisions 216 and 217)."""
     return SuccessResponse(data=await overlaps.confirm_overlap(session, ctx, posting_id, payload))
+
+
+@router.post("/postings/{posting_id}/value-confirmation", response_model=SuccessResponse[PostingDetailOut])
+async def confirm_posting_value(
+    posting_id: uuid.UUID, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[PostingDetailOut]:
+    """Says the revenue is right without the products that have no value (Sales 31; decision 237)."""
+    return SuccessResponse(data=await value_confirmation.confirm_value(session, ctx, posting_id))
 
 
 # --- status and rhythm (Sales 09) ---------------------------------------------------------------

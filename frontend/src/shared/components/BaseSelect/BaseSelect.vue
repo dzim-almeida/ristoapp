@@ -83,6 +83,9 @@ const inner = computed<string | undefined>({
   },
 })
 
+// reka-ui reads the label from the list once: one with a count ("A ligar (169)") would stay old
+const currentLabel = computed(() => (inner.value === undefined ? undefined : options.find((option) => toInner(option.value) === inner.value)?.label))
+
 const isInvalid = computed(() => invalid || Boolean(field?.invalid.value))
 
 // A disabled option stays reachable by the arrows: reka-ui skips items with data-disabled
@@ -142,7 +145,9 @@ function onCloseAutoFocus(): void {
           :class="['pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2', isInvalid ? 'text-danger' : 'text-placeholder']"
           aria-hidden="true"
         />
-        <SelectValue :placeholder="placeholder" class="min-w-0 flex-1 truncate" />
+        <SelectValue v-slot="{ selectedLabel }" :placeholder="placeholder" class="min-w-0 flex-1 truncate">
+          {{ currentLabel ?? (selectedLabel.join(', ') || placeholder) }}
+        </SelectValue>
         <SelectIcon as-child>
           <ChevronDown class="pointer-events-none absolute top-1/2 right-3.5 size-4.5 -translate-y-1/2 text-text-muted" aria-hidden="true" />
         </SelectIcon>

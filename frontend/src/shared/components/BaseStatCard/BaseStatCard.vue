@@ -13,6 +13,7 @@ const {
   suffix,
   caption,
   compact = false,
+  fit = false,
 } = defineProps<{
   /** "Administradores" */
   label: string
@@ -28,6 +29,8 @@ const {
   caption?: string
   /** For cards two by two on a phone: less padding, no icon, and label and caption wrap instead of being cut. */
   compact?: boolean
+  /** For amounts: the value never breaks ("R$" apart from its number), and a long one is smaller. */
+  fit?: boolean
 }>()
 
 defineSlots<{
@@ -38,6 +41,9 @@ defineSlots<{
 const NUMBER = new Intl.NumberFormat('pt-BR')
 
 const display = computed(() => (typeof value === 'number' ? NUMBER.format(value) : value))
+// "R$ 100.000,00" is the longest that fits beside the icon at 20 px in four cards at 1280 px
+const FIT_CHARS = 13
+const size = computed(() => (fit && String(display.value).length > FIT_CHARS ? 'text-base leading-7' : 'text-xl'))
 </script>
 
 <template>
@@ -50,7 +56,7 @@ const display = computed(() => (typeof value === 'number' ? NUMBER.format(value)
     <div class="flex w-full items-start justify-between gap-2">
       <dl class="flex min-w-0 flex-col gap-1">
         <dt :class="['truncate text-2xs font-semibold tracking-wider text-text-muted uppercase', compact && 'max-sm:whitespace-normal']">{{ label }}</dt>
-        <dd class="text-xl font-bold text-text tabular-nums">
+        <dd :class="[size, 'font-bold text-text tabular-nums', fit && 'whitespace-nowrap']">
           <BaseSkeleton v-if="loading" width="w-10" height="h-7" />
           <template v-else>
             {{ display }} <span v-if="suffix" data-part="suffix" class="text-xs font-medium text-text-muted">{{ suffix }}</span>

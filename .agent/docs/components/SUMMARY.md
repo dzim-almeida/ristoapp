@@ -27,7 +27,7 @@ _Última atualização: 2026-11-25 (UI 17); 2026-11-22 (UI 16); 2026-11-20 (UI 1
 | Testes | 474 no frontend; `index.test.ts` confere o elemento raiz dos 39 componentes exportados (com as exceções justificadas) | UI-01 a UI-04 |
 | Lotes | `BaseQrScanner` (câmera com `BarcodeDetector` e o polyfill `barcode-detector`, `qr-decoder.ts`), `BaseLotCodeInput` (prefixo do ano editável, Enter busca) | UI-08 |
 | Etiquetas | `BaseLabel` (60 × 40 mm em `--label-mm`, escala na tela), `BaseQrCode` (`qrcode`), `useLabelPrint` (`@page` só durante a impressão, `afterprint`), `shared/utils/lot-qr.ts` (`parseLotQr`), `ApiError.details` | UI-09 |
-| Saldo desatualizado | `StaleBalanceMarker`, `StaleBalanceCaption`, `StaleBalanceReminder` e `describeStaleBalance` (estado por props); `BaseAlert` com `actions`, `BaseTable` com `header-{key}` | UI-14 |
+| Ação no aviso e cabeçalho da tabela | `BaseAlert` com `actions`, `BaseTable` com `header-{key}` | UI-14 |
 | Barra de filtros e rodapé da tabela | `BaseFilterBar` (uma linha quando cabe; senão busca na largura total e filtros embaixo) e `BaseTableFooter` (intervalo da página e paginação); contador só no rodapé | UI 15 |
 | Linha expansível | `BaseTable` com `rowExpanded` e o espaço `expanded` (faixa na largura toda abaixo da linha) | UI 16 |
 | Progresso | `BaseProgress` (`role="progressbar"`, rótulo obrigatório, tons e tamanhos `md`/`sm`, limitado a 0–`max`) | UI 17 |

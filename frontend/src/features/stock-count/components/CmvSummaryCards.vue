@@ -21,7 +21,7 @@ const period = computed(() => {
   const none = (note: string) => ({ value: '—', note, partial: null })
   if (sales.cycles_used === 0) return none('Nenhum ciclo do período tem faturamento confiável.')
   if (sales.cmv_percent === null || sales.revenue === null) return none('Sem faturamento no período')
-  const covered = sales.covered_percent === null ? '' : ` · ${percentText(sales.covered_percent)} com ficha`
+  const covered = sales.covered_percent === null ? '' : ` · ${percentText(sales.covered_percent)} com ficha ou revenda`
   return {
     value: percentText(sales.cmv_percent),
     note: `${formatMoney(sales.revenue)} de faturamento${covered}`,

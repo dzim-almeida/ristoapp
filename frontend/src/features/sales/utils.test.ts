@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { importResult, MANUAL_OPTIONS, manualLine, pairingProduct, pairingProducts, POSTINGS, posting, previewItem, previewItems, RESALE_ITEM_ID } from './fixtures'
+import { importResult, MANUAL_OPTIONS, manualLine, pairingProduct, pairingProducts, posting, postingItem, POSTINGS, previewItem, previewItems, RESALE_ITEM_ID, RESALE_SUGGESTION } from './fixtures'
 import type { PairingProduct } from './types'
 import {
   addDays,
@@ -11,7 +11,6 @@ import {
   matchesSearch,
   daysAgoLabel,
   formatFileSize,
-  localDay,
   overlapDays,
   periodDays,
   suggestPeriod,
@@ -19,15 +18,14 @@ import {
   formatDay,
   formatPercent,
   formatPeriod,
-  formatShortPeriod,
   originLabel,
-  periodStart,
-  countFilled,
-  filledLabel,
+  rangeTitle,
+  averagePrice,
+  salesRange,
   isAdded,
-  missingQuantity,
   optionSubtitle,
   toManualLines,
+  productRows,
   formatWeekday,
   operationalToday,
   typeLabel,
@@ -36,6 +34,14 @@ import {
   filterExpectedItems,
   formatQuantity,
   formatUnitCost,
+  barPeriod,
+  postingBarStatus,
+  type PostingBarState,
+  countLinkSuggestions,
+  hasNoCost,
+  shareOfTotal,
+  sortByValue,
+  toConsumptionRows,
   itemKindOf,
   itemSubtitle,
   resaleItemIds,
@@ -46,7 +52,8 @@ describe('sales utils', () => {
     // Sales 10 · case 03
     expect(formatPeriod('2026-11-03', '2026-11-09')).toBe('03/11 a 09/11/2026')
     expect(formatPeriod('2025-12-29', '2026-01-04')).toBe('29/12/2025 a 04/01/2026')
-    expect(formatShortPeriod('2026-11-03', '2026-11-09')).toBe('03/11 a 09/11')
+    // One day is written once (Sales 37 §8.7)
+    expect(formatPeriod('2026-12-30', '2026-12-30')).toBe('30/12/2026')
     expect(formatDay('2026-11-09')).toBe('09/11/2026')
     expect(formatDateTime('2026-11-10T12:12:00Z')).toMatch(/^10\/11\/2026 · \d{2}:12$/)
   })
@@ -68,22 +75,53 @@ describe('sales utils', () => {
     expect(daysAgoLabel(9)).toBe('há 9 dias')
   })
 
-  it('turns a period of the filter into its first instant, in UTC', () => {
-    const now = new Date('2026-11-19T15:30:00Z')
+  it('turns each option of the period filter into the sales days it covers', () => {
+    // Sales 41 · case 01
+    const today = '2026-12-31'
+    expect(salesRange(null, today)).toEqual({ from: null, to: null })
+    expect(salesRange('mes', today)).toEqual({ from: '2026-12-01', to: today })
+    expect(salesRange('mes-passado', today)).toEqual({ from: '2026-11-01', to: '2026-11-30' })
+    expect(salesRange('30-dias', today)).toEqual({ from: '2026-12-02', to: today })
+    expect(salesRange('90-dias', today)).toEqual({ from: '2026-10-03', to: today })
+    // January: the month before is of the year before
+    expect(salesRange('mes-passado', '2027-01-05')).toEqual({ from: '2026-12-01', to: '2026-12-31' })
+    // 1 a.m. of the 1st is still the last day of the month before (operational day)
+    const earlyHours = operationalToday(new Date('2026-12-01T01:00:00-03:00'))
+    expect(salesRange('mes', earlyHours)).toEqual({ from: '2026-11-01', to: '2026-11-30' })
+  })
 
-    expect(periodStart(null, now)).toBeNull()
-    expect(periodStart('mes', now)).toBe('2026-11-01T00:00:00.000Z')
-    expect(periodStart('30-dias', now)).toBe('2026-10-20T00:00:00.000Z')
-    expect(periodStart('90-dias', now)).toBe('2026-08-21T00:00:00.000Z')
+  it('names the range the cards speak of', () => {
+    // Sales 41 · case 07
+    expect(rangeTitle(null, { from: null, to: null })).toBe('Todas as vendas lançadas')
+    expect(rangeTitle('mes', { from: '2026-12-01', to: '2026-12-31' })).toBe('Vendas de dezembro/2026')
+    expect(rangeTitle('mes-passado', { from: '2026-11-01', to: '2026-11-30' })).toBe('Vendas de novembro/2026')
+    expect(rangeTitle('30-dias', { from: '2026-12-02', to: '2026-12-31' })).toBe('Vendas de 02/12 a 31/12/2026')
+    expect(rangeTitle('90-dias', { from: '2025-11-20', to: '2026-02-17' })).toBe('Vendas de 20/11/2025 a 17/02/2026')
   })
 })
 
 describe('upload and period utils (Sales 11)', () => {
-  it('suggests the period from the day after the last posting until yesterday', () => {
-    // Sales 11 · case 06
-    expect(suggestPeriod('2026-11-09', '2026-11-18')).toEqual({ start: '2026-11-10', end: '2026-11-17' })
-    expect(suggestPeriod(null, '2026-11-18')).toBeNull()
-    expect(suggestPeriod('2026-11-17', '2026-11-18')).toEqual({ start: '2026-11-17', end: '2026-11-17' })
+  it('suggests from the first open day after the last posting until yesterday', () => {
+    // Sales 11 · case 06; Sales 37 · case 02
+    const none = new Set<string>()
+    expect(suggestPeriod('2026-11-09', none, '2026-11-18')).toEqual({ start: '2026-11-10', end: '2026-11-17' })
+    expect(suggestPeriod('2026-11-16', none, '2026-11-18')).toEqual({ start: '2026-11-17', end: '2026-11-17' })
+    // Everything posted until yesterday, or nothing posted yet: no suggestion (decision 251)
+    expect(suggestPeriod('2026-11-17', none, '2026-11-18')).toBeNull()
+    expect(suggestPeriod(null, none, '2026-11-18')).toBeNull()
+  })
+
+  it('skips the marked days at both ends, not in the middle', () => {
+    // Sales 37 · case 02
+    const marked = new Set(['2026-11-10', '2026-11-13', '2026-11-17'])
+    expect(suggestPeriod('2026-11-09', marked, '2026-11-18')).toEqual({ start: '2026-11-11', end: '2026-11-16' })
+    const all = new Set(['2026-11-16', '2026-11-17'])
+    expect(suggestPeriod('2026-11-15', all, '2026-11-18')).toBeNull()
+  })
+
+  it('stops at 92 days', () => {
+    // Sales 37 · case 02
+    expect(suggestPeriod('2026-01-01', new Set(), '2026-12-31')).toEqual({ start: '2026-01-02', end: '2026-04-03' })
   })
 
   it('counts both days of a period', () => {
@@ -106,9 +144,7 @@ describe('upload and period utils (Sales 11)', () => {
     expect(formatFileSize(1258291)).toBe('1,2 MB')
   })
 
-  it('takes the day of the browser, and tomorrow', () => {
-    const now = new Date(2026, 10, 18, 23, 30)
-    expect(localDay(now)).toBe('2026-11-18')
+  it('adds days across the months', () => {
     expect(addDays('2026-11-30', 1)).toBe('2026-12-01')
   })
 })
@@ -153,9 +189,9 @@ describe('pairing utils (Sales 12)', () => {
 
   it('puts the suggested rows first when asked: high recipes, then review, then ignore', () => {
     // Sales 17 · case 05
-    const ignore = pairingProduct({ key: 'I', name: 'IGNORE', status: 'suggested', suggestion: { kind: 'ignore', recipe: null, similarity: null, confidence: 'high', reason: 'PLACEHOLDER_PRICE' } })
-    const review = pairingProduct({ key: 'R', name: 'REVIEW', status: 'suggested', suggestion: { kind: 'recipe', recipe: null, similarity: '0.500', confidence: 'review', reason: 'SIMILAR_NAME' } })
-    const high = pairingProduct({ key: 'H', name: 'HIGH', no_value: true, status: 'suggested', suggestion: { kind: 'recipe', recipe: null, similarity: '0.900', confidence: 'high', reason: 'SIMILAR_NAME' } })
+    const ignore = pairingProduct({ key: 'I', name: 'IGNORE', status: 'suggested', suggestion: { kind: 'ignore', recipe: null, item: null, similarity: null, confidence: 'high', reason: 'PLACEHOLDER_PRICE' } })
+    const review = pairingProduct({ key: 'R', name: 'REVIEW', status: 'suggested', suggestion: { kind: 'recipe', recipe: null, item: null, similarity: '0.500', confidence: 'review', reason: 'SIMILAR_NAME' } })
+    const high = pairingProduct({ key: 'H', name: 'HIGH', no_value: true, status: 'suggested', suggestion: { kind: 'recipe', recipe: null, item: null, similarity: '0.900', confidence: 'high', reason: 'SIMILAR_NAME' } })
     const noValue = pairingProduct({ key: 'N', name: 'NO VALUE', no_value: true })
     const seller = pairingProduct({ key: 'S', name: 'SELLER' })
 
@@ -193,13 +229,9 @@ describe('manual entry utils (Sales 13)', () => {
     expect(typeLabel('resale_item')).toBe('REVENDA')
   })
 
-  it('counts the lines with and without a quantity', () => {
+  it('says whether a destination was already added', () => {
     // Sales 13 · case 04
-    const lines = [manualLine(), manualLine({ id: 'b', quantity: null }), manualLine({ id: 'c', quantity: '0.000' }), manualLine({ id: 'd', quantity: '' })]
-    expect(countFilled(lines)).toBe(1)
-    expect(missingQuantity(lines)).toBe(2)
-    expect(filledLabel(1)).toBe('1 item com quantidade')
-    expect(filledLabel(5)).toBe('5 itens com quantidade')
+    const lines = [manualLine(), manualLine({ id: 'b', quantity: null })]
     expect(isAdded(lines, 'recipe', 'b')).toBe(true)
     expect(isAdded(lines, 'resale_item', 'b')).toBe(false)
   })
@@ -282,8 +314,8 @@ describe('expected consumption utils (Sales 21)', () => {
 
   it('writes the average cost by unit, or "—"', () => {
     // Sales 21 §9
-    expect(formatUnitCost('25.0000', 'kg')).toBe('R$ 25,00/kg')
-    expect(formatUnitCost('32', 'l')).toBe('R$ 32,00/L')
+    expect(formatUnitCost('25.0000', 'kg')).toBe('R$ 25,00 / kg')
+    expect(formatUnitCost('32', 'l')).toBe('R$ 32,00 / L')
     expect(formatUnitCost(null, 'un')).toBe('—')
   })
 
@@ -330,5 +362,123 @@ describe('revenue and operational day utils (Sales 29)', () => {
 
   it('writes a day with its weekday', () => {
     expect([formatWeekday('2026-11-10'), formatWeekday('2026-11-14')]).toEqual(['Ter', 'Sáb'])
+  })
+})
+
+describe('productRows (Sales 32 §7)', () => {
+  it('sends value_unread only on the rows with a value that was not read', () => {
+    // Sales 32 · case 09
+    const result = importResult()
+    result.rows[0]!.unread_value = '1.200'
+
+    const rows = productRows(result)
+
+    expect(rows[0]).toHaveProperty('value_unread', true)
+    expect(rows[1]).not.toHaveProperty('value_unread')
+    expect(rows[2]).not.toHaveProperty('value_unread')
+  })
+})
+
+describe('toConsumptionRows', () => {
+  it('reads the review, with the resale deduced from the draft, and the stored posting', () => {
+    // Sales 36 · case 12
+    const [fromReview] = toConsumptionRows([previewItem({ item_id: 'x' })], new Set(['x']))
+    const [fromPosting] = toConsumptionRows([postingItem({ is_resale: true })])
+
+    expect(fromReview).toMatchObject({ id: 'x', isResale: true, quantity: '8.700', value: '217.50', unitCost: '25.0000' })
+    expect(fromPosting).toMatchObject({ isResale: true, quantity: '8.700', value: '217.50' })
+    expect('unitCost' in fromPosting!).toBe(false)
+  })
+
+  it('orders by value then name, and tells a line without cost', () => {
+    // Sales 36 · cases 08 and 09
+    const rows = toConsumptionRows([
+      previewItem({ name: 'B', total_value: '10.00' }),
+      previewItem({ name: 'A', total_value: '10.00' }),
+      previewItem({ name: 'C', total_value: '200.00' }),
+    ])
+
+    expect(sortByValue(rows).map((row) => row.name)).toEqual(['C', 'A', 'B'])
+    expect(shareOfTotal('10.00', '220.00')).toBe('4,5% do total')
+    expect(shareOfTotal('0.00', '0.00')).toBe('—')
+    expect(hasNoCost(toConsumptionRows([previewItem({ unit_cost: null })])[0]!)).toBe(true)
+    expect(hasNoCost(toConsumptionRows([previewItem({ total_value: '0.00' })])[0]!)).toBe(false)
+    expect(hasNoCost(toConsumptionRows([postingItem({ total_value: '0.00' })])[0]!)).toBe(true)
+  })
+})
+
+describe('countLinkSuggestions', () => {
+  it('counts the suggested dishes and resale items, not the ignores', () => {
+    // Sales 34: a resale item suggestion is dropped by ignoring as a dish one is
+    const products = [
+      pairingProduct({ suggestion: RESALE_SUGGESTION }),
+      pairingProduct({ suggestion: { ...RESALE_SUGGESTION, kind: 'ignore', item: null } }),
+      pairingProduct(),
+    ]
+
+    expect(countLinkSuggestions(products)).toBe(1)
+  })
+})
+
+describe('the action bar of the posting (Sales 37 §8.7)', () => {
+  const period = { start: '2026-12-21', end: '2026-12-30' }
+  const state = (changes: Partial<PostingBarState> = {}): PostingBarState => ({
+    manual: false,
+    hasContent: true,
+    question: null,
+    period,
+    allIgnored: false,
+    missingQuantities: 0,
+    pending: 0,
+    revenue: '6265.09',
+    lines: 0,
+    sending: false,
+    ...changes,
+  })
+
+  it('says the first thing that keeps the report from being posted', () => {
+    // Sales 37 · case 03
+    const rows: [Partial<PostingBarState>, string][] = [
+      [{ hasContent: false }, 'Envie o relatório para começar.'],
+      [{ hasContent: false, manual: true }, 'Adicione os itens vendidos.'],
+      [{ question: 'Valor', period: null }, 'Responda o que a coluna “Valor” traz.'],
+      [{ period: null, allIgnored: true }, 'Informe o período das vendas.'],
+      [{ allIgnored: true, pending: 2 }, 'Todos os produtos estão em Ignorar: não há o que lançar.'],
+      [{ manual: true, missingQuantities: 1 }, '21/12 a 30/12 · 1 item sem quantidade'],
+      [{ manual: true, missingQuantities: 2 }, '21/12 a 30/12 · 2 itens sem quantidade'],
+      [{ pending: 2 }, '21/12 a 30/12 · R$ 6.265,09 · 2 produtos a ligar'],
+      [{ pending: 1 }, '21/12 a 30/12 · R$ 6.265,09 · 1 produto a ligar'],
+      [{ sending: true }, 'Não feche esta página.'],
+    ]
+
+    for (const [changes, text] of rows) expect(postingBarStatus(state(changes))).toEqual({ text, ready: false })
+  })
+
+  it('is ready with everything linked, by file and by hand', () => {
+    // Sales 37 · case 03
+    expect(postingBarStatus(state())).toEqual({ text: '21/12 a 30/12 · R$ 6.265,09 · tudo ligado', ready: true })
+    expect(postingBarStatus(state({ manual: true, lines: 12, revenue: '10.00' })).text).toBe('21/12 a 30/12 · R$ 10,00 · 12 itens')
+    expect(postingBarStatus(state({ manual: true, lines: 1, revenue: null })).text).toBe('21/12 a 30/12 · sem faturamento · 1 item')
+  })
+
+  it('tells the ignored products apart from the linked ones when nothing is left to link', () => {
+    // Sales 37, revision 3: with products in "Ignorar", "tudo ligado" was not true
+    expect(postingBarStatus(state({ ignored: 72 }))).toEqual({ text: '21/12 a 30/12 · R$ 6.265,09 · nada a ligar · 72 ignorados', ready: true })
+    expect(postingBarStatus(state({ ignored: 1 })).text).toBe('21/12 a 30/12 · R$ 6.265,09 · nada a ligar · 1 ignorado')
+    expect(postingBarStatus(state({ ignored: 5, pending: 2 })).text).toBe('21/12 a 30/12 · R$ 6.265,09 · 2 produtos a ligar')
+  })
+
+  it('writes one day once and both years when they differ', () => {
+    // Sales 37 · case 03
+    expect(barPeriod({ start: '2026-12-30', end: '2026-12-30' })).toBe('30/12')
+    expect(barPeriod({ start: '2026-12-29', end: '2027-01-04' })).toBe('29/12/2026 a 04/01/2027')
+  })
+
+  it('divides the revenue by the quantity, half up to cents', () => {
+    // Sales 42 · case 01
+    expect(averagePrice('313.89', '6.500')).toBe('48.29')
+    expect(averagePrice('10.00', '3.000')).toBe('3.33')
+    expect(averagePrice('0.05', '2.000')).toBe('0.03')
+    expect(averagePrice('1234567.89', '1.000')).toBe('1234567.89')
   })
 })

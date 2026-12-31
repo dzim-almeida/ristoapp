@@ -1,9 +1,7 @@
 import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
 
 import { toApiError } from '@/shared/api/errors'
 
-import { NEW_POSTING_ROUTE_NAME } from '../constants'
 import { usePostingDraftStore } from '../store'
 import { salesService } from '../service'
 import type { LinkInput, PairingLink, PairingProduct, ProductRowInput } from '../types'
@@ -15,9 +13,9 @@ export type LinkTarget =
   | { target_kind: 'resale_item'; item_id: string; mark_as_resale?: boolean }
   | { target_kind: 'ignore' }
 
-const SAVE_FAILED = 'Não foi possível salvar o vínculo. Tente de novo.'
-const LINK_GONE = 'Este vínculo já não existe.'
-const LOAD_FAILED = 'Não foi possível carregar o pareamento.'
+const SAVE_FAILED = 'Não foi possível salvar a ligação. Tente de novo.'
+const LINK_GONE = 'Esta ligação já não existe.'
+const LOAD_FAILED = 'Não foi possível carregar os produtos.'
 
 /**
  * The pairing of the uploaded rows (Sales 12 §8): resolved once on entering, then each action
@@ -25,8 +23,6 @@ const LOAD_FAILED = 'Não foi possível carregar o pareamento.'
  */
 export function usePairing() {
   const draft = usePostingDraftStore()
-  const router = useRouter()
-
   const loading = ref(false)
   const loadError = ref<string | null>(null)
   /** The rows being saved (their keys): each one is freed when its own request ends. */
@@ -44,21 +40,24 @@ export function usePairing() {
   const rows = computed<ProductRowInput[]>(() => productRows(draft.imported))
   const products = computed(() => draft.pairing ?? [])
 
+  let loads = 0
+
   async function load(): Promise<void> {
+    const imported = draft.imported
+    const mine = ++loads
     loading.value = true
     loadError.value = null
     try {
-      draft.setPairing((await salesService.resolveProducts(rows.value)).products)
+      const { products } = await salesService.resolveProducts(rows.value)
+      // Another file, or a newer load, meanwhile: this answer is of other rows
+      if (mine === loads && draft.imported === imported) draft.setPairing(products)
     } catch (failure) {
+      if (mine !== loads || draft.imported !== imported) return
       const error = toApiError(failure)
       // The file repeats codes: only a new upload fixes it (§6)
-      if (error.code === 'IMPORT_DUPLICATED_CODES') {
-        void router.replace({ name: NEW_POSTING_ROUTE_NAME, state: { salesNotice: error.message } })
-        return
-      }
-      loadError.value = LOAD_FAILED
+      loadError.value = error.code === 'IMPORT_DUPLICATED_CODES' ? error.message : LOAD_FAILED
     } finally {
-      loading.value = false
+      if (mine === loads) loading.value = false
     }
   }
 
@@ -124,6 +123,9 @@ export function usePairing() {
   function accept(product: PairingProduct): Promise<boolean> {
     const suggestion = product.suggestion
     if (!suggestion) return Promise.resolve(false)
+    if (suggestion.kind === 'resale_item' && suggestion.item) {
+      return link(product, { target_kind: 'resale_item', item_id: suggestion.item.id })
+    }
     return link(product, suggestion.kind === 'ignore' || !suggestion.recipe ? { target_kind: 'ignore' } : { target_kind: 'recipe', recipe_id: suggestion.recipe.id })
   }
 
@@ -177,7 +179,7 @@ export function usePairing() {
 
   /** Many links undone at once (Sales 18): the rows come back with their suggestions. */
   function undoMany(chosen: PairingProduct[]): Promise<boolean> {
-    return batch(chosen, salesService.undoLinks, undoing, undoError, 'Nenhum vínculo foi desfeito.')
+    return batch(chosen, salesService.undoLinks, undoing, undoError, 'Nenhuma ligação foi desfeita.')
   }
 
   return {

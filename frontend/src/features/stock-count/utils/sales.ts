@@ -110,6 +110,12 @@ function reasonLines(reason: string, sales: CycleSales, finalId: string): SalesR
         reason,
         sales.postings_without_value.map((posting) => [link(posting), ' não tem valor de venda. Cancele e lance de novo com o valor.']),
       )
+    case 'incomplete_value':
+      // The button that confirms is in the detail of the posting, with the products in sight (Stock-Count 69 D1)
+      return capped(
+        reason,
+        sales.postings_incomplete_value.map((posting) => [link(posting), ' tem produtos sem valor de venda. Confirme o faturamento no lançamento.']),
+      )
     case 'no_revenue':
       return line(['Todos os dias do ciclo estão marcados como sem vendas: não há faturamento para comparar.'])
     default:
@@ -135,6 +141,7 @@ const SHORT_REASONS: Record<string, string> = {
   missing_days: 'Faltam vendas',
   unconfirmed_overlap: 'Período repetido',
   missing_value: 'Lançamento sem valor',
+  incomplete_value: 'Faturamento a confirmar',
   no_revenue: 'Sem faturamento',
 }
 

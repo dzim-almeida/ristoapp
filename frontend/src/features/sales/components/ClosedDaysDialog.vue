@@ -1,50 +1,75 @@
 <script setup lang="ts">
 import { CalendarOff } from '@lucide/vue'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 
 import { BaseAlert, BaseButton, BaseDateRangePicker, BaseDialog, BaseField, BaseSkeleton, type DateRange } from '@/shared/components'
 
 import { useClosedDays } from '../composables/useClosedDays'
-import { CLOSED_DAYS_FAILED } from '../constants'
-import { formatDay, formatWeekday } from '../utils'
+import { CLOSED_DAYS_FAILED, CLOSED_DAYS_LIMIT, CLOSED_DAYS_MARK_MAX } from '../constants'
+import { addDays, focusWhenFree, formatDay, formatWeekday } from '../utils'
 
 /** The days without sales: the list of the last year, marking and unmarking (Sales 29 §8.4). */
 const open = defineModel<boolean>('open', { required: true })
+
+/** A range to mark, when the dialog opens from the missing days or a link (Sales 41 §8.2). */
+const { initialRange = null } = defineProps<{ initialRange?: DateRange | null }>()
+
+const emit = defineEmits<{ marked: [range: { start: string; end: string }] }>()
 
 const { today, query, saving, fieldError, saveError, mark, unmark, reset } = useClosedDays(open)
 
 const empty: DateRange = { start: null, end: null }
 const range = ref<DateRange>(empty)
+/** The range asked for was longer than one marking takes. */
+const limited = ref(false)
 const newestFirst = computed(() => [...(query.data.value ?? [])].reverse())
 
 function choose(next: DateRange): void {
   range.value = next
+  limited.value = false
   reset()
 }
 
+const form = useTemplateRef<HTMLFormElement>('form')
 async function save(): Promise<void> {
   const { start, end } = range.value
   if (!start || !end) return
-  if (await mark(start, end)) range.value = empty
+  if (!(await mark(start, end))) return
+  range.value = empty
+  emit('marked', { start, end })
+  // The button is off without a range: the focus goes back to the field, for another one
+  focusWhenFree(() => form.value?.querySelector<HTMLElement>('button'))
 }
 
-watch(open, (isOpen) => {
-  if (isOpen) return
-  range.value = empty
-  reset()
-})
+watch(
+  open,
+  (isOpen) => {
+    limited.value = false
+    if (!isOpen) {
+      range.value = empty
+      reset()
+      return
+    }
+    const { start, end } = initialRange ?? empty
+    if (!start || !end) return
+    const last = addDays(start, CLOSED_DAYS_MARK_MAX - 1)
+    limited.value = end > last
+    range.value = { start, end: limited.value ? last : end }
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
   <BaseDialog
     v-model:open="open"
     title="Dias sem vendas"
-    description="Marque os dias em que o restaurante não vendeu. Eles contam como lançados, com faturamento zero, no CMV %."
+    description="Marque os dias em que o restaurante não vendeu. Eles contam como lançados, com faturamento zero."
     :icon="CalendarOff"
     icon-tone="neutral"
     size="md"
   >
-    <form class="flex flex-col gap-3 sm:flex-row sm:items-start" novalidate @submit.prevent="save">
+    <form ref="form" class="flex flex-col gap-3 sm:flex-row sm:items-start" novalidate @submit.prevent="save">
       <div class="min-w-0 flex-1">
         <BaseField label="Dia ou período" :error="fieldError ?? undefined">
           <BaseDateRangePicker
@@ -59,6 +84,7 @@ watch(open, (isOpen) => {
       <!-- Aligned with the field, under its label -->
       <BaseButton type="submit" class="sm:mt-6" :disabled="!range.start || !range.end" :loading="saving">Marcar</BaseButton>
     </form>
+    <p v-if="limited" data-part="limit" role="status" class="text-xs text-text-muted">{{ CLOSED_DAYS_LIMIT }}</p>
     <BaseAlert v-if="saveError" tone="danger" live data-part="save-error">{{ saveError }}</BaseAlert>
 
     <div v-if="query.isPending.value" role="status" aria-label="Carregando os dias sem vendas" class="flex flex-col gap-3">

@@ -124,7 +124,7 @@ Contrato atual do `recipes` (`src/modules/recipes/public.py`, Tech-spec 09), usa
 
 Contrato do `production` (`src/modules/production/public.py`, Production 17): só o `operational` o usa (decisão 51 do `operational`, que revê a decisão 1 do `production`). Leituras por `TenantContext` (`list_orders`, `get_orders_summary`, `get_order_out`, `preview_orders`), gravações com `device_id` (`open_orders`, `complete_order`, `cancel_order`) e os schemas dessas rotas. O `tests/test_architecture.py` confere a lista.
 
-Contrato do `sales` (`src/modules/sales/public.py`, Sales 20 e 28), para o `stock_count`: enum `SalesGap`; DTOs `SalesWindow`, `SalesSummary`, `PostingRef`, `ItemSales`; função `get_sales_summaries` (para várias janelas de dias de uma vez, em até 4 consultas: se dá para comparar e por que não, o faturamento, a parte com ficha e o esperado por insumo). Implementação em `services/expected.py`. O `sales` não grava no estoque.
+Contrato do `sales` (`src/modules/sales/public.py`, Sales 20 e 28), para o `stock_count`: enum `SalesGap`; DTOs `SalesWindow`, `SalesSummary` (com `incomplete_value`: lançamentos com faturamento de parte dos produtos a confirmar, Sales 31), `PostingRef`, `ItemSales`; função `get_sales_summaries` (para várias janelas de dias de uma vez, em até 4 consultas: se dá para comparar e por que não, o faturamento, a parte com ficha e o esperado por insumo). Implementação em `services/expected.py`. O `sales` não grava no estoque.
 
 Contrato do `purchasing` (`src/modules/purchasing/public.py`, Purchasing 01): vazio, ninguém consome o módulo (decisão 7); `tests/test_architecture.py` confere (`PURCHASING_PUBLIC_API`). O módulo depende de `auth`, `inventory` e `stock_count`, só por `public.py`.
 

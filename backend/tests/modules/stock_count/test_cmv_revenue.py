@@ -33,7 +33,7 @@ POSTING = PostingRef(uuid.uuid4(), "VD-2026-004", MONDAY, MONDAY)
 
 def summary(of: Cycle, revenue: str | None = "1000.00", covered: str | None = None, **fields) -> SalesSummary:
     values = {
-        "gaps": (), "missing": (), "crossing": (), "overlaps": (), "without_value": (), "items": {},
+        "gaps": (), "missing": (), "crossing": (), "overlaps": (), "without_value": (), "incomplete_value": (), "items": {},
         "revenue": Decimal(revenue) if revenue is not None else None,
         "covered_revenue": Decimal(covered or revenue) if revenue is not None else None,
     }  # fmt: skip

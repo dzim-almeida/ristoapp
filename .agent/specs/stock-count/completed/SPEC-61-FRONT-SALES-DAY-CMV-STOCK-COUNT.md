@@ -8,6 +8,8 @@
 | Bloqueia     | [Stock-Count 62](../SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões 205 a 211, 216, **218**, 219, 221, 222, 224, 227 e P5. **Sem frame no Figma** |
 
+> **Revisão (2026-12-31) — planejada, ainda não implementada ([acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) 239 e 258):** texto do faturamento a confirmar, e "Com ficha" vira "Faturamento com ficha ou revenda" ([Stock-Count 69](./SPEC-69-FRONT-REVENUE-LABELS-STOCK-COUNT.md)).
+
 > **Aprovada em 2026-12-30 pelo usuário**, sem frame no Figma (P5) e com os textos da §8.
 
 > **Revisão 1 (2026-12-30) — CMV % do período (decisão do usuário, 222 corrigida):** o cartão mostra a porcentagem dos ciclos confiáveis e diz quantos entraram, em vez de sumir quando falta um. Mudam a §8.6, a D5, a §11 e o caso 15.

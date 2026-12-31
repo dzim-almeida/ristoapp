@@ -26,10 +26,7 @@ const more = computed(() => posting.pending_overlaps_total - posting.pending_ove
 
 <template>
   <BaseAlert v-if="rows.length > 0" tone="warning" title="Período repetido com outro lançamento" live data-part="pending-overlaps">
-    <p>
-      O CMV % e o consumo esperado das contagens desses dias não aparecem até você resolver. Se for a mesma venda, cancele um dos
-      lançamentos.
-    </p>
+    <p>Se for a mesma venda, o faturamento desses dias está em dobro: cancele um dos lançamentos. Se não for, confirme.</p>
     <ul class="mt-3 flex flex-col gap-3">
       <li v-for="row in rows" :key="row.overlap.posting_id" class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <span>

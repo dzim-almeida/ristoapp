@@ -46,6 +46,10 @@ A `feat/dashboard`, ainda fora da `develop` em 2026-12-30, tem as **Sales 23** (
 - **Lançamentos anteriores à Sales 24** guardam o consumo da conta antiga e não são recalculados (§6.4 dela). Afeta só pratos com porções ou rendimento diferentes de 1. O faturamento e o CMV % não mudam.
 - **Arquivos em comum:** `sales/database/model.py`, `services/confirming.py`, `services/planning.py`, `tests/test_architecture.py` e as migrações (`5d2b8e60f1a4`, `e6a3c91d7f52`). Quem unir por último confere `alembic heads` com uma ponta só.
 
+### 1.2. Segunda dependência do passo 9 (2026-12-31)
+
+O passo 9 espera também o **grupo A** da [remodelagem de vendas](./ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md) (Sales 30 a 32, Stock-Count 68 e 69): sem ele, o faturamento pode sair multiplicado ou parcial, sem aviso.
+
 ## 2. Pontos de atenção e "pronto quando"
 
 | Passo | Atenção | Pronto quando |

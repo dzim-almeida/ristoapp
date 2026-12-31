@@ -30,7 +30,7 @@ describe('CmvSummaryCards, the CMV % of the period (Stock-Count 61 · case 15)',
     cards(EVERY)
     expect(wrapper!.findAll('dt').map((node) => node.text()).at(-1)).toBe('CMV % do período')
     expect(text('period-percent')).toBe('28,4%')
-    expect(text('period-note')).toBe('R$ 11.200,00 de faturamento · 92% com ficha')
+    expect(text('period-note')).toBe('R$ 11.200,00 de faturamento · 92% com ficha ou revenda')
     expect(has('period-partial')).toBe(false)
   })
 

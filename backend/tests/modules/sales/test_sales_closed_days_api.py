@@ -8,8 +8,9 @@ from sqlalchemy import select
 
 from src.modules.sales import errors
 from src.modules.sales.database.model import SaleClosedDay
-from src.modules.sales.services import closed_days, planning
+from src.modules.sales.services import planning
 from src.modules.stock_count.services import cmv
+from src.modules.sales.services import clock as sales_clock
 from tests.modules.sales.conftest import SALES_URL, file_body, manual_body, recipe_line, sold
 
 pytestmark = pytest.mark.anyio
@@ -34,7 +35,7 @@ def clock(monkeypatch):
     """The module's "now"; a test moves it with clock(moment)."""
 
     def set_now(moment: datetime) -> None:
-        monkeypatch.setattr(closed_days, "now_utc", lambda: moment)
+        monkeypatch.setattr(sales_clock, "now_utc", lambda: moment)
 
     set_now(NOW)
     return set_now
@@ -312,4 +313,4 @@ async def test_the_day_turns_as_in_the_stock_count(clock, hour, minute):
     moment = datetime(2026, 11, 20, hour, minute, tzinfo=ZONE)
     clock(moment)
 
-    assert closed_days.operational_today() == cmv.operational_day(moment)
+    assert sales_clock.operational_today() == cmv.operational_day(moment)

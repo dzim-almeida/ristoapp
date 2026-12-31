@@ -8,6 +8,8 @@
 | Bloqueia     | Sales 10, Sales 15 |
 | Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 8, 23, 32 e 34; [ADR-001](../../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md); Figma "Histórico de Vendas" (`640:2`), "Resultado do Lançamento" (`654:2`) e "Estornar Lançamento - Diálogo" (`654:419`); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
+> **Revisão (2026-12-31) — planejada, ainda não implementada ([acordo da remodelagem](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md)):** lista e detalhe ganham o faturamento e a situação dele ([Sales 31](./SPEC-31-INCOMPLETE-REVENUE-SALES.md)); o filtro usa a data das vendas, os cartões o mesmo recorte e a busca acha produto ([Sales 39](./SPEC-39-HISTORY-FILTERS-SALES.md), 261 a 263).
+
 > **Revisão (2026-12-30) — período repetido:** o detalhe ganha `pending_overlaps` e `pending_overlaps_total`, e a rota `POST /postings/{posting_id}/overlap-confirmation` declara que são vendas diferentes ([Sales 27](./SPEC-27-OVERLAP-CONFIRMATION-SALES.md), decisões 216 e 217).
 >
 > **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** o cancelamento pede só a justificativa, sem senha, e não toca no livro-razão; histórico, cartões e resultado sem estoque nem divergência ([Sales 20](./SPEC-20-ANALYTIC-SALES-SALES.md)). O texto abaixo é o contrato original.

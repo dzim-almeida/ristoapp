@@ -29,6 +29,7 @@ class SalesReason(StrEnum):
     MISSING_DAYS = "missing_days"  # a day with no posting and not marked
     UNCONFIRMED_OVERLAP = "unconfirmed_overlap"  # a repeated period to declare
     MISSING_VALUE = "missing_value"  # a posting without value
+    INCOMPLETE_VALUE = "incomplete_value"  # part of the products has no value and nobody confirmed the total (239)
     NO_REVENUE = "no_revenue"  # everything covered, and the revenue is zero (only days without sales)
 
 
@@ -60,6 +61,7 @@ class CycleSalesOut(BaseModel):
     crossing_postings: list[SalesPostingOut]
     overlaps: list[SalesOverlapOut]
     postings_without_value: list[SalesPostingOut]
+    postings_incomplete_value: list[SalesPostingOut]  # to be confirmed in the detail of the posting
     covered_percent: Decimal | None  # of the revenue, with a recipe or a resale item; None without revenue
 
 

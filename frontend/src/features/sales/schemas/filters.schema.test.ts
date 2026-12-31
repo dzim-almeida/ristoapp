@@ -31,4 +31,12 @@ describe('postings filters in the URL', () => {
     expect(readPostingsQuery({ situacao: 'estornado' }).status).toBe('reversed')
     expect(toPostingsQuery({ search: '', status: 'reversed', source: null, period: null, page: 1 })).toEqual({ situacao: 'cancelado' })
   })
+
+  it('reads "mes-passado", keeps the old values and drops what it does not know', () => {
+    // Sales 41 · case 02
+    expect(readPostingsQuery({ periodo: 'mes-passado' }).period).toBe('mes-passado')
+    expect(toPostingsQuery(readPostingsQuery({ periodo: 'mes-passado' }))).toEqual({ periodo: 'mes-passado' })
+    expect(readPostingsQuery({ periodo: 'mes', situacao: 'estornado' })).toMatchObject({ period: 'mes', status: 'reversed' })
+    expect(readPostingsQuery({ periodo: 'semana' }).period).toBeNull()
+  })
 })

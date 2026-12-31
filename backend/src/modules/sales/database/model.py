@@ -8,6 +8,7 @@ from decimal import Decimal
 from enum import StrEnum
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -113,6 +114,17 @@ class SalePosting(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, 
             name="coverage_valid",
         ),
         CheckConstraint("file_hash IS NULL OR file_hash ~ '^[0-9a-f]{64}$'", name="file_hash_format"),
+        # Only a file with some value may have products without it (Sales 31; decision 234)
+        CheckConstraint(
+            "missing_value_products = 0 OR (missing_value_products > 0 AND source = 'file' AND total_revenue IS NOT NULL)",
+            name="missing_value_valid",
+        ),
+        CheckConstraint(
+            "(value_confirmed_at IS NULL AND value_confirmed_by IS NULL AND value_confirmed_by_name IS NULL)"
+            " OR (value_confirmed_at IS NOT NULL AND value_confirmed_by IS NOT NULL"
+            " AND value_confirmed_by_name IS NOT NULL AND missing_value_products > 0)",
+            name="value_confirmation_consistent",
+        ),
         Index("ix_sale_postings_company_confirmed", "company_id", text("confirmed_at DESC")),
         Index(
             "ix_sale_postings_company_hash",
@@ -148,6 +160,11 @@ class SalePosting(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, 
     total_units: Mapped[Decimal] = mapped_column(Numeric(14, 3), nullable=False)
     covered_units: Mapped[Decimal] = mapped_column(Numeric(14, 3), nullable=False)
     consumption_value: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False, server_default=text("0"))
+    # Products without value nobody had accepted when the posting was made (decision 236). 0 = the revenue is whole
+    missing_value_products: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    value_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    value_confirmed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    value_confirmed_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
     # Reversal (Sales 08)
     reversed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reversed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
@@ -157,6 +174,11 @@ class SalePosting(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, 
     @property
     def code(self) -> str:
         return format_code(self.code_year, self.code_number)
+
+    @property
+    def value_pending(self) -> bool:
+        """The revenue does not hold until confirmed (decision 234)."""
+        return self.missing_value_products > 0 and self.value_confirmed_at is None
 
 
 class SalePostingProduct(UUIDPrimaryKeyMixin, TenantMixin, Base):
@@ -261,6 +283,8 @@ class SaleProductLink(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMix
     target_kind: Mapped[str] = mapped_column(String(20), nullable=False)
     recipe_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("recipes.id", ondelete="RESTRICT"), index=True)
     item_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("inventory_items.id", ondelete="RESTRICT"), index=True)
+    # The admin said this product is sold without value (combo, giveaway): a blank value asks nothing (decision 236)
+    sold_without_value: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
 
 
 class SaleColumnProfile(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
@@ -274,6 +298,8 @@ class SaleColumnProfile(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditM
     quantity_column: Mapped[str] = mapped_column(String(COLUMN_NAME_MAX_LENGTH), nullable=False)
     price_column: Mapped[str | None] = mapped_column(String(COLUMN_NAME_MAX_LENGTH))
     total_column: Mapped[str | None] = mapped_column(String(COLUMN_NAME_MAX_LENGTH))
+    # The admin decided what the value columns are (Sales 30; decision 231)
+    value_confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
 
 
 class SalePostingCounter(Base):

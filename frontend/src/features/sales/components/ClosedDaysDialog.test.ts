@@ -13,10 +13,10 @@ import ClosedDaysDialog from './ClosedDaysDialog.vue'
 let wrapper: VueWrapper | undefined
 let queryClient: QueryClient
 
-async function mountDialog() {
+async function mountDialog(props: Record<string, unknown> = {}) {
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   wrapper = mount(
-    { render: () => h(BaseTooltipProvider, () => h(ClosedDaysDialog, { open: true })) },
+    { render: () => h(BaseTooltipProvider, () => h(ClosedDaysDialog, { open: true, ...props })) },
     { attachTo: document.body, global: { plugins: [[VueQueryPlugin, { queryClient }]] } },
   )
   await flushPromises()
@@ -133,5 +133,34 @@ describe('ClosedDaysDialog', () => {
     button('Desmarcar 10/11/2026').click()
     await flushPromises()
     expect(document.querySelector('[data-part="save-error"]')!.textContent).toContain('Não foi possível salvar. Tente de novo.')
+  })
+
+  it('opens with the range asked for, ready to mark', async () => {
+    // Sales 41 · case 11
+    await mountDialog({ initialRange: { start: '2026-11-10', end: '2026-11-12' } })
+
+    expect(wrapper!.findComponent(BaseDateRangePicker).props('modelValue')).toEqual({ start: '2026-11-10', end: '2026-11-12' })
+    expect(button('Marcar').hasAttribute('disabled')).toBe(false)
+    expect(body()).toContain('Eles contam como lançados, com faturamento zero.')
+    expect(body()).not.toContain('CMV')
+    expect(document.querySelector('[data-part="limit"]')).toBeNull()
+  })
+
+  it('takes the first 31 days of a longer range and says the limit', async () => {
+    // Sales 41 · case 11
+    await mountDialog({ initialRange: { start: '2026-09-01', end: '2026-10-10' } })
+
+    expect(wrapper!.findComponent(BaseDateRangePicker).props('modelValue')).toEqual({ start: '2026-09-01', end: '2026-10-01' })
+    expect(document.querySelector('[data-part="limit"]')!.textContent).toContain('Marque no máximo 31 dias por vez.')
+  })
+
+  it('says what was marked, so the page that asked for it can go on', async () => {
+    vi.spyOn(salesService, 'markClosedDays').mockResolvedValue([])
+    const onMarked = vi.fn()
+    await mountDialog({ initialRange: { start: '2026-11-10', end: '2026-11-12' }, onMarked })
+    document.querySelector<HTMLFormElement>('[role="dialog"] form')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
+    await flushPromises()
+
+    expect(onMarked).toHaveBeenCalledWith({ start: '2026-11-10', end: '2026-11-12' })
   })
 })

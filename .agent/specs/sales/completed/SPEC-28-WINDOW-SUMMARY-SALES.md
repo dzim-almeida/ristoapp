@@ -8,6 +8,8 @@
 | Bloqueia     | [Stock-Count 60](../../stock-count/completed/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões 212, **216**, **218**, 219, **221**, **226**, 220, 227; fatos F5 a F7, F9, F10; [Sales 20](./SPEC-20-ANALYTIC-SALES-SALES.md) §6.8 |
 
+> **Revisão (2026-12-31) — planejada, ainda não implementada ([acordo da remodelagem](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md)):** `SalesSummary` ganha `incomplete_value`: lançamento com faturamento a confirmar não soma ([Sales 31](./SPEC-31-INCOMPLETE-REVENUE-SALES.md), 234).
+
 ---
 
 > **Revisão 1 (2026-12-30), implementação:** o caso 21 lê-se assim: sem nenhuma janela, a resposta é `{}`; só com janelas vazias, cada chave vem com `EMPTY_WINDOW` (a §6.1 diz que toda chave é respondida). Nos dois, nenhuma consulta.

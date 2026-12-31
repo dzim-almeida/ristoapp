@@ -21,17 +21,17 @@ const mountWith = (overrides: Parameters<typeof postingDetail>[0]) =>
 
 describe('PendingOverlaps', () => {
   it('lists each posting with the days in common and declares the chosen one', async () => {
-    // Sales 29 · case 12
+    // Sales 29 · case 12 and Sales 42 · case 08
     const wrapper = mountWith({ pending_overlaps: [overlap(8), overlap(9, '2026-11-09', '2026-11-09')], pending_overlaps_total: 2 })
 
     expect(wrapper.text()).toContain('Período repetido com outro lançamento')
     expect(wrapper.get('[data-part="pending-overlaps"]').attributes('role')).toBe('status')
     expect(wrapper.text()).toContain(
-      'O CMV % e o consumo esperado das contagens desses dias não aparecem até você resolver. Se for a mesma venda, cancele um dos lançamentos.',
+      'Se for a mesma venda, o faturamento desses dias está em dobro: cancele um dos lançamentos. Se não for, confirme.',
     )
     const rows = wrapper.findAll('li')
     expect(rows[0]!.text()).toContain('VD-2026-008 (08/11 a 14/11/2026): 08/11 e 09/11 em comum')
-    expect(rows[1]!.text()).toContain('VD-2026-009 (09/11 a 09/11/2026): 09/11 em comum')
+    expect(rows[1]!.text()).toContain('VD-2026-009 (09/11/2026): 09/11 em comum')
     expect(rows[0]!.get('a').text()).toBe('VD-2026-008')
     expect(wrapper.text()).not.toContain('e mais')
 

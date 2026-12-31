@@ -3,12 +3,13 @@ import { computed, type Ref } from 'vue'
 
 import { salesKeys } from '../constants'
 import { salesService } from '../service'
+import type { SalesRange } from '../types'
 
-/** The four cards; the consumption follows the period of the filter (Sales 08 §5). */
-export function usePostingsSummary(confirmedFrom: Ref<string | null>) {
+/** The four cards, all over the sales days of the filter (Sales 39; decision 262). */
+export function usePostingsSummary(range: Ref<SalesRange>) {
   return useQuery({
-    queryKey: computed(() => salesKeys.summary(confirmedFrom.value)),
-    queryFn: () => salesService.getPostingsSummary(confirmedFrom.value),
+    queryKey: computed(() => salesKeys.summary(range.value)),
+    queryFn: () => salesService.getPostingsSummary(range.value),
     placeholderData: keepPreviousData,
   })
 }

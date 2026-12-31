@@ -1,8 +1,9 @@
 // Pure helpers of the sales screens: dates, percentages and the texts of a line (Sales 10 §9.2).
-import { addDecimal, formatDecimal, formatMoney } from '@/shared/utils/decimal'
+import { addDecimal, compareDecimal, formatDecimal, formatMoney } from '@/shared/utils/decimal'
 
-import { manualQuantitySchema } from './schemas/manual.schema'
+import { PERIOD_MAX_DAYS } from './constants'
 import type {
+  ConsumptionRow,
   Coverage,
   ImportResult,
   ItemKindFilter,
@@ -13,12 +14,15 @@ import type {
   PairingCounts,
   PairingProduct,
   PeriodPreset,
+  PostingItem,
   PostingListEntry,
   PostingPeriod,
+  PostingProduct,
   PostingRequest,
   PreviewItem,
   ProductRowInput,
   RecipeOption,
+  SalesRange,
   StockUnit,
 } from './types'
 
@@ -38,19 +42,13 @@ export function formatDay(day: string): string {
   return `${date}/${month}/${year}`
 }
 
-/** "03/11 a 09/11/2026"; with two years, both: "29/12/2025 a 04/01/2026". */
+/** "03/11 a 09/11/2026"; with two years, both: "29/12/2025 a 04/01/2026"; one day: "30/12/2026". */
 export function formatPeriod(start: string, end: string): string {
+  if (start === end) return formatDay(start)
   const first = dayParts(start)
   const last = dayParts(end)
   const head = first.year === last.year ? `${first.date}/${first.month}` : formatDay(start)
   return `${head} a ${formatDay(end)}`
-}
-
-/** "03/11 a 09/11": the period of a card, without the year. */
-export function formatShortPeriod(start: string, end: string): string {
-  const first = dayParts(start)
-  const last = dayParts(end)
-  return `${first.date}/${first.month} a ${last.date}/${last.month}`
 }
 
 const pad = (value: number) => String(value).padStart(2, '0')
@@ -81,13 +79,35 @@ export function daysAgoLabel(days: number): string {
   return `há ${plural(days, 'dia', 'dias')}`
 }
 
-/** First instant of a period of the filter, in UTC (Sales 10 §8); null = the whole history. */
-export function periodStart(preset: PeriodPreset | null, now: Date): string | null {
-  if (preset === null) return null
-  if (preset === 'mes') return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
-  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
-  const days = preset === '30-dias' ? 30 : 90
-  return new Date(today - days * DAY_MS).toISOString()
+/** The sales days of a period of the filter; `today` is the operational one (Sales 41 §7). */
+export function salesRange(preset: PeriodPreset | null, today: string): SalesRange {
+  if (preset === null) return { from: null, to: null }
+  if (preset === '30-dias') return { from: addDays(today, -29), to: today }
+  if (preset === '90-dias') return { from: addDays(today, -89), to: today }
+  const firstOfMonth = `${today.slice(0, 7)}-01`
+  if (preset === 'mes') return { from: firstOfMonth, to: today }
+  const lastOfPrevious = addDays(firstOfMonth, -1)
+  return { from: `${lastOfPrevious.slice(0, 7)}-01`, to: lastOfPrevious }
+}
+
+const MONTHS = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+]
+
+/** The title of the cards: which sales they speak of (decision 262). */
+export function rangeTitle(preset: PeriodPreset | null, range: SalesRange): string {
+  if (!range.from || !range.to) return 'Todas as vendas lançadas'
+  if (preset === 'mes' || preset === 'mes-passado') {
+    const { year, month } = dayParts(range.from)
+    return `Vendas de ${MONTHS[Number(month) - 1]}/${year}`
+  }
+  return `Vendas de ${formatPeriod(range.from, range.to)}`
+}
+
+/** "03/12 a 05/12", or "Ter 08/12" for one day: a range of missing days. */
+export function missingRangeLabel({ start, end }: { start: string; end: string }): string {
+  return start === end ? `${formatWeekday(start)} ${dayMonth(start)}` : `${dayMonth(start)} a ${dayMonth(end)}`
 }
 
 // --- upload and period (Sales 11) ----------------------------------------------------------------
@@ -100,11 +120,6 @@ function dayNumber(day: string): number {
 
 function dayFromNumber(value: number): string {
   return new Date(value * DAY_MS).toISOString().slice(0, 10)
-}
-
-/** The day in the browser's time, "YYYY-MM-DD" (decision 22: the dates of the period are local). */
-export function localDay(now: Date): string {
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
 
 const OPERATIONAL_DAY_START_HOUR = 4
@@ -122,16 +137,36 @@ export function formatWeekday(day: string): string {
   return WEEKDAYS[new Date(dayNumber(day) * DAY_MS).getUTCDay()]!
 }
 
+/** A day of the calendar as text: "2026-02-30" has the shape and is not one. For values of the URL:
+ *  the date picker throws on an impossible day. */
+export function isCalendarDay(value: unknown): value is string {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && dayFromNumber(dayNumber(value)) === value
+}
+
 export function addDays(day: string, days: number): string {
   return dayFromNumber(dayNumber(day) + days)
 }
 
-/** From the day after the last posting until yesterday (Sales 11 §9.1); nothing without a posting. */
-export function suggestPeriod(postedUntil: string | null, today: string): PostingPeriod | null {
+/** From the first day still open after the last posting to yesterday, without the marked days at both
+ *  ends; at most 92 days (Sales 37 §7.3; decision 251). null when everything is posted, or without any
+ *  posting. */
+export function suggestPeriod(postedUntil: string | null, marked: ReadonlySet<string>, today: string): PostingPeriod | null {
   if (postedUntil === null) return null
-  const yesterday = addDays(today, -1)
-  const next = addDays(postedUntil, 1)
-  return { start: next < yesterday ? next : yesterday, end: yesterday }
+  let start = addDays(postedUntil, 1)
+  let end = addDays(today, -1)
+  while (start <= end && marked.has(start)) start = addDays(start, 1)
+  while (end >= start && marked.has(end)) end = addDays(end, -1)
+  if (start > end) return null
+  const longest = addDays(start, PERIOD_MAX_DAYS - 1)
+  return { start, end: end > longest ? longest : end }
+}
+
+/** The period of the action bar: "21/12 a 30/12", "30/12", or both years when they differ. */
+export function barPeriod(period: PostingPeriod): string {
+  const { start, end } = period
+  if (start === end) return dayMonth(start)
+  if (dayParts(start).year !== dayParts(end).year) return `${formatDay(start)} a ${formatDay(end)}`
+  return `${dayMonth(start)} a ${dayMonth(end)}`
 }
 
 /** Both days counted: "10 dias", "1 dia". */
@@ -278,21 +313,6 @@ export function isAdded(lines: ManualLine[], kind: ManualKind, id: string): bool
   return lines.some((line) => line.key === key)
 }
 
-/** Lines with a valid quantity. */
-export function countFilled(lines: ManualLine[]): number {
-  return lines.filter((line) => manualQuantitySchema.safeParse(line.quantity).success).length
-}
-
-/** Lines without any quantity typed. */
-export function missingQuantity(lines: ManualLine[]): number {
-  return lines.filter((line) => !line.quantity?.trim()).length
-}
-
-/** "5 itens com quantidade", "1 item com quantidade". */
-export function filledLabel(count: number): string {
-  return `${count} ${count === 1 ? 'item' : 'itens'} com quantidade`
-}
-
 /** The lines of the manual PostingRequest (§8); the quantity goes as the field's decimal text. */
 export function toManualLines(lines: ManualLine[]): ManualLineInput[] {
   return lines.map((line) => {
@@ -313,6 +333,8 @@ export function productRows(imported: ImportResult | null): ProductRowInput[] {
     quantity: row.quantity,
     unit_price: row.unit_price,
     revenue: row.revenue,
+    // Only when true: an API before Sales 31 refuses an unknown field
+    ...(row.unread_value === null ? {} : { value_unread: true as const }),
   }))
 }
 
@@ -373,9 +395,105 @@ export function filterExpectedItems<T extends Pick<PreviewItem, 'name' | 'kind'>
 
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
-/** "R$ 25,00/kg"; "—" without a cost. */
+/** "R$ 25,00 / kg"; "—" without a cost. */
 export function formatUnitCost(cost: string | null, unit: StockUnit): string {
-  return cost === null ? '—' : `${formatMoney(cost)}/${UNIT_LABELS[unit]}`
+  return cost === null ? '—' : `${formatMoney(cost)} / ${UNIT_LABELS[unit]}`
+}
+
+// --- expected consumption (Sales 36 §7) ---------------------------------------------------------------
+
+/** The lines of the review or of the stored posting in one shape. The review has no resale flag: the
+ *  draft says what went to a resale item (`resaleIds`). */
+export function toConsumptionRows(items: (PreviewItem | PostingItem)[], resaleIds: ReadonlySet<string> = new Set()): ConsumptionRow[] {
+  return items.map((item) => ({
+    id: item.item_id,
+    name: item.name,
+    category: item.category,
+    kind: item.kind,
+    isResale: 'is_resale' in item ? item.is_resale : resaleIds.has(item.item_id),
+    unit: item.unit,
+    quantity: item.requested,
+    value: item.total_value,
+    ...('unit_cost' in item ? { unitCost: item.unit_cost } : {}),
+  }))
+}
+
+/** The most expensive first, then by name (decision 244). */
+export function sortByValue(rows: ConsumptionRow[]): ConsumptionRow[] {
+  return [...rows].sort((a, b) => compareDecimal(b.value, a.value) || a.name.localeCompare(b.name, 'pt-BR'))
+}
+
+/** Without a cost: said by the review, or a stored value of zero, the only sign the posting keeps (254). */
+export function hasNoCost(row: ConsumptionRow): boolean {
+  return row.unitCost === null || (row.unitCost === undefined && compareDecimal(row.value, '0') === 0)
+}
+
+/** "18,4% do total", over the sum of the list; "—" when it sums to zero (Sales 36 D4). */
+export function shareOfTotal(value: string, total: string): string {
+  const percent = shareOf(value, total).percent
+  return percent === null ? '—' : `${percent.replace('.', ',')}% do total`
+}
+
+export const sumValues = (rows: ConsumptionRow[]) => sumOf(rows.map((row) => row.value), 2)
+
+/** The revenue of the products that have one. */
+export const sumRevenues = (products: { revenue: string | null }[]) =>
+  sumOf(products.flatMap((product) => (product.revenue === null ? [] : [product.revenue])), 2)
+
+// --- sold products of a posting (Sales 42 §7.2) ------------------------------------------------------
+
+/** "313.89" as whole cents, "6.500" as whole thousandths: exact, without float. */
+function scaled(value: string, places: number): bigint {
+  const [integer, fraction = ''] = value.split('.')
+  return BigInt(integer + fraction.padEnd(places, '0').slice(0, places))
+}
+
+/** What one unit brought in, discounts included: revenue ÷ quantity, half up to cents (D2). The API
+ *  sends a quantity above zero, with up to 3 places. */
+export function averagePrice(revenue: string, quantity: string): string {
+  const thousandths = scaled(quantity, 3)
+  const two = BigInt(2)
+  const cents = (scaled(revenue, 2) * BigInt(1000) * two + thousandths) / (thousandths * two)
+  const text = cents.toString().padStart(3, '0')
+  return `${text.slice(0, -2)}.${text.slice(-2)}`
+}
+
+/** The best sellers first; without value, at the end by quantity. */
+export function sortSold<T extends Pick<PostingProduct, 'revenue' | 'quantity' | 'name'>>(products: T[]): T[] {
+  return [...products].sort((a, b) => {
+    if (a.revenue !== null && b.revenue !== null) return compareDecimal(b.revenue, a.revenue) || a.name.localeCompare(b.name, 'pt-BR')
+    if (a.revenue !== b.revenue) return a.revenue === null ? 1 : -1
+    return compareDecimal(b.quantity, a.quantity) || a.name.localeCompare(b.name, 'pt-BR')
+  })
+}
+
+/** "Ficha · Pizza de Calabresa G · REC-014", "Revenda · Chopp 350 ml" or "Ignorado": the names of the
+ *  day of the posting. A resale item that rounded to zero is not among the lines: no name (§6). */
+export function soldDestination(product: PostingProduct, itemNames: ReadonlyMap<string, string>): string {
+  if (product.target_kind === 'ignore') return 'Ignorado'
+  if (product.target_kind === 'resale_item') {
+    const name = product.item_id ? itemNames.get(product.item_id) : undefined
+    return name ? `Revenda · ${name}` : 'Item de revenda'
+  }
+  return `Ficha · ${product.recipe_name} · ${product.recipe_code}`
+}
+
+/** By name or code, without accents or case. */
+export function matchesSold(product: Pick<PostingProduct, 'name' | 'code'>, term: string): boolean {
+  const wanted = plain(term)
+  return !wanted || plain(product.name).includes(wanted) || plain(product.code ?? '').includes(wanted)
+}
+
+/** "5% do total", one place only when it says something: "4,9% do total". */
+export function shortShare(value: string, total: string): string {
+  return shareOfTotal(value, total).replace(',0%', '%')
+}
+
+// --- batches of the pairing --------------------------------------------------------------------------
+
+/** How many rows have a suggestion to link (a dish or a resale item): ignoring them drops it. */
+export function countLinkSuggestions(products: PairingProduct[]): number {
+  return products.filter((product) => product.suggestion && product.suggestion.kind !== 'ignore').length
 }
 
 /** The items the review sells as resale: what the pairing or the manual entry sent to an item. */
@@ -386,6 +504,15 @@ export function resaleItemIds(draft: { pairing: PairingProduct[] | null; manualL
   }
   for (const line of draft.manualLines) if (line.kind === 'resale_item') ids.add(line.id)
   return ids
+}
+
+/** Puts the focus somewhere once nobody has it: a dialog gives it back only after its closing animation. */
+export function focusWhenFree(find: () => HTMLElement | null | undefined, tries = 10): void {
+  setTimeout(() => {
+    const free = !document.activeElement || document.activeElement === document.body
+    if (free) find()?.focus()
+    else if (tries > 0) focusWhenFree(find, tries - 1)
+  }, 50)
 }
 
 /** "Pizza A", "Pizza A e Pizza B", "A, B e C". */
@@ -403,4 +530,49 @@ export function formatDateAt(iso: string): string {
 /** "8 insumos", "1 insumo". */
 export function itemsLabel(count: number): string {
   return plural(count, 'insumo', 'insumos')
+}
+
+// --- the one-page posting (Sales 37) ------------------------------------------------------------------
+
+export interface PostingBarState {
+  manual: boolean
+  /** A file read, or a manual line added. */
+  hasContent: boolean
+  /** The file was refused: the admin says which columns are which. */
+  choosingColumns?: boolean
+  /** The value column still to be explained, or null. */
+  question: string | null
+  /** Valid on the screen and not refused by the server; null when missing or broken. */
+  period: PostingPeriod | null
+  allIgnored: boolean
+  /** Manual lines without a usable quantity. */
+  missingQuantities: number
+  /** File products still without a link. */
+  pending: number
+  /** File products in "Ignorar": they are settled, but not linked. */
+  ignored?: number
+  /** The revenue of the report or typed; null when there is none. */
+  revenue: string | null
+  lines: number
+  sending: boolean
+}
+
+/** What the bar says and whether "Lançar vendas" can be pressed: the first row that fits (§8.7). */
+export function postingBarStatus(state: PostingBarState): { text: string; ready: boolean } {
+  const blocked = (text: string) => ({ text, ready: false })
+  if (state.sending) return blocked('Não feche esta página.')
+  if (state.choosingColumns) return blocked('Diga quais são as colunas do relatório.')
+  if (!state.hasContent) return blocked(state.manual ? 'Adicione os itens vendidos.' : 'Envie o relatório para começar.')
+  if (state.question) return blocked(`Responda o que a coluna “${state.question}” traz.`)
+  if (!state.period) return blocked('Informe o período das vendas.')
+  if (state.allIgnored) return blocked('Todos os produtos estão em Ignorar: não há o que lançar.')
+  const period = barPeriod(state.period)
+  if (state.manual && state.missingQuantities > 0) {
+    return blocked(`${period} · ${plural(state.missingQuantities, 'item', 'itens')} sem quantidade`)
+  }
+  const revenue = state.revenue === null ? 'sem faturamento' : formatMoney(state.revenue)
+  if (state.pending > 0) return blocked(`${period} · ${revenue} · ${plural(state.pending, 'produto a ligar', 'produtos a ligar')}`)
+  const settled = state.ignored ? `nada a ligar · ${plural(state.ignored, 'ignorado', 'ignorados')}` : 'tudo ligado'
+  const rest = state.manual ? plural(state.lines, 'item', 'itens') : settled
+  return { text: `${period} · ${revenue} · ${rest}`, ready: true }
 }

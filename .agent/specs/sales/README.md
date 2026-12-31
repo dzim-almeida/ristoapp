@@ -70,6 +70,30 @@ Acordo: [vendas de volta à contagem e ao CMV](../../docs/sales/ACORDO-VENDAS-E-
 | 8 | [Stock-Count 61](../stock-count/completed/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | Frontend | Concluída (2026-12-30) | Dia de vendas na finalização e no resultado; faturamento, CMV % e motivos |
 | 9 | [Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Backlog | Religar a leitura, documentos e verificação no navegador |
 
+### Série da remodelagem das telas (implementada; navegador pendente)
+
+Acordo: [remodelagem das telas de vendas](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) (decisões 229 a 270). Ordem, publicação e verificação no [roteiro da série](./ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md). As Sales 23 e 24 existem só na `feat/dashboard`.
+
+| Ordem | Spec | Camada | Situação | O que entrega |
+|-------|------|--------|----------|---------------|
+| A1 | [Sales 30](./completed/SPEC-30-NUMBERS-VALUE-QUESTION-SALES.md) | Backend + migração | Concluída (2026-12-31) | `R$`, milhar e número ambíguo; pergunta "por unidade ou total?" |
+| A2 | [Sales 31](./completed/SPEC-31-INCOMPLETE-REVENUE-SALES.md) | Backend + migração | Concluída (2026-12-31) | Faturamento de parte dos produtos só vale depois de confirmado; faturamento no histórico |
+| A3 | [Stock-Count 68](../stock-count/completed/SPEC-68-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) | Backend | Concluída (2026-12-31) | Motivo "faturamento a confirmar" no CMV |
+| A4 | [Sales 32](./completed/SPEC-32-FRONT-READ-REVENUE-SALES.md) | Frontend | Concluída (2026-12-31) | Pergunta, valores não lidos e faturamento lido nas telas de hoje |
+| A5 | [Stock-Count 69](../stock-count/completed/SPEC-69-FRONT-REVENUE-LABELS-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | Texto do motivo e nome da cobertura na Contagem |
+| B1 | [Sales 33](./completed/SPEC-33-OPERATIONAL-DAY-SALES.md) | Backend | Concluída (2026-12-31) | Dia operacional em todo o módulo |
+| B2 | [Sales 34](./completed/SPEC-34-RESALE-SUGGESTIONS-SALES.md) | Backend | Concluída (2026-12-31) | Sugestão de item de revenda; ficha inativa de mesmo nome |
+| B3 | [Sales 35](./completed/SPEC-35-PARTIAL-PREVIEW-COLUMNS-SALES.md) | Backend | Concluída (2026-12-31) | Consumo esperado com produtos a ligar; colunas reconhecidas no erro |
+| B4 | [UI 21](../components/completed/SPEC-21-IMPORT-FILE-UPLOAD-SLOTS-UI.md) | Frontend | Concluída (2026-12-31) | `ImportFileUpload` com conteúdo, lista e ação opcionais |
+| B5 | [Sales 36](./completed/SPEC-36-FRONT-PRODUCTS-CONSUMPTION-TABLES-SALES.md) | Frontend | Concluída (2026-12-31) | Tabelas de produtos e de consumo, com cartões no celular |
+| B6 | [Sales 37](./completed/SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md) | Frontend | Concluída (2026-12-31) | Lançar vendas em uma página |
+| B7 | [Sales 38](./completed/SPEC-38-FRONT-POSTING-RESULT-SALES.md) | Frontend | Concluída (2026-12-31) | Resultado na mesma página |
+| C1 | [Sales 39](./completed/SPEC-39-HISTORY-FILTERS-SALES.md) | Backend | Concluída (2026-12-31) | Filtro pela data das vendas, cartões num recorte só, busca por produto |
+| C2 | [Sales 40](./completed/SPEC-40-MISSING-DAYS-SALES.md) | Backend | Concluída (2026-12-31) | Dias faltantes; atraso que desconta os dias sem vendas |
+| C3 | [Sales 41](./completed/SPEC-41-FRONT-HISTORY-SALES.md) | Frontend | Concluída (2026-12-31) | Histórico |
+| C4 | [Sales 42](./completed/SPEC-42-FRONT-POSTING-DETAIL-SALES.md) | Frontend | Concluída (2026-12-31) | Detalhe com os produtos vendidos |
+| C5 | [Sales 43](./completed/SPEC-43-CLEANUP-SALES.md) | Frontend, script e docs | Concluída (2026-12-31) | Restos da baixa de estoque |
+
 ### Série da troca de unidade
 
 Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md). Ordem e commits no [roteiro](../inventory/ROTEIRO-IMPLEMENTACAO-TROCA-DE-UNIDADE.md).
@@ -126,6 +150,8 @@ Prefixo `/api/v1/sales`, `Cache-Control: no-store`, `AdminContext` (exceto `GET 
 | `POST /links/undo` | Sales 18 |
 | `GET /closed-days`, `POST /closed-days`, `DELETE /closed-days/{day}` | Sales 26 |
 | `POST /postings/{posting_id}/overlap-confirmation` | Sales 27 |
+| `POST /postings/{posting_id}/value-confirmation` | Sales 31 |
+| `GET /missing-days` (planejada) | Sales 40 |
 
 ## 4. Referências
 

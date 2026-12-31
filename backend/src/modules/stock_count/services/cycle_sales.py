@@ -71,12 +71,15 @@ def cycle_sales(cycle: Cycle, summary: SalesSummary | None) -> CycleSales:
         out = CycleSalesOut(
             start=None, end=None, reasons=[SalesReason.SALES_DAY_UNCONFIRMED],
             unconfirmed_closings=[CodeRefOut(id=closing.execution_id, code=closing.code) for closing in unconfirmed],
-            missing_days=[], crossing_postings=[], overlaps=[], postings_without_value=[], covered_percent=None,
+            missing_days=[], crossing_postings=[], overlaps=[], postings_without_value=[], postings_incomplete_value=[],
+            covered_percent=None,
         )  # fmt: skip
         return CycleSales(cycle.total, None, None, None, out)
     reasons = [SalesReason(gap.value) for gap in summary.gaps]
     if summary.without_value:
         reasons.append(SalesReason.MISSING_VALUE)
+    if summary.incomplete_value:
+        reasons.append(SalesReason.INCOMPLETE_VALUE)
     revenue, covered = summary.revenue, summary.covered_revenue  # None with any of the reasons above
     if not reasons and revenue == 0:
         reasons.append(SalesReason.NO_REVENUE)  # reliable and zero: no percent (D2)
@@ -90,6 +93,7 @@ def cycle_sales(cycle: Cycle, summary: SalesSummary | None) -> CycleSales:
         crossing_postings=_postings(summary.crossing),
         overlaps=[SalesOverlapOut(first=_posting(a), second=_posting(b)) for a, b in summary.overlaps],
         postings_without_value=_postings(summary.without_value),
+        postings_incomplete_value=_postings(summary.incomplete_value),
         covered_percent=_percent(covered, revenue, _TENTH),
     )
     return CycleSales(cycle.total, revenue, covered, percent, out)

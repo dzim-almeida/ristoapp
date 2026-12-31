@@ -100,3 +100,27 @@ describe('the reasons of a cycle without CMV % (Stock-Count 61 · cases 02 and 0
     expect(rangesText([{ start: '2026-11-03', end: '2026-11-03' }])).toBe('03/11')
   })
 })
+
+describe('a revenue to be confirmed (Stock-Count 69)', () => {
+  const many = (count: number) => Array.from({ length: count }, (_, index) => ({ ...POSTING, id: `p-${index}`, code: `VD-2026-10${index}` }))
+
+  it('asks for the confirmation in each posting, linked by its code', () => {
+    // Stock-Count 69 · case 01
+    const value = sales({ reasons: ['incomplete_value'], postings_incomplete_value: [POSTING] })
+    expect(texts(value)).toEqual(['VD-2026-004 tem produtos sem valor de venda. Confirme o faturamento no lançamento.'])
+    expect(salesReasonLines(value, 'x')[0]!.parts[0]).toEqual({ code: 'VD-2026-004', postingId: 'p-4' })
+    expect(actions(value)).toEqual([])
+
+    const seven = sales({ reasons: ['incomplete_value'], postings_incomplete_value: many(7) })
+    expect(texts(seven)).toHaveLength(6)
+    expect(texts(seven)[5]).toBe('e mais 2')
+    expect(salesReasonShort('incomplete_value')).toBe('Faturamento a confirmar')
+  })
+
+  it('has the general text when an older API sends the reason without the postings', () => {
+    // Stock-Count 69 · case 02
+    expect(texts(sales({ reasons: ['incomplete_value'], postings_incomplete_value: [] }))).toEqual([
+      'Não foi possível comparar com as vendas deste ciclo.',
+    ])
+  })
+})

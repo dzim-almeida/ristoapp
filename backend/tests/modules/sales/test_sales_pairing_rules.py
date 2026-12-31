@@ -6,10 +6,11 @@ from decimal import Decimal
 import pytest
 
 from src.core.errors import AppError
+from src.modules.inventory.public import ItemListOut, Unit
 from src.modules.recipes.public import RecipeListOut
 from src.modules.sales.schemas.links import ProductOut, ProductRowIn
 from src.modules.sales.services import pairing
-from src.modules.sales.services.similarity import suggest_recipe, trigram_similarity
+from src.modules.sales.services.similarity import best_match, trigram_similarity, trigrams
 from tests.modules.sales.test_sales_import_reading import CSV_SAMPLE, _parsed
 
 RECIPES = ["Pizza Grande", "Parmegiana de Frango", "Risotto de Camarão", "Lasanha Bolonhesa"]
@@ -21,6 +22,20 @@ def recipe(name: str, code: str = "REC-001") -> RecipeListOut:
 
 def fichas() -> list[RecipeListOut]:
     return [recipe(name, f"REC-{index:03d}") for index, name in enumerate(RECIPES, start=1)]
+
+
+def best(name: str, recipes: list[RecipeListOut]) -> tuple[RecipeListOut, Decimal] | None:
+    found = best_match(trigrams(name), pairing.recipe_candidates(recipes))
+    return None if found is None else (found[0].target, found[1])
+
+
+def suggestion_of(name: str, recipes: list[RecipeListOut], items: list | None = None):
+    candidates = pairing.recipe_candidates(recipes) + pairing.item_candidates(items or [])
+    return pairing.name_suggestion(name, candidates)
+
+
+def item(name: str) -> ItemListOut:
+    return ItemListOut.model_construct(id=uuid.uuid4(), name=name, unit=Unit.UN, is_active=True)
 
 
 def row(code: str = "1", name: str = "Produto", quantity: str = "1", unit_price: str | None = None, revenue: str | None = None) -> ProductRowIn:
@@ -57,21 +72,21 @@ def test_two_empty_names():
 
 def test_suggest_the_closest_recipe():
     """Case 03."""
-    found, similarity = suggest_recipe("PARMEGIANA FRANGO", fichas())
+    found, similarity = best("PARMEGIANA FRANGO", fichas())
 
     assert (found.name, similarity) == ("Parmegiana de Frango", Decimal("0.857"))
 
 
 def test_a_tie_goes_to_the_shorter_code():
     """Case 04."""
-    found, _ = suggest_recipe("Pizza", [recipe("Pizza", "REC-1000"), recipe("Pizza", "REC-002")])
+    found, _ = best("Pizza", [recipe("Pizza", "REC-1000"), recipe("Pizza", "REC-002")])
 
     assert found.code == "REC-002"
 
 
 def test_nothing_close_enough():
     """Case 05."""
-    assert suggest_recipe("COCA COLA LATA", fichas()) is None
+    assert best("COCA COLA LATA", fichas()) is None
 
 
 def test_the_pairing_order():
@@ -145,17 +160,17 @@ def test_the_sample_without_links():
 def test_confidence_thresholds(monkeypatch, similarity, confidence):
     """Case 12."""
     target = recipe("Alvo")
-    monkeypatch.setattr("src.modules.sales.services.similarity.trigram_similarity", lambda a, b: Decimal(similarity))
+    monkeypatch.setattr("src.modules.sales.services.similarity.set_similarity", lambda a, b: Decimal(similarity))
 
-    suggestion = pairing.recipe_suggestion("Outro nome", [target])
+    suggestion = suggestion_of("Outro nome", [target])
 
     assert (suggestion.confidence if suggestion else None) == confidence
 
 
 def test_half_portions_have_no_special_rule():
     """Case 13."""
-    half = pairing.recipe_suggestion("1/2 PIZZA GRANDE", fichas())
-    two_flavours = pairing.recipe_suggestion("PIZZA GRANDE 2 SABORES", fichas())
+    half = suggestion_of("1/2 PIZZA GRANDE", fichas())
+    two_flavours = suggestion_of("PIZZA GRANDE 2 SABORES", fichas())
 
     assert (half.similarity, half.confidence) == (Decimal("0.765"), "review")
     assert (two_flavours.similarity, two_flavours.confidence) == (Decimal("0.565"), "review")
@@ -165,3 +180,26 @@ def test_no_value():
     """Case 14."""
     assert pairing.is_no_value(row()) is True
     assert pairing.is_no_value(row(revenue="10.00")) is False
+
+
+@pytest.mark.parametrize(
+    ("name", "recipes", "items", "kind"),
+    [
+        ("COCA COLA LATA", ["Pizza Grande"], ["Coca-Cola lata"], "resale_item"),
+        ("COCA COLA LATA", ["Coca Cola Lata"], ["Coca Cola Lata"], "recipe"),  # a tie goes to the dish
+        ("SUCO DE UVA", ["Suco de Uva Integral Grande"], ["Suco de Uva"], "resale_item"),
+    ],
+)
+def test_the_best_of_recipes_and_resale_items(name, recipes, items, kind):
+    """Sales 34 · cases 01, 03 and 04."""
+    suggestion = suggestion_of(name, [recipe(n) for n in recipes], [item(n) for n in items])
+
+    assert (suggestion.kind, suggestion.confidence) == (kind, "high")
+    assert (suggestion.recipe is None, suggestion.item is None) == (kind != "recipe", kind != "resale_item")
+
+
+def test_ties_between_items_go_to_the_shorter_name():
+    """Sales 34 · §6.1."""
+    found = best_match(trigrams("Agua"), pairing.item_candidates([item("Agua  "), item("Agua")]))
+
+    assert found[0].name == "Agua"

@@ -14,7 +14,7 @@ from src.modules.sales.database.model import (
     SalePostingLine,
     SaleProductLink,
 )
-from src.modules.sales.services import planning
+from src.modules.sales.services import clock, planning
 from tests.modules.sales.conftest import SALES_URL, file_body, manual_body, recipe_line, resale_line, sold
 
 pytestmark = pytest.mark.anyio
@@ -82,11 +82,11 @@ async def test_items_by_name(client, as_admin, kitchen, make_recipe):
 
 @pytest.mark.parametrize(
     ("start", "end", "code"),
-    [(5, 0, "PERIOD_INVALID"), (-100, 0, "PERIOD_TOO_LONG"), (0, 3, "PERIOD_INVALID")],
+    [(5, 0, "PERIOD_INVALID"), (-100, 0, "PERIOD_TOO_LONG"), (0, 1, "PERIOD_INVALID")],
 )
 async def test_period_errors(client, as_admin, pizza_file, start, end, code):
     """Case 20."""
-    today = datetime.now(UTC).date()
+    today = clock.operational_today()
     body = pizza_file | {"period_start": (today + timedelta(days=start)).isoformat(), "period_end": (today + timedelta(days=end)).isoformat()}
 
     response = await client.post(URL, json=body, headers=as_admin)
@@ -120,7 +120,7 @@ async def test_a_reversed_file_is_a_notice(client, as_admin, pizza_file, make_po
 
 async def test_overlaps(client, as_admin, pizza_file, make_posting, admin_a):
     """Case 23."""
-    today = datetime.now(UTC).date()
+    today = clock.operational_today()
     confirmed = await make_posting(period_start=today, period_end=today)
     await make_posting(
         period_start=today, period_end=today, status="reversed", reversed_at=datetime.now(UTC),
@@ -261,6 +261,134 @@ async def test_queries_do_not_grow_with_products(client, as_admin, kitchen, make
         few = len(statements)
         statements.clear()
         await preview(client, as_admin, file_body(*(sold(str(n), f"P{n}", "1") for n in range(1, 170))))
+        many = len(statements)
+    finally:
+        event.remove(engine, "before_cursor_execute", count)
+
+    assert few > 0
+    assert few == many
+
+
+# --- the partial review of the one-page posting (Sales 35 §10) -------------------------------
+
+
+async def partial(client, headers, body: dict, query: str = "partial=true"):
+    return await client.post(f"{URL}?{query}", json=body, headers=headers)
+
+
+@pytest.fixture
+async def three_sold(kitchen, link_recipe, make_link):
+    """A pizza and a placeholder already linked; a third product without a link."""
+    await link_recipe("1577", kitchen["pizza"])
+    await make_link(key="2", code="2", name="RODIZIO")
+    return file_body(
+        sold("001577", "PIZZA GRANDE", "10", "400.00"), sold("2", "RODIZIO", "1", "100.00"), sold("9", "COUVERT", "1", "500.00")
+    )
+
+
+async def test_partial_review_leaves_the_pending_out(client, as_admin, three_sold):
+    """Case 01."""
+    response = await partial(client, as_admin, three_sold)
+
+    assert response.status_code == 200, response.text
+    data = response.json()["data"]
+    assert data["pending_products"] == 1
+    assert (data["summary"]["products"], data["summary"]["posted_products"], data["summary"]["ignored_products"]) == (3, 1, 1)
+    assert by_name(data)["Farinha"]["requested"] == "3.000"
+    assert data["coverage"]["revenue"] == {"covered": "400.00", "total": "1000.00", "percent": "40.0"}
+    assert data["coverage"]["units"]["total"] == "12.000"
+
+
+async def test_partial_review_with_nothing_linked(client, as_admin, kitchen):
+    """Case 02."""
+    response = await partial(client, as_admin, file_body(sold("9", "X", "1")))
+
+    assert response.status_code == 200, response.text
+    data = response.json()["data"]
+    assert (data["items"], data["pending_products"], data["summary"]["consumption_value"]) == ([], 1, "0.00")
+
+
+async def test_everything_ignored_partial_and_full(client, as_admin, kitchen, make_link):
+    """Case 03."""
+    await make_link(key="2", code="2", name="RODIZIO")
+    body = file_body(sold("2", "RODIZIO", "1"))
+
+    loose = await partial(client, as_admin, body)
+    strict = await client.post(URL, json=body, headers=as_admin)
+
+    assert (loose.status_code, loose.json()["data"]["items"], loose.json()["data"]["pending_products"]) == (200, [], 0)
+    assert (strict.status_code, error(strict)["code"]) == (422, "NOTHING_TO_POST")
+
+
+async def test_partial_equals_full_when_everything_is_linked(client, as_admin, pizza_file):
+    """Case 04."""
+    full = await preview(client, as_admin, pizza_file)
+    loose = (await partial(client, as_admin, pizza_file)).json()["data"]
+
+    assert loose == full
+    assert full["pending_products"] == 0
+
+
+async def test_a_pending_product_without_value_is_asked(client, as_admin, kitchen, pizza_file):
+    """Case 05."""
+    body = file_body(sold("001577", "PIZZA GRANDE", "1", "40.00"), sold("9", "COUVERT", "3", None))
+
+    data = (await partial(client, as_admin, body)).json()["data"]
+
+    assert data["missing_value"]["count"] == 1
+    assert data["missing_value"]["products"] == [{"code": "9", "name": "COUVERT", "quantity": "3", "unread": False}]
+
+
+async def test_only_the_review_takes_a_partial(client, as_admin, db_session, three_sold):
+    """Case 06."""
+    strict = await client.post(URL, json=three_sold, headers=as_admin)
+    posting = await client.post(f"{SALES_URL}/postings?partial=true", json=three_sold, headers=as_admin)
+
+    assert [(r.status_code, error(r)["code"]) for r in (strict, posting)] == [(409, "PRODUCT_NOT_LINKED")] * 2
+    assert await db_session.scalar(select(func.count()).select_from(SalePosting)) == 0
+
+
+async def test_the_partial_parameter(client, as_admin, pizza_file):
+    """Case 07."""
+    invalid = await partial(client, as_admin, pizza_file, "partial=talvez")
+    unknown = await partial(client, as_admin, pizza_file, "outro=1")
+
+    assert (invalid.status_code, error(invalid)["code"]) == (422, "VALIDATION_ERROR")
+    assert unknown.status_code == 200
+
+
+async def test_a_link_of_another_company_is_pending(client, as_admin, make_link, company_b, admin_b, kitchen):
+    """Case 08."""
+    await make_link(company_b, created_by=admin_b[0].id, key="7", code="7", name="RODIZIO")
+
+    data = (await partial(client, as_admin, file_body(sold("7", "RODIZIO", "1")))).json()["data"]
+
+    assert data["pending_products"] == 1
+
+
+async def test_partial_roles(client, as_stockist, as_cook, pizza_file):
+    """Case 09."""
+    for headers in (as_stockist, as_cook):
+        response = await partial(client, headers, pizza_file)
+        assert (response.status_code, error(response)["code"]) == (403, "FORBIDDEN_ROLE")
+
+
+async def test_queries_do_not_grow_with_pending_products(client, as_admin, pizza_file, db_session):
+    """Case 12."""
+    statements = []
+
+    def count(*args):
+        statements.append(1)
+
+    pending = [sold(str(n), f"P{n}", "1") for n in range(100, 150)]
+    body = pizza_file | {"rows": pizza_file["rows"] + pending}
+    engine = db_session.bind.sync_engine
+    event.listen(engine, "before_cursor_execute", count)
+    try:
+        assert (await partial(client, as_admin, pizza_file)).status_code == 200
+        few = len(statements)
+        statements.clear()
+        assert (await partial(client, as_admin, body)).status_code == 200
         many = len(statements)
     finally:
         event.remove(engine, "before_cursor_execute", count)

@@ -11,6 +11,7 @@ import { BaseTooltipProvider } from '@/shared/components'
 import { POSTING_ROUTE_NAME, SALES_ROUTE_NAME } from '../constants'
 import { OVERLAP, postingDetail } from '../fixtures'
 import { salesService } from '../service'
+import { formatDateAt } from '../utils'
 import PostingDetailView from './PostingDetailView.vue'
 
 let router: Router
@@ -18,13 +19,13 @@ let queryClient: QueryClient
 let wrapper: VueWrapper | undefined
 const stub = { render: () => null }
 
-async function mountView({ state = {} } = {}) {
+async function mountView(query: Record<string, string> = {}) {
   const routes: RouteRecordRaw[] = [
     { path: '/vendas', name: SALES_ROUTE_NAME, component: stub },
     { path: '/vendas/:postingId', name: POSTING_ROUTE_NAME, component: PostingDetailView },
   ]
   router = createRouter({ history: createMemoryHistory(), routes })
-  await router.push({ name: POSTING_ROUTE_NAME, params: { postingId: postingDetail().id }, state })
+  await router.push({ name: POSTING_ROUTE_NAME, params: { postingId: postingDetail().id }, query })
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   wrapper = mount(
     { render: () => h(BaseTooltipProvider, () => h(PostingDetailView)) },
@@ -50,8 +51,40 @@ afterEach(() => {
 })
 
 const cancelButton = () => wrapper!.get('[data-part="cancel"]')
+const tabs = () => wrapper!.findAll('[role="radio"]')
 
 describe('PostingDetailView', () => {
+  it('opens on the sold products and keeps the chosen tab in the URL', async () => {
+    // Sales 42 · case 05
+    await mountView()
+    expect(wrapper!.get('[role="radiogroup"]').attributes('aria-label')).toBe('Conteúdo do lançamento')
+    expect(tabs().map((tab) => tab.text())).toEqual(['Produtos vendidos (3)', 'Consumo esperado (7)'])
+    expect(wrapper!.get('caption').text()).toBe('Produtos vendidos')
+
+    await tabs()[1]!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ aba: 'consumo' })
+    expect(wrapper!.get('caption').text()).toBe('Consumo esperado por insumo')
+
+    await tabs()[0]!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({})
+    wrapper!.unmount()
+
+    await mountView({ aba: 'consumo' })
+    expect(wrapper!.get('caption').text()).toBe('Consumo esperado por insumo')
+  })
+
+  it('shows skeletons for the cards and the table while loading', async () => {
+    // Sales 42 · case 05
+    vi.mocked(salesService.getPosting).mockReturnValue(new Promise(() => {}))
+    await mountView()
+
+    const loading = wrapper!.get('[role="status"]')
+    expect(loading.findAll('[data-part="loading-card"]')).toHaveLength(4)
+    expect(loading.find('[data-part="loading-table"]').exists()).toBe(true)
+  })
+
   it('shows the result of the frame K03: nothing left the stock, expected consumption only', async () => {
     // Sales 21 · case 18
     await mountView()
@@ -60,26 +93,33 @@ describe('PostingDetailView', () => {
     expect(wrapper!.get('[data-part="status"]').text()).toBe('Confirmado')
     expect(cancelButton().text()).toBe('Cancelar lançamento')
     expect(wrapper!.get('[data-part="no-write-off"]').text()).toBe(
-      'Este lançamento não baixou nada do estoque. Ele entra na comparação das contagens que cobrem 03/11 a 09/11, como consumo esperado.',
+      'Este lançamento não mudou o estoque. O consumo esperado é o que as fichas do dia pedem para esses produtos.',
+    )
+    expect(wrapper!.get('[data-part="subtitle"]').text()).toBe(
+      `Vendas de 03/11 a 09/11/2026 · lançado em ${formatDateAt(postingDetail().confirmed_at)} por Carlos André · curva_abc_de_vendas_09_11_2026.xlsx`,
     )
     const cards = wrapper!.findAllComponents({ name: 'BaseStatCard' }).map((card) => [card.props('label'), card.props('value'), card.props('caption')])
     expect(cards).toEqual([
+      ['Faturamento', 'R$ 18.478,00', '92% com ficha ou revenda'],
       ['Consumo esperado', 'R$ 18.432,50', '7 insumos'],
-      ['Cobertura da receita', '92%', '88% das unidades'],
+      ['Produtos vendidos', 3, '1 ignorado'],
       ['Período', '7 dias', '03/11 a 09/11/2026'],
-      ['Produtos do caixa', 3, '1 ignorado'],
     ])
-    expect(wrapper!.findAll('thead th').map((header) => header.text())).toEqual(['Insumo', 'Esperado', 'Valor'])
+    expect(wrapper!.findAll('thead th').map((header) => header.text())).toEqual([
+      'Produto', 'Quantidade', 'Preço médio', 'Faturamento', 'Ligado a',
+    ])
     expect(wrapper!.text()).not.toMatch(/divergência|Abaixo do mínimo|Saldo/)
   })
 
-  it('says the posting was confirmed when coming from the review, and shows a reversal without actions', async () => {
-    // Sales 14 · case 22; Sales 21 · case 18 ("Cancelado")
-    await mountView({ state: { confirmed: 'VD-2026-007' } })
-    expect(wrapper!.get('[data-part="confirmed"]').text()).toBe('Lançamento VD-2026-007 confirmado.')
-    expect(router.options.history.state.confirmed).toBeNull()
-    wrapper!.unmount()
+  it('has no notice of a confirmation: the posting page already showed the result', async () => {
+    // Sales 38 · case 06
+    await mountView()
+    expect(wrapper!.find('[data-part="confirmed"]').exists()).toBe(false)
+    expect(wrapper!.text()).not.toContain('Lançamento VD-2026-007 confirmado.')
+  })
 
+  it('shows a reversal without actions', async () => {
+    // Sales 21 · case 18 ("Cancelado")
     vi.mocked(salesService.getPosting).mockResolvedValue(
       postingDetail({
         status: 'reversed',
@@ -90,7 +130,6 @@ describe('PostingDetailView', () => {
     expect(wrapper!.get('[data-part="status"]').text()).toBe('Cancelado')
     expect(wrapper!.get('[data-part="reversed"]').text()).toBe('Cancelado em 16/11/2026 às 10:02 por Marcos Silva. Justificativa: Arquivo do dia errado.')
     expect(wrapper!.find('[data-part="cancel"]').exists()).toBe(false)
-    expect(wrapper!.find('[data-part="confirmed"]').exists()).toBe(false)
   })
 
   it('does not repeat the final period of a justification', async () => {
@@ -142,7 +181,7 @@ describe('PostingDetailView', () => {
     async function cancelWith(reason = 'Arquivo do caixa de outra semana, enviado por engano') {
       await cancelButton().trigger('click')
       await flushPromises()
-      const field = dialog().querySelector<HTMLInputElement>('input[name="reason"]')!
+      const field = dialog().querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!
       field.value = reason
       field.dispatchEvent(new Event('input'))
       await flushPromises()
@@ -162,7 +201,7 @@ describe('PostingDetailView', () => {
       await flushPromises()
       expect(dialog().textContent).toContain('Vendas de 03/11 a 09/11/2026 · 7 insumos')
       vi.mocked(salesService.getPosting).mockResolvedValue(cancelled)
-      const field = dialog().querySelector<HTMLInputElement>('input[name="reason"]')!
+      const field = dialog().querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!
       field.value = 'Arquivo do caixa de outra semana'
       field.dispatchEvent(new Event('input'))
       await flushPromises()
@@ -186,6 +225,82 @@ describe('PostingDetailView', () => {
 
       expect(dialog().querySelector('[data-part="reverse-error"]')!.textContent).toContain('Este lançamento já foi cancelado.')
       expect(salesService.getPosting).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  describe('revenue to be confirmed (Sales 32)', () => {
+    const open = () => postingDetail({ missing_value_products: 3, value_pending: true })
+    const done = () =>
+      postingDetail({
+        missing_value_products: 3,
+        value_confirmed_at: new Date(2026, 11, 30, 9, 12).toISOString(),
+        value_confirmed_by_name: 'Rafael Souza',
+      })
+    const alert = () => wrapper!.find('[data-part="value-pending"]')
+
+    it('confirms from the detail, says so and shows who did it', async () => {
+      // Sales 32 · case 10
+      vi.mocked(salesService.getPosting).mockResolvedValueOnce(open()).mockResolvedValue(done())
+      const confirm = vi.spyOn(salesService, 'confirmValue').mockResolvedValue(done())
+      await mountView()
+      const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+
+      expect(alert().text()).toContain('Faturamento a confirmar')
+      expect(alert().text()).toContain(
+        '3 produtos deste lançamento estão sem valor de venda. O faturamento de R$ 18.478,00 não inclui esses produtos.',
+      )
+      expect(wrapper!.get('[data-part="result-cards"]').text()).toContain('A confirmar')
+
+      await alert().get('button').trigger('click')
+      await flushPromises()
+
+      expect(confirm).toHaveBeenCalledWith(postingDetail().id)
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sales'] })
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['stock-count'] })
+      expect(alert().exists()).toBe(false)
+      expect(wrapper!.get('[data-part="notice"]').text()).toBe('Faturamento de VD-2026-007 confirmado.')
+      // The button used is gone: the title takes the focus
+      await new Promise((resolve) => setTimeout(resolve, 120))
+      expect(document.activeElement?.id).toBe('posting-title')
+      expect(wrapper!.get('[data-part="value-confirmed"]').text()).toBe(
+        'Faturamento confirmado por Rafael Souza em 30/12/2026 às 09:12, com 3 produtos sem valor.',
+      )
+    })
+
+    it.each([
+      [new ApiError(409, 'POSTING_ALREADY_REVERSED', 'Already reversed.'), 'O lançamento mudou. Os dados foram atualizados.', 2],
+      [new ApiError(404, 'POSTING_NOT_FOUND', 'Not found.'), 'O lançamento mudou. Os dados foram atualizados.', 2],
+      [new ApiError(404, 'NOT_FOUND', 'Not found.'), 'Não foi possível confirmar. Tente de novo.', 1],
+    ])('explains %s', async (error, message, reads) => {
+      // Sales 32 · case 10
+      vi.mocked(salesService.getPosting).mockResolvedValue(open())
+      vi.spyOn(salesService, 'confirmValue').mockRejectedValue(error)
+      await mountView()
+
+      await alert().get('button').trigger('click')
+      await flushPromises()
+
+      expect(wrapper!.get('[data-part="notice"]').text()).toBe(message)
+      expect(salesService.getPosting).toHaveBeenCalledTimes(reads)
+    })
+
+    it('writes one product in the singular and offers no button on a cancelled posting', async () => {
+      // Sales 32 · case 10
+      vi.mocked(salesService.getPosting).mockResolvedValue(postingDetail({ missing_value_products: 1, value_pending: true }))
+      await mountView()
+      expect(alert().text()).toContain('1 produto deste lançamento está sem valor de venda.')
+      wrapper!.unmount()
+
+      vi.mocked(salesService.getPosting).mockResolvedValue(
+        postingDetail({
+          missing_value_products: 1,
+          value_pending: true,
+          status: 'reversed',
+          reversal: { reversed_at: '2026-11-16T13:02:00Z', reversed_by_name: 'Marcos Silva', reason: 'Arquivo errado' },
+        }),
+      )
+      await mountView()
+      expect(alert().exists()).toBe(false)
     })
   })
 
@@ -229,7 +344,7 @@ describe('PostingDetailView', () => {
     )
     await mountView()
     expect(wrapper!.get('[data-part="no-value"]').text()).toBe(
-      'Este lançamento não tem valor de venda, e por isso o CMV % das contagens desses dias não aparece. Para incluir o valor, cancele e lance de novo.',
+      'Este lançamento não tem faturamento. Para incluir, cancele e lance de novo com o valor.',
     )
   })
 

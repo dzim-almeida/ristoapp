@@ -7,7 +7,7 @@ import { ITEM_GONE, MARK_ERROR, salesKeys } from '../constants'
 import { salesService } from '../service'
 import { usePostingDraftStore } from '../store'
 import type { ManualKind, ProductOption } from '../types'
-import { countFilled, manualKey, missingQuantity } from '../utils'
+import { manualKey } from '../utils'
 
 /**
  * The lines of the manual entry (Sales 13 §10): adding, removing and typing are local; only
@@ -22,8 +22,6 @@ export function useManualLines() {
   const markError = ref<string | null>(null)
 
   const lines = computed(() => draft.manualLines)
-  const filled = computed(() => countFilled(draft.manualLines))
-  const missing = computed(() => missingQuantity(draft.manualLines))
 
   function addLine(kind: ManualKind, option: Pick<ProductOption, 'id' | 'name' | 'subtitle'>): string {
     const key = manualKey(kind, option.id)
@@ -55,8 +53,6 @@ export function useManualLines() {
 
   return {
     lines,
-    filled,
-    missing,
     marking,
     markError,
     add,
