@@ -138,6 +138,8 @@ class ItemGroupRef:
     id: uuid.UUID
     name: str
     color_position: int | None  # None only for the system group (Preparos); without a default on purpose
+    counts_in_cmv: bool  # the mark of now, not the one of an older count (Inventory 72)
+    is_system: bool  # the group of the semi-prepared items
 
 
 async def get_item_groups(
@@ -147,8 +149,8 @@ async def get_item_groups(
     Reads only; ids of another company or unknown ones are absent."""
     rows = await repository.get_item_group_refs(session, company_id=ctx.company_id, item_ids=list(set(item_ids)))
     return {
-        item_id: ItemGroupRef(id=group_id, name=name, color_position=color_position)
-        for item_id, (group_id, name, color_position) in rows.items()
+        item_id: ItemGroupRef(group_id, name, color_position, counts_in_cmv, is_system)
+        for item_id, (group_id, name, color_position, counts_in_cmv, is_system) in rows.items()
     }
 
 
@@ -160,8 +162,8 @@ async def get_group_refs(
     The system group (Preparos) is a group like the others."""
     rows = await repository.get_group_refs(session, company_id=ctx.company_id, group_ids=list(set(group_ids)))
     return {
-        group_id: ItemGroupRef(id=group_id, name=name, color_position=color_position)
-        for group_id, (name, color_position) in rows.items()
+        group_id: ItemGroupRef(group_id, name, color_position, counts_in_cmv, is_system)
+        for group_id, (name, color_position, counts_in_cmv, is_system) in rows.items()
     }
 
 

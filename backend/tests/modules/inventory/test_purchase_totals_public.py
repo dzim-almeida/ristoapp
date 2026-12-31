@@ -194,6 +194,19 @@ async def test_a_changed_unit_is_one_item(db_session, count_ctx, flour, buy, rep
     assert table(rows) == {(0, units.id, north.id): (D(125), D(125), D(30))}
 
 
+async def test_how_many_purchases_gave_the_price(db_session, count_ctx, flour, buy, undo, replace_item, make_supplier):
+    """Inventory 72 · cases 18 and 19: the ones never reversed, before and after a change of unit."""
+    north = await make_supplier(name="Norte")
+    await buy(flour, "80.00", "4000", B0, north)
+    await undo(flour, await buy(flour, "10.00", "1000", B0, north), B1)
+    [before] = await get_purchase_totals(db_session, count_ctx, breaks=[B0])
+    units = await replace_item(flour, "un", "10000", "50")
+    await buy(units, "45.00", "10", B0, north)
+    [after] = await get_purchase_totals(db_session, count_ctx, breaks=[B0])
+
+    assert (before.purchases, after.purchases) == (1, 2)
+
+
 async def test_an_old_purchase_all_reversed_keeps_zero(db_session, count_ctx, flour, buy, undo, replace_item):
     """§6.3: a quantity of zero is not converted into the smallest step."""
     await undo(flour, await buy(flour, "80.00", "4000", B0), B1)

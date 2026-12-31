@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração e sem rota |
-| Dependências | [Inventory 66](./completed/SPEC-66-GROUP-COLOR-POSITION-INVENTORY.md), [Inventory 67](./completed/SPEC-67-PURCHASE-TOTALS-REFERENCE-PRICE-INVENTORY.md) |
-| Bloqueia     | [Dashboard 02](../dashboard/SPEC-02-CMV-DASHBOARD.md), [Dashboard 05](../dashboard/SPEC-05-PURCHASES-DASHBOARD.md) |
-| Referência   | [Especificação do Painel](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.1, §4.4 e §5; Figma telas 3, 4 e 9 ([`LINKS.md`](../../docs/dashboard/figma/LINKS.md)) |
+| Dependências | [Inventory 66](./SPEC-66-GROUP-COLOR-POSITION-INVENTORY.md), [Inventory 67](./SPEC-67-PURCHASE-TOTALS-REFERENCE-PRICE-INVENTORY.md) |
+| Bloqueia     | [Dashboard 02](../../dashboard/SPEC-02-CMV-DASHBOARD.md), [Dashboard 05](../../dashboard/SPEC-05-PURCHASES-DASHBOARD.md) |
+| Referência   | [Especificação do Painel](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.1, §4.4 e §5; Figma telas 3, 4 e 9 ([`LINKS.md`](../../../docs/dashboard/figma/LINKS.md)) |
 
 ---
 
@@ -90,8 +90,8 @@ Nota de revisão na Inventory 66 (`ItemGroupRef`) e na 67 (`PurchaseTotal`) ao c
 
 ## 9. Critérios de aceite
 
-- [ ] Casos da §10 verdes, com `test_count_reads.py`, `test_item_group_colors.py`, `test_purchase_totals_public.py` e `test_architecture.py` (só estes; a suíte completa roda no fim do lote).
-- [ ] `get_recent_purchases` faz o mesmo número de consultas com 3 e com 40 insumos.
+- [x] Casos da §10 verdes, com `test_count_reads.py`, `test_item_group_colors.py`, `test_purchase_totals_public.py` e `test_architecture.py` (só estes; a suíte completa roda no fim do lote).
+- [x] `get_recent_purchases` faz o mesmo número de consultas com 3 e com 40 insumos.
 
 ## 10. Casos de teste
 

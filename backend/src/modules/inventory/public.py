@@ -121,11 +121,13 @@ from src.modules.inventory.services.purchase_reads import (
     ItemSupplierLink,
     LastPurchase,
     PurchaseTotal,
+    RecentPurchase,
     SupplierLastPurchase,
     SupplierSummary,
     get_item_supplier_links,
     get_last_purchases,
     get_purchase_totals,
+    get_recent_purchases,
     get_supplier_last_purchases,
     get_supplier_summaries,
 )
@@ -427,6 +429,9 @@ __all__ = [
     "SupplierLastPurchase",
     "get_purchase_totals",
     "get_supplier_last_purchases",
+    # The two latest purchases of each item, for the dashboard (Inventory 72)
+    "RecentPurchase",
+    "get_recent_purchases",
     # Losses by cause, for the dashboard (Inventory 71)
     "LossReason",
     "LossTotal",

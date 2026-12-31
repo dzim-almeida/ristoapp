@@ -8,6 +8,8 @@
 | Bloqueia     | "Preço dos insumos" e "Fornecedores" do Painel (lote 2) |
 | Referência   | [Especificação do Painel](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §3.2, §4.4 e §4.5; [visão](../../../docs/dashboard/VISAO-DE-NEGOCIO.md) §3.1 |
 
+> **Revisão (2026-12-31), Inventory 72:** `PurchaseTotal` ganhou `purchases`, o número de entradas nunca estornadas da linha.
+
 ---
 
 ## 1. Objetivo

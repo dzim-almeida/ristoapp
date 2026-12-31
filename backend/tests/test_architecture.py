@@ -332,6 +332,9 @@ INVENTORY_PUBLIC_API = {
     "LossReason",
     "LossTotal",
     "get_loss_totals",
+    # The two latest purchases of each item, for the dashboard (Inventory 72)
+    "RecentPurchase",
+    "get_recent_purchases",
     # Purchases by item and supplier, for the dashboard (Inventory 67)
     "PurchaseTotal",
     "SupplierLastPurchase",

@@ -827,33 +827,36 @@ async def list_countable_item_ids(
     return list(await session.scalars(stmt))
 
 
+# What ItemGroupRef holds besides the id
+_GROUP_REF = (InventoryGroup.name, InventoryGroup.color_position, InventoryGroup.counts_in_cmv, InventoryGroup.is_system)
+
+
 async def get_group_refs(
     session: AsyncSession, *, company_id: uuid.UUID, group_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, tuple[str, int | None]]:
-    """{group: (name, color position)} of the company's groups among the given ids; another company's
+) -> dict[uuid.UUID, tuple[str, int | None, bool, bool]]:
+    """{group: (name, color position, counts in the CMV, system group)} of the company's groups among the given ids; another company's
     or unknown ids are absent."""
     if not group_ids:
         return {}
-    stmt = select(InventoryGroup.id, InventoryGroup.name, InventoryGroup.color_position).where(
+    stmt = select(InventoryGroup.id, *_GROUP_REF).where(
         InventoryGroup.company_id == company_id, InventoryGroup.id.in_(group_ids)
     )
-    return {group_id: (name, position) for group_id, name, position in (await session.execute(stmt)).all()}
+    return {group_id: tuple(ref) for group_id, *ref in (await session.execute(stmt)).all()}
 
 
 async def get_item_group_refs(
     session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, tuple[uuid.UUID, str, int | None]]:
-    """{item: (group id, group name, color position)} of the company's items; the ones of another
+) -> dict[uuid.UUID, tuple[uuid.UUID, str, int | None, bool, bool]]:
+    """{item: (group id, group name, color position, counts in the CMV, system group)} of the company's items; the ones of another
     company are absent."""
     if not item_ids:
         return {}
     stmt = (
-        select(InventoryItem.id, InventoryGroup.id, InventoryGroup.name, InventoryGroup.color_position)
+        select(InventoryItem.id, InventoryGroup.id, *_GROUP_REF)
         .join(InventoryGroup, and_(InventoryGroup.id == InventoryItem.group_id, InventoryGroup.company_id == company_id))
         .where(InventoryItem.company_id == company_id, InventoryItem.id.in_(item_ids))
     )
-    rows = (await session.execute(stmt)).all()
-    return {item_id: (group_id, name, color_position) for item_id, group_id, name, color_position in rows}
+    return {item_id: tuple(ref) for item_id, *ref in (await session.execute(stmt)).all()}
 
 
 async def has_cmv_group(session: AsyncSession, *, company_id: uuid.UUID) -> bool:
@@ -2404,6 +2407,7 @@ class PurchaseTotalRow:
     received_value: Decimal
     priced_value: Decimal
     priced_quantity: Decimal  # base units
+    purchases: int  # the Entradas behind priced_*
 
 
 async def purchase_totals(
@@ -2424,6 +2428,7 @@ async def purchase_totals(
             func.coalesce(func.sum(StockMovement.total_value), 0),
             func.coalesce(func.sum(StockMovement.total_value).filter(never_reversed), 0),
             func.coalesce(func.sum(StockMovement.quantity).filter(never_reversed), 0),
+            func.count().filter(never_reversed),
         )
         .outerjoin(original, original.id == StockMovement.reversal_of_id)
         .outerjoin(reversal, reversal.reversal_of_id == StockMovement.id)  # one at most: no line repeats
@@ -2435,6 +2440,41 @@ async def purchase_totals(
         .group_by(segment, StockMovement.item_id, supplier)
     )
     return [PurchaseTotalRow(*row) for row in (await session.execute(stmt)).tuples()]
+
+
+@dataclass(frozen=True, slots=True)
+class RecentPurchaseRow:
+    item_id: uuid.UUID
+    unit_cost: Decimal
+    quantity: Decimal  # base units
+    received_at: datetime
+    entry_number: int
+
+
+async def recent_purchases(
+    session: AsyncSession, *, company_id: uuid.UUID, per_item: int
+) -> list[RecentPurchaseRow]:
+    """The `per_item` latest Entradas never reversed of each item ever bought, by the date of the fact and
+    then by the ledger (Inventory 72 §6). One query."""
+    reversal = aliased(StockMovement)
+    place = func.row_number().over(
+        partition_by=StockMovement.item_id, order_by=(StockMovement.effective_at.desc(), StockMovement.entry_number.desc())
+    )
+    ranked = (
+        select(
+            StockMovement.item_id, StockMovement.unit_cost, StockMovement.quantity, StockMovement.effective_at,
+            StockMovement.entry_number, place.label("place"),
+        )
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.movement_type == MovementType.PURCHASE,
+            ~exists().where(reversal.reversal_of_id == StockMovement.id),
+        )
+        .subquery()
+    )  # fmt: skip
+    columns = [ranked.c[name] for name in ("item_id", "unit_cost", "quantity", "effective_at", "entry_number")]
+    rows = await session.execute(select(*columns).where(ranked.c.place <= per_item))
+    return [RecentPurchaseRow(*row) for row in rows.tuples()]
 
 
 @dataclass(frozen=True, slots=True)

@@ -104,9 +104,10 @@ async def test_two_creations_at_once_take_different_positions(committed_company,
 async def test_the_group_of_an_item_brings_its_position(
     db_session, count_ctx, company_b, make_item_group, make_item, make_category
 ):
-    """Case 08."""
+    """Case 08; Inventory 72 · case 01: and whether it counts in the CMV and is the system group."""
     await make_item_group(name="Carnes")
     drinks = await make_item_group(name="Bebidas")
+    drinks.counts_in_cmv = False
     system = await make_item_group(name="Preparos", is_system=True)
     water = await make_item(name="Água", group=drinks)
     sauce = await make_item(name="Molho", kind="semi_prepared", group=system)
@@ -115,8 +116,10 @@ async def test_the_group_of_an_item_brings_its_position(
     refs = await get_item_groups(db_session, count_ctx, [water.id, sauce.id, other.id])
 
     assert refs == {
-        water.id: ItemGroupRef(id=drinks.id, name="Bebidas", color_position=drinks.color_position),
-        sauce.id: ItemGroupRef(id=system.id, name="Preparos", color_position=None),
+        water.id: ItemGroupRef(
+            id=drinks.id, name="Bebidas", color_position=drinks.color_position, counts_in_cmv=False, is_system=False
+        ),
+        sauce.id: ItemGroupRef(id=system.id, name="Preparos", color_position=None, counts_in_cmv=True, is_system=True),
     }
     assert drinks.color_position is not None
 

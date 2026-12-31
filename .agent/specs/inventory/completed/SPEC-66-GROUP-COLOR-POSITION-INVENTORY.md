@@ -12,6 +12,8 @@
 
 > **Revisão (2026-12-31), união com a `develop`:** `get_group_refs` (Inventory 65) também devolve `color_position`. O grupo de sistema citado aqui como "Produção" se chama "Preparos" ([Inventory 70](./SPEC-70-PREPARO-NAMING-INVENTORY.md)).
 
+> **Revisão (2026-12-31), Inventory 72:** `ItemGroupRef` ganhou `counts_in_cmv` e `is_system`.
+
 ---
 
 ## 1. Objetivo

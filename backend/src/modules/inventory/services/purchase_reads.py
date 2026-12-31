@@ -1,7 +1,7 @@
 """What the purchasing module reads of the inventory (Inventory 55, purchasing decisions 4, 7, 10, 11 and 19):
 the suppliers linked to each item, the last purchase of each item and the summary of each supplier. And
-what the dashboard reads of the purchases (Inventory 67): the totals by item and supplier, and the last
-purchase from each supplier before a moment.
+what the dashboard reads of the purchases (Inventory 67 and 72): the totals by item and supplier, the last
+purchase from each supplier before a moment, and the two latest of each item.
 
 Reads only: no lock, no commit. The rules (which supplier to suggest, which price to use) are the
 caller's; the inventory only reads. Suppliers are read through the bridge (Inventory 52 §6.7)."""
@@ -66,6 +66,7 @@ class PurchaseTotal:
     received_value: Decimal  # R$, reversals dated in the segment included; may be negative
     priced_value: Decimal  # R$ of the Entradas never reversed
     priced_quantity: Decimal  # their quantity, in the base unit of item_id
+    purchases: int  # how many they are (Inventory 72)
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,6 +79,16 @@ class SupplierLastPurchase:
     quantity_base: Decimal
     received_at: datetime  # date of the fact
     entry_number: int  # breaks a tie of dates
+
+
+@dataclass(frozen=True, slots=True)
+class RecentPurchase:
+    """An Entrada never reversed of an item, from any supplier (Inventory 72)."""
+
+    item_id: uuid.UUID  # the newest item of the family
+    unit_cost: Decimal  # R$ per base unit of item_id, 8 places
+    quantity_base: Decimal
+    received_at: datetime  # date of the fact
 
 
 async def get_item_supplier_links(
@@ -187,6 +198,7 @@ async def get_purchase_totals(
             received_value=row.received_value + (before.received_value if before else 0),
             priced_value=row.priced_value + (before.priced_value if before else 0),
             priced_quantity=quantity + (before.priced_quantity if before else 0),
+            purchases=row.purchases + (before.purchases if before else 0),
         )
     return list(totals.values())
 
@@ -222,3 +234,29 @@ async def get_supplier_last_purchases(
             )
         )
     return found
+
+
+async def get_recent_purchases(
+    session: AsyncSession, ctx: TenantContext
+) -> dict[uuid.UUID, tuple[RecentPurchase, ...]]:
+    """The two latest Entradas never reversed of each item ever bought, the latest first, by the date of the
+    fact (Inventory 72): the price of now and the one before it. An item that changed its unit comes as the
+    newest of its family. Two queries, whatever the items; no lock."""
+    rows = await repository.recent_purchases(session, company_id=ctx.company_id, per_item=2)
+    lineage = await get_item_lineage(session, ctx)
+    found: dict[uuid.UUID, list[RecentPurchase]] = {}
+    for row in sorted(rows, key=lambda row: (row.received_at, row.entry_number), reverse=True):
+        newest = lineage.newest(row.item_id)
+        purchases = found.setdefault(newest, [])
+        if len(purchases) == 2:
+            continue
+        conversion = lineage.conversion(row.item_id, newest)
+        purchases.append(
+            RecentPurchase(
+                item_id=newest,
+                unit_cost=conversion.unit_cost(row.unit_cost) if conversion else row.unit_cost,
+                quantity_base=conversion.quantity_above_zero(row.quantity) if conversion else row.quantity,
+                received_at=row.received_at,
+            )
+        )
+    return {item_id: tuple(purchases) for item_id, purchases in found.items()}
