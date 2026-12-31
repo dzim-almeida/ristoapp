@@ -74,7 +74,7 @@ class CycleReading:
     end: ClosingRef
     items: tuple[ItemFigures, ...]
     path: CmvPath
-    sales: CycleSalesReading | None  # None while the comparison is off
+    sales: CycleSalesReading | None  # None while the comparison is off, or when not asked
 
 
 @dataclass(frozen=True, slots=True)
@@ -147,16 +147,18 @@ async def get_cmv_reading(
     *,
     cycles: Collection[uuid.UUID] = (),
     stocks: Collection[uuid.UUID] = (),
+    with_sales: bool = True,
 ) -> CmvReading:
     """The cycles that end at the counts asked and the R$ in stock at the ones of `stocks`. Incomplete cycles
     and counts, unknown ids and the ones of another company are absent. One reading of the ledger; the
-    number of queries does not depend on the cycles."""
+    number of queries does not depend on the cycles. `with_sales` False: who does not use the sales does not
+    read them, and they come as with the comparison off."""
     book = await read_book(session, ctx, minimum=1)
     if not book.closings:
         return CmvReading()
     asked = [cycle for cycle in book.cycles if cycle.closed and cycle.end.execution_id in set(cycles)]
     uses = await get_nested_semi_use(session, ctx, breaks=[closing.cut_at for closing in book.closings]) if asked else []
-    sales = await _sales_of(session, ctx, book, asked) if asked and sales_comparison_on() else {}
+    sales = await _sales_of(session, ctx, book, asked) if asked and with_sales and sales_comparison_on() else {}
     return CmvReading(
         cycles={
             cycle.end.execution_id: CycleReading(

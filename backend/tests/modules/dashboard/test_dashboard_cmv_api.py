@@ -6,7 +6,9 @@ from decimal import Decimal as D
 
 import pytest
 
+from src.modules.dashboard.services import cmv as cmv_service
 from src.modules.inventory.constants import EXPIRED_LOSS_REASON
+from src.modules.stock_count.database import repository
 from tests.item_replacement import recorded_statements
 from tests.modules.dashboard.conftest import DASHBOARD_URL
 from tests.modules.stock_count.cycle_world import cmv_of, confirm_sales_day, day, put, sales_on, switch_sales
@@ -353,6 +355,28 @@ async def test_the_queries_do_not_grow(client, as_admin, get, sold, write, close
 
     assert len(many) == len(few)
     assert not [statement for statement in many if "FOR UPDATE" in statement.upper()]
+
+
+@pytest.mark.parametrize("path", ["/cmv", "/items"])
+async def test_a_count_reversed_during_the_request(client, as_admin, db_session, company_a, two_cycles, monkeypatch, path):
+    """Between the reading of the periods and the one of the cycles, the last count loses its measurements: the answer
+    is the one of a request made after it, never an error."""
+    counts = await two_cycles()
+    read, calls = cmv_service.get_cmv_reading, []
+
+    async def reversed_meanwhile(session, ctx, **asked):
+        calls.append(asked)
+        if len(calls) == 1:
+            await repository.clear_measured_by(session, company_id=company_a.id, execution_id=uuid.UUID(counts[2]["id"]))
+        return await read(session, ctx, **asked)
+
+    monkeypatch.setattr(cmv_service, "get_cmv_reading", reversed_meanwhile)
+
+    during = await client.get(f"{DASHBOARD_URL}{path}", headers=as_admin)
+    after = await client.get(f"{DASHBOARD_URL}{path}", headers=as_admin)
+
+    assert (during.status_code, len(calls)) == (200, 3)  # read again, and once more by the second request
+    assert during.json() == after.json()
 
 
 async def test_an_unknown_count(client, as_admin):

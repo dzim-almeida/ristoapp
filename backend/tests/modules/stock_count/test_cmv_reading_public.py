@@ -244,6 +244,20 @@ async def test_with_the_comparison_off(monkeypatch, sold, read):
     assert (off.items, off.path, off.start, off.end) == (on.items, on.path, on.start, on.end)
 
 
+async def test_without_asking_for_the_sales(monkeypatch, sold, db_session, count_ctx):
+    """Dashboard 03: who does not use them does not read them; the default still does."""
+    switch_sales(monkeypatch, True)
+    final = await sold((2, 8))
+
+    async def read(**options):
+        return (await public.get_cmv_reading(db_session, count_ctx, cycles=[final], **options)).cycles[final]
+
+    default, without = await read(), await read(with_sales=False)
+
+    assert default.sales is not None and without.sales is None
+    assert (without.items, without.path) == (default.items, default.path)
+
+
 async def test_what_the_recipes_expected(monkeypatch, sold, read):
     """Case 09: "Vendas" is only of raw items; the forecast has the preparations too."""
     switch_sales(monkeypatch, True)

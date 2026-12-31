@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-12-31), implementação:** `_build` e `_Built` viraram `read_book` e `CycleBook`, porque outro arquivo passou a usá-los. O previsto é calculado em `cmv_reading.py`, sem a função `forecast_value`. `nested_of` fica em `cmv.py`, para a Stock-Count 72.
 
+> **Revisão 2 (2026-12-31):** `get_cmv_reading` ganhou `with_sales`, verdadeiro por padrão. Falso, não consulta as vendas (Dashboard 03, Revisão 1).
+
 ---
 
 ## 1. Objetivo

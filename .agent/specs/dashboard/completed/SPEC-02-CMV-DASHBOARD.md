@@ -16,6 +16,8 @@
 > - `months` traz também os meses do período anterior, com `previous`, quando ele entra no gráfico.
 > - O caso 29 compara 1 e 4 ciclos.
 
+> **Revisão 2 (2026-12-31, revisão de código):** os períodos e os ciclos são consultas separadas. Uma contagem estornada entre as duas dava erro 500; agora a leitura é refeita, e a contagem já aparece incompleta. Vale também para `GET /items`.
+
 ---
 
 ## 1. Objetivo

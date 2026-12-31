@@ -2,7 +2,7 @@
 each from the module that owns the account, and puts the blocks of the screen together."""
 
 import uuid
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Awaitable, Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
 
@@ -48,6 +48,24 @@ from src.modules.stock_count.public import (
 )
 
 
+_ATTEMPTS = 3  # each new one takes another reversal in the same instant
+
+
+class CountReversedError(Exception):
+    """A count was reversed between the reading of the periods and the one of the cycles, in one request."""
+
+
+async def read_again_if_reversed[T](read: Callable[[], Awaitable[T]]) -> T:
+    """The periods and the cycles are separate queries. When a reversal falls between them, the whole reading is done
+    again, and the count is already incomplete in the periods."""
+    for _ in range(_ATTEMPTS - 1):
+        try:
+            return await read()
+        except CountReversedError:
+            continue
+    return await read()
+
+
 @dataclass(frozen=True, slots=True)
 class Reading:
     """The cycles of a period and the group of each item in it."""
@@ -62,17 +80,19 @@ class Reading:
 
 async def read_cycles(
     session: AsyncSession, ctx: SecurityContext, selection: Selection, *, also: Iterable[TimelineCycle] = (),
-    stocks: Iterable[ClosingRef] = (),
+    stocks: Iterable[ClosingRef] = (), with_sales: bool = True,
 ) -> Reading:  # fmt: skip
     """The closed cycles of the period and of `also`, and the stock of the complete counts of `stocks`. The
-    group of an item is the one of the newest count of the period that required it (§6.2)."""
+    group of an item is the one of the newest count of the period that required it (§6.2). Raises
+    CountReversedError when one of them is no longer complete: to be called inside `read_again_if_reversed`."""
     counts = [cycle.end.execution_id for cycle in selection.cycles]
     if selection.open_from is not None:
         counts.append(selection.open_from.execution_id)
-    reading = await get_cmv_reading(
-        session, ctx, cycles=[*counts, *(cycle.end.execution_id for cycle in also)],
-        stocks=[closing.execution_id for closing in stocks if closing.complete],
-    )  # fmt: skip
+    ends = {cycle.end.execution_id for cycle in (*selection.cycles, *also)}
+    counted = {closing.execution_id for closing in stocks if closing.complete}
+    reading = await get_cmv_reading(session, ctx, cycles=ends, stocks=counted, with_sales=with_sales)
+    if ends - reading.cycles.keys() or counted - reading.stocks.keys():
+        raise CountReversedError
     recorded = await get_closing_items(session, ctx, counts)
     records = newest_records(recorded, counts)
     current = await get_item_groups(session, ctx, [item_id for item_id, record in records.items() if record is None])
@@ -143,6 +163,10 @@ def _points(selection: Selection, reading: Reading, *, with_sales: bool) -> list
 
 
 async def get_cmv(session: AsyncSession, ctx: SecurityContext, query: PeriodQuery) -> CmvOut:
+    return await read_again_if_reversed(lambda: _get_cmv(session, ctx, query))
+
+
+async def _get_cmv(session: AsyncSession, ctx: SecurityContext, query: PeriodQuery) -> CmvOut:
     period = await periods.resolve(session, ctx, query)
     selection, breaks = period.selection, period.timeline.breaks
     if selection.stage is PeriodStage.EMPTY:

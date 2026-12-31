@@ -10,7 +10,7 @@ from src.modules.auth.public import SecurityContext
 from src.modules.dashboard.schemas.common import RefOut
 from src.modules.dashboard.schemas.items import ItemRowOut, ItemsQuery, ItemsSort
 from src.modules.dashboard.services import periods
-from src.modules.dashboard.services.cmv import Reading, read_cycles
+from src.modules.dashboard.services.cmv import Reading, read_again_if_reversed, read_cycles
 from src.modules.dashboard.services.groups import Flow, flow_out, item_flows
 from src.modules.dashboard.services.numbers import page_of, total
 from src.modules.inventory.public import normalize_name
@@ -39,10 +39,14 @@ def _asked(
 
 async def list_items(session: AsyncSession, ctx: SecurityContext, query: ItemsQuery) -> tuple[list[ItemRowOut], int]:
     """The rows of the page and how many there are. Without a complete cycle, none."""
+    return await read_again_if_reversed(lambda: _list_items(session, ctx, query))
+
+
+async def _list_items(session: AsyncSession, ctx: SecurityContext, query: ItemsQuery) -> tuple[list[ItemRowOut], int]:
     selection = (await periods.resolve(session, ctx, query)).selection
     if not selection.cycles:
         return [], 0
-    reading = await read_cycles(session, ctx, selection)
+    reading = await read_cycles(session, ctx, selection, with_sales=False)
     cycles = [reading.of(cycle) for cycle in selection.cycles]
     flows = item_flows(cycles)
     names = {item.item_id: item.name for cycle in cycles for item in cycle.items}

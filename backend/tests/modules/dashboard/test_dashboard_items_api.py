@@ -5,8 +5,9 @@ from decimal import Decimal as D
 
 import pytest
 
+from tests.item_replacement import recorded_statements
 from tests.modules.dashboard.conftest import DASHBOARD_URL
-from tests.modules.stock_count.cycle_world import switch_sales
+from tests.modules.stock_count.cycle_world import confirm_sales_day, day, sales_on, switch_sales
 
 pytestmark = pytest.mark.anyio
 
@@ -112,6 +113,21 @@ async def test_without_a_complete_cycle(read, world):
     """Case 08."""
     for params in ({"period": "open"}, {"period": "month", "month": "2020-01"}):
         assert await read(**params) == ([], {"page": 1, "page_size": 20, "total_items": 0, "total_pages": 0})
+
+
+async def test_the_sales_are_not_read(client, as_admin, db_session, make_posting, read, world, monkeypatch):
+    """The list has nothing of the sales: with the comparison on, the same rows and no query of theirs."""
+    off = await read()
+    switch_sales(monkeypatch, True)
+    for closing in (await client.get(f"{DASHBOARD_URL}/periods", headers=as_admin)).json()["data"]["counts"]:
+        await confirm_sales_day(client, as_admin, closing, 1 if closing["day"] == day(1).isoformat() else 8)
+    await sales_on(db_session, make_posting, 2, 8)
+
+    with recorded_statements() as statements:
+        on = await read()
+
+    assert on == off
+    assert not [statement for statement in statements if "sale_" in statement]
 
 
 async def test_another_company_and_the_roles(client, read, world, group_b, as_admin_b, as_stockist, as_cook):

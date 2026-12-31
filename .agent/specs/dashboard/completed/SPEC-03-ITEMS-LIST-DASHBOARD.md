@@ -8,6 +8,8 @@
 | Bloqueia     | — |
 | Referência   | [Especificação](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.1 e §4.7; Figma telas 11 e 14 (grupo aberto) |
 
+> **Revisão 1 (2026-12-31, revisão de código):** a lista não lê mais as vendas, que não usa (`get_cmv_reading` com `with_sales=False`). A resposta é a mesma.
+
 ---
 
 ## 1. Objetivo

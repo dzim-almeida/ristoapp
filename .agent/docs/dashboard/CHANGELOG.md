@@ -1,5 +1,12 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-31 — Dashboard 02 e 03: ajustes da revisão de código (backend)
+**Módulos afetados:** dashboard e stock-count (backend). Sem mudança no contrato da API.
+### Corrigido
+- `GET /cmv` e `GET /items` respondiam erro 500 se uma contagem completa fosse estornada durante a requisição.
+### Alterado
+- `GET /items` não consulta mais as vendas.
+
 ## 2026-12-31 — Fim do lote 2: vendas religadas (Stock-Count 62)
 **Módulos afetados:** stock-count (backend).
 ### Alterado
