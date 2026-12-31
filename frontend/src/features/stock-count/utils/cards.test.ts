@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Card } from '../types'
-import { canAssignCard, canSubmitCard, cardMissing, cardOfItem, cardResponsibleText, cardState, cardSubmittedText, cookCardSubmittedText, cardsOfItems, firstName, hasCards, isCardResponsible, pendingCards, recountNotice } from './cards'
+import { canAssignCard, canReopenCard, canSubmitCard, cardMissing, cardOfItem, cardResponsibleText, cardState, cardSubmittedText, cookCardSubmittedText, cardsOfItems, firstName, hasCards, isCardResponsible, pendingCards, recountNotice } from './cards'
 
 const ANA = { id: '1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d', name: 'Ana Souza' }
 const SELF = '99999999-9999-4999-8999-999999999999'
@@ -123,5 +123,17 @@ describe('cards in the review (Stock-Count 58)', () => {
 
   it('keeps the text of a count without cards', () => {
     expect(recountNotice([], 'Ana Souza')).toBe('A contagem voltou para Ana Souza.')
+  })
+})
+
+describe('canReopenCard (Stock-Count 71 · case 16)', () => {
+  const sent = card({ responsible: ANA, submitted_at: '2026-12-21T17:32:00Z', submitted_by_name: 'Ana Souza' })
+
+  it('lets the responsible and the admin take a sent card back only while the count is in progress', () => {
+    expect(canReopenCard(sent, { status: 'in_progress' }, ANA.id, false)).toBe(true)
+    expect(canReopenCard(sent, { status: 'in_progress' }, SELF, true)).toBe(true)
+    expect(canReopenCard(sent, { status: 'in_progress' }, SELF, false)).toBe(false)
+    expect(canReopenCard(sent, { status: 'awaiting_validation' }, ANA.id, true)).toBe(false)
+    expect(canReopenCard(card({ responsible: ANA }), { status: 'in_progress' }, ANA.id, true)).toBe(false)
   })
 })

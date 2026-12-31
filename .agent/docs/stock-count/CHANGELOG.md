@@ -2,6 +2,15 @@
 
 > Entradas anteriores a 2026-12-21: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Stock-Count 71: reabrir um grupo enviado
+**Módulos afetados:** stock-count (backend, com migração `a7d2c9f4b1e3`, e frontend).
+### Adicionado
+- "Reabrir grupo" (`POST /stock-count/executions/{id}/cards/{card_id}/reopen`): o responsável do grupo ou o administrador, enquanto a contagem não foi finalizada. Voltam a abrir só os itens fechados pelo último envio; medições, etiquetas lidas e a marca de estoque ficam. Evento "Grupo reaberto" na trilha.
+### Alterado
+- Os textos que mandavam pedir a recontagem para corrigir um grupo enviado agora falam da reabertura; depois da finalização, continuam falando da recontagem.
+### Decisões
+- Revisa, por pedido do usuário, as decisões 194 e 197 da remodelagem e a linha da ADR-004.
+
 ## 2026-12-31 — Sales 43: seeds de verificação voltam a rodar
 **Módulos afetados:** stock-count (`backend/scripts`, só dados de teste).
 ### Corrigido

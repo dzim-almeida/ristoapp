@@ -1,5 +1,5 @@
-"""Cards of a count (remodeling decisions 189 and 194): the card of each item and the submission of a card
-(Stock-Count 50 §6.5 and §6.6). A card is the group frozen in the execution."""
+"""Cards of a count (remodeling decisions 189 and 194): the card of each item and the submission and reopening of a card
+(Stock-Count 50 §6.5 and §6.6, Stock-Count 71). A card is the group frozen in the execution."""
 
 import logging
 import uuid
@@ -102,6 +102,49 @@ async def submit_card(
     return await execution_out_for(session, ctx, execution)
 
 
+async def reopen_card(
+    session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, card_id: uuid.UUID
+) -> ExecutionOut | CookExecutionOut:
+    """Take a submitted card back while the count is not finalized (Stock-Count 71). Only the rounds closed by
+    its last submission open again: they carry the card's `submitted_at`, so what a recount did not ask for
+    stays closed. Measurements, labels and stock markers stay. Same lock order as the submission."""
+    execution = await get_or_404(session, ctx, execution_id, for_update=True)
+    card = await repository.get_card(
+        session, company_id=ctx.company_id, execution_id=execution.id, card_id=card_id, for_update=True
+    )
+    if card is None:
+        raise errors.card_not_found()
+    access.require_can_submit_card(card, ctx)
+    if execution.status != ExecutionStatus.IN_PROGRESS.value:
+        raise errors.execution_status_invalid(execution.status)
+    if card.submitted_at is None:
+        return await execution_out_for(session, ctx, execution)  # a resend writes nothing
+    items = await repository.items_of_home_card(
+        session, company_id=ctx.company_id, execution_id=execution.id, card_id=card.id
+    )
+    rounds = await repository.live_rounds(
+        session,
+        company_id=ctx.company_id,
+        count_item_ids=[item.id for item in items if item.status != ItemStatus.EXCLUDED.value],
+        for_update=True,
+    )
+    for round_ in rounds.values():
+        if round_.submitted_at == card.submitted_at:
+            round_.status, round_.submitted_at = RoundStatus.OPEN.value, None
+            round_.ledger_marker_end, round_.moved_during_count = None, False
+    clear_submission([card])
+    await record_event(
+        session, ctx, execution_id=execution.id, event_type=EventType.CARD_REOPENED,
+        details={"card": card.group_name},
+    )  # fmt: skip
+    await session.commit()
+    logger.info(
+        "stock_count_card_reopened",
+        extra={"company_id": str(ctx.company_id), "actor_id": str(ctx.user_id), "execution_id": str(execution.id), "card_id": str(card.id)},
+    )
+    return await execution_out_for(session, ctx, execution)
+
+
 async def reassign_cards(
     session: AsyncSession,
     ctx: SecurityContext,
@@ -130,9 +173,9 @@ async def reassign_cards(
         )
 
 
-def reopen_cards(cards: Collection[StockCountExecutionGroup]) -> None:
-    """A recount takes the card back to the responsible: the submission is cleared (the three columns together,
-    CHECK `submitted_triple`); the other cards stay as they are (decision 195)."""
+def clear_submission(cards: Collection[StockCountExecutionGroup]) -> None:
+    """The card goes back to its responsible: the three columns together (CHECK `submitted_triple`). Used by the
+    recount (decision 195), which leaves the other cards as they are, and by the reopening."""
     for card in cards:
         card.submitted_at = card.submitted_by = card.submitted_by_name = None
 

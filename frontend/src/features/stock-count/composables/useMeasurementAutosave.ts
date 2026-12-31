@@ -140,7 +140,7 @@ export function useMeasurementAutosave(executionId: Ref<string>, item: Ref<Execu
         }
         case 'ITEM_EXCLUDED':
         case 'ITEM_NOT_EDITABLE': {
-          message.value = apiError.code === 'ITEM_EXCLUDED' ? 'Este item foi excluído da contagem.' : 'Este item já foi enviado. Só os itens em recontagem podem ser alterados.'
+          message.value = apiError.code === 'ITEM_EXCLUDED' ? 'Este item foi excluído da contagem.' : 'Este item já foi enviado e não pode ser alterado agora.'
           const fresh = await reread()
           if (fresh) {
             version = fresh.version

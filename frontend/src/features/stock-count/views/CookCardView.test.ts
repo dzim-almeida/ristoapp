@@ -168,7 +168,7 @@ describe('CookCardView', () => {
     await button('Enviar grupo')!.trigger('click')
     await flushPromises()
     expect(submit).not.toHaveBeenCalled()
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Se precisar corrigir, avise o administrador')
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('reabra o grupo enquanto a contagem não for finalizada')
     vi.mocked(stockCountService.getCookExecution).mockResolvedValue(done)
     dialogButton('Enviar grupo').click()
     await flushPromises()
@@ -177,7 +177,7 @@ describe('CookCardView', () => {
     expect(wrapper!.text()).toContain('Grupo Bebidas do Salão enviado.')
     expect(button('Enviar grupo')).toBeUndefined()
     expect(inputs().every((input) => input.props('disabled'))).toBe(true)
-    expect(wrapper!.get('[data-part="sent-banner"]').text()).toBe('Enviado por você às 10:30. O grupo está só para leitura.')
+    expect(wrapper!.get('[data-part="sent-banner"]').text()).toContain('Enviado por você às 10:30. O grupo está só para leitura. Para corrigir, reabra o grupo.')
   })
 
   it('reads a sent card, with the name of the admin when he sent it', async () => {
@@ -241,5 +241,34 @@ describe('CookCardView', () => {
     await mountView(new Error('Network Error'), [])
     expect(wrapper!.text()).toContain('Não foi possível carregar o grupo')
     expect(button('Tentar novamente')).toBeDefined()
+  })
+
+  it('lets the cook reopen his group and measure again; a count finalized meanwhile says so (Stock-Count 71 · cases 16 to 18)', async () => {
+    const reopen = vi.spyOn(stockCountService, 'reopenCard').mockResolvedValue(undefined)
+    await mountView(cookExecution({ cards: [cookCard({ counted: 6, ...SENT })] }))
+    expect(wrapper!.get('[data-part="sent-banner"]').text()).toContain('Para corrigir, reabra o grupo.')
+    vi.mocked(stockCountService.getCookExecution).mockResolvedValue(cookExecution({ cards: [cookCard({ counted: 6 })] }))
+
+    await wrapper!.get('[data-part="reopen-card"]').trigger('click')
+    await flushPromises()
+    dialogButton('Reabrir grupo').click()
+    await flushPromises()
+
+    expect(reopen).toHaveBeenCalledWith(ID, CARD.id)
+    expect(wrapper!.text()).toContain(`Grupo ${CARD.name} reaberto.`)
+    expect(inputs().some((input) => !input.props('disabled'))).toBe(true)
+    wrapper!.unmount()
+    document.body.innerHTML = ''
+
+    reopen.mockRejectedValue(new ApiError(409, 'EXECUTION_STATUS_INVALID', 'x'))
+    await mountView(cookExecution({ cards: [cookCard({ counted: 6, ...SENT })] }))
+    vi.mocked(stockCountService.getCookExecution).mockResolvedValue(cookExecution({ status: 'awaiting_validation', cards: [cookCard({ counted: 6, ...SENT })] }))
+    await wrapper!.get('[data-part="reopen-card"]').trigger('click')
+    await flushPromises()
+    dialogButton('Reabrir grupo').click()
+    await flushPromises()
+
+    expect(wrapper!.text()).toContain('O grupo não foi reaberto: a contagem já foi finalizada ou cancelada.')
+    expect(wrapper!.find('[data-part="reopen-card"]').exists()).toBe(false)
   })
 })

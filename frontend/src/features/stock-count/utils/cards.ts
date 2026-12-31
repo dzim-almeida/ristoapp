@@ -27,6 +27,16 @@ export function canSubmitCard(
   return execution.status === 'in_progress' && card.submitted_at === null && (isAdmin || isCardResponsible(card, userId))
 }
 
+/** Who takes a submitted card back: the same as who sends it, while the count is not finalized (Stock-Count 71). */
+export function canReopenCard(
+  card: Pick<Card, 'responsible' | 'submitted_at'>,
+  execution: Pick<Execution, 'status'>,
+  userId: string | undefined,
+  isAdmin: boolean,
+): boolean {
+  return execution.status === 'in_progress' && card.submitted_at !== null && (isAdmin || isCardResponsible(card, userId))
+}
+
 /** The admin reassigns any card not submitted, while the count is open (Stock-Count 51 §4.2). */
 export function canAssignCard(card: Pick<Card, 'submitted_at'>, execution: Pick<Execution, 'status'>, isAdmin: boolean): boolean {
   return isAdmin && card.submitted_at === null && ['draft', 'in_progress', 'awaiting_validation'].includes(execution.status)

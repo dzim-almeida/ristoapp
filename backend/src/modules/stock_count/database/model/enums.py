@@ -88,6 +88,7 @@ class EventType(StrEnum):
     SURPLUS_ACCEPTED = "surplus_accepted"  # Stock-Count 28
     LABEL_RETURNED = "label_returned"  # Stock-Count 28
     POT_ACCEPTED = "pot_accepted"  # Stock-Count 31: a pot weighed above its balance, accepted (decision 153)
+    CARD_REOPENED = "card_reopened"  # Stock-Count 71: a submitted card taken back before the finalization
     SALES_DAY_SET = "sales_day_set"  # Stock-Count 59: the last day of sales of a closing (sales decision 210)
 
 

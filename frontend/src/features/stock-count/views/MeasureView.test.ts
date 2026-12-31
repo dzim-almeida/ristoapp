@@ -227,7 +227,7 @@ describe('MeasureView', () => {
     expect(wrapper!.get('[data-part="card-banner"]').text()).toContain('Enviado por Rafael Souza')
     await wrapper!.get('[data-part="toggle-details"]').trigger('click')
     expect(wrapper!.getComponent(BaseProgress).props('tone')).toBe('success')
-    expect(wrapper!.get('[data-part="card-banner"]').text()).toContain('O grupo está só para leitura. Para corrigir, o administrador pede a recontagem.')
+    expect(wrapper!.get('[data-part="card-banner"]').text()).toContain('O grupo está só para leitura. Para corrigir, reabra o grupo.')
     expect(wrapper!.find('[data-part="submit-card"]').exists()).toBe(false)
     wrapper!.unmount()
 
@@ -605,5 +605,37 @@ describe('MeasureView · the status tabs', () => {
     await router.push(`/contagem/execucoes/${MINE.id}/grupos/${GROUP.id}?aba=pendentes`)
     await flushPromises()
     expect(names()).toEqual([])
+  })
+
+  it('reopens a sent group: the dialog, the call and the fields editable again without reloading (Stock-Count 71 · cases 16 and 17)', async () => {
+    const complete = withCompleteGroup()
+    const sent = { ...complete, groups: complete.groups.map((group) => (group.id === GROUP.id ? { ...group, submitted_at: '2026-11-24T13:30:00Z', submitted_by_name: 'Rafael Souza' } : group)) }
+    const reopen = vi.spyOn(stockCountService, 'reopenCard').mockResolvedValue(undefined)
+    await mountView(sent)
+    vi.mocked(stockCountService.getExecution).mockResolvedValue(complete)
+
+    await wrapper!.get('[data-part="reopen-card"]').trigger('click')
+    await flushPromises()
+    expect(reopen).not.toHaveBeenCalled()
+    ;[...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((node) => node.textContent?.trim() === 'Reabrir grupo')!.click()
+    await flushPromises()
+
+    expect(reopen).toHaveBeenCalledWith(sent.id, GROUP.id)
+    expect(wrapper!.text()).toContain(`Grupo ${GROUP.name} reaberto.`)
+    expect(inputs().some((input) => !input.props('disabled'))).toBe(true)
+    expect(wrapper!.find('[data-part="reopen-card"]').exists()).toBe(false)
+  })
+
+  it('has no "Reabrir grupo" for another person nor after the finalization, and says what is left to do (Stock-Count 71 · cases 16 and 19)', async () => {
+    const submitted = { submitted_at: '2026-11-24T13:30:00Z', submitted_by_name: 'Carla Lima' }
+    const groups = MINE.groups.map((group) => (group.id === GROUP.id ? { ...group, ...submitted, responsible: CARLA } : group))
+    await mountView(executionInProgress({ responsible: SELF, groups }))
+    expect(wrapper!.find('[data-part="reopen-card"]').exists()).toBe(false)
+    expect(wrapper!.get('[data-part="card-banner"]').text()).toContain('Para corrigir, Carla Lima ou o administrador pode reabrir o grupo.')
+    wrapper!.unmount()
+
+    await mountView(executionInProgress({ responsible: SELF, status: 'awaiting_validation', groups }), [executionItem()], 'admin')
+    expect(wrapper!.find('[data-part="reopen-card"]').exists()).toBe(false)
+    expect(wrapper!.get('[data-part="card-banner"]').text()).toContain('Para corrigir, o administrador pede a recontagem.')
   })
 })

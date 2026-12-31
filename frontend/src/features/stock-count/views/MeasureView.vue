@@ -24,6 +24,7 @@ import CountLabelReadingDialog from '../components/CountLabelReadingDialog.vue'
 import ExecutionHeaderCard from '../components/ExecutionHeaderCard.vue'
 import ExecutionStatusBanner from '../components/ExecutionStatusBanner.vue'
 import MeasureItemCard from '../components/MeasureItemCard.vue'
+import ReopenCardDialog from '../components/ReopenCardDialog.vue'
 import SaveIndicator from '../components/SaveIndicator.vue'
 import SubmitCardDialog from '../components/SubmitCardDialog.vue'
 import SubmitPendingDialog from '../components/SubmitPendingDialog.vue'
@@ -31,13 +32,14 @@ import { useAssignCard } from '../composables/useAssignCard'
 import { useAssignExecution } from '../composables/useAssignExecution'
 import { useExecution } from '../composables/useExecution'
 import { useExecutionItems, useItemsFilters } from '../composables/useExecutionItems'
+import { useReopenCard } from '../composables/useReopenCard'
 import { provideSaveTracker } from '../composables/useSaveTracker'
 import { usePhone } from '../composables/useScreen'
 import { useSubmitCard } from '../composables/useSubmitCard'
 import { ALL_ITEMS_GROUP, EXECUTION_ROUTE_NAME, ITEMS_PAGE_SIZE, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME, SEARCH_MAX, stockCountKeys } from '../constants'
 import { stockCountService } from '../service'
 import type { ItemsTab } from '../types'
-import { canSubmitCard, cardSubmittedText, executionTitle, groupAfter, groupDone, isCardResponsible } from '../utils'
+import { canReopenCard, canSubmitCard, cardSubmittedText, executionTitle, groupAfter, groupDone, isCardResponsible } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -88,17 +90,19 @@ const cardsCount = computed(() => execution.value?.groups.length ?? 0)
 const isCardMine = computed(() => (card.value ? isCardResponsible(card.value, userId.value) : cardsCount.value === 0 && isResponsible.value))
 const submitted = computed(() => card.value?.submitted_at != null)
 const editable = computed(() => execution.value?.status === 'in_progress' && !submitted.value && isCardMine.value)
+const canReopen = computed(() => execution.value !== null && card.value !== null && canReopenCard(card.value, execution.value, userId.value, isAdmin.value))
 /** The banner of the card: sent, someone else's, or from before the cards (Stock-Count 56 §8.8). */
 const cardBanner = computed(() => {
   const current = execution.value
   const target = card.value
   if (!current || !target) return null
   if (target.submitted_at !== null) {
-    return {
-      tone: 'info' as const,
-      text: `${cardSubmittedText(target, now) ?? 'Grupo enviado'}. O grupo está só para leitura. Para corrigir, o administrador pede a recontagem.`,
-      assume: false,
-    }
+    // Who may take it back, while the count is not finalized (Stock-Count 71); afterwards, the recount
+    let fix = ''
+    if (canReopen.value) fix = ' Para corrigir, reabra o grupo.'
+    else if (current.status === 'in_progress') fix = ` Para corrigir, ${target.responsible ? `${target.responsible.name} ou ` : ''}o administrador pode reabrir o grupo.`
+    else if (current.status === 'awaiting_validation') fix = ' Para corrigir, o administrador pede a recontagem.'
+    return { tone: 'info' as const, text: `${cardSubmittedText(target, now) ?? 'Grupo enviado'}. O grupo está só para leitura.${fix}`, assume: false }
   }
   if (current.status !== 'in_progress' || isCardMine.value) return null
   if (target.responsible === null) {
@@ -153,6 +157,8 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 const assigning = useAssignExecution()
 const assigningCard = useAssignCard()
 const submittingCard = useSubmitCard()
+const reopening = useReopenCard()
+const reopenOpen = ref(false)
 const notice = ref<string | null>(null)
 async function assume(): Promise<void> {
   if (auth.user) notice.value = await assigning.assign(executionId.value, auth.user.id)
@@ -187,6 +193,11 @@ async function confirmSend(): Promise<void> {
     return
   }
   if (message) void router.push({ name: EXECUTION_ROUTE_NAME, params: { executionId: executionId.value }, state: { notice: message } })
+}
+async function confirmReopen(): Promise<void> {
+  if (!card.value) return
+  notice.value = await reopening.reopen(executionId.value, card.value)
+  reopenOpen.value = false
 }
 const itemsCard = useTemplateRef<HTMLElement>('itemsCard')
 /** The filter keeps the position (NAV-01, Revisão 8), and the dialog opens from the foot: the screen goes to the list. */
@@ -301,14 +312,15 @@ const progressRoute = computed<RouteLocationRaw>(() =>
       </div>
 
       <BaseAlert v-if="notice" floating tone="success" live>{{ notice }}</BaseAlert>
-      <BaseAlert v-if="assigning.error.value ?? assigningCard.error.value ?? submittingCard.error.value" tone="danger" live>
-        {{ assigning.error.value ?? assigningCard.error.value ?? submittingCard.error.value }}
+      <BaseAlert v-if="assigning.error.value ?? assigningCard.error.value ?? submittingCard.error.value ?? reopening.error.value" tone="danger" live>
+        {{ assigning.error.value ?? assigningCard.error.value ?? submittingCard.error.value ?? reopening.error.value }}
       </BaseAlert>
       <ExecutionStatusBanner :execution="execution" :is-responsible="isResponsible" :is-admin="isAdmin" :user-id="userId" measure @assume="assume" />
       <BaseAlert v-if="cardBanner" data-part="card-banner" :tone="cardBanner.tone" :icon="UserRound" live>
         {{ cardBanner.text }}
-        <template v-if="cardBanner.assume" #actions>
-          <BaseButton variant="secondary" size="sm" :loading="assigningCard.pending.value" @click="assumeCard">Assumir grupo</BaseButton>
+        <template v-if="cardBanner.assume || canReopen" #actions>
+          <BaseButton v-if="canReopen" data-part="reopen-card" variant="secondary" size="sm" @click="reopenOpen = true">Reabrir grupo</BaseButton>
+          <BaseButton v-else variant="secondary" size="sm" :loading="assigningCard.pending.value" @click="assumeCard">Assumir grupo</BaseButton>
         </template>
       </BaseAlert>
 
@@ -453,6 +465,7 @@ const progressRoute = computed<RouteLocationRaw>(() =>
     </template>
 
     <template v-if="execution && card">
+      <ReopenCardDialog v-model:open="reopenOpen" :name="card.name" :pending="reopening.pending.value" @confirm="confirmReopen" />
       <SubmitCardDialog v-model:open="sendOpen" :card="card" :pending="submittingCard.pending.value" @confirm="confirmSend" />
       <SubmitPendingDialog
         v-model:open="pendingOpen"

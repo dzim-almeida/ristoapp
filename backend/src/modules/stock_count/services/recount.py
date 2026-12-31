@@ -90,7 +90,7 @@ async def _reassign_and_reopen(
             )  # fmt: skip
         if uncarded:
             await reassign(session, ctx, execution, responsible_id, invalid=errors.recount_responsible_invalid)
-    cards_service.reopen_cards(list(carded.values()))
+    cards_service.clear_submission(list(carded.values()))
     return {
         item.id: (homes[item.id].responsible_name if homes.get(item.id) is not None else None) or execution.responsible_name
         for item in items

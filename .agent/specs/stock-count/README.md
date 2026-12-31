@@ -336,6 +336,12 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 | A3 | [Stock-Count 68 — Motivo "faturamento a confirmar"](./completed/SPEC-68-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) | Backend | Concluída (2026-12-31) | 239 | Sales 31 |
 | A5 | [Stock-Count 69 — Texto do motivo e nome da cobertura](./completed/SPEC-69-FRONT-REVENUE-LABELS-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | 239, 258 | Stock-Count 68 |
 
+**Correções da contagem** (pedidos do usuário):
+
+| Spec | Camada | Situação | Depende de |
+|------|--------|----------|------------|
+| [Stock-Count 71 — Reabrir um grupo enviado](./completed/SPEC-71-REOPEN-CARD-STOCK-COUNT.md) | Backend + frontend + migração | Concluída (2026-12-31) | Stock-Count 50, 56, 57 |
+
 | Método e rota | Papel | Spec |
 |---------------|-------|------|
 | `POST /stock-count/executions/{id}/submit` (corpo opcional) | admin | Stock-Count 59 §4.1 |

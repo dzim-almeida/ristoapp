@@ -24,11 +24,13 @@ import {
 
 import CountLabelReadingDialog from '../components/CountLabelReadingDialog.vue'
 import MeasureItemCard from '../components/MeasureItemCard.vue'
+import ReopenCardDialog from '../components/ReopenCardDialog.vue'
 import SaveIndicator from '../components/SaveIndicator.vue'
 import SubmitCardDialog from '../components/SubmitCardDialog.vue'
 import SubmitPendingDialog from '../components/SubmitPendingDialog.vue'
 import { useCookExecution } from '../composables/useCookExecution'
 import { useExecutionItems, useItemsFilters } from '../composables/useExecutionItems'
+import { useReopenCard } from '../composables/useReopenCard'
 import { provideSaveTracker } from '../composables/useSaveTracker'
 import { useSubmitCookCard } from '../composables/useSubmitCookCard'
 import { ITEMS_PAGE_SIZE, MY_COUNTS_ROUTE_NAME, SEARCH_MAX, stockCountKeys } from '../constants'
@@ -69,6 +71,7 @@ const loadFailed = computed(() => (detail.isError.value || items.isError.value) 
 
 const sent = computed(() => card.value?.submitted_at != null)
 const editable = computed(() => execution.value?.status === 'in_progress' && card.value !== null && !sent.value)
+const canReopen = computed(() => execution.value?.status === 'in_progress' && sent.value)
 const missing = computed(() => (card.value ? cardMissing(card.value) : 0))
 const sentText = computed(() => (card.value ? cookCardSubmittedText(card.value, auth.user?.name, now) : null))
 const state = computed(() => (card.value ? cardState(card.value) : 'pending'))
@@ -99,6 +102,13 @@ const readingOpen = ref(false)
 // --- sending the card --------------------------------------------------------------------------------
 const notice = ref<string | null>(null)
 const sendOpen = ref(false)
+const reopening = useReopenCard()
+const reopenOpen = ref(false)
+async function confirmReopen(): Promise<void> {
+  if (!card.value) return
+  notice.value = await reopening.reopen(executionId.value, card.value)
+  reopenOpen.value = false
+}
 const pendingOpen = ref(false)
 const pendingItems = useQuery({
   queryKey: computed(() => [...stockCountKeys.pendingItems(executionId.value), cardId.value] as const),
@@ -230,9 +240,14 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
       </header>
 
       <BaseAlert v-if="notice" floating tone="success" live>{{ notice }}</BaseAlert>
-      <BaseAlert v-if="submitting.error.value" tone="danger" live>{{ submitting.error.value }}</BaseAlert>
+      <BaseAlert v-if="submitting.error.value ?? reopening.error.value" tone="danger" live>{{ submitting.error.value ?? reopening.error.value }}</BaseAlert>
       <BaseAlert v-if="execution.instructions" data-part="instructions" tone="info" title="Instruções">{{ execution.instructions }}</BaseAlert>
-      <BaseAlert v-if="sent" data-part="sent-banner" tone="info">{{ sentText }}. O grupo está só para leitura.</BaseAlert>
+      <BaseAlert v-if="sent" data-part="sent-banner" tone="info">
+        {{ sentText }}. O grupo está só para leitura.{{ canReopen ? ' Para corrigir, reabra o grupo.' : '' }}
+        <template v-if="canReopen" #actions>
+          <BaseButton data-part="reopen-card" variant="secondary" size="sm" @click="reopenOpen = true">Reabrir grupo</BaseButton>
+        </template>
+      </BaseAlert>
       <BaseAlert v-else-if="execution.status !== 'in_progress'" data-part="status-banner" tone="info">
         Contagem enviada ao administrador. As medições não podem mais ser alteradas.
       </BaseAlert>
@@ -321,7 +336,8 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
       </BaseActionBar>
 
       <CountLabelReadingDialog v-if="canReadLabels || readingOpen" v-model:open="readingOpen" :execution-id="executionId" />
-      <SubmitCardDialog v-model:open="sendOpen" :card="card" self :pending="submitting.pending.value" @confirm="confirmSend" />
+      <ReopenCardDialog v-if="card" v-model:open="reopenOpen" :name="card.name" :pending="reopening.pending.value" @confirm="confirmReopen" />
+      <SubmitCardDialog v-model:open="sendOpen" :card="card" :pending="submitting.pending.value" @confirm="confirmSend" />
       <SubmitPendingDialog
         v-model:open="pendingOpen"
         subject="card"

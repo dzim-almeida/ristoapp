@@ -88,6 +88,11 @@ export const itemsService = {
   },
 
   /** The card submission (Stock-Count 50 §4.2): the count stays in progress. */
+  /** "Reabrir grupo" (Stock-Count 71). The answer differs by role and every screen reads the count again. */
+  async reopenCard(executionId: string, cardId: string): Promise<void> {
+    await http.post<unknown>(`/stock-count/executions/${executionId}/cards/${cardId}/reopen`)
+  },
+
   async submitCard(executionId: string, cardId: string): Promise<Execution> {
     const { data } = await http.post<unknown>(`/stock-count/executions/${executionId}/cards/${cardId}/submit`)
     return executionEnvelope.parse(data).data
