@@ -74,7 +74,7 @@ Os mesmos códigos e textos da Sales 32 §9 e da Sales 29 §9, no ponto da lista
 - [x] Faturamento e consumo do resultado são os da resposta gravada, não os da conferência.
 - [x] Sem pendência, a lista não aparece.
 - [x] Voltar do navegador depois do resultado não relança. (teste com o roteador; no navegador real: não verificado)
-- [x] axe sem violações; `test`, `lint` e `vue-tsc` verdes. (axe na story, a 1280, 768 e 390 px; `test`: só `features/sales`, 290; suíte completa no fim do grupo C)
+- [x] axe sem violações; `test`, `lint` e `vue-tsc` verdes. (axe na story, a 1280, 768 e 390 px.) Suíte completa verde em 2026-12-31, no fim do grupo C: backend 4588, frontend 4167, `vue-tsc`, lint, build e `alembic check`.
 
 ## 11. Casos de teste
 

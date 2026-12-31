@@ -70,7 +70,7 @@ Nota já aplicada na [Stock-Count 60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.
 - [x] Com a leitura ligada por `monkeypatch`, nenhum ciclo fechado fica sem porcentagem e sem motivo.
 - [x] Com a leitura desligada, as respostas são as de hoje.
 - [x] CMV em R$ igual antes e depois de confirmar.
-- [ ] Suíte inteira verde com `TEST_DB=local`. **Pendente:** roda no fim do grupo C.
+- [x] Suíte inteira verde com `TEST_DB=local`. Suíte completa verde em 2026-12-31, no fim do grupo C: backend 4588, frontend 4167, `vue-tsc`, lint, build e `alembic check`.
 
 ## 10. Casos de teste
 

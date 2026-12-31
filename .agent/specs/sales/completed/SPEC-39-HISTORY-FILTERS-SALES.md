@@ -95,7 +95,7 @@ Nota já aplicada na [Sales 08](./SPEC-08-REVERSAL-HISTORY-SALES.md). `test_sale
 
 - [x] Sem os parâmetros novos, lista e resumo respondem os mesmos itens e valores de hoje (só a ordem muda).
 - [x] Buscar produto em 400 lançamentos de 170 produtos responde em até 300 ms no banco local.
-- [ ] Suíte inteira verde com `TEST_DB=local`.
+- [x] Suíte inteira verde com `TEST_DB=local`. Suíte completa verde em 2026-12-31, no fim do grupo C: backend 4588, frontend 4167, `vue-tsc`, lint, build e `alembic check`.
 
 ## 10. Casos de teste
 

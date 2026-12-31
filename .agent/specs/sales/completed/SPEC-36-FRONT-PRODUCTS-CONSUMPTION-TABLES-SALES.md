@@ -156,7 +156,7 @@ Caixas "Selecionar {produto}"; ações com o nome do produto para o leitor de te
 - [x] Toda ação da tabela de hoje existe na nova, na tabela e no cartão.
 - [x] Medidas da §10 feitas no Storybook com Playwright, com nomes de 40 caracteres e todas as três ações.
 - [x] `grep -rniE "pareament|paread|vínculo|\bbruto\b" frontend/src/features/sales` só acha identificadores e as telas que a Sales 37 remove.
-- [ ] axe sem violações nas stories; `test`, `lint` e `vue-tsc` verdes. _axe ok; `lint` e `vue-tsc` no fim do grupo, suíte no fim do grupo C._
+- [x] axe sem violações nas stories; `test`, `lint` e `vue-tsc` verdes. _axe ok nas stories._ Suíte completa verde em 2026-12-31, no fim do grupo C: backend 4588, frontend 4167, `vue-tsc`, lint, build e `alembic check`.
 
 Stories: a ligar, todos, ligados, ignorados, vazio, sugestão de revenda, ficha inativa, celular; consumo com e sem custo, detalhe, celular.
 

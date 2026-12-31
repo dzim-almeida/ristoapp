@@ -101,7 +101,7 @@ Nota já aplicada na [Sales 03](./SPEC-03-PAIRING-SALES.md) e na decisão 26 do 
 
 - [x] Toda sugestão de item aponta para insumo da própria empresa, ativo, em `un` e marcado como revenda.
 - [x] 169 produtos × 200 fichas × 50 itens em até 0,5 s de CPU no ambiente de testes (hoje 0,5 s só com fichas).
-- [ ] Suíte inteira verde com `TEST_DB=local`. _Pendente: fim do grupo C._
+- [x] Suíte inteira verde com `TEST_DB=local`. Suíte completa verde em 2026-12-31, no fim do grupo C: backend 4588, frontend 4167, `vue-tsc`, lint, build e `alembic check`.
 
 ## 10. Casos de teste
 

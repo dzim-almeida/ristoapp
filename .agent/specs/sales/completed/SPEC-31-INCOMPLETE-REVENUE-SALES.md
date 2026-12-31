@@ -191,7 +191,7 @@ Testes que comparam a resposta inteira da conferência, da lista ou do detalhe g
 - [x] Com os 15 produtos do rodízio aceitos uma vez, o relatório seguinte não pede nada.
 - [x] O faturamento e a cobertura gravados nos lançamentos existentes não mudam na migração.
 - [x] Corpo sem os campos novos responde como hoje.
-- [ ] `alembic upgrade head` e `check` limpos; suíte inteira verde com `TEST_DB=local`. `upgrade` e `check` limpos; **pendente:** a suíte inteira, que roda no fim do grupo C.
+- [x] `alembic upgrade head` e `check` limpos; suíte inteira verde com `TEST_DB=local`. Suíte completa verde em 2026-12-31, no fim do grupo C: backend 4588, frontend 4167, `vue-tsc`, lint, build e `alembic check`.
 
 ## 10. Casos de teste
 

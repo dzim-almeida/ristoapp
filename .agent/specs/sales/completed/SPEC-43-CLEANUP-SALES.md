@@ -73,7 +73,7 @@ Aplicado em 2026-12-31, com o aval do usuário (P5). Nada a fazer aqui: ao concl
 
 - [x] `grep -rn "StaleBalance" frontend/src` não acha nada.
 - [x] `seed_count_and_label.py` e, depois, `seed_cmv_cycles.py` terminam sem `skip` por erro num banco local limpo, e uma segunda rodada só pula o que existe.
-- [ ] `test`, `lint`, `vue-tsc` e `check_harness.py` verdes.
+- [x] `test`, `lint`, `vue-tsc` e `check_harness.py` verdes. Suíte completa verde em 2026-12-31, no fim do grupo C: backend 4588, frontend 4167, `vue-tsc`, lint, build e `alembic check`.
 
 ## 10. Casos de teste
 

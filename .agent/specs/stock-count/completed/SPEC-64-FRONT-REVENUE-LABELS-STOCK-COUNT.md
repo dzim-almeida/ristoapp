@@ -62,7 +62,7 @@ O apoio "O restante vem de produtos sem ficha ou em Ignorar…" não muda.
 ## 9. Critérios de aceite
 
 - [x] `grep -rn "com ficha" frontend/src/features/stock-count` só acha o nome novo e a frase do restante.
-- [ ] `test`, `lint` e `vue-tsc` verdes. `lint` e `vue-tsc` verdes e os testes da feature (681); **pendente:** a suíte completa, no fim do grupo C.
+- [x] `test`, `lint` e `vue-tsc` verdes. Suíte completa verde em 2026-12-31, no fim do grupo C: backend 4588, frontend 4167, `vue-tsc`, lint, build e `alembic check`.
 
 ## 10. Casos de teste
 

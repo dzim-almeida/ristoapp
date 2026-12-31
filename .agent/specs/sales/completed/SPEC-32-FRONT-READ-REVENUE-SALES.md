@@ -172,7 +172,7 @@ Na API antiga nenhum botão de confirmar aparece, porque `value_pending` é `fal
 - [x] O faturamento do envio, da conferência, do detalhe e do histórico é o mesmo texto.
 - [x] Nenhum lançamento é confirmado sem a caixa ou o botão.
 - [x] Contra a API anterior, envio, pareamento, conferência, lançamento, detalhe e histórico funcionam como hoje. (Por testes dos schemas com as respostas antigas; contra uma API antiga em execução não foi visto.)
-- [ ] axe sem violações nas stories novas; `test`, `lint` e `vue-tsc -p tsconfig.app.json` verdes. **Pendente:** `lint` e `vue-tsc` no fim do grupo A; suíte completa no fim do grupo C; axe na sessão de UX.
+- [ ] axe sem violações nas stories novas; `test`, `lint` e `vue-tsc -p tsconfig.app.json` verdes. Suíte completa verde em 2026-12-31, no fim do grupo C: backend 4588, frontend 4167, `vue-tsc`, lint, build e `alembic check`. **Pendente:** axe, na sessão de UX.
 - [ ] **Pendente (sessão de UX):** no navegador (skill `verify`): V1 a V4 do [roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md).
 
 ## 13. Casos de teste

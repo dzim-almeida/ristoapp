@@ -199,7 +199,7 @@ Notas de revisão já aplicadas: [Sales 02](./SPEC-02-IMPORT-FILE-SALES.md) e de
 - [x] Nenhum arquivo com dúvida no "Valor" devolve faturamento.
 - [x] A amostra do caixa (`sales_sample.py`) dá o mesmo resultado de hoje: 169 produtos, 15 sem valor, R$ 9.266,92, sem pergunta.
 - [x] `alembic upgrade head` e `alembic check` limpos, com uma ponta.
-- [ ] `TEST_DB=local uv run pytest` verde. **Pendente:** a suíte completa roda no fim do grupo C; aqui, só os testes dos arquivos alterados.
+- [x] `TEST_DB=local uv run pytest` verde. Suíte completa verde em 2026-12-31, no fim do grupo C: backend 4588, frontend 4167, `vue-tsc`, lint, build e `alembic check`.
 
 ## 10. Casos de teste
 

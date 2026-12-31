@@ -239,7 +239,7 @@ A página nunca rola para o lado. Um `h1`; seções com título; foco: arquivo l
 - [x] Contra a API do grupo A (sem a Sales 33 e a 35), a página lança; só o consumo com pendências e as colunas pré-preenchidas faltam. _Por teste (`409` na conferência parcial; campos novos com padrão), não contra um servidor antigo._
 - [x] `grep -rnE "receita|vínculo|pareamento|efeito no estoque|baixado|\(ns\)" frontend/src/features/sales --include=*.vue` não acha texto de tela.
 - [x] Nenhum texto promete comparação com a contagem.
-- [ ] axe sem violações nas stories; `test`, `lint` e `vue-tsc` verdes. _axe ok nas stories; `lint` e `vue-tsc` no fim do grupo, suíte no fim do grupo C._
+- [x] axe sem violações nas stories; `test`, `lint` e `vue-tsc` verdes. _axe ok nas stories._ Suíte completa verde em 2026-12-31, no fim do grupo C: backend 4588, frontend 4167, `vue-tsc`, lint, build e `alembic check`.
 - [ ] No navegador (skill `verify`): V1 a V9 do [roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md), em 1280 e 390 px. _Pendente: sessão de UX._
 
 ## 13. Casos de teste

@@ -90,7 +90,7 @@ Nota já aplicada na [Sales 09](./SPEC-09-STATUS-RHYTHM-SALES.md) e na decisão 
 - [x] Cancelar um lançamento do meio faz o intervalo dele aparecer; marcar ou lançar faz sumir.
 - [x] Três semanas marcadas depois do último lançamento não geram atraso.
 - [x] No máximo quatro consultas, com qualquer número de lançamentos.
-- [ ] Suíte inteira verde com `TEST_DB=local`.
+- [x] Suíte inteira verde com `TEST_DB=local`. Suíte completa verde em 2026-12-31, no fim do grupo C: backend 4588, frontend 4167, `vue-tsc`, lint, build e `alembic check`.
 
 ## 10. Casos de teste
 

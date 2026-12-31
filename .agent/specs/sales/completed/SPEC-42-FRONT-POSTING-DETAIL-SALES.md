@@ -110,7 +110,7 @@ Sem mudança: `POSTING_NOT_FOUND`, `POSTING_ALREADY_REVERSED`, erro no campo da 
 - [x] A soma da coluna Faturamento é o cartão Faturamento.
 - [x] Lançamento de 169 produtos sem travar a troca de aba nem a busca.
 - [x] Lançamentos antigos, cancelados e manuais abrem.
-- [ ] axe sem violações; `test`, `lint` e `vue-tsc` verdes.
+- [x] axe sem violações; `test`, `lint` e `vue-tsc` verdes. _axe nas stories, com Playwright._ Suíte completa verde em 2026-12-31, no fim do grupo C: backend 4588, frontend 4167, `vue-tsc`, lint, build e `alembic check`.
 
 ## 12. Casos de teste
 

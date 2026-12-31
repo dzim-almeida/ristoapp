@@ -1,6 +1,6 @@
 # Sales — Resumo da implementação
 
-_Última atualização: 2026-12-31 (grupos A e B da remodelagem: Sales 30 a 38 e UI 21); 2026-12-30 (série das vendas e do CMV, Sales 25 a 29); 2026-12-23 (Sales 22: insumo ligado ao caixa não troca de unidade); 2026-12-04 (Sales 21: telas sem baixa nem divergência); 2026-11-23 (aviso de divergências; desempenho e crescimento medidos); 2026-11-22 (Sales 18 e 19, UI 16 e o aviso de período mais curto); 2026-11-21 (Sales 16 e 17 e as correções do relatório "Correções para Vendas", depois da série: Transactions 17, Inventory 25, Sales 10 a 15, UI-14 e Inventory 26; verificação final V1 a V14 feita)_
+_Última atualização: 2026-12-31 (remodelagem completa: Sales 30 a 43, Stock-Count 63 e 64 e UI 21); 2026-12-30 (série das vendas e do CMV, Sales 25 a 29); 2026-12-23 (Sales 22: insumo ligado ao caixa não troca de unidade); 2026-12-04 (Sales 21: telas sem baixa nem divergência); 2026-11-23 (aviso de divergências; desempenho e crescimento medidos); 2026-11-22 (Sales 18 e 19, UI 16 e o aviso de período mais curto); 2026-11-21 (Sales 16 e 17 e as correções do relatório "Correções para Vendas", depois da série: Transactions 17, Inventory 25, Sales 10 a 15, UI-14 e Inventory 26; verificação final V1 a V14 feita)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -28,6 +28,8 @@ _Última atualização: 2026-12-31 (grupos A e B da remodelagem: Sales 30 a 38 e
 | Frontend | Faturamento lido no envio, na conferência, no detalhe e no histórico; pergunta do "Valor", valores e linhas não lidos, produtos sem valor com confirmação; sugestão de item de revenda pronta para a Sales 34 | Sales 32 |
 | Backend | Datas pelo dia operacional (4 h, São Paulo); sugestões de item de revenda e de ficha inativa; conferência parcial (`?partial=true`) com os produtos que faltam ligar; colunas não encontradas nomeadas no erro | Sales 33 a 35 |
 | Frontend | "Lançar vendas" em uma página só: envio, produtos, consumo esperado, avisos, barra ao pé e o resultado com o que resolver | UI 21, Sales 36 a 38 |
+| Backend | Histórico pela data das vendas, cartões num recorte só, busca por produto e por quem lançou; `GET /missing-days` e atraso que desconta os dias sem vendas | Sales 39, 40 |
+| Frontend | Histórico pelo faturamento do período, com os dias que faltam e cartões no celular; detalhe com os produtos vendidos (preço médio, % do total e a que foram ligados); cancelamento em campo de texto; "Vendas (antigas)" em Movimentações e fim do aviso de saldo desatualizado | Sales 41 a 43 |
 | Backend + frontend | Total vendido opcional no registro manual; dias sem vendas (marcar, desmarcar e desfazer ao lançar); "São vendas diferentes" para períodos repetidos; leitura única das vendas para a contagem (`public.get_sales_summaries`) | Sales 25 a 29 |
 
 ## Arquivos principais
@@ -40,6 +42,8 @@ _Última atualização: 2026-12-31 (grupos A e B da remodelagem: Sales 30 a 38 e
 - Só as telas de Vendas leem `GET /sales/status`. A rota continua aberta ao estoquista, sem quem a use.
 - O rascunho do lançamento e o resultado vivem só em memória: recarregar volta ao envio vazio, e o navegador pergunta antes se há rascunho.
 - `/vendas/novo/pareamento` e `/vendas/novo/conferencia` levam à página única.
+- `/vendas/novo?de=&ate=` preenche o período; `/vendas?abrir=dias-sem-vendas&de=&ate=` abre o diálogo dos dias sem vendas com o intervalo. No detalhe, `?aba=consumo`.
+- A lista e o resumo filtram por `sales_from`/`sales_to`. `confirmed_from`/`confirmed_to` e os campos antigos do resumo (`month_postings`, `last_*`) seguem na API só para o frontend anterior, até uma limpeza.
 
 ## Verificação final (2026-11-20)
 V1 a V14 do [roteiro](../../specs/sales/ROTEIRO-IMPLEMENTACAO.md) §4 no navegador (Playwright e Chromium, backend e Postgres locais) e, para V8 (regras da API) e V14, pela API. Dois defeitos achados e corrigidos com teste: o Enter da busca do registro manual (UI-06 revisão 7) e o ponto duplo no aviso do estorno (Sales 14 revisão 2).
@@ -81,11 +85,11 @@ Ordem de grandeza: ~35 MB/ano por restaurante no ritmo diário (linhas e índice
 **Sinais para fazer:** uma ação em lote passando de 5 s no Neon; um restaurante com mais de 500 pratos ativos ou relatórios acima de 1.000 produtos; o banco passando de 70% do limite do plano do Neon. As melhorias 1 a 4 não mudam a API nem a tela: uma spec só de backend (Sales 20).
 
 ## Pendências conhecidas
-- **Remodelagem das telas** ([acordo](./ACORDO-REMODELAGEM-VENDAS.md), [roteiro](../../specs/sales/ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md)): os **grupos A e B estão implementados** (números certos, faturamento lido e lançar em uma página). Falta o grupo C (histórico e detalhe). Pendentes: a suíte completa do backend e do frontend (roda no fim do grupo C) e a verificação no navegador com o backend (V1 a V9, 1280 e 390 px, axe), numa sessão corretiva de UX no fim. No grupo B, larguras e axe foram medidos só nas stories.
-- Histórico e detalhe ainda prometem "comparação" com a contagem (grupo C).
+- **Remodelagem das telas** ([acordo](./ACORDO-REMODELAGEM-VENDAS.md), [roteiro](../../specs/sales/ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md)): implementada. Suíte completa em 2026-12-31: backend 4588 e frontend 4167 testes, sem falha nem teste pulado; `vue-tsc`, lint, build e `alembic check` limpos. **Pendente:** a verificação no navegador com o backend (V1 a V13, 1280 e 390 px), numa sessão corretiva de UX. Larguras e axe foram medidos só nas stories.
+- Ordem de publicação do grupo C: API (Sales 39 e 40) antes do frontend, porque a lista antiga recusa `sales_from`.
 - **Antes de religar o CMV %** (Stock-Count 62): o admin confere no histórico o faturamento dos lançamentos já gravados e cancela o que estiver multiplicado (roteiro §7).
 - Migrações do grupo A: `142cf00e0f31` e `a77b57b483d2`, antes da API no ar. Ordem de publicação: migração, API, frontend.
-- **Vendas ainda não alimentam o CMV nem o relatório da contagem** (`SALES_COMPARISON_ENABLED = False`). Tudo o que a série pede está pronto (Sales 25 a 29 e Stock-Count 59 a 61), menos o grupo A da remodelagem. Falta religar ([Stock-Count 62](../../specs/stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md)), que espera a Sales 24 do Painel ("uma venda é uma porção") chegar à `develop`.
+- **Vendas ainda não alimentam o CMV nem o relatório da contagem** (`SALES_COMPARISON_ENABLED = False`). Tudo o que a série pede está pronto (Sales 25 a 29, Stock-Count 59 a 61 e o grupo A da remodelagem). Falta religar ([Stock-Count 62](../../specs/stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md)), que espera a Sales 24 do Painel ("uma venda é uma porção") chegar à `develop`.
 - As migrações das Sales 26 e 27 foram validadas com `upgrade` e `check`; o `downgrade` delas não foi rodado.
 - Pareamento v2 visto no app local com o relatório real (Pendentes, "Escolher", aceitar e "Selecionar grupo" em Pareados), sem confirmar o diálogo de "Desfazer selecionados" nem o de "Ignorar restantes" contra o backend: os dois estão cobertos por testes da tela e da API.
 - "Aceitar sugestões" na barra de seleção dos pendentes ficou para depois (decisão do usuário, 2026-11-22).

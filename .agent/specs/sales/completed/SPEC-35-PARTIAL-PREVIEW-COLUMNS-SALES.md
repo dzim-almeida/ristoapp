@@ -95,7 +95,7 @@ Notas já aplicadas: Sales [02](./SPEC-02-IMPORT-FILE-SALES.md) e [05](./SPEC-05
 - [x] Sem `partial`, respostas iguais às de hoje, com `pending_products` 0.
 - [x] Ligando tudo, a conferência parcial e a completa dão os mesmos itens e valores.
 - [x] `POST /postings` com produto sem ligação continua `409`.
-- [ ] Suíte inteira verde com `TEST_DB=local`. _Pendente: fim do grupo C._
+- [x] Suíte inteira verde com `TEST_DB=local`. Suíte completa verde em 2026-12-31, no fim do grupo C: backend 4588, frontend 4167, `vue-tsc`, lint, build e `alembic check`.
 
 ## 10. Casos de teste
 

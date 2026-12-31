@@ -97,7 +97,7 @@ Notas já aplicadas: Sales [04](./SPEC-04-MANUAL-ENTRY-PERIOD-SALES.md), [06](./
 
 - [x] `grep -rn "now(UTC)" backend/src/modules/sales` só acha o `clock.py` e instantes gravados (`uploaded_at`, `reversed_at`, `confirmed_at`).
 - [x] A suíte de vendas passa com o relógio em 01:00 e em 23:30 UTC.
-- [ ] Suíte inteira verde com `TEST_DB=local`. _Pendente: fim do grupo C._
+- [x] Suíte inteira verde com `TEST_DB=local`. Suíte completa verde em 2026-12-31, no fim do grupo C: backend 4588, frontend 4167, `vue-tsc`, lint, build e `alembic check`.
 
 ## 10. Casos de teste
 

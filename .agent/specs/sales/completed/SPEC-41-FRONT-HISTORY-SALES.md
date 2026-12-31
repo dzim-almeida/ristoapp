@@ -146,7 +146,7 @@ Título da seção dos cartões ligado por `aria-labelledby`; mudança do recort
 - [x] Marcar ou lançar um intervalo tira a linha sem recarregar.
 - [x] Endereços salvos com `periodo=mes`, `situacao=estornado` e `aviso=divergencias` continuam abrindo.
 - [x] `grep -rniE "ritmo|receita|contagem compara" frontend/src/features/sales --include=*.vue` não acha texto de tela.
-- [ ] axe sem violações; `test`, `lint` e `vue-tsc` verdes.
+- [x] axe sem violações; `test`, `lint` e `vue-tsc` verdes. _axe nas stories, com Playwright._ Suíte completa verde em 2026-12-31, no fim do grupo C: backend 4588, frontend 4167, `vue-tsc`, lint, build e `alembic check`.
 - [ ] No navegador: V10 a V13 do [roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md).
 
 ## 13. Casos de teste
