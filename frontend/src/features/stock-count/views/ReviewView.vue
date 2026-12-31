@@ -6,7 +6,8 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
-import { BaseActionBar, BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton, BaseTableFooter } from '@/shared/components'
+import { BaseActionBar, BaseAlert, BaseButton, BaseConfirmDialog, BaseEmptyState, BaseSkeleton, BaseTableFooter } from '@/shared/components'
+import { useLeaveGuard } from '@/shared/composables/useLeaveGuard'
 
 import AssignDialog from '../components/AssignDialog.vue'
 import CardsSummary from '../components/CardsSummary.vue'
@@ -109,6 +110,8 @@ const notice = ref<string | null>(null)
 const draft = useReviewDraft(executionId, reading, state, () => {
   notice.value = 'As decisões desta conferência foram alteradas em outra tela. A versão mais recente foi carregada.'
 })
+// Stock-Count 66: only while a decision is not saved yet. A recount or a cancel stops `reading` first
+const leaveGuard = useLeaveGuard(() => reading.value && draft.unsaved.value)
 // A count divided by responsible: the table filters by card and the recount reopens the card of each item
 const byCard = computed(() => execution.value !== null && hasCards(execution.value))
 
@@ -197,6 +200,7 @@ const { validateAction, allExcluded, noDivergence, marked, validateBlocked, vali
   previewBlocked,
   state,
   pendingsOpen,
+  onValidated: leaveGuard.allowNextLeave,
 })
 
 // --- per item ------------------------------------------------------------------------------------------
@@ -522,6 +526,15 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         @confirm="assign"
       />
       <CancelExecutionDialog v-model:open="cancelOpen" :execution="execution" :pending="cancelling.pending.value" @confirm="cancel" />
+      <BaseConfirmDialog
+        v-model:open="leaveGuard.confirmOpen.value"
+        title="Há decisões que ainda não foram salvas. Sair mesmo assim?"
+        confirm-label="Sair"
+        cancel-label="Continuar conferindo"
+        @confirm="leaveGuard.leave"
+      >
+        O que não foi salvo se perde.
+      </BaseConfirmDialog>
     </template>
   </section>
 </template>

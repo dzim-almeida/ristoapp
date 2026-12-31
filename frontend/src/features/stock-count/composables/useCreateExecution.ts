@@ -26,7 +26,7 @@ const NAME_MESSAGE = 'Dê um nome à contagem, com até 80 caracteres.'
  * "Salvar rascunho" and "Iniciar contagem" of the new count (§9.8; Stock-Count 55 §6.3): POST /executions
  * and the progress of the new execution (D7). The stockist sends neither responsible, modality nor cards (D4).
  */
-export function useCreateExecution() {
+export function useCreateExecution(onCreated?: () => void) {
   const router = useRouter()
   const client = useQueryClient()
 
@@ -63,6 +63,7 @@ export function useCreateExecution() {
         cards: asAdmin ? toCardsBody(values, cardIds, values.responsibleId ?? selfId) : undefined,
         start,
       })
+      onCreated?.()
       if (router.hasRoute(EXECUTION_ROUTE_NAME)) await router.push({ name: EXECUTION_ROUTE_NAME, params: { executionId: execution.id } })
       return true
     } catch (error) {

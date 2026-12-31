@@ -5,7 +5,8 @@ import { RouterLink, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
-import { BaseActionBar, BaseAlert, BaseButton, BaseEmptyState } from '@/shared/components'
+import { BaseActionBar, BaseAlert, BaseButton, BaseConfirmDialog, BaseEmptyState } from '@/shared/components'
+import { useLeaveGuard } from '@/shared/composables/useLeaveGuard'
 
 import CardResponsiblesSection from '../components/CardResponsiblesSection.vue'
 import CountNameField from '../components/CountNameField.vue'
@@ -14,7 +15,7 @@ import SelectionScopeTabs from '../components/SelectionScopeTabs.vue'
 import SelectionSummary from '../components/SelectionSummary.vue'
 import { useCreateExecution } from '../composables/useCreateExecution'
 import { useItemGroupOptions } from '../composables/useItemGroupOptions'
-import { selectionOf, useNewCountForm } from '../composables/useNewCountForm'
+import { newCountChanged, newCountFormDefaults, selectionOf, useNewCountForm } from '../composables/useNewCountForm'
 import { useResponsibles } from '../composables/useResponsibles'
 import { usePhone, useTablet } from '../composables/useScreen'
 import { useSelectionPreview } from '../composables/useSelectionPreview'
@@ -33,11 +34,14 @@ const itemGroups = useItemGroupOptions()
 const responsibles = useResponsibles(isAdmin)
 // The cards also take the cook; the same cache as the count's responsible (Stock-Count 55 §7)
 const cardResponsibles = useResponsibles(isAdmin, { withCooks: true })
-const creating = useCreateExecution()
+// Stock-Count 66: leaving with the form changed asks first; the redirect of a created count does not
+const leaveGuard = useLeaveGuard(() => newCountChanged(values.value, defaults))
+const creating = useCreateExecution(leaveGuard.allowNextLeave)
 
 // "Salvar rascunho" or "Iniciar contagem": the submit knows which one was pressed
 const startNow = ref(false)
-const form = useNewCountForm(isAdmin.value ? (self.value?.id ?? null) : null, async (values) => {
+const defaults = newCountFormDefaults(isAdmin.value ? (self.value?.id ?? null) : null)
+const form = useNewCountForm(defaults.responsibleId, async (values) => {
   await creating.create(values, startNow.value, isAdmin.value, cardIds.value, self.value?.id ?? '')
 })
 const values = form.useStore((state) => state.values)
@@ -227,5 +231,9 @@ const countText = computed(() => {
         </template>
       </BaseActionBar>
     </form>
+
+    <BaseConfirmDialog v-model:open="leaveGuard.confirmOpen.value" title="Sair sem salvar a contagem?" confirm-label="Sair" cancel-label="Continuar editando" @confirm="leaveGuard.leave">
+      O que você preencheu se perde.
+    </BaseConfirmDialog>
   </section>
 </template>

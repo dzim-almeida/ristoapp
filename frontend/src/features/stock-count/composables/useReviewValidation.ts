@@ -18,11 +18,13 @@ export interface ReviewValidationInput {
   state: ReturnType<typeof useReviewState>
   /** The drawer of the pendings, opened by "Ver pendências" of the dialog (F06). */
   pendingsOpen: Ref<boolean>
+  /** Called before the redirect of a validated count. */
+  onValidated?: () => void
 }
 
 /** "Validar e baixar" of the review: what blocks it, the hint at the foot and the dialog. */
-export function useReviewValidation({ executionId, execution, summary, rows, pendings, unresolved, previewBlocked, state, pendingsOpen }: ReviewValidationInput) {
-  const validateAction = useValidateExecution()
+export function useReviewValidation({ executionId, execution, summary, rows, pendings, unresolved, previewBlocked, state, pendingsOpen, onValidated }: ReviewValidationInput) {
+  const validateAction = useValidateExecution(onValidated)
   const allExcluded = computed(() => summary.value !== undefined && summary.value.items_counted === 0)
   const noDivergence = computed(() => summary.value !== undefined && summary.value.items_counted > 0 && summary.value.items_with_difference === 0)
   // "Validar e baixar" waits for every pending and every label not found: a recount is never resolved on this screen

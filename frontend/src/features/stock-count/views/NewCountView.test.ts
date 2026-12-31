@@ -341,3 +341,40 @@ describe('NewCountView on a tablet (Stock-Count 13)', () => {
     expect(summaryBeforeScope()).toBe(false)
   })
 })
+
+describe('NewCountView · leaving with changes (Stock-Count 66)', () => {
+  const dialog = () => document.querySelector('[role="alertdialog"]')
+
+  it('leaves an untouched form without asking', async () => {
+    const router = await mountView()
+    await router.push('/contagem')
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/contagem')
+  })
+
+  it('asks before leaving a changed form, and goes on once confirmed', async () => {
+    const router = await mountView()
+    await typeName('Câmara fria')
+    await router.push('/contagem')
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/contagem/nova-tela')
+    expect(dialog()!.textContent).toContain('Sair sem salvar a contagem?')
+    ;[...dialog()!.querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Sair')!.click()
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/contagem')
+  })
+
+  it('does not ask after the count is created', async () => {
+    vi.spyOn(stockCountService, 'createExecution').mockResolvedValue(executionDetail())
+    const router = await mountView()
+    await typeName('Câmara fria')
+    await button('Salvar rascunho').trigger('click')
+    await flushPromises()
+
+    expect(dialog()).toBeNull()
+    expect(router.currentRoute.value.path).not.toBe('/contagem/nova-tela')
+  })
+})

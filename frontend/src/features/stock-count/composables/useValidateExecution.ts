@@ -19,7 +19,7 @@ export interface NewPending {
  * "Validar e baixar" (Stock-Count 19 §9.7): the result, with "Contagem validada. O estoque foi baixado."; the errors stay in
  * the dialog. Every failure reads the screen again (the pendings included).
  */
-export function useValidateExecution() {
+export function useValidateExecution(onValidated?: () => void) {
   const router = useRouter()
   /** SURPLUS_WITHOUT_COST and COUNT_BALANCE_NEGATIVE: the names the API listed. */
   const refusedNames = ref<string[]>([])
@@ -55,6 +55,7 @@ export function useValidateExecution() {
   async function validate(executionId: string, body: ValidateBody): Promise<boolean> {
     reset()
     if (await action.perform(executionId, body)) {
+      onValidated?.()
       if (router.hasRoute(RESULT_ROUTE_NAME)) {
         await router.push({ name: RESULT_ROUTE_NAME, params: { executionId }, state: { notice: 'Contagem validada. O estoque foi baixado.' } })
       }

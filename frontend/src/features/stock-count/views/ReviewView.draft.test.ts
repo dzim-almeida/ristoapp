@@ -46,8 +46,22 @@ describe('ReviewView · the draft of the decisions (Stock-Count 65)', () => {
     expect(stockCountService.saveReviewDraft).not.toHaveBeenCalled()
     await router.push('/contagem')
     await flushPromises()
+    // Stock-Count 66: the decision is not saved yet, so leaving asks
+    expect(router.currentRoute.value.params.executionId).toBe(SENT.id)
+    expect(document.querySelector('[role="alertdialog"]')!.textContent).toContain('Há decisões que ainda não foram salvas')
+    ;[...document.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button')].find((node) => node.textContent?.trim() === 'Sair')!.click()
+    await flushPromises()
 
+    expect(router.currentRoute.value.path).toBe('/contagem')
     expect(stockCountService.saveReviewDraft).toHaveBeenCalledExactlyOnceWith(SENT.id, { version: 0, draft })
+  })
+
+  it('leaves without asking when there is nothing to save', async () => {
+    await mountView()
+    await router.push('/contagem')
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/contagem')
   })
 
   it('tells a failed save, retries it, and never holds the validation', async () => {
