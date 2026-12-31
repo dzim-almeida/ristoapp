@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-31) |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Frontend (rotas) |
-| Dependências | [NAV-01](./completed/SPEC-01-MODULES-NAV.md) |
-| Bloqueia     | [Dashboard 09](../dashboard/SPEC-09-FRONT-PAGE-NUMBERS-STOCK-DASHBOARD.md) |
-| Referência   | [Especificação do Painel](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §7: só o admin vê o Painel; o estoquista abre em Estoque e o cozinheiro em Produções |
+| Dependências | [NAV-01](./SPEC-01-MODULES-NAV.md) |
+| Bloqueia     | [Dashboard 09](../../dashboard/SPEC-09-FRONT-PAGE-NUMBERS-STOCK-DASHBOARD.md) |
+| Referência   | [Especificação do Painel](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §7: só o admin vê o Painel; o estoquista abre em Estoque e o cozinheiro em Produções |
+
+> **Revisão 1 (2026-12-31, implementação):** o caso 03 da NAV-01 ("toda página é carregada sob demanda") passa a pular a rota do início, que tem um componente vazio e não uma tela. Sair ou perder a sessão no Painel guarda o endereço (`?redirect=/painel`), como em qualquer módulo: antes o Painel era o início e não guardava. `operational/device/guard.test.ts` não mudou: ali `/painel` é só uma rota comum do app, não o início. O roteador do Storybook (`.storybook/preview.ts`) e a story do `MainLayout` acompanham o nome novo.
 
 ---
 
@@ -78,11 +80,11 @@ Sem mudança de código. Como a rota "Início" nunca é a tela aberta, o Painel 
 
 ## 8. Critérios de aceite
 
-- [ ] Login, "/" e "Início" levam cada perfil à tela da §3.
-- [ ] Estoquista e cozinheiro não veem "Painel" no menu, e `/painel` os leva ao início deles.
-- [ ] Um link com destino guardado continua levando ao destino.
-- [ ] Voltar de "sem conexão" em "/" abre a tela certa.
-- [ ] O aparelho da cozinha não muda.
+- [x] Login, "/" e "Início" levam cada perfil à tela da §3.
+- [x] Estoquista e cozinheiro não veem "Painel" no menu, e `/painel` os leva ao início deles.
+- [x] Um link com destino guardado continua levando ao destino.
+- [x] Voltar de "sem conexão" em "/" abre a tela certa.
+- [x] O aparelho da cozinha não muda.
 
 ## 9. Casos de teste
 

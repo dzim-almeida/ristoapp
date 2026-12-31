@@ -12,7 +12,7 @@ const empty = { render: () => null }
 const router = createRouter({
   history: createMemoryHistory(),
   routes: [
-    { path: '/', name: 'painel', component: empty },
+    { path: '/', name: 'inicio', component: empty },
     { path: '/login', name: 'login', component: empty },
     { path: '/cadastro', name: 'register', component: empty },
     { path: '/recuperar-senha', name: 'recover-password', component: empty },

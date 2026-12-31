@@ -1,6 +1,6 @@
 # Navegação — Resumo da implementação
 
-_Última atualização: 2026-10-08 (stories da AppShell após o Inventory)_
+_Última atualização: 2026-12-31 (NAV-03: página inicial por perfil)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -8,9 +8,9 @@ _Última atualização: 2026-10-08 (stories da AppShell após o Inventory)_
 | Rotas | `/compras/fornecedores`, `/compras/fornecedores/novo` e `/compras/fornecedores/:supplierId` (filhas de `compras`, só admin e estoquista pelo pai, item "Compras" ativo; os endereços antigos `/estoque/fornecedores…` redirecionam e mantêm a `query`, Purchasing 14); `/compras` é a lista de Compras (rota-mãe `compras` com `redirect` para `compras-lista`, só admin e estoquista; o cozinheiro não vê o item nem entra pela URL, Purchasing 05) | Purchasing 01, 05 e 14 |
 | Rotas | Rota-mãe `/` com o `MainLayout` (carregado sob demanda) e os seis módulos: Painel (`/painel`), Estoque, Movimentações, Contagem, Compras e Configurações, cada um com `meta.title` e `meta.nav` | NAV-01 |
 | Módulos | `features/<módulo>/route.ts` + `views/<Módulo>View.vue` (hoje, "em desenvolvimento") | NAV-01 |
-| Telas | `ModuleUnderConstruction` (título e ícone do `meta`, "Voltar ao Painel" fora do Painel) e `NotFoundView` ("Página não encontrada" dentro do layout) | NAV-01 |
+| Telas | `ModuleUnderConstruction` (título e ícone do `meta`, "Voltar ao início") e `NotFoundView` ("Página não encontrada" dentro do layout) | NAV-01 |
 | Primitivo | `BaseEmptyState` em `@/shared/components` | NAV-01 |
-| Router | `/` → Painel; pós-login, pós-cadastro e "Voltar ao início" → Painel; título "{Página} · RistoApp"; rolagem (posição salva, âncora, topo); uma recarga por sessão quando falta o arquivo de uma página | NAV-01 |
+| Router | `/` (rota `inicio`, sem tela própria), pós-login, pós-cadastro e "Voltar ao início" → início do perfil: admin em Painel, estoquista em Estoque, cozinheiro em Produções (`HOME_BY_ROLE`, NAV-03); `/painel` é só do admin e leva os outros perfis ao início deles; título "{Página} · RistoApp"; rolagem (posição salva, âncora, topo); uma recarga por sessão quando falta o arquivo de uma página | NAV-01 e NAV-03 |
 | Stories | "Layout/AppShell" com as rotas reais (Movimentações e Painel em desenvolvimento, página não encontrada; desktop e celular), navegável pelo menu: sessão de admin e QueryClient sem dados | NAV-01 |
 
 ## Arquivos principais

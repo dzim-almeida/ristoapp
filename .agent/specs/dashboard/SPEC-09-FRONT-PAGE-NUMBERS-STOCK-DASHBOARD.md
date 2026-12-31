@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada pelo usuário em 2026-12-31) |
 | Camada       | Frontend (`features/dashboard`) |
-| Dependências | [UI-22](../components/completed/SPEC-22-DASHBOARD-BASE-UI.md), [NAV-03](../nav/SPEC-03-HOME-BY-ROLE-NAV.md), Dashboard [07](./completed/SPEC-07-FRONT-FOUNDATION-DASHBOARD.md) e [08](./completed/SPEC-08-FRONT-PERIOD-FIELD-DASHBOARD.md) |
+| Dependências | [UI-22](../components/completed/SPEC-22-DASHBOARD-BASE-UI.md), [NAV-03](../nav/completed/SPEC-03-HOME-BY-ROLE-NAV.md), Dashboard [07](./completed/SPEC-07-FRONT-FOUNDATION-DASHBOARD.md) e [08](./completed/SPEC-08-FRONT-PERIOD-FIELD-DASHBOARD.md) |
 | Bloqueia     | Dashboard 10 a 14 (cada uma põe os blocos dela na página) |
 | Referência   | Figma [1](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2196-2530), [4](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-5844), [6](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-4603), 7 a 9, [12](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-10296), [13](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-11211) e [14](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-8538) |
 

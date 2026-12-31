@@ -43,7 +43,7 @@ async function setup(path = '/nova-senha', expiresIn = 600) {
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', name: 'painel', component: { template: '<div />' } },
+      { path: '/', name: 'inicio', component: { template: '<div />' } },
       { path: '/login', name: 'login', component: { template: '<div />' } },
       { path: '/estoque', component: { template: '<div />' } },
       { path: '/nova-senha', name: 'change-password', component: { template: '<div />' } },
@@ -99,7 +99,7 @@ describe('useChangePassword', () => {
     })
     expect(auth.isAuthenticated).toBe(true)
     expect(auth.passwordChallenge).toBeNull()
-    expect(replace).toHaveBeenCalledWith({ name: 'painel' })
+    expect(replace).toHaveBeenCalledWith({ name: 'inicio' })
   })
 
   it('follows the redirect brought from the login', async () => {
@@ -218,7 +218,7 @@ describe('useChangePassword', () => {
 
     answer(session)
     await pending
-    expect(replace).toHaveBeenCalledWith({ name: 'painel' })
+    expect(replace).toHaveBeenCalledWith({ name: 'inicio' })
     expect(replace).toHaveBeenCalledTimes(1)
   })
 

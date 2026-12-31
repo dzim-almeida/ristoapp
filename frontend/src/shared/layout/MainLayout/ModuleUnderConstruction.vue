@@ -30,7 +30,7 @@ const title = computed(() => {
     <template v-if="!isHome" #actions>
       <!-- BaseButton is always a <button>: RouterLink custom gives it the navigation -->
       <RouterLink v-slot="{ navigate }" :to="{ name: HOME_ROUTE_NAME }" custom>
-        <BaseButton variant="secondary" :leading-icon="ArrowLeft" @click="navigate">Voltar ao Painel</BaseButton>
+        <BaseButton variant="secondary" :leading-icon="ArrowLeft" @click="navigate">Voltar ao início</BaseButton>
       </RouterLink>
     </template>
   </BaseEmptyState>

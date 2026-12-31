@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { computed } from 'vue'
 import { createMemoryHistory, RouterView, type Router, type RouteRecordRaw, type RouteLocationNormalized } from 'vue-router'
 
+import { HOME_BY_ROLE } from './features/auth/constants'
 import { installAuthGuard } from './features/auth/route'
 import { DEVICE_PRODUCTION_HOME_ROUTE_NAME } from './features/production/route'
 import { authService } from './features/auth/service'
@@ -14,6 +15,7 @@ import type { AuthResponse } from './features/auth/types'
 import { CHUNK_RELOAD_KEY, createAppRouter, NOT_FOUND_ROUTE_NAME, routes, scrollBehavior } from './router'
 import { DEVICE_HOME_ROUTE_NAME, HOME_ROUTE_NAME } from './shared/layout/MainLayout/navigation'
 import { CURRENT_USER } from './shared/layout/MainLayout/useCurrentUser'
+import { useNavigation } from './shared/layout/MainLayout/useNavigation'
 
 const SESSION: AuthResponse = {
   access_token: 'access-1',
@@ -34,6 +36,7 @@ const withoutSession = () => vi.spyOn(authService, 'refresh').mockRejectedValue(
 
 /** The routes of the signed-in area (children of the MainLayout). */
 const shellChildren = () => routes.find((route) => route.path === '/')!.children!
+const ROLES = ['admin', 'stockist', 'cook'] as const
 const moduleRoutes = () => shellChildren().filter((route) => route.meta?.nav)
 /** The sidebar of a role, in its order: the routes without roles and the ones of the role. */
 const menu = (role: 'admin' | 'stockist' | 'cook') =>
@@ -100,34 +103,57 @@ describe('routes', () => {
 
   it('gives the cook Estoque (Inventory 41), Contagem (Stock-Count 57) and no movements item (Transactions 21 §6)', () => {
     // Inventory 41 §6 puts Estoque back in the cook's menu; Transactions 21 takes out "Minhas movimentações"
-    expect(menu('cook').map((route) => route.meta!.title)).toEqual(['Painel', 'Estoque', 'Fichas Técnicas', 'Produções', 'Contagem'])
+    expect(menu('cook').map((route) => route.meta!.title)).toEqual(['Estoque', 'Fichas Técnicas', 'Produções', 'Contagem'])
     expect(menu('stockist').map((route) => route.meta!.title)).toContain('Movimentações')
   })
 
   it('loads every page and the layout on demand', () => {
     // NAV-01 case 03
     const shell = routes.find((route) => route.path === '/')!
-    const lazy = [shell, ...shellChildren().filter((route) => 'component' in route)]
+    const lazy = [shell, ...shellChildren().filter((route) => 'component' in route && route.name !== HOME_ROUTE_NAME)]
 
     for (const route of lazy) expect(typeof route.component).toBe('function')
   })
 
-  it('has the dashboard as HOME_ROUTE_NAME, with a sidebar item', () => {
-    // NAV-01 case 04
-    const home = moduleRoutes().find((route) => route.name === HOME_ROUTE_NAME)
+  it('has "/" as HOME_ROUTE_NAME, out of the sidebar', () => {
+    // NAV-01 case 04, revised by NAV-03
+    const home = shellChildren().find((route) => route.name === HOME_ROUTE_NAME)
 
-    expect(home?.meta?.nav).toBeTruthy()
+    expect(home?.path).toBe('')
+    expect(home?.meta?.nav).toBeUndefined()
+  })
+
+  it.each(ROLES)('has the home of the %s in their sidebar', (role) => {
+    // NAV-03 case 06: protects against renaming a route
+    expect(menu(role).map((route) => route.name)).toContain(HOME_BY_ROLE[role])
+  })
+
+  it('gives the Painel item to the admin only', () => {
+    // NAV-03 case 07
+    const withDashboard = ROLES.filter((role) => menu(role).some((route) => route.meta!.title === 'Painel'))
+
+    expect(withDashboard).toEqual(['admin'])
   })
 })
 
 describe('router', () => {
-  it('sends "/" to the dashboard', async () => {
-    // NAV-01 case 05
-    withSession()
+  it.each(ROLES)('sends "/" to the home of the %s', async (role) => {
+    // NAV-01 case 05, by role since NAV-03
+    vi.spyOn(authService, 'refresh').mockResolvedValue({ ...SESSION, company: { ...SESSION.company, role } })
 
     await router.push('/')
 
-    expect(current().name).toBe(HOME_ROUTE_NAME)
+    expect(current().matched.map((record) => record.name)).toContain(HOME_BY_ROLE[role])
+  })
+
+  it('shows "Início › Painel" on the dashboard', async () => {
+    // NAV-03 case 08
+    withSession()
+    await router.push('/')
+
+    const breadcrumb = mount({ setup: () => useNavigation(), render: () => null }, { global: { plugins: [router] } }).vm.breadcrumb
+
+    expect(breadcrumb).toEqual([{ label: 'Início', to: { name: HOME_ROUTE_NAME } }, { label: 'Painel' }])
   })
 
   it('gives the cook the Contagem item, which opens his counts (Stock-Count 57 · case 07)', async () => {
@@ -184,7 +210,7 @@ describe('router', () => {
 
     await router.push('/login')
 
-    expect(current().name).toBe(HOME_ROUTE_NAME)
+    expect(current().name).toBe(HOME_BY_ROLE.admin)
   })
 
   it('shows the not found page inside the layout for an unknown address', async () => {

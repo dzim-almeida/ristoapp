@@ -1,4 +1,4 @@
-import type { BrandStat } from './types'
+import type { BrandStat, Role } from './types'
 
 /** Same limits as the backend (Spec 03 §5.1). */
 export const PASSWORD_MIN_LENGTH = 8
@@ -6,6 +6,16 @@ export const PASSWORD_MAX_LENGTH = 128
 
 /** "Minha conta › Alterar senha" (Auth 20). Portuguese, like the other signed-in routes. */
 export const ACCOUNT_PASSWORD_ROUTE_NAME = 'minha-senha'
+
+/** Admin only; it was everyone's first screen until NAV-03. */
+export const DASHBOARD_ROUTE_NAME = 'painel'
+
+/** Where each role starts: the route names of the modules (NAV-03 §3). */
+export const HOME_BY_ROLE: Record<Role, string> = {
+  admin: DASHBOARD_ROUTE_NAME,
+  stockist: 'estoque',
+  cook: 'producao',
+}
 
 /** Support channel. Without it, the support links are hidden (a broken link is worse). */
 export const SUPPORT_URL: string | null = import.meta.env.VITE_SUPPORT_URL || null

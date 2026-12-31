@@ -18,7 +18,7 @@ Dona da sessão: a store guarda o usuário, a empresa e o papel, e liga o client
 | `service.ts` | `authService`: chamadas da API de autenticação |
 | `schemas/` | Schemas zod de login, cadastro, senha, sessão e redirecionamento |
 | `types.ts` | `Role`, `AuthUser`, `AuthCompany`, `LoginResponse`... |
-| `constants.ts` | Limites de senha, link de suporte, textos do painel do login e constantes da recuperação |
+| `constants.ts` | Limites de senha, link de suporte, página inicial de cada perfil (`HOME_BY_ROLE`), textos do painel do login e constantes da recuperação |
 | `utils.ts` | `passwordStrength`: dica visual da força da senha (não bloqueia nada) |
 
 ## Dependências
