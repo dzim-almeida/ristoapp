@@ -23,6 +23,8 @@ No celular, o teclado do sistema sobe e cobre a lista de medição. O modo medi�
 
 > **Revisão 2 (2026-12-31), revisão da coordenadora:** (1) em 360×640 a barra do rodapé ainda cobria "Medir um por vez". O botão vai logo abaixo do título, sem cartão nem texto, e "Ler etiquetas" fica secundário enquanto o modo é oferecido (substitui o item 1 da Revisão 1). (2) A barra do rodapé fica como está: duas ações de avanço ocupam uma linha cada por regra do `BaseActionBar`, de `shared`. (3) "Não há etiquetas" perde o ícone, que encostava na borda em 640×360.
 
+> **Revisão 3 (2026-12-31), pedido do usuário:** o botão "Mais" e a lista dele saem. Todas as unidades e fardos ficam numa linha que desliza para o lado; a borda com opções fora da vista fica esmaecida e a opção escolhida vai para o meio.
+
 ## 2. Escopo
 
 **Dentro:** `MeasureView` (admin e estoquista) e `CookCardView` (cozinheiro); insumo bruto, revenda e semi-preparado; fim do grupo, envio e próximo grupo; correção do "Medir de novo" do insumo que não é semi-preparado (§6.6).
@@ -67,7 +69,7 @@ De cima para baixo, sem rolagem em 360×640 e 390×844:
 1. Sair, nome do grupo, "Insumo 3 de 12", estado do salvamento e barra de progresso (contados sobre o total).
 2. Nome do insumo, código e categoria. "Estoque atual" só quando a API manda `expected` (contagem aberta); o cozinheiro nunca recebe o campo.
 3. Valor grande, entre "−" e "+".
-4. Unidades e fardos em botões: até 3 à vista; com mais, dois (ou o escolhido) e "Mais", que abre a lista inteira.
+4. Unidades e fardos em botões, todos numa linha só, que desliza para o lado quando não cabem (Revisão 3).
 5. Insumo comum: as parcelas com o total e "Somar outra". Semi-preparado: "Ver etiquetas" (com leitura) ou "Não há etiquetas" (enquanto nada foi lido nem digitado), e "Ler etiquetas".
 6. Teclado: 1 a 9, vírgula, 0 e apagar.
 7. Voltar ao insumo anterior, "Pular" e "Próximo item".
@@ -150,7 +152,7 @@ Alvos de 44 px ou mais; enquanto o modo está aberto, o resto da página fica in
 | 09 | `useMeasureSession.test.ts` | Falha: atenção, reenvio, volta da conexão |
 | 10 | `useMeasureSession.test.ts` | Estoque mudou, conflito, item excluído |
 | 11 | `useMeasureSession.test.ts` | Semi: etiqueta basta; "Não há etiquetas"; quantidade sem etiqueta |
-| 12 | `MeasureMode.test.ts` | Sem campo de texto; teclado, Enter, unidade, "Mais", estoque atual só na aberta |
+| 12 | `MeasureMode.test.ts` | Sem campo de texto; teclado, Enter, unidade e fardos na mesma linha, estoque atual só na aberta |
 | 13 | `MeasureMode.test.ts` | Fim do grupo: finalizado, pulados, enviado, sem próximo |
 | 14 | `MeasureView.test.ts` | Botão só no celular e editável; o modo mede, envia e vai ao próximo grupo; aviso ao sair |
 | 15 | `CookCardView.test.ts` | O cozinheiro mede e envia no modo, sem estoque atual |

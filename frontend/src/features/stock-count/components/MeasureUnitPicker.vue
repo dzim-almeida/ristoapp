@@ -1,9 +1,8 @@
 <script setup lang="ts">
-// The unit and the packages in one tap (Stock-Count 70 §6.1): up to three in sight, the others under "Mais".
-import { Check, Ellipsis } from '@lucide/vue'
-import { computed, ref } from 'vue'
+// The unit and the packages in one tap (Stock-Count 70 §6.1): a row that slides sideways when they do not fit (Revisão 3).
+import { useResizeObserver } from '@vueuse/core'
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 
-import { BaseDialog } from '@/shared/components'
 import { formatDecimal } from '@/shared/utils/decimal'
 
 import { UNIT_LABELS, UNITS_BY_BASE } from '../constants'
@@ -21,9 +20,6 @@ const { item, choice, packageName = null, disabled = false } = defineProps<{
 }>()
 
 const emit = defineEmits<{ choose: [choice: Choice] }>()
-
-const VISIBLE = 3
-const open = ref(false)
 
 const options = computed(() => {
   const list: (Choice & { key: string; label: string; detail: string | null })[] = [
@@ -45,68 +41,59 @@ const options = computed(() => {
   return list
 })
 const isChosen = (option: Choice) => option.packageId === choice.packageId && option.unit === choice.unit
-const visible = computed(() => {
-  if (options.value.length <= VISIBLE) return options.value
-  const first = options.value.slice(0, VISIBLE - 1)
-  const chosen = options.value.find(isChosen)
-  return !chosen || first.includes(chosen) ? first : [first[0]!, chosen]
-})
-const hasMore = computed(() => options.value.length > VISIBLE)
 
-function choose({ unit, packageId }: Choice): void {
-  open.value = false
-  emit('choose', { unit, packageId })
+const row = useTemplateRef<HTMLElement>('row')
+/** Which side still has options out of sight: that edge fades, so the row reads as one that slides. */
+const more = ref({ left: false, right: false })
+function measure(): void {
+  const el = row.value
+  if (!el) return
+  more.value = { left: el.scrollLeft > 1, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 1 }
 }
+/** The chosen option goes to the middle: the ones beside it stay within reach. */
+function showChosen(): void {
+  const el = row.value
+  const chosen = el?.querySelector<HTMLElement>('[aria-pressed="true"]')
+  if (el && chosen) el.scrollLeft = chosen.offsetLeft - (el.clientWidth - chosen.offsetWidth) / 2
+  measure()
+}
+onMounted(showChosen)
+useResizeObserver(row, showChosen)
+watch(() => [item.id, choice.unit, choice.packageId], showChosen, { flush: 'post' })
+
+const fade = computed(() => {
+  const { left, right } = more.value
+  if (!left && !right) return undefined
+  return `linear-gradient(to right, ${left ? 'transparent, #000 2rem' : '#000 0'}, ${right ? '#000 calc(100% - 2rem), transparent' : '#000 100%'})`
+})
 
 const chip =
-  'flex min-h-11 min-w-0 flex-1 touch-manipulation flex-col items-center justify-center rounded-xl border px-2 text-sm leading-tight font-semibold focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none disabled:opacity-50'
+  'flex min-h-11 min-w-20 max-w-44 shrink-0 grow touch-manipulation flex-col items-center justify-center rounded-xl border px-3 text-sm leading-tight font-semibold focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none disabled:opacity-50'
 const tone = (option: Choice) => (isChosen(option) ? 'border-primary bg-primary-soft text-primary' : 'border-border bg-surface text-text-body')
 </script>
 
 <template>
-  <div data-part="units" role="group" aria-label="Unidade ou fardo" class="flex gap-2">
+  <!-- The room around the row keeps the focus ring from being cut -->
+  <div
+    ref="row"
+    data-part="units"
+    role="group"
+    aria-label="Unidade ou fardo"
+    class="relative -m-1 flex gap-2 overflow-x-auto overscroll-x-contain p-1 [scrollbar-width:none] motion-safe:scroll-smooth"
+    :style="{ maskImage: fade }"
+    @scroll.passive="measure"
+  >
     <button
-      v-for="option in visible"
+      v-for="option in options"
       :key="option.key"
       type="button"
       :class="[chip, tone(option)]"
       :aria-pressed="isChosen(option)"
       :disabled="disabled"
-      @click="choose(option)"
+      @click="emit('choose', { unit: option.unit, packageId: option.packageId })"
     >
       <span class="max-w-full truncate">{{ option.label }}</span>
       <span v-if="option.detail" class="max-w-full truncate text-xs font-normal">{{ option.detail }}</span>
     </button>
-    <button
-      v-if="hasMore"
-      type="button"
-      :class="[chip, 'max-w-20 border-border bg-surface text-text-body']"
-      aria-haspopup="dialog"
-      aria-label="Mais unidades e fardos"
-      :disabled="disabled"
-      @click="open = true"
-    >
-      <Ellipsis class="size-4" aria-hidden="true" />
-      <span class="text-xs">Mais</span>
-    </button>
-
-    <BaseDialog v-if="hasMore" v-model:open="open" title="Unidade ou fardo" :description="item.name" size="sm">
-      <div class="flex flex-col gap-2">
-        <button
-          v-for="option in options"
-          :key="option.key"
-          type="button"
-          class="flex min-h-12 items-center justify-between gap-3 rounded-xl border px-4 py-2 text-left text-sm font-semibold focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
-          :class="tone(option)"
-          :aria-pressed="isChosen(option)"
-          @click="choose(option)"
-        >
-          <span class="min-w-0"
-            >{{ option.label }}<span v-if="option.detail" class="block text-xs font-normal">{{ option.detail }}</span></span
-          >
-          <Check v-if="isChosen(option)" class="size-4 shrink-0" aria-hidden="true" />
-        </button>
-      </div>
-    </BaseDialog>
   </div>
 </template>

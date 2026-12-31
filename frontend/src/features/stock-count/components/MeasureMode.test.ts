@@ -109,18 +109,15 @@ describe('MeasureMode', () => {
     expect(stockCountService.saveMeasurements).toHaveBeenCalledTimes(1)
   })
 
-  it('changes the unit in one tap, keeps many packages under "Mais" and refuses a fraction of a gram', async () => {
+  it('changes the unit in one tap, keeps every package in the row and refuses a fraction of a gram', async () => {
     // Stock-Count 70 · case 12
     await open([BEER, PENDING_ITEM])
     const units = () => [...part('units')!.querySelectorAll('button')].map((node) => text(node))
-    expect(units()).toEqual(['un', 'Caixa12 un', 'Mais'])
-    await tap('Mais unidades e fardos')
-    const dialog = document.querySelector('[role="dialog"]')!
-    await key('7')
-    expect(text(part('value'))).toContain('Sem valor')
-    button('Palete480 un', dialog)!.click()
-    await flushPromises()
-    expect(units()).toEqual(['un', 'Palete480 un', 'Mais'])
+    const all = ['un', 'Caixa12 un', 'Engradado24 un', 'Palete480 un']
+    expect(units()).toEqual(all)
+    await tap('Palete480 un')
+    expect(units()).toEqual(all)
+    expect(button('Palete480 un')!.getAttribute('aria-pressed')).toBe('true')
     await tap('2')
     expect(text(part('sum'))).toBe('Total: 960 un')
     await tap('Próximo item')

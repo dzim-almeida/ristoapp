@@ -9,6 +9,7 @@
 ### Corrigido
 - "Medir de novo" do insumo que não é semi-preparado, depois de "O estoque deste insumo mudou durante a medição", falhava sempre. Agora a próxima medição reinicia o insumo.
 ### Decisões
+- Unidades e fardos ficam todos numa linha que desliza para o lado, sem "Mais" (Revisão 3).
 - O botão de entrada fica logo abaixo do título, e "Ler etiquetas" é secundário enquanto ele aparece (Revisão 2).
 - O que está sendo digitado só vai ao servidor em "Próximo item", ao voltar, sair ou trocar de app; "Pular" descarta. "Próximo grupo" exige insumo pendente.
 
