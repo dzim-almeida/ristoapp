@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-12-31: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Sales 44: quanto cada prato vendeu no período (backend)
+**Módulos afetados:** sales (backend). Sem rota, sem migração.
+### Adicionado
+- `get_dish_sales`: quantidade, custo e preço gravados de cada prato ou revenda por janela de dias, sem contar em dobro semana repetida; e os produtos ignorados ou sem custo. `get_posted_days`: do primeiro ao último dia lançado. Os dois para o Painel.
+### Alterado
+- O julgamento dos períodos (`read_windows`) é uma função só, usada também por `get_sales_summaries`. As respostas da Contagem não mudam.
+
 ## 2026-12-31 — União da `develop` com a `feat/dashboard` (backend)
 **Módulos afetados:** sales (backend)
 ### Alterado

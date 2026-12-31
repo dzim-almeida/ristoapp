@@ -174,4 +174,4 @@ Leituras que o [Painel](../dashboard/README.md) precisa. Escritas e aprovadas pe
 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
-| [Sales 44](./SPEC-44-DISH-SALES-READ-SALES.md) | Backend | Backlog | `get_dish_sales`: quanto cada prato ou revenda vendeu, com o julgamento de `get_sales_summaries` |
+| [Sales 44](./completed/SPEC-44-DISH-SALES-READ-SALES.md) | Backend | Concluída (2026-12-31) | `get_dish_sales`: quanto cada prato ou revenda vendeu, com o julgamento de `get_sales_summaries` |

@@ -507,6 +507,11 @@ def test_production_public_contract_exposes_the_operational_api_and_no_model():
 
 # Sales 20: what the stock count reads of the sales (write-off decision 76)
 SALES_PUBLIC_API = {
+    # How much each dish sold, for the dashboard (Sales 44)
+    "DishSales",
+    "WindowDishSales",
+    "get_dish_sales",
+    "get_posted_days",
     "ItemSales",
     "PostingRef",
     "SalesGap",

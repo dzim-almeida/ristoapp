@@ -10,7 +10,7 @@ O administrador lança as vendas de um período e o módulo guarda o consumo esp
 
 | Entrada | Responsabilidade |
 |---------|------------------|
-| `public.py` | Contrato público: o que as vendas dizem sobre várias janelas de dias (motivos, faturamento, cobertura e esperado por insumo); `sales_replacement`, só para o `main.py` |
+| `public.py` | Contrato público: o que as vendas dizem sobre várias janelas de dias (motivos, faturamento, cobertura e esperado por insumo), quanto cada prato vendeu e os dias lançados (Sales 44, para o `dashboard`); `sales_replacement`, só para o `main.py` |
 | `router.py` | Router do admin (`/api/v1/sales`), sem cache, e o `status_router` (admin e estoquista, só `GET /status`) |
 | `schemas/` | Corpos de entrada e saída |
 | `services/` | Casos de uso: `importing` (leitura do arquivo do caixa, com `readers`, `codes` e `numbers`), `pairing` e `links` (pareamento e vínculos, com `similarity`), `options` e `periods` (registro manual e período), `planning`, `review` e `confirming` (plano, conferência e confirmação), `missing_values` (produtos sem valor) e `value_confirmation` (confirmar o faturamento depois), `expected` (a leitura única para a Contagem), `history` e `reversing` (histórico, resultado e cancelamento), `clock` (o único relógio do módulo e o dia operacional), `closed_days` (dias sem vendas), `coverage_days` (dias faltantes e até onde o atraso está coberto, Sales 40), `overlaps` (lançamentos com dias em comum declarados diferentes), `status` (estado das vendas e ritmo) e `item_replacement` (recusa a troca de unidade do insumo ligado ao caixa, Sales 22) |
@@ -24,7 +24,7 @@ O administrador lança as vendas de um período e o módulo guarda o consumo esp
 - Camadas: `router → service → repository → model` ([regras do backend](../../../../.agent/rules/backend-architecture.md)).
 - Usa `src/core` (envelopes, erros, sessão do banco, mixins de model).
 - Depende de `auth`, `inventory` e `recipes`, sempre por `public.py`.
-- Quem usa, por `public.py`: o `stock_count` (a partir da Stock-Count 18).
+- Quem usa, por `public.py`: o `stock_count` (a partir da Stock-Count 18) e o `dashboard` (Sales 44).
 
 ## Testes
 
