@@ -52,3 +52,9 @@ FACTOR_PLACES = Decimal("0.0001")
 # --- shelf lives (Tech-spec 10; production decision 53) ----------------------------------------
 
 SHELF_LIVES_PER_RECIPE_MAX = 10  # the company's limit of active conservation modes
+
+# --- import (Tech-spec 26) ----------------------------------------------------------------------
+
+IMPORT_MAX_BYTES = 5 * 1024 * 1024
+IMPORT_MAX_RECIPES = 200  # import decision 33
+SHELF_LIFE_MAX_HOURS = 8760  # 365 days, as the CHECK of the table

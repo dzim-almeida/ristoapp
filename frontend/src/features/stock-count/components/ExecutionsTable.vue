@@ -20,7 +20,8 @@ import {
   executionDate,
   executionDestination,
   executionNotes,
-  executionOriginText,
+  executionOriginNote,
+  executionTitle,
   executionStage,
 } from "../utils";
 import ExecutionRowMenu from "./ExecutionRowMenu.vue";
@@ -65,17 +66,14 @@ function destination(execution: ExecutionListEntry) {
 
 // The menu of a completed count is the admin's (F13)
 const isAdmin = computed(() => auth.hasRole("admin"));
-// While not concluded (§9.2): the admin assigns and cancels; the stockist cancels only the own count
+// While not concluded (§9.2): the admin assigns and cancels; the stockist does neither (Stock-Count 56 D7)
 const isOpen = (execution: ExecutionListEntry) =>
   ["draft", "in_progress", "awaiting_validation"].includes(execution.status);
 const canAssign = (execution: ExecutionListEntry) =>
   isAdmin.value && isOpen(execution);
 const canCancel = (execution: ExecutionListEntry) =>
-  isOpen(execution) &&
-  (isAdmin.value || execution.responsible.id === auth.user?.id);
-const showActions = computed(
-  () => isAdmin.value || executions.some((execution) => canCancel(execution)),
-);
+  isOpen(execution) && isAdmin.value;
+const showActions = computed(() => isAdmin.value);
 // Each row turns into a card on phones (frame 13)
 const phone = usePhone();
 // On a tablet, or a phone held sideways (640 to 1023 px), the kind goes under the origin: with its own
@@ -88,7 +86,7 @@ const tight = computed(() => (compact.value && !phone.value ? "px-2!" : ""));
 
 const baseColumns = computed<TableColumn[]>(() => [
   { key: "code", label: "Código" },
-  { key: "origin", label: "Contagem / Origem" },
+  { key: "origin", label: "Contagem" },
   // The kind of the count: the chip that closes the cycle, or not (Stock-Count 32 §10.1)
   ...(tablet.value ? [] : [{ key: "kind", label: "Composição" }]),
   // The responsible leaves on tablets and phones (frame 13)
@@ -156,16 +154,22 @@ const details = (execution: ExecutionListEntry) =>
               >
               <RouterLink
                 v-if="destination(row)"
-                data-part="origin"
+                data-part="title"
                 :to="destination(row)!"
                 class="w-fit font-semibold break-words text-text hover:text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
-                >{{ executionOriginText(row) }}</RouterLink
+                >{{ executionTitle(row) }}</RouterLink
               >
               <span
                 v-else
-                data-part="origin"
+                data-part="title"
                 class="font-semibold break-words text-text"
-                >{{ executionOriginText(row) }}</span
+                >{{ executionTitle(row) }}</span
+              >
+              <span
+                v-if="executionOriginNote(row)"
+                data-part="origin-note"
+                class="text-sm text-text-muted"
+                >{{ executionOriginNote(row) }}</span
               >
               <BaseBadge
                 data-part="kind"
@@ -182,7 +186,6 @@ const details = (execution: ExecutionListEntry) =>
             <span class="flex shrink-0 items-start gap-1">
               <span class="flex flex-col items-end gap-1">
                 <StatusBadge
-                  kind="execution"
                   :status="row.status"
                   :reversed="Boolean(row.reversed_at)"
                 />
@@ -245,14 +248,20 @@ const details = (execution: ExecutionListEntry) =>
         <span class="flex flex-col gap-0.5">
           <RouterLink
             v-if="destination(row)"
-            data-part="origin"
+            data-part="title"
             :to="destination(row)!"
             class="w-fit font-semibold text-text hover:text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
-            >{{ executionOriginText(row) }}</RouterLink
+            >{{ executionTitle(row) }}</RouterLink
           >
-          <span v-else data-part="origin" class="font-semibold text-text">{{
-            executionOriginText(row)
+          <span v-else data-part="title" class="font-semibold text-text">{{
+            executionTitle(row)
           }}</span>
+          <span
+            v-if="executionOriginNote(row)"
+            data-part="origin-note"
+            class="text-sm text-text-muted"
+            >{{ executionOriginNote(row) }}</span
+          >
           <span data-part="details" class="text-xs text-text-muted">{{
             details(row)
           }}</span>
@@ -281,7 +290,6 @@ const details = (execution: ExecutionListEntry) =>
       <template #cell-status="{ row }">
         <span class="flex flex-col items-start gap-1">
           <StatusBadge
-            kind="execution"
             :status="row.status"
             :reversed="Boolean(row.reversed_at)"
           />
@@ -348,11 +356,11 @@ const details = (execution: ExecutionListEntry) =>
             >
           </template>
         </BaseEmptyState>
-        <!-- Not drawn (frame 9 has the routines one): the wording follows it -->
+        <!-- Not drawn: the wording is the spec's (Stock-Count 54 §8.3) -->
         <BaseEmptyState
           v-else
           title="Nenhuma contagem ainda"
-          description="As contagens iniciadas pelas rotinas ou criadas como avulsas aparecem aqui."
+          description='As contagens criadas em "Nova contagem" aparecem aqui.'
           :icon="ClipboardCheck"
           as="h3"
         />

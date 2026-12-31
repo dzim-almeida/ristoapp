@@ -6,17 +6,23 @@ import { addDecimal, compareDecimal, formatMoney } from '@/shared/utils/decimal'
 
 import type { FinalDishFinancials, MarginBand } from '../types'
 import { formatPercent } from '../utils'
-import { MARGIN_PRESENTATION, NO_PRICE_MESSAGE } from './margin-presentation'
+import { HEALTH_BADGE_TONES, HEALTH_LABELS } from './health-presentation'
+import { INCOMPLETE_COST_MESSAGE, MARGIN_PRESENTATION, NO_PRICE_MESSAGE, OPPOSITE_MESSAGES } from './margin-presentation'
 
-const { financials } = defineProps<{
+const { financials, incomplete = false } = defineProps<{
   /** Null while the first costing has not arrived. */
   financials: FinalDishFinancials | null
+  /** Some ingredient has no cost: the API judges nothing until it does (review R1). */
+  incomplete?: boolean
 }>()
 
 const titleId = useId()
 
 const presentation = computed(() => (financials?.margin_band ? MARGIN_PRESENTATION[financials.margin_band] : null))
 const marginPercent = computed(() => financials?.margin_percent ?? null)
+const opposite = computed(() =>
+  financials?.health && financials.margin_band ? OPPOSITE_MESSAGES[financials.health]?.[financials.margin_band] : undefined,
+)
 
 function subtract(a: string, b: string, places: number): string {
   return addDecimal(a, b.startsWith('-') ? b.slice(1) : `-${b}`, places)
@@ -41,7 +47,6 @@ const composition = computed(() => {
   const profitWidth = clamp(f.margin_percent)
   const othersWidth = clamp(subtract(subtract('100', cmvWidth, 1), profitWidth, 1))
   return {
-    price: f.menu_price,
     segments: [
       {
         part: 'cmv',
@@ -105,10 +110,10 @@ const markPosition = computed(() => {
        in a bar and three cells, then the margin with its band and the scale of the bands -->
   <section data-part="margin-bar" :aria-labelledby="titleId" class="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5">
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h3 :id="titleId" class="text-sm font-bold text-text">Composição do Preço no Cardápio</h3>
+      <h3 :id="titleId" class="text-sm font-bold text-text">Composição do Preço de Venda</h3>
       <p class="flex items-baseline gap-2">
-        <span class="text-2xs font-semibold tracking-wider text-text-muted uppercase">Preço no cardápio</span>
-        <span data-part="price" class="text-lg font-bold text-text tabular-nums">{{ formatMoney(composition?.price ?? null) }}</span>
+        <span class="text-2xs font-semibold tracking-wider text-text-muted uppercase">Preço de venda</span>
+        <span data-part="price" class="text-lg font-bold text-text tabular-nums">{{ formatMoney(financials?.menu_price ?? null) }}</span>
       </p>
     </div>
 
@@ -142,7 +147,7 @@ const markPosition = computed(() => {
     <div class="flex flex-col gap-4 border-t border-divider pt-4 lg:flex-row lg:items-center lg:justify-between">
       <div class="flex min-w-0 flex-col gap-1">
         <p class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <span data-part="margin-label" class="text-sm font-semibold text-text">Margem de lucro real</span>
+          <span data-part="margin-label" class="text-sm font-semibold text-text">Margem de lucro</span>
           <span data-part="margin-value" class="text-xl font-bold tabular-nums" :class="presentation?.textClass ?? 'text-text-muted'">
             {{ presentation && marginPercent !== null ? formatPercent(marginPercent) : '—' }}
           </span>
@@ -155,12 +160,16 @@ const markPosition = computed(() => {
           >
             {{ presentation.label }}
           </BaseBadge>
+          <BaseBadge v-if="financials?.health" data-part="cmv-health" :tone="HEALTH_BADGE_TONES[financials.health]" shape="pill">
+            CMV {{ formatPercent(financials.cmv_percent) }} · {{ HEALTH_LABELS[financials.health] }}
+          </BaseBadge>
         </p>
         <p data-part="margin-message" class="text-xs text-text-body">
-          <template v-if="presentation">
+          <template v-if="opposite">{{ opposite }}</template>
+          <template v-else-if="presentation">
             <strong class="font-bold" :class="presentation.textClass">{{ presentation.lead }}</strong> {{ presentation.message }}
           </template>
-          <template v-else>{{ NO_PRICE_MESSAGE }}</template>
+          <template v-else>{{ incomplete ? INCOMPLETE_COST_MESSAGE : NO_PRICE_MESSAGE }}</template>
         </p>
       </div>
 

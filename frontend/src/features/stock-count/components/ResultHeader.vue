@@ -7,7 +7,7 @@ import { BaseAlert, BaseButton } from '@/shared/components'
 
 import { REPORT_ROUTE_NAME } from '../constants'
 import type { Execution } from '../types'
-import { executionOriginText, formatDate, instantTime } from '../utils'
+import { executionTitle, formatDate, instantTime } from '../utils'
 import ExecutionMenu from './ExecutionMenu.vue'
 import StatusBadge from './StatusBadge.vue'
 
@@ -20,7 +20,7 @@ const { execution, isAdmin, isResponsible } = defineProps<{
 const emit = defineEmits<{ correct: []; reverse: [] }>()
 
 const router = useRouter()
-const title = computed(() => executionOriginText(execution))
+const title = computed(() => executionTitle(execution))
 const moment = (at: string) => `${formatDate(at).slice(0, 5)} às ${instantTime(at)}`
 const message = computed(() => {
   // F10: the reversal says who undid it; F07: the validation wrote off the stock (decision 114)
@@ -33,7 +33,7 @@ const message = computed(() => {
   if (execution.status === 'awaiting_validation') {
     return isResponsible
       ? 'Você enviou esta contagem. O administrador vai conferir e validar. Aqui você só consulta o resultado.'
-      : 'Esta contagem foi enviada. O administrador vai conferir e validar. Aqui você só consulta o resultado.'
+      : 'Esta contagem foi finalizada. O administrador vai conferir e validar. Aqui você só consulta o resultado.'
   }
   return null
 })
@@ -54,7 +54,7 @@ const correctButton = computed(() => isAdmin && reversed.value && !execution.cor
       <div class="flex flex-wrap items-center gap-3">
         <h1 id="result-title" class="text-2xl font-bold tracking-tight text-text">{{ title }}</h1>
         <span data-part="code" class="rounded-md border border-border bg-surface-muted px-2 py-0.5 font-mono text-xs text-text-body">{{ execution.code }}</span>
-        <StatusBadge kind="execution" :status="execution.status" :reversed="reversed" />
+        <StatusBadge :status="execution.status" :reversed="reversed" />
       </div>
       <div class="flex w-full items-center gap-3 sm:w-auto">
         <BaseButton v-if="correctButton" variant="secondary" :leading-icon="ClipboardPlus" class="flex-1 sm:flex-none" @click="emit('correct')">

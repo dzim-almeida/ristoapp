@@ -11,6 +11,10 @@
 > **Revisão 1 (2026-10-01) — alinhamento com a NAV-01 e a UI-01 (achado ao escrever a Team 04):** (1) o destino padrão é o Painel, pelo `HOME_ROUTE_NAME` (NAV-01 §10.6), e não a rota `home`, que deixou de existir; (2) o título da aba segue o formato da NAV-01 ("Crie sua senha · RistoApp"); (3) o `BaseAlert` não tem tom `warning` (UI-01 §10.12): o aviso vindo do histórico e o de vencimento usam `tone="neutral"` com o ícone `Clock`.
 >
 > **Revisão 2 (2026-10-01) — implementação:** (1) o `password.schema.ts` reaproveita `PASSWORD_MIN_LENGTH`/`PASSWORD_MAX_LENGTH` do `constants.ts` (o login também os usa) e expõe `PASSWORD_MIN`/`PASSWORD_MAX`, que o `register.schema.ts` reexporta; (2) o `BasePasswordInput` já traz o cadeado, então os campos não recebem `leadingIcon`; (3) no formulário de troca o erro do servidor aparece antes do erro local até o campo ser editado (depois de `PASSWORD_REUSED` os dois campos ficam vazios e o "mínimo de 8" do campo vazio esconderia o motivo); (4) o campo oculto de usuário tem `name="username"`; (5) a §10 não pede mapa de telas no `specs/auth/README.md` e ele não existe: nada a acrescentar; (6) no teste de rota, a rota real (com o `beforeEnter`) usa componente vazio (carregar a view sob demanda estourava o tempo do teste).
+>
+> **Revisão 3 (2026-12-12) — Auth 20:** a confirmação da senha (`confirmPasswordSchema`, `passwordsMatch`) foi para `password.schema.ts`, usada também por "Alterar senha" e pela recuperação. Sem mudança visível: os casos 06 a 10 passam sem edição.
+>
+> **Revisão 4 (2026-12-12) — Auth 21:** `readLoginPrefill` devolve também `noticeTone` (padrão `neutral`, o visual desta spec); `/recuperar-senha` entra no `FALLBACK_PATHS`. Os testes de `readLoginPrefill` passaram a esperar o campo novo.
 
 ## 1. Objetivo
 

@@ -11,7 +11,7 @@ const { legend = 'Tipo de ficha' } = defineProps<{
   legend?: string
 }>()
 
-/** The tab: Pratos or Produção, the two fixed groups of recipe categories. */
+/** The tab: Pratos or Preparos, the two fixed groups of recipe categories. */
 const model = defineModel<RecipeGroup>({ required: true })
 
 const options = computed<SegmentedOption[]>(() => RECIPE_GROUPS.map((group) => ({ value: group, label: RECIPE_GROUP_LABELS[group] })))

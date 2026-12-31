@@ -29,9 +29,13 @@ COLUMN_SYNONYMS = {  # normalized header (no accent, lowercase, only letters and
     "code": ("codigo", "cod", "codproduto", "codigodoproduto", "sku"),
     "name": ("nome", "descricao", "produto", "nomedoproduto", "item"),
     "quantity": ("quantidade", "qtd", "qtde", "quant", "qtdvendida"),
-    "price": ("valor", "valorunitario", "preco", "precounitario", "vlrunit"),
-    "total": ("total", "valortotal", "vlrtotal"),
+    "price": ("valor", "valores", "vlr", "valorunitario", "preco", "precounitario", "vlrunit"),
+    "total": ("total", "valortotal", "vlrtotal", "totalvendido", "valortotalvendido", "faturamento"),
 }
+# A price column with one of these headers may hold the total sold: without a total column, it is asked
+# (Sales 30 §6.3; decisions 231 and 232)
+AMBIGUOUS_VALUE_HEADERS = ("valor", "valores", "vlr")  # normalized headers
+IMPORT_CELL_TEXT_MAX_LENGTH = 40  # the text of a cell that was not read
 
 # Pairing (Sales 03; decisions 25 and 26)
 SUGGESTION_HIGH = Decimal("0.8")  # same name or >= 0.8 enters "accept all"
@@ -40,6 +44,8 @@ PLACEHOLDER_PRICE = Decimal("0.01")  # "R$ 0,01" markers (decision 25)
 RESOLVE_MAX_ROWS = 5_000  # as the import
 RECIPE_PAGES_MAX = 20  # list_recipes pages read for suggestions: 2,000 recipes (page_size 100)
 RECIPE_PAGE_SIZE = 100
+RESALE_PAGES_MAX = 5  # list_items pages read for suggestions: 500 resale items
+RESALE_PAGE_SIZE = 100
 
 # Manual entry and period (Sales 04; decisions 22, 24 and 29)
 PERIOD_MAX_DAYS = 92  # both ends counted (decision 22)
@@ -54,11 +60,20 @@ MANUAL_QUANTITY_MAX = Decimal("999999.999")
 # Review (Sales 05)
 PRODUCTS_MAX = IMPORT_MAX_ROWS
 
+MISSING_PRODUCTS_SHOWN = 20  # products without value named by the review (Sales 31)
+
 # Reversal and history (Sales 08)
 POSTINGS_SEARCH_MAX_LENGTH = 120
 
-# Reading for the stock count (Sales 20; count decision 131)
-SALES_PERIOD_MAX_DAYS = 366
+# Days without sales (Sales 26; decision 215)
+CLOSED_DAYS_MARK_MAX = 31  # one request
+CLOSED_DAYS_BACK_MAX = 366  # also the longest list
+CLOSED_DAYS_CODES_SHOWN = 3  # posting codes named in the DAY_HAS_SALES message
+CLOSED_DAYS_DETAILS_SHOWN = 10
+MISSING_DAYS_BACK = 90  # days looked at for missing sales, today included (Sales 40; decision 265)
+# As the stock count (count decision 131). `sales` cannot import it: a test compares the two
+OPERATIONAL_DAY_START_HOUR = 4
+SALES_TIMEZONE = "America/Sao_Paulo"
 
 # Sales status and rhythm (Sales 09; decision 30): code constants, not settings (D6)
 RHYTHM_DAYS = {"daily": 1, "weekly": 7, "monthly": 30}

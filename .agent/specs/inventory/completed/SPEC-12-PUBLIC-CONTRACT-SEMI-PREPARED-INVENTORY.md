@@ -16,6 +16,8 @@
 
 > **Revisão 4 (2026-11-19) — Insumo de revenda (Inventory 24):** `is_resale` no cadastro, na edição e na lista (com filtro); semi-preparado nunca (`CHECK resale_only_raw` e `422 RESALE_NOT_ALLOWED`).
 
+> **Revisão de 2026-12-30, [Inventory 69](./SPEC-69-DELETE-SEMI-PREPARED-INVENTORY.md):** o contrato ganha `delete_semi_prepared`, `SemiPreparedInUseError` e `claim_item_references`. O insumo produzido continua sem exclusão pela rota do Estoque.
+
 ---
 
 ## 1. Objetivo

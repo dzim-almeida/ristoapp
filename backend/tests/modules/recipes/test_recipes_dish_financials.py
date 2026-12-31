@@ -68,7 +68,7 @@ async def test_same_values_as_the_recipe_list(client, db_session, ctx, as_admin,
     } == {
         (
             row["id"], row["code"], row["name"], row["is_active"], D(row["cost_per_portion"]), D(row["menu_price"]),
-            D(row["cmv_percent"]), row["health"], row["missing_cost"],
+            row["cmv_percent"] and D(row["cmv_percent"]), row["health"], row["missing_cost"],
         )
         for row in rows
     }  # fmt: skip
@@ -86,7 +86,7 @@ async def test_a_dish_of_four_portions_costs_one_portion(db_session, ctx, make_i
 
 
 async def test_an_ingredient_without_cost_is_reported(db_session, ctx, ingredients, make_item, make_recipe):
-    """Case 04: directly in the dish and inside a sub-recipe."""
+    """Case 04: directly in the dish and inside a sub-recipe. No verdict on a partial cost (review R1)."""
     salt = await make_item(name="Sal")
     direct = await make_recipe("Salada", lines=[(ingredients["mozzarella"], 100), (salt, 5)])
     brine = await make_recipe("Salmoura", recipe_type=RecipeType.SUB_RECIPE, lines=[(salt, 100)])
@@ -96,6 +96,7 @@ async def test_an_ingredient_without_cost_is_reported(db_session, ctx, ingredien
 
     assert (found[direct.id].unit_cost, found[direct.id].missing_cost) == (D("4.00"), True)
     assert (found[nested.id].unit_cost, found[nested.id].missing_cost) == (D("8.00"), True)
+    assert {(dish.cmv_percent, dish.health) for dish in found.values()} == {(None, None)}
 
 
 async def test_without_ids_only_active_dishes_of_the_company(

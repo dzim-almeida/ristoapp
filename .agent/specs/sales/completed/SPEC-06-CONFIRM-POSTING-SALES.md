@@ -8,7 +8,13 @@
 | Bloqueia     | Sales 07, Sales 08, Sales 09 |
 | Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 5 a 10, 14, 15, 17, 23 e 32; fatos F2, F5, F9 e F15; [ADR-001](../../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md); [ADR-002](../../../docs/sales/adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
-> **Revisão 4 (2026-12-27), [Sales 23](./SPEC-23-DISH-COST-ON-SALE-SALES.md):** a confirmação grava também, em cada produto, o custo de uma unidade, o preço do cardápio (só ficha) e `missing_cost`. A resposta não muda.
+> **Revisão (2026-12-31) — planejada, ainda não implementada ([acordo da remodelagem](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md)):** a confirmação grava o faturamento a confirmar e lembra os produtos vendidos sem valor ([Sales 31](./SPEC-31-INCOMPLETE-REVENUE-SALES.md), 236); o ano do código segue o dia operacional ([Sales 33](./SPEC-33-OPERATIONAL-DAY-SALES.md), 250).
+
+> **Revisão 5 (2026-12-30):** o corpo aceita `overlap_confirmations`, os lançamentos com dias em comum que o admin declarou serem vendas diferentes ([Sales 27](./SPEC-27-OVERLAP-CONFIRMATION-SALES.md) §6.4).
+>
+> **Revisão 4 (2026-12-30):** a confirmação pega a trava de dias da empresa antes do contador e desfaz, na mesma transação, as marcações de dia sem vendas que o período cobre ([Sales 26](./SPEC-26-CLOSED-DAYS-SALES.md) §6.4).
+
+> **Revisão 6 (2026-12-27, junta em 2026-12-31), [Sales 23](./SPEC-23-DISH-COST-ON-SALE-SALES.md):** a confirmação grava também, em cada produto, o custo de uma unidade, o preço do cardápio (só ficha) e `missing_cost`. A resposta não muda.
 >
 > **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** confirmar não baixa o estoque; as linhas guardam só o esperado e o valor pelo custo médio do momento ([Sales 20](./SPEC-20-ANALYTIC-SALES-SALES.md)). O texto abaixo é o contrato original.
 >

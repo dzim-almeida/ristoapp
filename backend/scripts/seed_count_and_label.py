@@ -1,6 +1,8 @@
 """Test data for the count and label series: write-off by count (raw items) and by label (semi-prepared).
 
 Uses only the public API (no direct database access), like `seed_verification.py`. Local backend only.
+The counts are made by the inventory groups, and the raw loss is declared on a kitchen device paired just
+for it, with the cook's PIN.
 It is safe to run again: whatever already exists is skipped. The count scenarios are created only when the
 company has no count yet (each one carries a `[seed-count]` tag in its instructions); to redo them, use a
 new database.
@@ -45,17 +47,27 @@ COOK_EMAIL = "cozinha.contagem@example.com"
 
 
 def call(
-    method: str, path: str, token: str | None = None, body: dict | None = None
+    method: str,
+    path: str,
+    token: str | None = None,
+    body: dict | None = None,
+    cookie: str | None = None,
+    cookies: list[str] | None = None,
 ) -> tuple[int, dict]:
+    """`cookie` is sent by a paired device; the ones an answer sets are collected in `cookies`."""
     data = json.dumps(body).encode("utf-8") if body is not None else None
     request = urllib.request.Request(BASE + path, data=data, method=method)
     request.add_header("Content-Type", "application/json")
     request.add_header("Origin", ORIGIN)
     if token:
         request.add_header("Authorization", f"Bearer {token}")
+    if cookie:
+        request.add_header("Cookie", cookie)
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             raw = response.read()
+            if cookies is not None:
+                cookies.extend(value.split(";")[0] for value in response.headers.get_all("Set-Cookie", []))
             return response.status, json.loads(raw) if raw else {}
     except urllib.error.HTTPError as error:
         raw = error.read()
@@ -222,6 +234,16 @@ RAW_ITEMS = [
     ),
 ]
 
+# The inventory groups the counts are made by (Stock-Count 53: they replaced the count groups). Each
+# category goes to one group; the produced items land in the system group "Preparos"
+CATEGORY_GROUPS = {
+    "Hortifruti": "Hortifruti do dia",
+    "Secos": "Secos e óleos",
+    "Laticínios": "Câmara fria",
+    "Bebidas": "Bebidas",
+}
+PRODUCED_GROUP = "Preparos"
+
 # Used by the "no minimum reached" tests: stays below its minimum from the start
 BELOW_MINIMUM = (
     "Pimenta Calabresa Moída",
@@ -297,6 +319,20 @@ def all_pages(token: str, path: str) -> list[dict]:
         page += 1
 
 
+def create_item_groups(token: str, category_rows: list[dict]) -> dict[str, str]:
+    for category, name in CATEGORY_GROUPS.items():
+        if find_id(options(token, "/inventory/groups/options"), name) is None:
+            step(f"grupo {name}", *call("POST", "/inventory/groups", token, {"name": name}))
+            group_id = find_id(options(token, "/inventory/groups/options"), name)
+            step(
+                f"vínculo {category}",
+                *call("POST", f"/inventory/groups/{group_id}/categories", token, {"category_id": find_id(category_rows, category)}),
+            )
+        else:
+            print(f"  skip grupo {name} (já existe)")
+    return {row["name"]: row["id"] for row in options(token, "/inventory/groups/options")}
+
+
 def create_items(token: str) -> dict[str, dict]:
     print("Categorias e insumos:")
     categories = {row[1] for row in RAW_ITEMS} | {BELOW_MINIMUM[1], INACTIVE_ITEM[1]}
@@ -306,14 +342,8 @@ def create_items(token: str) -> dict[str, dict]:
             *call("POST", "/inventory/categories", token, {"name": name}),
         )
     category_rows = options(token, "/inventory/categories/options")
-    # Every item needs a group (Inventory 47): one "Geral" group with the categories linked
-    step("grupo Geral", *call("POST", "/inventory/groups", token, {"name": "Geral"}))
-    group_id = find_id(options(token, "/inventory/groups/options"), "Geral")
-    for name in sorted(categories):
-        step(
-            f"vínculo {name}",
-            *call("POST", f"/inventory/groups/{group_id}/categories", token, {"category_id": find_id(category_rows, name)}),
-        )
+    # Every item needs a group (Inventory 47), with its category linked to it
+    group_ids = create_item_groups(token, category_rows)
     existing = {row["name"] for row in all_pages(token, "/inventory/items?status=all")}
     for name, category, unit, minimum, maximum, stock, price, package in [
         *RAW_ITEMS,
@@ -325,7 +355,7 @@ def create_items(token: str) -> dict[str, dict]:
             continue
         body = {
             "name": name,
-            "group_id": group_id,
+            "group_id": group_ids[CATEGORY_GROUPS[category]],
             "category_id": find_id(category_rows, category),
             "unit": unit,
             "min_stock": minimum,
@@ -366,12 +396,24 @@ def create_recipes(token: str, items: dict[str, dict]) -> dict[str, str]:
         "categorias de ficha sugeridas",
         *call("POST", "/recipes/categories/suggested", token),
     )
-    known = {row["name"] for row in options(token, "/recipes/categories/options")}
-    for name in (SAUCE["category"], DOUGH["category"], DISH["category"]):
-        if name not in known:
+    # Each recipe needs its category in the group of its type (groups decision 9)
+    for name, group in (
+        (SAUCE["category"], "production"),
+        (DOUGH["category"], "production"),
+        (DISH["category"], "dish"),
+    ):
+        if find_id(options(token, f"/recipes/categories/options?group={group}"), name):
+            continue
+        category_id = find_id(options(token, "/recipes/categories/options"), name)
+        if category_id is None:
             step(
                 f"categoria de ficha {name}",
-                *call("POST", "/recipes/categories", token, {"name": name}),
+                *call("POST", "/recipes/categories", token, {"name": name, "group": group}),
+            )
+        else:
+            step(
+                f"categoria de ficha {name} no grupo {group}",
+                *call("POST", f"/recipes/categories/{category_id}/groups", token, {"group": group}),
             )
     categories = options(token, "/recipes/categories/options")
     existing = {row["name"]: row["id"] for row in all_pages(token, "/recipes/recipes")}
@@ -518,6 +560,55 @@ def produce(token: str, recipes: dict[str, str]) -> dict[str, list[dict]]:
     return lots
 
 
+def cook_pin(cook: str) -> str | None:
+    """Sets the cook's PIN, the one the kitchen device asks for."""
+    pin = os.environ.get("SEED_COOK_PIN", "2468")
+    status, payload = call(
+        "PUT", "/operational/me/pin", cook, {"password": password(), "pin": pin}
+    )
+    return pin if step("PIN do cozinheiro", status, payload) is not None else None
+
+
+def declare_loss(admin: str, cook: str, item_id: str) -> None:
+    """A raw loss is declared only on the kitchen device, with the PIN (Operational 09): a device
+    paired just for it, revoked right after."""
+    pin = cook_pin(cook)
+    created = step(
+        "aparelho temporário para a perda",
+        *call("POST", "/operational/devices", admin, {"name": "Seed: perda declarada"}),
+    )
+    if not pin or not created:
+        return
+    cookies: list[str] = []
+    paired = step(
+        "pareamento do aparelho temporário",
+        *call("POST", "/operational/pair", body={"code": created["pairing_code"]["code"]}, cookies=cookies),
+    )
+    if paired:
+        cookie = "; ".join(cookies)
+        status, payload = call("GET", "/operational/operators", cookie=cookie)
+        operator = next((row for row in payload.get("data", []) if row["name"] == "Caio Cozinheiro"), None)
+        step(
+            "perda declarada pelo cozinheiro (tomate)",
+            *call(
+                "POST",
+                "/operational/inventory/declared-losses",
+                cookie=cookie,
+                body={
+                    "operator_id": operator["id"] if operator else None,
+                    "pin": pin,
+                    "item_id": item_id,
+                    "quantity": "0.5",
+                    "unit": "kg",
+                    "cause": "spoiled",
+                    "justification": "Caixa amassada",
+                },
+            ),
+        )
+    device_id = created["device"]["id"] if "device" in created else created["id"]
+    step("revogar o aparelho temporário", *call("POST", f"/operational/devices/{device_id}/revoke", admin))
+
+
 def movements(admin: str, cook: str, items: dict[str, dict]) -> None:
     print("Movimentações e perdas:")
     status, existing = call("GET", "/inventory/movements?page=1&page_size=100", admin)
@@ -541,146 +632,13 @@ def movements(admin: str, cook: str, items: dict[str, dict]) -> None:
         )
     else:
         print("  skip movimentações (já existem)")
-    status, losses = call(
-        "GET", "/inventory/declared-losses?page=1&page_size=100", admin
-    )
-    if status < 300 and not losses.get("data"):
-        step(
-            "perda declarada pelo cozinheiro (tomate)",
-            *call(
-                "POST",
-                "/inventory/declared-losses",
-                cook,
-                {
-                    "item_id": items["Tomate Italiano"]["id"],
-                    "quantity": "0.5",
-                    "unit": "kg",
-                    "cause": "spoiled",
-                    "notes": "Caixa amassada",
-                },
-            ),
-        )
+    if "Caixa amassada" not in text:
+        declare_loss(admin, cook, items["Tomate Italiano"]["id"])
     else:
         print("  skip perda declarada (já existe)")
 
 
 # --- counts ----------------------------------------------------------------------------------------
-
-GROUPS = [
-    (
-        "Hortifruti do dia",
-        "Tomate, cebola, alho e manjericão",
-        ["Tomate Italiano", "Cebola Branca", "Alho", "Manjericão Fresco"],
-    ),
-    (
-        "Secos e óleos",
-        "Estoque seco da dispensa",
-        [
-            "Farinha de Trigo Tipo 00",
-            "Azeite Extra Virgem",
-            "Sal Refinado",
-            "Pimenta Calabresa Moída",
-        ],
-    ),
-    ("Câmara fria", "Laticínios", ["Queijo Mussarela", "Ovo Branco"]),
-    (
-        "Produção (semi-preparados)",
-        "Molho e massa, contados pelas etiquetas",
-        [SAUCE["name"], DOUGH["name"]],
-    ),
-    ("Bebidas", "Revenda", ["Refrigerante Lata 350 ml"]),
-]
-
-
-def create_groups(token: str, items: dict[str, dict]) -> dict[str, str]:
-    print("Grupos de contagem:")
-    existing = {
-        row["name"]: row["id"] for row in all_pages(token, "/stock-count/groups")
-    }
-    for name, description, members in GROUPS:
-        if name in existing:
-            print(f"  skip grupo {name} (já existe)")
-            continue
-        ids = [items[m]["id"] for m in members if m in items]
-        created = step(
-            f"grupo {name}",
-            *call(
-                "POST",
-                "/stock-count/groups",
-                token,
-                {"name": name, "description": description, "item_ids": ids},
-            ),
-        )
-        if created:
-            existing[name] = created["id"]
-    return existing
-
-
-def create_routines(
-    token: str, groups: dict[str, str], responsibles: dict[str, str]
-) -> None:
-    print("Rotinas de contagem:")
-    existing = {row["name"] for row in all_pages(token, "/stock-count/routines")}
-    plan = [
-        (
-            {
-                "name": "Hortifruti todo dia",
-                "instructions": "Contar antes da abertura. Seed de teste.",
-                "default_responsible_id": responsibles["stockist"],
-                "modality": "blind",
-                "frequency": "daily",
-                "scheduled_time": "07:00:00",
-                "group_ids": [groups["Hortifruti do dia"], groups["Câmara fria"]],
-            },
-            None,
-        ),
-        (
-            {
-                "name": "Geral de segunda e quinta",
-                "default_responsible_id": responsibles["admin"],
-                "modality": "open",
-                "frequency": "weekly",
-                "weekdays": [1, 4],
-                "scheduled_time": "22:00:00",
-                "all_items": True,
-            },
-            None,
-        ),
-        (
-            {
-                "name": "Secos e semi-preparados no dia 1",
-                "default_responsible_id": responsibles["stockist"],
-                "modality": "blind",
-                "frequency": "monthly",
-                "month_day": 1,
-                "scheduled_time": "21:00:00",
-                "group_ids": [
-                    groups["Secos e óleos"],
-                    groups["Produção (semi-preparados)"],
-                ],
-            },
-            "paused",
-        ),
-    ]
-    for body, final_status in plan:
-        if body["name"] in existing:
-            print(f"  skip rotina {body['name']} (já existe)")
-            continue
-        created = step(
-            f"rotina {body['name']}",
-            *call("POST", "/stock-count/routines", token, body),
-        )
-        if created and final_status:
-            step(
-                f"pausar {body['name']}",
-                *call(
-                    "PATCH",
-                    f"/stock-count/routines/{created['id']}/status",
-                    token,
-                    {"status": final_status},
-                ),
-            )
-
 
 class Count:
     """One count being driven through the API: reads the items, measures, reads labels, submits."""
@@ -713,8 +671,9 @@ class Count:
             name, [{"quantity": f"{quantity:.3f}", "unit": unit}], label
         )
 
-    def read_label(self, code: str, weight: str | None = None) -> bool:
-        body: dict = {"code": code}
+    def read_label(self, code: str, weight: str | None = None, qr: tuple[str, int] | None = None) -> bool:
+        """The admin may type the code; the stockist and the cook read by QR (lot and portion)."""
+        body: dict = {"code": code} if qr is None else {"lot_id": qr[0], "portion_number": qr[1]}
         if weight is not None:
             body.update({"weight": weight, "weight_unit": "kg"})
         status, payload = call(
@@ -733,16 +692,17 @@ class Count:
         )
         return step(f"{self.code}: excluir {name}", status, payload) is not None
 
-    def submit(self) -> bool:
-        return (
-            step(
-                f"{self.code}: enviar",
-                *call(
-                    "POST", f"/stock-count/executions/{self.id}/submit", self.token, {}
-                ),
-            )
-            is not None
-        )
+    def submit(self, admin: str | None = None) -> bool:
+        """Each card is sent by its responsible; then the admin finalizes (ADR-004 decision 193)."""
+        status, payload = call("GET", f"/stock-count/executions/{self.id}", self.token)
+        for card in payload.get("data", {}).get("groups", []) if status < 300 else []:
+            if card.get("submitted_at") is None:
+                step(
+                    f"{self.code}: enviar cartão {card['name']}",
+                    *call("POST", f"/stock-count/executions/{self.id}/cards/{card['id']}/submit", self.token, {}),
+                )
+        finalized = call("POST", f"/stock-count/executions/{self.id}/submit", admin or self.token, {})
+        return step(f"{self.code}: finalizar", *finalized) is not None
 
 
 def stock_of(token: str) -> dict[str, Decimal]:
@@ -753,20 +713,21 @@ def stock_of(token: str) -> dict[str, Decimal]:
 
 
 def new_count(token: str, body: dict, tag: str) -> Count | None:
-    body = {**body, "instructions": f"{TAG} {tag}"}
+    # Every count has a name (ADR-004 decision 188)
+    body = {"name": f"Teste: {tag}", **body, "instructions": f"{TAG} {tag}"}
     created = step(
         f"contagem: {tag}", *call("POST", "/stock-count/executions", token, body)
     )
     return Count(token, created) if created else None
 
 
-def label_codes(lots: dict[str, list[dict]], name: str) -> list[tuple[str, str]]:
-    """(label code, kind) of every label still stored, lot by lot."""
+def label_codes(lots: dict[str, list[dict]], name: str) -> list[tuple[str, str, tuple[str, int]]]:
+    """(label code, kind, QR) of every label still stored, lot by lot."""
     codes = []
     for lot in lots.get(name, []):
         for label in lot["labels"]:
             if label["status"] == "stored":
-                codes.append((label["label_code"], label["label"]))
+                codes.append((label["label_code"], label["label"], (lot["lot_id"], label["portion_number"])))
     return codes
 
 
@@ -905,11 +866,11 @@ def run_counts(
                 f"{name}: {delta}",
             )
         # The sauce: every label of the first lot but the last portion, and the whole-lot pot weighed lighter
-        for code, label in sauce_labels:
+        for code, label, _ in sauce_labels:
             if code.endswith("-5"):
                 continue  # portion 5 not read: "sem leitura", written off with the count
             count.read_label(code, "2.600" if label == "Lote inteiro" else None)
-        for code, label in dough_labels:
+        for code, label, _ in dough_labels:
             count.read_label(code, "7.900" if label == "Lote inteiro" else None)
         if count.submit():
             causes = []
@@ -945,7 +906,7 @@ def run_counts(
 
     # 3) Awaiting validation with everything that stops or warns: the main one to test "Validar e baixar"
     sauce_used = next(
-        (code for code, label in sauce_labels if code.endswith("-2")), None
+        (code for code, _, _ in sauce_labels if code.endswith("-2")), None
     )
     if sauce_used:
         # A label used in the kitchen and still read in the count: the admin returns it or explains it
@@ -962,11 +923,11 @@ def run_counts(
     count = new_count(
         admin,
         {
-            "scope": "groups",
-            "group_ids": [
+            "scope": "item_groups",
+            "item_group_ids": [
                 groups["Hortifruti do dia"],
                 groups["Câmara fria"],
-                groups["Produção (semi-preparados)"],
+                groups[PRODUCED_GROUP],
             ],
             "modality": "open",
             "responsible_id": responsibles["stockist"],
@@ -1006,13 +967,13 @@ def run_counts(
             [{"quantity": "3", "unit": "un"}],
             "ovo: 3 un (mede errado de propósito: falta muito)",
         )
-        for code, label in sauce_labels[:4]:  # includes the used portion 2
-            count_stockist.read_label(code)
-        for code, label in sauce_labels:
+        for code, _, qr in sauce_labels[:4]:  # includes the used portion 2
+            count_stockist.read_label(code, qr=qr)
+        for code, label, qr in sauce_labels:
             if label == "Lote inteiro":
-                count_stockist.read_label(code, "2.700")
+                count_stockist.read_label(code, "2.700", qr=qr)
         if dough_labels:
-            count_stockist.read_label(dough_labels[0][0], "7.900")
+            count_stockist.read_label(dough_labels[0][0], "7.900", qr=dough_labels[0][2])
         # A purchase after the marker of the cheese: warns the admin before validating
         step(
             "compra de mussarela depois do marcador",
@@ -1030,7 +991,7 @@ def run_counts(
                 },
             ),
         )
-        count_stockist.submit()
+        count_stockist.submit(admin)
         summary.append(
             (
                 count.code,
@@ -1042,8 +1003,8 @@ def run_counts(
     count = new_count(
         admin,
         {
-            "scope": "groups",
-            "group_ids": [groups["Secos e óleos"]],
+            "scope": "item_groups",
+            "item_group_ids": [groups["Secos e óleos"]],
             "modality": "blind",
             "responsible_id": responsibles["stockist"],
             "start": True,
@@ -1108,11 +1069,8 @@ def run_counts(
 def kitchen_device(admin: str, cook: str) -> list[str]:
     print("Aparelho da cozinha e PIN:")
     lines = []
-    pin = os.environ.get("SEED_COOK_PIN", "2468")
-    status, payload = call(
-        "PUT", "/operational/me/pin", cook, {"password": password(), "pin": pin}
-    )
-    if step("PIN do cozinheiro", status, payload) is not None:
+    pin = cook_pin(cook)
+    if pin:
         lines.append(f"PIN do Caio Cozinheiro: {pin}")
     status, payload = call("GET", "/operational/devices", admin)
     devices = payload.get("data", []) if status < 300 else []
@@ -1163,8 +1121,7 @@ def main() -> None:
             "A estoquista e o cozinheiro de teste pertencem a outra empresa deste banco "
             f"({STOCKIST_EMAIL}). Use o admin original (SEED_ADMIN_EMAIL) ou um banco limpo."
         )
-    groups = create_groups(admin, items)
-    create_routines(admin, groups, responsibles)
+    groups = {row["name"]: row["id"] for row in options(admin, "/inventory/groups/options")}
     summary = run_counts(admin, stockist, items, groups, responsibles, lots)
     device_lines = kitchen_device(admin, cook)
 

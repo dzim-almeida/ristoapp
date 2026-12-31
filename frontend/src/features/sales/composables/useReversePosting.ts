@@ -3,7 +3,7 @@ import { ref } from 'vue'
 
 import { toApiError } from '@/shared/api/errors'
 
-import { ALREADY_REVERSED, POSTING_GONE, REVERSE_FAILED, salesKeys } from '../constants'
+import { ALREADY_REVERSED, POSTING_GONE, REVERSE_FAILED, salesKeys, STOCK_COUNT_KEY } from '../constants'
 import { REVERSAL_REASON_SHORT, type ReversalPayload } from '../schemas/reversal.schema'
 import { salesService } from '../service'
 import type { PostingDetail } from '../types'
@@ -43,8 +43,8 @@ export function useReversePosting() {
 
   const reload = () => {
     void queryClient.invalidateQueries({ queryKey: salesKeys.all })
-    // The count reports leave this posting out: written as text, a feature never imports another
-    void queryClient.invalidateQueries({ queryKey: ['stock-count'] })
+    // The count reports leave this posting out
+    void queryClient.invalidateQueries({ queryKey: STOCK_COUNT_KEY })
   }
 
   async function reverse(postingId: string, payload: ReversalPayload): Promise<{ posting: PostingDetail } | { feedback: ReverseFeedback }> {

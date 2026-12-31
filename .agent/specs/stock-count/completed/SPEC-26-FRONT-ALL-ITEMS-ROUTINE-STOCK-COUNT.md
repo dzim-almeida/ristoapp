@@ -18,6 +18,8 @@
 
 > **Revisão 5 (2026-12-14) — contagem completa ou parcial ([Stock-Count 37](./SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md)):** o controle "Todos os insumos" · "Grupos" do formulário da rotina vira os cartões Completa e Parcial; os rótulos "Todos os insumos" da tabela e do cabeçalho viram "Completa"; sem grupo marcado a prévia mostra o aviso e o início da ocorrência é recusado.
 
+> **Revisão (2026-12-21):** telas removidas na [Stock-Count 54](./SPEC-54-FRONT-OVERVIEW-NO-ROUTINES-STOCK-COUNT.md) — a rotina "Todos os insumos" e a seção "O que contar" do formulário de rotina.
+
 ---
 
 ## 1. Objetivo

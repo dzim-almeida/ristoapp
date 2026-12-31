@@ -35,11 +35,11 @@ const columns = computed<TableColumn[]>(() => {
   if (mode.value === 'pending') {
     return [
       item,
-      { key: 'required', label: 'Quantidade da receita', align: 'end' },
+      { key: 'required', label: 'Quantidade da ficha', align: 'end' },
       { key: 'useFirst', label: 'Usar primeiro' },
     ]
   }
-  if (mode.value === 'released') return [item, { key: 'required', label: 'Quantidade da receita', align: 'end' }]
+  if (mode.value === 'released') return [item, { key: 'required', label: 'Quantidade da ficha', align: 'end' }]
   return [
     item,
     { key: 'required', label: 'Estimado da ficha', align: 'end' },
@@ -64,21 +64,21 @@ const unitCost = (row: OrderItem) =>
 </script>
 
 <template>
-  <!-- "Insumos da receita" (C02 pending, C09 and C10 completed): no balance, no reservation (88) -->
+  <!-- "Insumos da ficha" (C02 pending, C09 and C10 completed): no balance, no reservation (88) -->
   <section data-part="items" aria-labelledby="items-title" class="rounded-2xl border border-border/90 bg-surface p-6 shadow-field">
     <header class="flex flex-wrap items-start gap-3">
       <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-white">
         <Box class="size-5" aria-hidden="true" />
       </span>
       <div class="min-w-0 flex-1">
-        <h2 id="items-title" class="text-base font-semibold text-text">Insumos da receita</h2>
+        <h2 id="items-title" class="text-base font-semibold text-text">Insumos da ficha</h2>
         <p class="text-xs text-text-muted">{{ count }}</p>
       </div>
     </header>
 
     <div class="mt-5 overflow-hidden rounded-xl border border-border">
       <div class="[&>div]:rounded-none [&>div]:border-0">
-        <BaseTable :columns="columns" :rows="order.items" :row-key="(row: OrderItem) => row.item.id" caption="Insumos da receita">
+        <BaseTable :columns="columns" :rows="order.items" :row-key="(row: OrderItem) => row.item.id" caption="Insumos da ficha">
           <template #cell-item="{ row }">
             <span class="flex flex-wrap items-center gap-1.5">
               <span class="font-semibold text-text">{{ row.item.name }}</span>

@@ -109,6 +109,7 @@ def refresh_token_expires_at(*, persistent: bool) -> datetime:
 
 class ChallengePurpose(StrEnum):
     CHANGE_PASSWORD = "change_password"
+    RESET_PASSWORD = "reset_password"
 
 
 @dataclass(frozen=True, slots=True)
@@ -166,5 +167,49 @@ def decode_challenge_token(token: str, *, purpose: ChallengePurpose) -> Challeng
             remember_me=bool(payload["rm"]),
             temporary_password_issued_at=datetime.fromtimestamp(int(payload["tpi"]), UTC),
         )
+    except (TypeError, ValueError) as exc:
+        raise TokenError("Invalid claims.") from exc
+
+
+RESET_CHALLENGE_REQUIRED_CLAIMS = ["sub", "type", "purpose", "rid", "iat", "exp"]
+
+
+@dataclass(frozen=True, slots=True)
+class ResetChallengeClaims:
+    user_id: uuid.UUID
+    reset_id: uuid.UUID
+
+
+def create_reset_challenge_token(*, user_id: uuid.UUID, reset_id: uuid.UUID) -> str:
+    """Step token after a confirmed reset code (Auth 19). `rid` ties it to the code row,
+    so it works once: the confirmation marks the row as used."""
+    now = datetime.now(UTC)
+    payload = {
+        "sub": str(user_id),
+        "type": CHALLENGE_TOKEN_TYPE,
+        "purpose": ChallengePurpose.RESET_PASSWORD.value,
+        "rid": str(reset_id),
+        "iat": now,
+        "exp": now + timedelta(minutes=CHALLENGE_TOKEN_TTL_MINUTES),
+    }
+    return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+
+
+def decode_reset_challenge_token(token: str) -> ResetChallengeClaims:
+    try:
+        payload = jwt.decode(
+            token,
+            settings.SECRET_KEY,
+            algorithms=[settings.JWT_ALGORITHM],
+            options={"require": RESET_CHALLENGE_REQUIRED_CLAIMS},
+            leeway=10,
+        )
+    except jwt.InvalidTokenError as exc:
+        raise TokenError(str(exc)) from exc
+
+    if payload["type"] != CHALLENGE_TOKEN_TYPE or payload["purpose"] != ChallengePurpose.RESET_PASSWORD.value:
+        raise TokenError("Invalid token type.")
+    try:
+        return ResetChallengeClaims(user_id=uuid.UUID(payload["sub"]), reset_id=uuid.UUID(payload["rid"]))
     except (TypeError, ValueError) as exc:
         raise TokenError("Invalid claims.") from exc

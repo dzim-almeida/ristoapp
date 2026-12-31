@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-10-26), teste manual:** (1) A tabela segue o padrão do estoque: o cartão abre com a barra de busca e filtros (o título "Fichas Técnicas Cadastradas" fica só para leitores de tela; sem o selo "N RECEITAS EXIBIDAS") e a contagem "Exibindo N receitas" (total dos filtros) à direita. Com os quatro filtros do admin, a busca fica na primeira linha e filtros e contagem na segunda; com os três do cozinheiro tudo cabe numa linha a 1440 px; em telas menores a barra quebra linha. `shownRecipesLabel` deu lugar a `recipesNoun`. (2) O menu da linha mostra "Ver detalhes" (olho) para todos os papéis, no lugar de "Ver/Editar"; "Inativar" e "Reativar" seguem para admin e estoquista.
 
+> **Revisão 3 (2026-12-30), [Tech-spec 36](./SPEC-36-FRONT-LIST-TECH-SPEC.md):** a tabela perde a coluna "Código" (vai embaixo do nome) e separa **Saúde** e **Situação**; Equilibrado fica cinza; prato com custo incompleto mostra "Custo incompleto"; o rodapé é o `BaseTableFooter`, o erro aparece dentro da tabela e, abaixo de 640 px, as linhas viram cartões. O botão diz "Nova ficha técnica".
+
 ---
 
 ## 1. Objetivo

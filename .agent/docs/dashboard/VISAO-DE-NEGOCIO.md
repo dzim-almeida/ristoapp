@@ -131,19 +131,19 @@ Os avisos atuais eram um pedido do piloto: **avisar a equipe** de que não entra
 | 13 | O CMV se divide por caminho, com **preparos reais**: Vendas é o que vai direto ao prato, e Produção são os preparos que saíram do estoque. Substitui "Previsto e gasto" | Dividir só o previsto pelas fichas: a conta sempre bate, mas não funciona sem vendas |
 | 14 | Comparação com outro período só em Resultado por ciclo e em Preço dos insumos. **Substitui a decisão 8** | Preço comparado dentro do próprio período |
 | 15 | O gráfico de pratos funciona sem vendas, com todos os pratos ativos. Com o gráfico por caminho, **muda a decisão 11**: esses dois blocos ficam para quem não lança vendas | Tirar os pratos para quem não lança vendas |
-| 16 | O grupo Produção aparece no estoque e em Grupos e insumos | Deixar os preparos fora: o total não fecharia |
+| 16 | O grupo Produção, hoje chamado **"Preparos"** no sistema ([ADR-005](../inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md)), aparece no estoque e em Grupos e insumos | Deixar os preparos fora: o total não fecharia |
 | 17 | Gráficos em SVG próprio, sem biblioteca nova (2026-12-27) | D3, Unovis e ECharts: as partes difíceis seriam código próprio de qualquer forma |
 | 18 | Conformidade com o Figma no conteúdo do Painel. No menu, no topo e no rodapé, só os textos | Copiar tudo: o sino e o "Servidor Online" não têm função real por trás |
 | 19 | O custo do prato na venda sai antes do resto, como entrega separada | Junto com o Painel: mais vendas ficariam "estimadas" |
 | 20 | A comparação com vendas será religada no futuro. Até lá, o Painel abre na versão "Sem vendas" para todos | Religar junto com o Painel |
-| 21 | O dia sem funcionamento será marcado em Vendas ("Não abrimos neste dia") e entra quando a comparação com vendas for religada, porque só afeta o CMV % | Cadastrar as folgas fixas da semana |
+| 21 | O dia sem funcionamento é marcado em Vendas. **Pronto** como "Dias sem vendas" (Sales 26) | Cadastrar as folgas fixas da semana |
 | 22 | O grupo de cada insumo no passado vem do que a contagem completa já grava. Nas contagens antigas, vale o grupo atual. **Substitui a tabela das decisões 5 e 6** | Tabela nova com a foto do estoque |
 
 ## 8. Em aberto
 
 1. **Design.** Fechado em 2026-12-27 ([`figma/LINKS.md`](./figma/LINKS.md)).
-2. **Implementação.** Do zero, com specs novas (decisão do usuário em 2026-12-27). A `feat/dashboard`, com o Painel anterior, foi descartada: não reaproveitar código nem specs dela.
-3. **Dia fechado.** Decidido (decisão 21). A spec entra com a volta da comparação com vendas.
+2. **Implementação.** Do zero, com specs novas, na `feat/dashboard` (o Painel anterior foi descartado). Lotes e regras no [plano dos lotes](./PLANO-DOS-LOTES.md).
+3. **Dia fechado.** Pronto em Vendas (decisão 21).
 4. **Relatório.** Adiado pelo usuário para depois do Dashboard.
 
 **A confirmar com o piloto:**

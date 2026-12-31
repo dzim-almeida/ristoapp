@@ -50,7 +50,7 @@ const options = computed<ComboboxOption[]>(() =>
 const searching = computed(() => search.value.trim().length >= PURCHASE_ITEM_SEARCH_MIN_LENGTH)
 const emptyText = computed(() => {
   if (!searching.value) return 'Digite ao menos 2 letras.'
-  return results.isError.value ? 'Não foi possível buscar os insumos.' : 'Nenhum insumo encontrado. Semi-preparados não entram em compras.'
+  return results.isError.value ? 'Não foi possível buscar os insumos.' : 'Nenhum insumo encontrado. Insumos produzidos não entram em compras.'
 })
 const refine = computed(() => searching.value && items.value.length >= PURCHASE_ITEM_OPTIONS_LIMIT)
 

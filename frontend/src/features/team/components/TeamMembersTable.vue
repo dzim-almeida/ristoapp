@@ -41,7 +41,7 @@ const emit = defineEmits<{
 const COLUMNS: TableColumn[] = [
   { key: 'name', label: 'Colaborador' },
   { key: 'role', label: 'Cargo' },
-  { key: 'status', label: 'Status' },
+  { key: 'status', label: 'Situação' },
   { key: 'joinedAt', label: 'Data de entrada' },
   { key: 'actions', label: 'Ações', hideLabel: true, align: 'end' },
 ]

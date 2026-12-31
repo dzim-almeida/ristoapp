@@ -3,7 +3,7 @@ the token; every write locks the company's recipes until the commit (D3)."""
 
 import logging
 import uuid
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from decimal import Decimal
 
 from sqlalchemy.exc import IntegrityError
@@ -34,6 +34,7 @@ from src.modules.recipes.database.model import (
     GROUP_OF_TYPE,
     RECIPE_UNIQUE_NAME_CONSTRAINT,
     Recipe,
+    RecipeAuditAction,
     RecipeCategory,
     RecipeType,
 )
@@ -45,6 +46,7 @@ from src.modules.recipes.schemas.recipes import (
     CreateRecipeRequest,
     CreateSubRecipeRequest,
     FinalDishFinancialsOut,
+    ImportSubRecipeRequest,
     RecipeCategoryRefOut,
     RecipeCookOut,
     RecipeCostingOut,
@@ -62,10 +64,13 @@ from src.modules.recipes.schemas.recipes import (
     UpdateRecipeRequest,
     UpdateRecipeStatusRequest,
 )
+from src.modules.recipes.services import history
 from src.modules.recipes.services.categories import constraint_name
 from src.modules.recipes.services.composition import ValidLine, to_rows, validate_lines
 from src.modules.recipes.services.costing import DraftLine, compute_costs, cost_lines
 from src.modules.recipes.services.shelf_lives import (
+    ValidShelfLife,
+    add_shelf_lives,
     load_shelf_lives,
     replace_shelf_lives,
     shelf_lives_out,
@@ -154,12 +159,21 @@ async def _flush_name(session: AsyncSession, write) -> None:
         raise
 
 
+_NEEDS_FULL_COST = ("suggested_price", "profit", "margin_percent", "margin_band", "cmv_percent", "health")
+
+
+def _without_verdict(out: FinalDishFinancialsOut) -> FinalDishFinancialsOut:
+    """With a missing cost these would read better than the truth (review R1)."""
+    return out.model_copy(update=dict.fromkeys(_NEEDS_FULL_COST))
+
+
 def _financials_out(
-    financials: FinalDishFinancials | SubRecipeFinancials,
+    financials: FinalDishFinancials | SubRecipeFinancials, *, missing_cost: bool
 ) -> FinalDishFinancialsOut | SubRecipeFinancialsOut:
     values = asdict(financials)
     if isinstance(financials, FinalDishFinancials):
-        return FinalDishFinancialsOut(**values)
+        out = FinalDishFinancialsOut(**values)
+        return _without_verdict(out) if missing_cost else out
     values.pop("unit_cost_base")  # internal: what it passes on to other recipes
     return SubRecipeFinancialsOut(**values)
 
@@ -239,7 +253,7 @@ async def get_recipe_out(
         steps=[RecipeStepOut(position=step.position, text=step.text) for step in steps],
         shelf_lives=await shelf_lives_out(session, ctx, shelf_lives),
         missing_cost=cost.missing_cost,
-        financials=_financials_out(cost.financials) if shows_values else None,
+        financials=_financials_out(cost.financials, missing_cost=cost.missing_cost) if shows_values else None,
         created_at=recipe.created_at,
         updated_at=recipe.updated_at,
     )
@@ -255,28 +269,31 @@ async def _create_semi_prepared(
     lines: list[ValidLine],
     yield_base: Decimal,
     category: RecipeCategory,
-) -> uuid.UUID:
+) -> inventory_public.StockItemInfo:
     """The item of the new sub-recipe, with its initial balance at the theoretical cost of
     the recipe that does not exist yet (decision 8)."""
-    costs = await cost_lines(session, ctx, [DraftLine(item_id=line.item.id, gross_base=line.gross_base) for line in lines])
-    consolidated = sum((cost.cost for cost in costs), _ZERO) + payload.labor_cost + payload.losses_cost
-    has_stock = payload.initial_stock > 0
-    if has_stock and consolidated == 0:
-        raise errors.theoretical_cost_required()
+    unit_cost = None
+    if payload.initial_stock > 0:  # the cost only serves the initial balance
+        costs = await cost_lines(
+            session, ctx, [DraftLine(item_id=line.item.id, gross_base=line.gross_base) for line in lines]
+        )
+        consolidated = sum((cost.cost for cost in costs), _ZERO) + payload.labor_cost + payload.losses_cost
+        if consolidated == 0:
+            raise errors.theoretical_cost_required()
+        unit_cost = round_half_up(consolidated / yield_base, UNIT_COST_PLACES)
     request = inventory_public.SemiPreparedRequest(
         name=payload.name,
         unit=payload.control_unit,
         min_stock=payload.min_stock,
         max_stock=payload.max_stock,
         initial_quantity=payload.initial_stock,
-        unit_cost=round_half_up(consolidated / yield_base, UNIT_COST_PLACES) if has_stock else None,
+        unit_cost=unit_cost,
         category_name=category.name,  # the item takes the stock category of the same name (decision 10)
     )
     try:
-        info = await inventory_public.create_semi_prepared(session, ctx, request)
+        return await inventory_public.create_semi_prepared(session, ctx, request)
     except inventory_public.SemiPreparedNameTakenError as exc:
         raise errors.item_already_exists(inactive=exc.inactive) from None
-    return info.id
 
 
 async def create_recipe(session: AsyncSession, ctx: SecurityContext, payload: CreateRecipeRequest) -> RecipeOut | RecipeCookOut:
@@ -292,8 +309,7 @@ async def stage_recipe(session: AsyncSession, ctx: SecurityContext, payload: Cre
     await repository.lock_company_recipes(session, company_id=ctx.company_id)
     recipe_type = RecipeType(payload.recipe_type)
     category = await _check_category(session, ctx, payload.category_id, recipe_type)
-    normalized_name = inventory_public.normalize_name(payload.name)
-    await _check_name_free(session, ctx, normalized_name)
+    await _check_name_free(session, ctx, inventory_public.normalize_name(payload.name))
 
     shelf_lives = []
     if isinstance(payload, CreateSubRecipeRequest):
@@ -304,14 +320,35 @@ async def stage_recipe(session: AsyncSession, ctx: SecurityContext, payload: Cre
     lines = await validate_lines(session, ctx, payload.items)
     # A new recipe can't be in a cycle: nothing uses it yet (Tech-spec 02 §6.6)
     await check_depth(session, ctx, recipe=None, recipe_type=recipe_type, lines=_line_refs(lines))
+    written = await write_recipe(session, ctx, payload, category=category, lines=lines, shelf_lives=shelf_lives)
+    return written.recipe
 
+
+@dataclass(frozen=True, slots=True)
+class WrittenRecipe:
+    recipe: Recipe
+    item: inventory_public.StockItemInfo | None  # of a sub-recipe: the import uses it in the next recipes
+
+
+async def write_recipe(
+    session: AsyncSession,
+    ctx: SecurityContext,
+    payload: CreateRecipeRequest | ImportSubRecipeRequest,
+    *,
+    category: RecipeCategory,
+    lines: list[ValidLine],
+    shelf_lives: list[ValidShelfLife],
+) -> WrittenRecipe:
+    """Write one recipe already checked. The caller holds the locks of stage_recipe, made its checks in
+    the same transaction, and owns the commit."""
+    item = None
     values: dict[str, object] = {
         "company_id": ctx.company_id,
         "created_by": ctx.user_id,
-        "recipe_type": recipe_type,
+        "recipe_type": RecipeType(payload.recipe_type),
         "name": payload.name,
-        "normalized_name": normalized_name,
-        "category_id": payload.category_id,
+        "normalized_name": inventory_public.normalize_name(payload.name),
+        "category_id": category.id,
         "description": payload.description,
         "yield_quantity": payload.yield_quantity,
         "portions": payload.portions,
@@ -331,11 +368,12 @@ async def stage_recipe(session: AsyncSession, ctx: SecurityContext, payload: Cre
         }
     else:
         yield_base = _yield_base(payload.yield_quantity, payload.control_unit)
+        item = await _create_semi_prepared(session, ctx, payload, lines, yield_base, category)
         values |= {
             "yield_unit": payload.control_unit,
             "yield_base": yield_base,
             "losses_cost": payload.losses_cost,
-            "inventory_item_id": await _create_semi_prepared(session, ctx, payload, lines, yield_base, category),
+            "inventory_item_id": item.id,
         }
 
     values["code_number"] = await repository.next_code_number(session, company_id=ctx.company_id)
@@ -347,10 +385,11 @@ async def stage_recipe(session: AsyncSession, ctx: SecurityContext, payload: Cre
 
     await _flush_name(session, write)
     session.add_all(to_rows(recipe, lines))
-    await repository.replace_steps(session, recipe, payload.steps)
-    if shelf_lives:
-        await replace_shelf_lives(session, recipe, shelf_lives)
-    return recipe
+    repository.add_steps(session, recipe, payload.steps)
+    add_shelf_lives(session, recipe, shelf_lives)
+    history.record(session, ctx, recipe, RecipeAuditAction.CREATE)
+    await session.flush()
+    return WrittenRecipe(recipe, item)
 
 
 # --- update -------------------------------------------------------------------------------------
@@ -388,6 +427,8 @@ async def update_recipe(
             )
         elif not current:
             raise errors.shelf_life_required()
+
+    before = await history.snapshot(session, ctx, recipe)
 
     if "category_id" in sent and payload.category_id != recipe.category_id:
         # The current one may stay, even inactive or out of the group
@@ -451,6 +492,9 @@ async def update_recipe(
         recipe.yield_base = _yield_base(recipe.yield_quantity, inventory_public.Unit(recipe.yield_unit))
 
     await session.flush()
+    # A write without an effective change leaves no entry
+    if changes := history.diff(before, await history.snapshot(session, ctx, recipe)):
+        history.record(session, ctx, recipe, RecipeAuditAction.UPDATE, changes)
     await session.commit()
     _log("recipes_recipe_updated", ctx, recipe.id, fields=sorted(sent))
     return await get_recipe_out(session, ctx, recipe.id)
@@ -469,6 +513,8 @@ async def set_recipe_status(
         await inventory_public.set_semi_prepared_status(
             session, ctx, recipe.inventory_item_id, is_active=payload.is_active
         )
+    action = RecipeAuditAction.REACTIVATE if payload.is_active else RecipeAuditAction.DEACTIVATE
+    history.record(session, ctx, recipe, action)
     await session.commit()
     _log("recipes_recipe_status_changed", ctx, recipe.id, is_active=payload.is_active)
     return await get_recipe_out(session, ctx, recipe.id)
@@ -563,11 +609,13 @@ async def costing_preview(
         for index, line in enumerate(payload.items)
     ]
     ingredients = sum((cost.cost for cost in costs.values()), _ZERO)
-    financials = (
-        _preview_final_dish(ingredients, payload)
-        if payload.recipe_type == RecipeType.FINAL_DISH
-        else _preview_sub_recipe(ingredients, payload)
-    )
+    if payload.recipe_type == RecipeType.FINAL_DISH:
+        financials = _preview_final_dish(ingredients, payload)
+        # A line with cost null is a filling mistake, not a missing cost
+        if any(cost.missing_cost for cost in costs.values()):
+            financials = _without_verdict(financials)
+    else:
+        financials = _preview_sub_recipe(ingredients, payload)
     return RecipeCostingOut(items=items, ingredients_cost=ingredients, financials=financials)
 
 

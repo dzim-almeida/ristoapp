@@ -125,6 +125,10 @@ def test_auth_public_contract_exposes_no_model_nor_password_function():
 # Inventory 12 §6.1: what the recipes module reads and writes in the inventory; Inventory 14:
 # what the production module reserves
 INVENTORY_PUBLIC_API = {
+    # Catalogs matched by name, for the import of recipes (Inventory 68)
+    "ItemCatalogEntry",
+    "get_conservation_mode_catalog",
+    "get_item_catalog",
     # The change of the unit of an item (Inventory 62 §6)
     "CountItemReplacedError",
     "ItemLineage",
@@ -151,6 +155,8 @@ INVENTORY_PUBLIC_API = {
     "has_cmv_group",
     "ItemGroupRef",
     "get_item_groups",
+    "get_group_refs",
+    "list_countable_item_ids_of_groups",
     # Purchases, for the purchasing module (Inventory 54 §6.5)
     "PurchaseRequest",
     "PostedPurchase",
@@ -215,9 +221,12 @@ INVENTORY_PUBLIC_API = {
     "get_stock_items",
     "search_item_ids",
     "InventoryContractError",
+    "SemiPreparedInUseError",  # Inventory 69
     "SemiPreparedNameTakenError",
     "SemiPreparedRequest",
+    "claim_item_references",  # Inventory 69
     "create_semi_prepared",
+    "delete_semi_prepared",  # Inventory 69
     "rename_semi_prepared",
     "set_semi_prepared_category",  # Tech-spec 20
     "set_semi_prepared_status",
@@ -491,14 +500,12 @@ def test_production_public_contract_exposes_the_operational_api_and_no_model():
 
 # Sales 20: what the stock count reads of the sales (write-off decision 76)
 SALES_PUBLIC_API = {
-    "DayItem",
-    "ExpectedConsumption",
-    "SalesDay",
+    "ItemSales",
+    "PostingRef",
     "SalesGap",
-    "SalesPeriod",
+    "SalesSummary",
     "SalesWindow",
-    "get_expected_consumption",
-    "get_sales_period",
+    "get_sales_summaries",
     "sales_replacement",  # Sales 22: registered by main.py
 }
 

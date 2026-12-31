@@ -29,6 +29,14 @@ async function mountWith(component: object, props: Record<string, unknown>) {
   return router
 }
 
+/** Types in the "Nome da contagem" field of the teleported dialog. */
+async function typeName(text: string): Promise<void> {
+  const input = document.querySelector<HTMLInputElement>('[role="dialog"] input[placeholder^="Ex.: Câmara"]')!
+  input.value = text
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  await flushPromises()
+}
+
 describe('CorrectionDialog', () => {
   it('marks every item, keeps only the divergent ones, and needs one', async () => {
     // Stock-Count 12 · case 16
@@ -49,9 +57,14 @@ describe('CorrectionDialog', () => {
     button('Marcar com divergência').click()
     await flushPromises()
     expect(dialog.querySelector('[data-part="chosen-count"]')!.textContent).toBe('4 de 5 itens')
+    // Stock-Count 55 · cases 30 and 31: the name opens empty and the button waits for it
+    expect(dialog.querySelector<HTMLInputElement>('input[placeholder^="Ex.: Câmara"]')!.value).toBe('')
+    expect(button('Criar contagem corretiva').disabled).toBe(true)
+    await typeName('  Correção — bebidas ')
+    expect(button('Criar contagem corretiva').disabled).toBe(false)
     button('Criar contagem corretiva').click()
     expect(confirmed).toEqual([
-      { itemIds: [RESULT_ITEMS[0]!.id, RESULT_ITEMS[1]!.id, RESULT_ITEMS[2]!.id, RESULT_ITEMS[4]!.id], responsibleId: RESPONSIBLES[2]!.id, modality: 'blind', instructions: '' },
+      { name: 'Correção — bebidas', itemIds: [RESULT_ITEMS[0]!.id, RESULT_ITEMS[1]!.id, RESULT_ITEMS[2]!.id, RESULT_ITEMS[4]!.id], responsibleId: RESPONSIBLES[2]!.id, modality: 'blind', instructions: '' },
     ])
 
     for (const box of dialog.querySelectorAll<HTMLInputElement>('[data-part="correction-item"] input')) {

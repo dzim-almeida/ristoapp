@@ -45,8 +45,9 @@ describe('ResultHeader', () => {
     expect(await message({ execution: sent, isAdmin: false, isResponsible: true })).toBe(
       'Você enviou esta contagem. O administrador vai conferir e validar. Aqui você só consulta o resultado.',
     )
+    // Stock-Count 58 · case 18: the admin finalizes (decision 204)
     expect(await message({ execution: sent, isAdmin: false, isResponsible: false })).toBe(
-      'Esta contagem foi enviada. O administrador vai conferir e validar. Aqui você só consulta o resultado.',
+      'Esta contagem foi finalizada. O administrador vai conferir e validar. Aqui você só consulta o resultado.',
     )
     const stockist = await header({ execution: completed, isAdmin: false, isResponsible: true })
     expect(stockist.get('[data-part="values-notice"]').text()).toBe('Só o administrador confere e valida. Você vê o resultado em modo de leitura.')

@@ -8,6 +8,7 @@ import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton, BaseTableFooter } from '@/shared/components'
 
+import CardsSummary from '../components/CardsSummary.vue'
 import CorrectedNotice from '../components/CorrectedNotice.vue'
 import CorrectionDialog from '../components/CorrectionDialog.vue'
 import EventTimeline from '../components/EventTimeline.vue'
@@ -24,6 +25,8 @@ import ReverseCountDialog from '../components/ReverseCountDialog.vue'
 import ReviewHeaderCards from '../components/ReviewHeaderCards.vue'
 import ReviewTableInsights from '../components/ReviewTableInsights.vue'
 import RoundsDrawer from '../components/RoundsDrawer.vue'
+import SalesDayCard from '../components/SalesDayCard.vue'
+import SalesDayDialog from '../components/SalesDayDialog.vue'
 import { useCreateCorrection } from '../composables/useCreateCorrection'
 import { useCreateLateCount } from '../composables/useCreateLateCount'
 import { useExcludedItems } from '../composables/useExcludedItems'
@@ -33,12 +36,13 @@ import { useResponsibles } from '../composables/useResponsibles'
 import { useResult, useResultFilters, useResultItems } from '../composables/useResult'
 import { useResultSummary } from '../composables/useResultSummary'
 import { useReverseExecution } from '../composables/useReverseExecution'
+import { useSetSalesDay } from '../composables/useSetSalesDay'
 import { EXECUTION_ROUTE_NAME, MOVEMENTS_ROUTE_NAME, OVERVIEW_ROUTE_NAME, PAGE_SIZE, REVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
 import type { LateCountFormValues } from '../schemas/late-count-form.schema'
 import type { ReverseCountBody } from '../schemas/review-actions.schema'
 import { stockCountService } from '../service'
 import type { Modality, ResultItem } from '../types'
-import { executionOriginText, labelTotals, pendingReprintLots } from '../utils'
+import { executionTitle, hasCards, labelTotals, pendingReprintLots } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -91,6 +95,8 @@ const notAvailable = computed(
 const loadFailed = computed(() => !notAvailable.value && !notFound.value && (detail.isError.value || result.isError.value || summary.isError.value))
 const isResponsible = computed(() => execution.value?.responsible.id === auth.user?.id)
 const completed = computed(() => status.value === 'completed')
+// A count divided by responsible: the cards come above the table, which filters by card (Stock-Count 58)
+const byCard = computed(() => execution.value !== null && hasCards(execution.value))
 const reversed = computed(() => completed.value && Boolean(execution.value?.reversed_at))
 // The labels read in the whole count, for the composition card (Stock-Count 19)
 const countItems = useQuery({
@@ -108,7 +114,7 @@ const correctOpen = ref(initialAction === 'correct')
 const allItems = useResultItems(executionId, 'all', correctOpen)
 const responsibles = useResponsibles(isAdmin)
 const correcting = useCreateCorrection()
-async function correct(values: { itemIds: string[]; responsibleId: string | null; modality: Modality; instructions: string }): Promise<void> {
+async function correct(values: { name: string; itemIds: string[]; responsibleId: string | null; modality: Modality; instructions: string }): Promise<void> {
   if (await correcting.create(executionId.value, values)) correctOpen.value = false
 }
 
@@ -121,6 +127,21 @@ const lateOpen = ref(false)
 const lateCounting = useCreateLateCount()
 async function createLate(values: LateCountFormValues): Promise<void> {
   if (await lateCounting.create(executionId.value, values)) lateOpen.value = false
+}
+
+// --- the last day of sales of a closing (admin, Stock-Count 61 §8.3) ----------------------------------
+// The API sends it only for a closing and while the sales are read; a reason of the CMV % leads here
+const salesDay = computed(() => (isAdmin.value ? (execution.value?.sales_day ?? null) : null))
+const salesDayOpen = ref(initialAction === 'sales-day')
+const settingSalesDay = useSetSalesDay()
+watch(salesDayOpen, (isOpen) => {
+  if (isOpen) settingSalesDay.reset()
+})
+async function saveSalesDay(day: string): Promise<void> {
+  const saved = await settingSalesDay.save(executionId.value, day)
+  if (!saved) return
+  notice.value = saved
+  salesDayOpen.value = false
 }
 
 // --- the reversal (admin, Stock-Count 20 §9.3) --------------------------------------------------------
@@ -190,7 +211,7 @@ function openMovements(item: ResultItem): void {
       <h1 id="result-title" class="sr-only">Resultado</h1>
       <BaseEmptyState
         title="Resultado ainda não disponível"
-        description="O resultado só aparece depois que a contagem é enviada. Termine as medições e envie a contagem. O resultado fica disponível logo em seguida."
+        description="O resultado só aparece depois que a contagem é finalizada. Os responsáveis enviam os grupos e o administrador finaliza a contagem."
         :icon="TriangleAlert"
       >
         <template #actions>
@@ -236,6 +257,7 @@ function openMovements(item: ResultItem): void {
         </template>
       </BaseAlert>
       <ReviewHeaderCards :execution="execution" :labels="labels" />
+      <SalesDayCard v-if="salesDay" :sales-day="salesDay" @edit="salesDayOpen = true" />
       <CorrectedNotice v-if="execution.corrected_by" :corrected-by="execution.corrected_by" />
 
       <ResultSummaryCards v-if="isAdmin" :summary="summary.data.value ?? null" :loading="summary.isPending.value" />
@@ -243,6 +265,8 @@ function openMovements(item: ResultItem): void {
       <BaseAlert v-if="noDivergence && !hasActiveFilters" data-part="no-divergence" tone="success" title="Nenhuma divergência">
         Todos os {{ summary.data.value!.items_counted }} itens conferidos bateram com o saldo de referência. Acuracidade de 100%.
       </BaseAlert>
+
+      <CardsSummary v-if="byCard" :cards="execution.groups" :now="now" :active-card-id="filters.groupId" @select="(cardId) => setFilter({ groupId: cardId })" />
 
       <section aria-label="Itens do resultado" class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
         <h2 class="sr-only">Itens do resultado</h2>
@@ -293,20 +317,29 @@ function openMovements(item: ResultItem): void {
       <ExcludedItemsBlock :items="excluded.data.value ?? []" />
       <EventTimeline
         :events="events.data.value?.data ?? []"
-        :origin="executionOriginText(execution)"
+        :origin="executionTitle(execution)"
         :now="now"
         :loading="events.isPending.value"
         :error="events.isError.value"
         @retry="events.refetch()"
       />
 
+      <SalesDayDialog
+        v-if="salesDay"
+        v-model:open="salesDayOpen"
+        :sales-day="salesDay"
+        :pending="settingSalesDay.pending.value"
+        :error="settingSalesDay.error.value"
+        :day-error="settingSalesDay.dayError.value"
+        @confirm="saveSalesDay"
+      />
       <RoundsDrawer v-model:open="roundsOpen" :execution-id="executionId" :item="target" />
       <ItemLabelsDrawer v-model:open="labelsOpen" :execution-id="executionId" :item="target" />
       <ReverseCountDialog
         v-if="isAdmin && completed && !reversed"
         v-model:open="reverseOpen"
         :execution="execution"
-        :name="executionOriginText(execution)"
+        :name="executionTitle(execution)"
         :lines="validatedLines"
         :pending="reversing.pending.value"
         :error="reversing.error.value"

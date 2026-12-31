@@ -8,6 +8,8 @@
 | Bloqueia     | [Stock-Count 11](./SPEC-11-FRONT-REVIEW-VALIDATION-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 5, 6, 8, 12, 13, 17, 21, 25, 26, 27 e 28; Figma "15 · Contagem — Progresso" (`1106:2`), "15-1 · Enviar contagem — itens pendentes" (`1106:247`), "16 · Medição — Contagem cega" (`1112:2`), "17 · Medição — Contagem aberta" (`1107:374`), "18 · Estados — Medição" (`1107:750`), "19 · Estados — Avulsa, Progresso e Medição" (`1108:2`), "22 · Diálogos" (`1116:2`, diálogos 1 e 4) e "20 · Anotações" (`1109:2`), em `figma/LINKS.md` (arquivo removido); skill `design` |
 
+> **Revisão (2026-12-21):** o progresso e a medição passam a ser por **cartão**: só o responsável do cartão mede, "Enviar cartão" fecha o cartão em só leitura, o admin finaliza a contagem (`POST /executions/{id}/submit` vira "Finalizar contagem") e só o admin atribui e cancela; `SubmitDialog` virou `FinalizeDialog`, `useSubmitExecution` virou `useFinalizeExecution` e `ExecutionActions` perdeu `isResponsible` ([Stock-Count 56](./SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md)).
+
 ---
 
 ## 1. Objetivo
@@ -215,3 +217,5 @@ Iniciar (rascunho): progresso em andamento com "Contagem iniciada."; enviar "Con
 > **Revisão 7 (2026-12-07), confirmação do usuário:** o rótulo "Saldo esperado: X" da Medição aberta (Rodada 2 · E) vira "Estoque atual: X" (10 textos trocados no Figma em 2026-12-07). As frases "o saldo esperado aparece…" e "Com saldo esperado" não mudaram e seguem como pendência de redação. Nenhum código mudou.
 
 > **Revisão 8 (2026-12-07), confirmação de textos da série ADR-003 (REVISOES §8.4, item 2):** a frase "o saldo esperado aparece…" da Medição aberta é a mesma do cartão "Contagem aberta" e passa a ser **"O estoque atual aparece durante a contagem."** (confirmação do usuário de 2026-12-07; redação em [Stock-Count 14, Revisão 4](./SPEC-14-FRONT-CORRECTIONS-STOCK-COUNT.md)). "Com saldo esperado" continua sem redação confirmada, e a sessão não mudou código nem Figma.
+
+> **Revisão 9 (2026-12-31):** filtros da medição (§8). O item medido continua na lista enquanto a pessoa está nela; ao sair (outra aba, grupo ou tela) a lista é relida, e as outras listas saem do cache no salvamento. A lista anterior só fica na tela em outra página ou busca da mesma aba e grupo; trocar de aba mostra o esqueleto. O salvamento de um cartão que já saiu da tela atualiza a lista e os contadores (`onSaved` virou prop do `MeasureItemCard`, no lugar do evento `saved`).

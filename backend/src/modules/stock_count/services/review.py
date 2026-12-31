@@ -253,9 +253,12 @@ async def list_events(
     session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, params: PaginationParams
 ) -> tuple[list[EventOut], int]:
     execution = await get_or_404(session, ctx, execution_id)
+    # The day of sales is the admin's: it never reaches the stockist, not even in the total (sales decision 227)
+    hidden = () if access.is_admin(ctx) else (EventType.SALES_DAY_SET.value,)
     rows, total = await repository.list_events(
-        session, company_id=ctx.company_id, execution_id=execution.id, offset=params.offset, limit=params.page_size
-    )
+        session, company_id=ctx.company_id, execution_id=execution.id, offset=params.offset, limit=params.page_size,
+        hidden=hidden,
+    )  # fmt: skip
     pending = await _pot_label_pending(session, ctx, execution.id, rows)
     return [
         EventOut(

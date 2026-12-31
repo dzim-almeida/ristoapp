@@ -16,6 +16,8 @@
 
 > **Revisão 4 (2026-12-12) — [Tech-spec 21](./SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md):** a categoria da Produção vem do grupo Produção (mesma regra por tipo da Revisão 4 da Tech-spec 07); `?tipo=sub-receita` abre o formulário nesse tipo desde a aba Produção.
 
+> **Revisão 5 (2026-12-30), [Tech-spec 37](./SPEC-37-FRONT-FORM-TECH-SPEC.md):** os seis cartões viram duas linhas, parcelas em cima e resultados embaixo; "Custo por porção" passa a ser o custo total dividido pelas porções; as unidades se escrevem "kg", "L" e "un" em toda a tela.
+
 ---
 
 ## 1. Objetivo

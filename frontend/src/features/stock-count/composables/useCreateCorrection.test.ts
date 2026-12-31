@@ -12,7 +12,7 @@ import { useCreateCorrection } from './useCreateCorrection'
 
 const ID = executionInProgress().id
 const CORRECTION = executionInProgress({ id: '6b7c8d9e-0f1a-4b2c-8d3e-4f5a6b7c8d9e', code: 'CT-0032', origin: 'correction', status: 'draft' })
-const VALUES = { itemIds: [RESULT_ITEMS[0]!.id], responsibleId: null, modality: 'blind' as const, instructions: '' }
+const VALUES = { name: 'Correção — bebidas', itemIds: [RESULT_ITEMS[0]!.id], responsibleId: null, modality: 'blind' as const, instructions: '' }
 
 async function setup() {
   const router = testRouter()
@@ -42,7 +42,7 @@ describe('useCreateCorrection', () => {
 
     expect(await api.create(ID, VALUES)).toBe(true)
     await flushPromises()
-    expect(create).toHaveBeenCalledWith(ID, { item_ids: [RESULT_ITEMS[0]!.id], modality: 'blind', instructions: null, start: false })
+    expect(create).toHaveBeenCalledWith(ID, { name: 'Correção — bebidas', item_ids: [RESULT_ITEMS[0]!.id], modality: 'blind', instructions: null, start: false })
     expect(router.currentRoute.value.params.executionId).toBe(CORRECTION.id)
     expect(router.options.history.state.notice).toBe('Contagem corretiva criada.')
   })
@@ -52,6 +52,7 @@ describe('useCreateCorrection', () => {
     [new ApiError(409, 'CORRECTION_NOT_ALLOWED', 'x'), 'Só uma contagem concluída pode ser corrigida.'],
     [new ApiError(422, 'SELECTION_INVALID', 'x'), 'Algum item da seleção não existe ou está inativo.'],
     [new ApiError(422, 'SELECTION_EMPTY', 'x'), 'Nenhum insumo ativo na seleção.'],
+    [new ApiError(422, 'VALIDATION_ERROR', 'x'), 'Dê um nome à contagem, com até 80 caracteres.'],
     [new Error('Network Error'), 'Não foi possível criar a contagem corretiva. Tente novamente.'],
   ])('keeps the dialog with the message (%s)', async (error, message) => {
     // Stock-Count 12 · case 21

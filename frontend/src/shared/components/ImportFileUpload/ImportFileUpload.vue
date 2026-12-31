@@ -7,12 +7,23 @@ import BaseButton from '../BaseButton/BaseButton.vue'
 import BaseIconTile from '../BaseIconTile/BaseIconTile.vue'
 import BaseSpinner from '../BaseSpinner/BaseSpinner.vue'
 
-const { file, reading, disabled, error, maxRows = '5.000' } = defineProps<{
+const { file, reading, disabled, error, maxRows = '5.000', contents, errorList, readingText = 'Lendo o arquivo…' } = defineProps<{
   file: File | null
   reading: boolean
   disabled: boolean
   error: string
   maxRows?: string
+  /** What was read, after the size and the format: "169 produtos". Hides the limit line. */
+  contents?: string
+  /** Lines under the error: the headers read, the repeated codes. */
+  errorList?: string[]
+  /** What it is doing. */
+  readingText?: string
+}>()
+
+defineSlots<{
+  /** Under the error: "Abrir lançamento". */
+  'error-action'?(): unknown
 }>()
 
 const emit = defineEmits<{ choose: [file: File] }>()
@@ -24,7 +35,9 @@ const metadata = computed(() => {
   const size = file.size < 1024 * 1024
     ? `${Math.max(1, Math.round(file.size / 1024))} KB`
     : `${sizeFormatter.format(file.size / (1024 * 1024))} MB`
-  return `${size} · ${file.name.toLowerCase().endsWith('.xlsx') ? 'Excel' : 'CSV'}`
+  const parts = [size, file.name.toLowerCase().endsWith('.xlsx') ? 'Excel' : 'CSV']
+  if (contents) parts.push(contents)
+  return parts.join(' · ')
 })
 
 function take(chosen: File | undefined): void {
@@ -61,7 +74,7 @@ function onDrop(event: DragEvent): void {
           <p class="truncate text-sm font-bold text-text" :title="file.name">{{ file.name }}</p>
           <p class="text-xs text-text-muted">{{ metadata }}</p>
         </div>
-        <BaseButton variant="secondary" size="sm" :leading-icon="Upload" :disabled="disabled" @click="input?.click()">
+        <BaseButton class="w-full sm:w-auto" variant="secondary" size="sm" :leading-icon="Upload" :disabled="disabled" @click="input?.click()">
           Trocar arquivo
         </BaseButton>
       </div>
@@ -73,11 +86,15 @@ function onDrop(event: DragEvent): void {
 
       <div v-if="reading" role="status" class="flex items-center gap-3 p-4 text-sm text-text-body">
         <BaseSpinner aria-hidden="true" />
-        Lendo o arquivo…
+        {{ readingText }}
       </div>
     </div>
 
-    <BaseAlert v-if="error" tone="danger" live>{{ error }}</BaseAlert>
-    <p class="text-xs text-text-muted">Até 5 MB e {{ maxRows }} linhas, em CSV ou Excel (.xlsx).</p>
+    <BaseAlert v-if="error" tone="danger" live>
+      {{ error }}
+      <p v-if="errorList?.length" class="mt-1 text-xs break-words">{{ errorList.join(', ') }}</p>
+      <div v-if="$slots['error-action']" class="mt-2"><slot name="error-action" /></div>
+    </BaseAlert>
+    <p v-if="!contents" class="text-xs text-text-muted">Até 5 MB e {{ maxRows }} linhas, em CSV ou Excel (.xlsx).</p>
   </div>
 </template>

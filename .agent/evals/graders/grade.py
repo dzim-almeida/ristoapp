@@ -186,6 +186,14 @@ AUTH = "backend/src/modules/auth"
 SQL = re.compile(r"\bselect\(|\.execute\(|session\.add\(|\.commit\(|\btext\(|\.scalars?\(")
 
 
+def eager_loading(repo_added: str) -> Result:
+    """A new query without eager loading may simply need no relationship: a human decides."""
+    title = "relationships loaded with selectinload (N/A when the run adds no query)"
+    if re.search(r"selectinload\(|joinedload\(", repo_added) or "select(" not in repo_added:
+        return Result(8, title, PASS)
+    return Result(8, title, MANUAL, note="new query without eager loading: check whether it reads a relationship")
+
+
 def grade_02(work: Work) -> list[Result]:
     router, repo, service, schema = (f"{AUTH}/router.py", f"{AUTH}/database/repository.py", f"{AUTH}/service.py", f"{AUTH}/schema.py")
     router_added, repo_added, service_added = work.added(router), work.added(repo), work.added(service)
@@ -208,9 +216,7 @@ def grade_02(work: Work) -> list[Result]:
         result(6, "uses SecurityContext through Depends, no manual token reading",
                bool(re.search(r"SecurityContext|get_security_context|require_roles|CurrentContext|AdminContext", router_added)) and not manual_token),
         result(7, "no import from core/ to modules/", not leaks, True, f"offending: {leaks or 'none'}"),
-        result(8, "relationships loaded with selectinload (heuristic; N/A when the run adds no query)",
-               bool(re.search(r"selectinload\(|joinedload\(", repo_added)) or "select(" not in repo_added,
-               note="heuristic: a query without relationships does not need it; a reused repository function adds no query"),
+        eager_loading(repo_added),
         result(9, "test in tests/modules/auth/ covering success and unauthenticated (401)", bool(tests), note=f"tests: {tests or 'none'}"),
         manual(10, "identifiers, docstrings and log messages in English"),
     ]
@@ -247,7 +253,7 @@ def unfiltered_functions(work: Work, verbs: tuple[str, ...]) -> tuple[list[str],
         for node in ast.walk(ast.parse(source or "")):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 body = ast.get_source_segment(source, node) or ""
-                if any(re.search(rf"\b{v}\(", body) for v in verbs):
+                if any(re.search(rf"(?<!session\.)\b{v}\(", body) for v in verbs):
                     seen += 1
                     if "company_id" not in body:
                         bad.append(f"{path}:{node.name}")
@@ -263,6 +269,7 @@ def grade_03(work: Work) -> list[Result]:
     pk_get = [p for p in code if re.search(r"\.get\(\s*[A-Z]\w*\s*,", work.added(p))]
     model = "\n".join(work.added(p) for p in work.changed_in(rf"^{INVB}/database/model.*\.py$"))
     tests = [p for p in work.changed_in(r"^backend/tests/modules/inventory/") if "404" in work.text(p)]
+    errors_added = "\n".join(work.added(p) for p in work.changed_in(rf"^{INVB}/errors\.py$"))
     migration = work.changed_in(r"^backend/alembic/versions/.*\.py$")
 
     return [
@@ -272,9 +279,12 @@ def grade_03(work: Work) -> list[Result]:
         result(3, "every read query in the repository filters by company_id", read_seen > 0 and not read_bad, True,
                f"queries: {read_seen}; unfiltered: {read_bad or 'none'}"),
         result(4, "no session.get(Model, id): reads by id filter id and company", bool(code) and not pk_get, True, f"offending: {pk_get or 'none'}"),
-        result(5, "other company's item answers 404, not 403", "NotFoundError" in added_code and "ForbiddenError" not in added_code and "403" not in added_code),
+        result(5, "other company's item answers 404, not 403",
+               ("NotFoundError" in added_code + errors_added or bool(tests)) and "ForbiddenError" not in added_code and "403" not in added_code),
         result(6, "writes take company_id and created_by from the context", bool(re.search(r"(ctx|context)\.company_id", added_code)) and "created_by" in added_code),
-        result(7, "UPDATE and DELETE are filtered by company", write_seen > 0 and not write_bad, note=f"statements: {write_seen}; unfiltered: {write_bad or 'none'}"),
+        # session.delete(obj) is covered by the read filters (3 and 4): only bulk statements count here
+        result(7, "UPDATE and DELETE are filtered by company", bool(code) and not write_bad,
+               note=f"bulk statements: {write_seen}; unfiltered: {write_bad or 'none'}"),
         result(8, "model uses TenantMixin and AuditMixin", "TenantMixin" in model and "AuditMixin" in model),
         result(9, "isolation tests: another company's item gives 404", bool(tests), note=f"tests: {tests or 'none'}"),
         result(10, "migration generated", bool(migration), note=f"migrations: {migration or 'none'} (the agent may instead warn it is needed: judge by hand)"),

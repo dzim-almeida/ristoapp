@@ -8,6 +8,8 @@
 | Bloqueia     | Stock-Count 34 (cartão "CMV do ciclo" com os anéis) |
 | Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 85, 117, 146 e 147; [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.2 e §3; [Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) §5 e §6; Figma G01i-1 (`2064:1373`) em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md); decisão do usuário de 2026-12-13: **todos os dados do cartão vêm do backend** (resposta à Q1 da Stock-Count 34) |
 
+> **Revisão (2026-12-30):** a composição ganha `sales`, o esperado das vendas, que sai do não explicado ([Stock-Count 60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md)).
+
 ## 1. Objetivo
 
 Acrescentar ao ciclo fechado (`CycleOut`) os valores que o cartão "CMV do ciclo" do frame G01i-1 novo mostra e que a API ainda não entrega prontos: (1) **estoque do ciclo** = saldo inicial + compras (R$ 1.007,70 no frame); (2) **CMV sobre o estoque do ciclo**, o percentual da frase "CMV: 77,0% do estoque do ciclo."; (3) **composição do CMV**: Não explicado, Produção, Ajustes, Perdas, Outros e Sobras, com soma igual ao CMV. Assim a tela não calcula valor nenhum: só desenha.

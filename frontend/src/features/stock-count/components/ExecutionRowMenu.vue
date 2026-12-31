@@ -16,7 +16,7 @@ const { execution, canAssign, canCancel, done } = defineProps<{
   execution: ExecutionListEntry
   /** An open count of the admin (§9.2). */
   canAssign: boolean
-  /** An open count of the admin, or of the stockist who is its responsible (§9.2). */
+  /** An open count of the admin: only the admin cancels (Stock-Count 56 D7). */
   canCancel: boolean
   /** A completed count of the admin: result, report, correction and reversal (F13). */
   done: boolean

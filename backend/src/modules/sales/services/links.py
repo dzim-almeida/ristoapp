@@ -100,16 +100,15 @@ async def accept_suggestions(session: AsyncSession, ctx: SecurityContext, rows: 
         for product in chosen:
             suggestion = product.suggestion
             assert suggestion is not None
-            is_recipe = suggestion.kind == "recipe"
             await _write_link(
                 session,
                 ctx,
                 code=product.code,
                 name=product.name,
-                kind=LinkTarget.RECIPE if is_recipe else LinkTarget.IGNORE,
-                recipe_id=suggestion.recipe.id if is_recipe and suggestion.recipe else None,
-                item_id=None,
-                mark_as_resale=False,
+                kind=LinkTarget(suggestion.kind),
+                recipe_id=suggestion.recipe.id if suggestion.recipe else None,
+                item_id=suggestion.item.id if suggestion.item else None,
+                mark_as_resale=False,  # suggested items are already resale ones (Sales 34 D2)
             )
     await session.commit()
     return AcceptedOut(applied=len(chosen), result=await pairing.resolve_products(session, ctx, rows))

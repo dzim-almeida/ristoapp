@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { Info } from '@lucide/vue'
 
-// The two notes at the foot of the frame K01 (Sales 21): the sales only compare, the count writes off
+// The two notes at the foot of the history: true with the sales compared by the count or not (decision 259)
 const NOTES = [
-  'Cancelar um lançamento pede só a justificativa: o estoque não muda. O relatório da contagem deixa de comparar com essas vendas.',
-  'As vendas mostram o consumo esperado pelas fichas. Quem baixa o comprado é a contagem; o produzido sai na leitura da etiqueta.',
+  'Cancelar um lançamento pede só a justificativa: o estoque não muda.',
+  'O consumo esperado é o que as fichas pedem para o que foi vendido. Quem baixa o estoque é a contagem e a leitura das etiquetas.',
 ]
 </script>
 

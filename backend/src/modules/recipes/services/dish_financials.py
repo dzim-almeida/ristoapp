@@ -24,8 +24,8 @@ class DishFinancials:
     is_active: bool
     unit_cost: Decimal  # ingredients of one portion, 2 places
     menu_price: Decimal  # one portion, 2 places, always above zero
-    cmv_percent: Decimal  # unit_cost / menu_price x 100, 1 place
-    health: Health
+    cmv_percent: Decimal | None  # unit_cost / menu_price x 100, 1 place; None with a missing cost
+    health: Health | None  # None with a missing cost: there is no verdict on a partial cost (review R1)
     missing_cost: bool  # some ingredient without average cost counted as zero
 
 
@@ -49,8 +49,8 @@ async def get_dish_financials(
             is_active=recipes[recipe_id].is_active,
             unit_cost=cost.financials.cost_per_portion,
             menu_price=cost.financials.menu_price,
-            cmv_percent=cost.financials.cmv_percent,
-            health=cost.financials.health,
+            cmv_percent=None if cost.missing_cost else cost.financials.cmv_percent,
+            health=None if cost.missing_cost else cost.financials.health,
             missing_cost=cost.missing_cost,
         )
         for recipe_id, cost in costs.items()

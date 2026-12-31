@@ -27,6 +27,12 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]')!
+async function typeName(text: string): Promise<void> {
+  const input = document.querySelector<HTMLInputElement>('[role="dialog"] input[placeholder^="Ex.: Câmara"]')!
+  input.value = text
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  await flushPromises()
+}
 const dialogButton = (text: string) => [...dialog().querySelectorAll<HTMLButtonElement>('button')].find((node) => node.textContent?.trim() === text)!
 
 describe('LateCountDialog', () => {
@@ -38,14 +44,19 @@ describe('LateCountDialog', () => {
     expect(dialog().querySelectorAll('input[type="checkbox"]')).toHaveLength(1)
   })
 
-  it('creates with the admin as responsible, blind and not started by default (case 08)', async () => {
+  it('needs a name, then creates with the admin as responsible, blind and not started by default (case 08)', async () => {
+    // Stock-Count 55 · case 32
     const wrapper = await mountDialog()
+    expect(dialogButton('Criar contagem tardia').disabled).toBe(true)
+    await typeName(' Tardia — sexta ')
+    expect(dialogButton('Criar contagem tardia').disabled).toBe(false)
     dialogButton('Criar contagem tardia').click()
-    expect(wrapper.emitted('confirm')![0]![0]).toEqual({ responsibleId: SELF, modality: 'blind', start: false })
+    expect(wrapper.emitted('confirm')![0]![0]).toEqual({ name: 'Tardia — sexta', responsibleId: SELF, modality: 'blind', start: false })
   })
 
   it('starts the late count at once when "Iniciar agora" is marked', async () => {
     const wrapper = await mountDialog()
+    await typeName('Tardia')
     wrapper.findComponent(BaseCheckbox).vm.$emit('update:modelValue', true)
     dialogButton('Criar contagem tardia').click()
     expect(wrapper.emitted('confirm')![0]![0]).toMatchObject({ start: true })

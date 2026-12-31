@@ -4,6 +4,8 @@ _Última atualização: 2026-12-13 (Revisão 1) · Status: **fechado** (lotes 1 
 
 > **Revisão 1 (2026-12-13) — os grupos são os do inventory, decidida pelo usuário:** "grupo" neste acordo é o **grupo de insumo do inventory** (`inventory_groups`, [ADR-003 do inventory](../inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md), que no §2.6 já deixava "Entra no CMV" para uma série própria), e não o grupo de contagem (`stock_count_groups`). Respostas do usuário: (R1) só os grupos do inventory ganham a opção, inclusive o grupo de sistema Produção; os grupos das fichas (Pratos e Produção) não; (R2) os grupos de contagem ficam como estão nesta série e são **removidos na série seguinte**, com acordo e ADR próprios; (R3) os grupos começam **marcados**. Revistas no texto: 179, 180, 181 e 182 (**corrigido**) e L1 (**corrigido**). Os fatos F1, F2 e F6 descrevem o grupo de contagem e valem só como histórico; os novos fatos são F7 a F9.
 
+> **Revisão 2 (2026-12-15) — pendência R2 e ordem da §5, decididas pelo usuário:** (a) a remoção dos grupos de contagem (R2) é tratada no [acordo da remodelagem da contagem](./ACORDO-REMODELAGEM-CONTAGEM.md), decisão 185: nesta série saem de uso as telas e as rotas dos grupos de contagem, e só as tabelas ficam no banco (resposta do usuário ao D5, 2026-12-15); (b) o design é **dispensado** pelo usuário (decisão 203 do acordo da remodelagem), e a ordem da §5 passa a ser só backend e depois frontend, sem sessão de Figma. Nenhuma outra parte deste acordo muda.
+
 Cada grupo de insumo do inventory ganha a opção **"conta no CMV"** (sim ou não). Quando uma contagem completa é aberta, ela já traz os insumos dos grupos que contam no CMV, sem o usuário escolher grupo por grupo. A flag também define o que entra no fechamento de ciclo e no CMV.
 
 **Numeração:** começa na **179**, depois da 178 do [acordo da contagem e da etiqueta](./ACORDO-CONTAGEM-E-ETIQUETA.md). **Origem:** `[U]` respondida pelo usuário em 2026-12-13; `[U*]` resposta do usuário que aceitou a recomendação e corrigiu a resposta anterior do lote 1; `[P]` proposta deste rascunho; as que ficaram (183 e L1 a L5) foram confirmadas pelo usuário em 2026-12-13.
@@ -65,11 +67,11 @@ Cada grupo de insumo do inventory ganha a opção **"conta no CMV"** (sim ou nã
 - Depois do acordo: specs de backend (skill `spec`), depois o design (sessão separada), depois as specs de frontend. As sessões de implementação só são abertas com as specs aprovadas (skill `series`, fases 2 a 5).
 - Revisões registradas em 2026-12-13: Revisão 11 do [acordo da contagem e da etiqueta](./ACORDO-CONTAGEM-E-ETIQUETA.md) (115, 136, 142, 145 e 150) e Revisão 1 da [ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md). A decisão 16 não muda nesta série (Revisão 1).
 - ~~Migração da 182 com dados reais~~: sem objeto depois da Revisão 1 (o grupo do inventory já é único por insumo).
-- **Série seguinte (R2):** remover os grupos de contagem (`stock_count_groups`, rotinas e contagem avulsa por grupo, telas), com acordo e ADR próprios do `stock-count`.
+- **Série seguinte (R2):** remover os grupos de contagem (`stock_count_groups`, rotinas e contagem avulsa por grupo, telas), com acordo e ADR próprios do `stock-count`. _(Revisão 2, 2026-12-15: tratada no [acordo da remodelagem](./ACORDO-REMODELAGEM-CONTAGEM.md), decisão 185. Nesta série saem as telas e as rotas dos grupos de contagem; as tabelas ficam.)_
 
 ## 5. Ordem das specs (sem roteiro, que fica em espera até o design)
 
 1. **[Inventory 50](../../specs/inventory/completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md) (backend):** opção "conta no CMV" no grupo de insumo (179, L1, L2), filtro, auditoria e a leitura pública dos insumos CMV para a contagem.
 2. **[Stock-Count 35](../../specs/stock-count/completed/SPEC-35-CMV-COMPLETE-COUNT-STOCK-COUNT.md) (backend):** contagem completa pelos grupos CMV (180, L3).
 3. **[Stock-Count 36](../../specs/stock-count/completed/SPEC-36-CMV-CLOSING-CYCLES-STOCK-COUNT.md) (backend):** fechamento de ciclo e CMV pela flag (181, 183, L4, L5).
-4. **Frontend (depois do design):** opção na lista e no detalhe do grupo de insumo, filtro, e a abertura da contagem completa.
+4. **Frontend (sem design, Revisão 2 de 2026-12-15):** opção na lista e no detalhe do grupo de insumo, filtro, e a abertura da contagem completa.

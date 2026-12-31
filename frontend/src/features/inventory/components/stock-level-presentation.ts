@@ -27,7 +27,7 @@ export const LEVEL_OPTIONS: SelectOption[] = [
 
 // Every status first, as the team and the categories (Inventory 05 revision 3)
 export const STATUS_OPTIONS: SelectOption[] = [
-  { value: 'all', label: 'Todos os status' },
+  { value: 'all', label: 'Todas as situações' },
   { value: 'active', label: 'Ativos' },
   { value: 'inactive', label: 'Inativos' },
 ]

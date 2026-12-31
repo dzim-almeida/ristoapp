@@ -341,10 +341,14 @@ async def created_pizza(client, as_admin, recipe_category, ingredients, created_
 async def purge_recipes(session, company_id) -> None:
     """Remove the recipes data of a company committed by a test. Lines and steps go with the
     recipes (CASCADE); the items they point to are removed afterwards by purge_company."""
-    from sqlalchemy import delete
+    from sqlalchemy import delete, text
 
-    from src.modules.recipes.database.model import RecipeCodeCounter
+    from src.modules.recipes.database.model import RecipeAuditLog, RecipeCodeCounter
 
+    # The history is append-only: only a test removes it (as purge_company does with the inventory's)
+    await session.execute(text("ALTER TABLE recipe_audit_logs DISABLE TRIGGER USER"))
+    await session.execute(delete(RecipeAuditLog).where(RecipeAuditLog.company_id == company_id))
+    await session.execute(text("ALTER TABLE recipe_audit_logs ENABLE TRIGGER USER"))
     await session.execute(delete(Recipe).where(Recipe.company_id == company_id))
     await session.execute(delete(RecipeCodeCounter).where(RecipeCodeCounter.company_id == company_id))
     await session.execute(delete(RecipeCategory).where(RecipeCategory.company_id == company_id))

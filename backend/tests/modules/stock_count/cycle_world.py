@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select, update
 
 from src.modules.inventory.database.model import InventoryItem, StockMovement
+from src.modules.sales.database.model import SalePostingLine
 from src.modules.stock_count.database.model import StockCountExecution, StockCountItem, StockCountRound
 from src.modules.stock_count.services.cmv import operational_day
 from tests.modules.stock_count.conftest import STOCK_COUNT_URL, start_count, unit
@@ -142,3 +143,37 @@ async def partial_at(client, headers, db_session, item, n: int, hour: int = 20) 
     assert (await validate(client, headers, execution)).status_code == 200
     await move_cut(db_session, execution, n, hour)
     return execution
+
+
+# --- the sales of the days of the world (Stock-Count 60) ------------------------------------------
+
+
+async def sales_on(
+    db_session, make_posting, first: int, last: int, revenue: str | None = "1000.00", *, covered: str | None = None,
+    lines: dict | None = None, **columns,
+):  # fmt: skip
+    """A confirmed posting of the days [first, last] of the world: `revenue` None = a posting without value;
+    `lines` {item: (quantity in the base unit, value in R$)}."""
+    if revenue is not None:
+        columns |= {"total_revenue": Decimal(revenue), "covered_revenue": Decimal(covered or revenue)}
+    posting = await make_posting(period_start=day(first), period_end=day(last), **columns)
+    for item, (quantity, value) in (lines or {}).items():
+        db_session.add(
+            SalePostingLine(
+                company_id=posting.company_id, posting_id=posting.id, item_id=item.id, item_name=item.name,
+                requested=Decimal(quantity), total_value=Decimal(value),
+            )  # fmt: skip
+        )
+    await db_session.flush()
+    return posting
+
+
+async def confirm_sales_day(client, headers, closing: dict, n: int | None = None) -> None:
+    """Confirm the last day of sales of a closing: day n, or the one the system suggests."""
+    url = f"{EXECUTIONS_URL}/{closing['id']}"
+    if n is None:
+        suggested = (await client.get(url, headers=headers)).json()["data"]["sales_day"]["suggested"]
+    else:
+        suggested = day(n).isoformat()
+    response = await client.patch(f"{url}/sales-day", json={"last_sales_day": suggested}, headers=headers)
+    assert response.status_code == 200, response.text

@@ -25,8 +25,8 @@ const options = computed<ComboboxOption[]>(() =>
     description: usedItemIds.includes(item.id)
       ? 'Já está na composição'
       : item.kind === 'semi_prepared'
-        ? 'Produção'
-        : item.category.name,
+        ? 'Preparo'
+        : (item.category?.name ?? 'Sem categoria'),
   })),
 )
 
@@ -51,7 +51,7 @@ onMounted(async () => {
 <template>
   <div ref="root" data-part="item-picker" class="flex flex-col gap-3 sm:flex-row sm:items-end">
     <BaseField
-      label="Insumo ou produção"
+      label="Insumo ou preparo"
       :error="repeated ? 'Este insumo já está na composição. Ajuste a quantidade da linha existente.' : undefined"
       class="flex-1"
     >
@@ -60,7 +60,7 @@ onMounted(async () => {
         :options="options"
         :search="search"
         :loading="loading"
-        placeholder="Buscar insumo ou produção..."
+        placeholder="Buscar insumo ou preparo..."
         hint="Digite ao menos 2 letras."
         empty-text="Nenhum insumo encontrado."
         @update:search="

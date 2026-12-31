@@ -30,3 +30,14 @@ describe('sales response schemas', () => {
     expect(postingListSchema.parse({ ...posting(), items_with_shortfall: 3 })).not.toHaveProperty('items_with_shortfall')
   })
 })
+
+describe('the revenue of the list (Sales 32 §6)', () => {
+  it('tells an API that does not send it from a posting without value', () => {
+    // Sales 32 · case 12
+    const { total_revenue: _total, value_pending: _pending, ...old } = posting()
+    const parsed = postingListSchema.parse(old)
+    expect(parsed.total_revenue).toBeUndefined()
+    expect(parsed.value_pending).toBe(false)
+    expect(postingListSchema.parse({ ...posting(), total_revenue: null }).total_revenue).toBeNull()
+  })
+})

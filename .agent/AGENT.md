@@ -17,13 +17,13 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 | `components` (UI base e layout) | Implementado (UI-01 a UI-17) | `@/docs/components/` | `@/specs/components/` |
 | `nav` (rotas da área autenticada) | Implementado (NAV-01) | `@/docs/nav/` | `@/specs/nav/` |
 | `team` (gestão de equipe) | Implementado (Team 01–05; empresa única, ADR-001) | `@/docs/team/` | `@/specs/team/` |
-| `inventory` | Implementado (até Inventory 67, menos a 65, que está no PR 55; série dos grupos 46–49, [ADR-003](./docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md)) | `@/docs/inventory/` | `@/specs/inventory/` |
+| `inventory` | Implementado (até Inventory 70; série dos grupos 46–49, [ADR-003](./docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md)) | `@/docs/inventory/` | `@/specs/inventory/` |
 | `transactions` (motor de movimentações; código dentro do `inventory`) | Implementado (até Transactions 26) | `@/docs/transactions/` | `@/specs/transactions/` |
-| `tech-spec` (fichas técnicas; código no módulo `recipes`) | Implementado (até Tech-spec 24; Tech-spec 20 e 21, grupos de categoria de ficha) | `@/docs/tech-spec/` | `@/specs/tech-spec/` |
+| `tech-spec` (fichas técnicas; código no módulo `recipes`) | Implementado (até Tech-spec 38: grupos de categoria 20 e 21, importação 25 a 30, revisão das fichas 31 a 38; [relatório](./docs/tech-spec/RELATORIO-INTEGRACAO.md)) | `@/docs/tech-spec/` | `@/specs/tech-spec/` |
 | `production` (ordens de produção da cozinha) | Implementado (até Production 27) | `@/docs/production/` | `@/specs/production/` |
 | `operational` (dispositivo compartilhado da cozinha e PIN) | Implementado (até Operational 13) | `@/docs/operational/` | `@/specs/operational/` |
-| `sales` (vendas e baixa de estoque) | Implementado (até Sales 24) | `@/docs/sales/` | `@/specs/sales/` |
-| `stock-count` (contagens de estoque; backend `stock_count`, frontend `features/stock-count`) | Implementado (Stock-Count 01–44; ver o SUMMARY) | `@/docs/stock-count/` | `@/specs/stock-count/` |
+| `sales` (vendas e baixa de estoque) | Implementado (até Sales 43) | `@/docs/sales/` | `@/specs/sales/` |
+| `stock-count` (contagens de estoque; backend `stock_count`, frontend `features/stock-count`) | Implementado (Stock-Count 01–44 e remodelagem 49–58, [ADR-004](./docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md); ver o SUMMARY) | `@/docs/stock-count/` | `@/specs/stock-count/` |
 | `ci` (integração contínua e loop de PR) | Implementado (CI-01 e CI-02) | `@/docs/ci/` | `@/specs/ci/` |
 | `purchasing` (compras: fornecedores, pedidos, recebimento) | Onda 1 (Fornecedores) implementada: backend Inventory 52–54 e frontend Purchasing 01–04; Onda 2 (Compras) implementada: backend Stock-Count 39, Inventory 55 e Purchasing 01–04, frontend Purchasing 05–09 e Transactions 22 (lista, Nova compra, Sugestão de Compras, recebimento por Pedido, ajustes e encerramento); Onda 3 implementada: backend Inventory 55 Revisão 3 e Purchasing 10–13, frontend Purchasing 14–19 (Fornecedores no menu Compras, listas de compra, "Fazer compra" pela lista, Visão Geral completa e Análise de preços); Purchasing 20 (troca de unidade do insumo) | `@/docs/purchasing/` | `@/specs/purchasing/` |
 
@@ -59,7 +59,7 @@ Cada pasta tem um `README.md` com o contrato dela.
 
 ## 3. Fluxo obrigatório de trabalho
 
-Toda tarefa segue uma de duas trilhas. Escolha no início e diga ao usuário qual é e por quê, em uma linha. Na dúvida entre as duas, pergunte.
+Toda tarefa segue uma de duas trilhas. Escolha no início e diga ao usuário qual é e por quê, em uma linha. Na dúvida entre as duas, pergunte. O anúncio vem na primeira resposta, antes de editar qualquer arquivo.
 
 | Trilha | Quando | Fluxo |
 |--------|--------|-------|
@@ -82,7 +82,7 @@ Segue a skill **`doc`** (`@/skills/doc/SKILL.md`). Resumo:
 
 1. **Contexto mínimo:** `SUMMARY.md` do módulo, os índices de `learn/` (módulo e `_shared`) e só os aprendizados que a tarefa toca. Spec e `README.md` do módulo só na seção que a tarefa pede. Não leia skills que a tarefa não usa. Para achar o arquivo certo, comece pelo `README.md` da pasta de código (§5).
 2. **Sem ativar spec.** Se a mudança altera um comportamento descrito numa spec concluída, acrescente nela uma nota de revisão (`> **Revisão N (YYYY-MM-DD):** ...`).
-3. **Testes:** mudança de comportamento segue a skill `tdd`, rodando só os testes dos arquivos tocados. A verificação completa do lado afetado roda uma vez, quando o usuário encerrar a rodada ou ao fim da tarefa.
+3. **Testes:** mudança de comportamento segue a skill `tdd`, rodando só os testes dos arquivos tocados. Mudança visível num componente (texto, estado, atributo) também é comportamento: acrescente ou atualize a asserção no teste dele. A verificação completa do lado afetado roda uma vez, quando o usuário encerrar a rodada ou ao fim da tarefa.
 4. **Sem `verify`**, salvo pedido do usuário.
 5. **Revisão curta** (skill `code-review` §0) sobre o diff, **no formato da §3 da skill**, mesmo que você já tenha olhado o diff: abra o `SKILL.md`. Sem achados, diga "sem achados" e o que foi verificado.
 6. **Docs:** uma entrada no `CHANGELOG.md` do módulo, se o comportamento mudou. `SUMMARY.md` só se mudou o que está pronto ou as pendências. Aprendizados pela regra `session-learnings`.

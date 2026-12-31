@@ -41,6 +41,8 @@ from src.modules.sales.constants import (
 POSTING_UNIQUE_CODE_CONSTRAINT = "uq_sale_postings_company_code"
 POSTING_UNIQUE_FILE_CONSTRAINT = "uq_sale_postings_company_file_hash"
 LINK_UNIQUE_KEY_CONSTRAINT = "uq_sale_product_links_company_key"
+CLOSED_DAY_UNIQUE_INDEX = "uq_sale_closed_days_company_day"
+OVERLAP_UNIQUE_PAIR_CONSTRAINT = "uq_sale_overlap_confirmations_pair"
 
 
 class PostingStatus(StrEnum):
@@ -112,6 +114,17 @@ class SalePosting(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, 
             name="coverage_valid",
         ),
         CheckConstraint("file_hash IS NULL OR file_hash ~ '^[0-9a-f]{64}$'", name="file_hash_format"),
+        # Only a file with some value may have products without it (Sales 31; decision 234)
+        CheckConstraint(
+            "missing_value_products = 0 OR (missing_value_products > 0 AND source = 'file' AND total_revenue IS NOT NULL)",
+            name="missing_value_valid",
+        ),
+        CheckConstraint(
+            "(value_confirmed_at IS NULL AND value_confirmed_by IS NULL AND value_confirmed_by_name IS NULL)"
+            " OR (value_confirmed_at IS NOT NULL AND value_confirmed_by IS NOT NULL"
+            " AND value_confirmed_by_name IS NOT NULL AND missing_value_products > 0)",
+            name="value_confirmation_consistent",
+        ),
         Index("ix_sale_postings_company_confirmed", "company_id", text("confirmed_at DESC")),
         Index(
             "ix_sale_postings_company_hash",
@@ -147,6 +160,11 @@ class SalePosting(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, 
     total_units: Mapped[Decimal] = mapped_column(Numeric(14, 3), nullable=False)
     covered_units: Mapped[Decimal] = mapped_column(Numeric(14, 3), nullable=False)
     consumption_value: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False, server_default=text("0"))
+    # Products without value nobody had accepted when the posting was made (decision 236). 0 = the revenue is whole
+    missing_value_products: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    value_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    value_confirmed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    value_confirmed_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
     # Reversal (Sales 08)
     reversed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reversed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
@@ -156,6 +174,11 @@ class SalePosting(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, 
     @property
     def code(self) -> str:
         return format_code(self.code_year, self.code_number)
+
+    @property
+    def value_pending(self) -> bool:
+        """The revenue does not hold until confirmed (decision 234)."""
+        return self.missing_value_products > 0 and self.value_confirmed_at is None
 
 
 # Sales 23: all three null (not recorded, or "ignore"), or the cost with what its destination has
@@ -221,6 +244,43 @@ class SalePostingLine(UUIDPrimaryKeyMixin, TenantMixin, Base):
     total_value: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)  # at the average cost of that moment
 
 
+class SaleClosedDay(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
+    """A day the admin declared without sales (decision 212). Undone by hand or by a posting that covers it
+    (214): the row stays, with who and when."""
+
+    __tablename__ = "sale_closed_days"
+    __table_args__ = (
+        CheckConstraint(
+            "(removed_at IS NULL) = (removed_by IS NULL) AND (removed_at IS NULL) = (removed_by_name IS NULL)",
+            name="removed_triple",
+        ),
+        # One active marking per day; the undone ones do not count
+        Index(CLOSED_DAY_UNIQUE_INDEX, "company_id", "day", unique=True, postgresql_where=text("removed_at IS NULL")),
+    )
+
+    day: Mapped[date] = mapped_column(Date, nullable=False)
+    created_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    removed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    removed_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
+
+
+class SaleOverlapConfirmation(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
+    """Two postings with days in common that the admin declared to be different sales (decision 217). Insert only."""
+
+    __tablename__ = "sale_overlap_confirmations"
+    __table_args__ = (
+        UniqueConstraint("posting_a_id", "posting_b_id", name=OVERLAP_UNIQUE_PAIR_CONSTRAINT),
+        CheckConstraint("posting_a_id < posting_b_id", name="pair_ordered"),
+        Index("ix_sale_overlap_confirmations_posting_b", "posting_b_id"),
+    )
+
+    posting_a_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sale_postings.id", ondelete="CASCADE"), nullable=False)
+    posting_b_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sale_postings.id", ondelete="CASCADE"), nullable=False)
+    created_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
 class SaleProductLink(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
     """What a cash register code means for the company, saved at once (decision 25)."""
 
@@ -237,6 +297,8 @@ class SaleProductLink(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMix
     target_kind: Mapped[str] = mapped_column(String(20), nullable=False)
     recipe_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("recipes.id", ondelete="RESTRICT"), index=True)
     item_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("inventory_items.id", ondelete="RESTRICT"), index=True)
+    # The admin said this product is sold without value (combo, giveaway): a blank value asks nothing (decision 236)
+    sold_without_value: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
 
 
 class SaleColumnProfile(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
@@ -250,6 +312,8 @@ class SaleColumnProfile(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditM
     quantity_column: Mapped[str] = mapped_column(String(COLUMN_NAME_MAX_LENGTH), nullable=False)
     price_column: Mapped[str | None] = mapped_column(String(COLUMN_NAME_MAX_LENGTH))
     total_column: Mapped[str | None] = mapped_column(String(COLUMN_NAME_MAX_LENGTH))
+    # The admin decided what the value columns are (Sales 30; decision 231)
+    value_confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
 
 
 class SalePostingCounter(Base):

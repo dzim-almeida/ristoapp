@@ -8,6 +8,8 @@
 | Bloqueia     | [Sales 23](../../sales/completed/SPEC-23-DISH-COST-ON-SALE-SALES.md); bloco "Pratos" do Painel (lote 2) |
 | Referência   | [Visão do Painel](../../../docs/dashboard/VISAO-DE-NEGOCIO.md) decisões 15, 19 e 20; [especificação](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.3; acordo das fichas, decisões 2, 17, 18 e 21 |
 
+> **Revisão 2 (2026-12-31), [Tech-spec 31](./SPEC-31-INCOMPLETE-COST-LIST-DATA-TECH-SPEC.md):** com insumo sem custo, `cmv_percent` e `health` vêm nulos, como na lista de fichas (R1 da revisão). Custo e preço continuam.
+
 > **Revisão 1 (2026-12-27), [Sales 24](../../sales/completed/SPEC-24-ONE-SALE-ONE-PORTION-SALES.md):** o consumo esperado das vendas foi corrigido e agora também conta uma porção por venda (§2 e §6.3).
 
 ---

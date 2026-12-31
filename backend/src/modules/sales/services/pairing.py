@@ -9,7 +9,16 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.context import TenantContext
-from src.modules.inventory.public import BaseUnit, ItemKind, StockItemInfo, get_stock_items, normalize_name
+from src.modules.inventory.public import (
+    BaseUnit,
+    ItemKind,
+    ItemListOut,
+    ListItemsQuery,
+    StockItemInfo,
+    get_stock_items,
+    list_items,
+    normalize_name,
+)
 from src.modules.recipes.public import (
     ListRecipesQuery,
     ProductionRecipe,
@@ -33,7 +42,7 @@ from src.modules.sales.schemas.links import (
     SuggestionOut,
 )
 from src.modules.sales.services.codes import normalize_product_code
-from src.modules.sales.services.similarity import suggest_recipe
+from src.modules.sales.services.similarity import Candidate, best_match, trigrams
 
 _PERCENT = Decimal("0.1")
 
@@ -62,6 +71,10 @@ def recipe_target(recipe: ProductionRecipe | RecipeListOut) -> RecipeTargetOut:
     return RecipeTargetOut(id=recipe.id, code=recipe.code, name=recipe.name, is_active=recipe.is_active)
 
 
+def item_target(item: StockItemInfo | ItemListOut) -> ItemTargetOut:
+    return ItemTargetOut(id=item.id, name=item.name, unit=item.unit, is_active=item.is_active)
+
+
 def link_out(link: SaleProductLink, targets: Targets) -> LinkOut:
     """The link as the screen shows it. A target made inactive (or no longer resale) keeps the link
     working, with a warning (decision 12; D3)."""
@@ -81,7 +94,7 @@ def link_out(link: SaleProductLink, targets: Targets) -> LinkOut:
         name=link.product_name,
         target_kind=LinkTarget(link.target_kind),
         recipe=recipe_target(recipe) if recipe else None,
-        item=ItemTargetOut(id=item.id, name=item.name, unit=item.unit, is_active=item.is_active) if item else None,
+        item=item_target(item) if item else None,
         warning=warning,
     )
 
@@ -111,22 +124,43 @@ def ignore_suggestion(row: ProductRowIn) -> SuggestionOut | None:
         reason = "PLACEHOLDER_NAME"
     if reason is None:
         return None
-    return SuggestionOut(kind="ignore", recipe=None, similarity=None, confidence="high", reason=reason)
+    return SuggestionOut(kind="ignore", recipe=None, item=None, similarity=None, confidence="high", reason=reason)
 
 
-def recipe_suggestion(name: str, recipes: Sequence[RecipeListOut]) -> SuggestionOut | None:
-    found = suggest_recipe(name, recipes)
+def recipe_candidates(recipes: Sequence[RecipeListOut]) -> list[Candidate[RecipeListOut]]:
+    return [Candidate(r, r.name, trigrams(r.name), (0, len(r.code), r.code, str(r.id))) for r in recipes]
+
+
+def item_candidates(items: Sequence[ItemListOut]) -> list[Candidate[ItemListOut]]:
+    """Ranked after every dish on a tie: a dish may hold the resale item, never the opposite (Sales 34 D1)."""
+    return [Candidate(i, i.name, trigrams(i.name), (1, len(i.name), i.name, str(i.id))) for i in items]
+
+
+def name_suggestion(name: str, candidates: Sequence[Candidate]) -> SuggestionOut | None:
+    """The closest active dish or resale item (Sales 34 §6.2)."""
+    found = best_match(trigrams(name), candidates)
     if found is None:
         return None
-    recipe, similarity = found
-    same = normalize_name(name) == normalize_name(recipe.name)
+    candidate, similarity = found
+    same = normalize_name(name) == normalize_name(candidate.name)
+    target = candidate.target
+    is_recipe = isinstance(target, RecipeListOut)
     return SuggestionOut(
-        kind="recipe",
-        recipe=recipe_target(recipe),
+        kind="recipe" if is_recipe else "resale_item",
+        recipe=recipe_target(target) if is_recipe else None,
+        item=None if is_recipe else item_target(target),
         similarity=Decimal("1.000") if same else similarity,
         confidence="high" if same or similarity >= constants.SUGGESTION_HIGH else "review",
         reason="SAME_NAME" if same else "SIMILAR_NAME",
     )
+
+
+def inactive_match(name: str, candidates: Sequence[Candidate[RecipeListOut]]) -> RecipeTargetOut | None:
+    """The inactive dish that explains a product without a sure suggestion (decision 253)."""
+    found = best_match(trigrams(name), candidates)
+    if found is None or found[1] < constants.SUGGESTION_HIGH:
+        return None
+    return recipe_target(found[0].target)
 
 
 def ordering_key(product: ProductOut) -> tuple:
@@ -170,11 +204,11 @@ def counts(products: Sequence[ProductOut]) -> ResolveCountsOut:
 # --- use case ------------------------------------------------------------------------------------
 
 
-async def active_final_dishes(session: AsyncSession, ctx: TenantContext) -> list[RecipeListOut]:
-    """The active final dishes of the company, page by page up to RECIPE_PAGES_MAX (D8)."""
+async def final_dishes(session: AsyncSession, ctx: TenantContext, status: str = "active") -> list[RecipeListOut]:
+    """The final dishes of the company in a status, page by page up to RECIPE_PAGES_MAX (D8)."""
     recipes: list[RecipeListOut] = []
     for page in range(1, constants.RECIPE_PAGES_MAX + 1):
-        query = ListRecipesQuery(recipe_type="final_dish", status="active", page=page, page_size=constants.RECIPE_PAGE_SIZE)
+        query = ListRecipesQuery(recipe_type="final_dish", status=status, page=page, page_size=constants.RECIPE_PAGE_SIZE)
         found, total = await list_recipes(session, ctx, query)
         recipes.extend(found)
         if len(recipes) >= total or not found:
@@ -182,23 +216,49 @@ async def active_final_dishes(session: AsyncSession, ctx: TenantContext) -> list
     return recipes
 
 
+async def resale_items(session: AsyncSession, ctx: TenantContext) -> list[ItemListOut]:
+    """The active resale items in units, the same query of the manual entry, up to RESALE_PAGES_MAX."""
+    items: list[ItemListOut] = []
+    for page in range(1, constants.RESALE_PAGES_MAX + 1):
+        query = ListItemsQuery(
+            kind=ItemKind.RAW,
+            status="active",
+            base_unit=BaseUnit.UN,
+            is_resale=True,
+            page=page,
+            page_size=constants.RESALE_PAGE_SIZE,
+        )
+        found, total = await list_items(session, ctx, query)
+        items.extend(found)
+        if len(items) >= total or not found:
+            break
+    return items
+
+
 async def resolve_products(session: AsyncSession, ctx: TenantContext, rows: Sequence[ProductRowIn]) -> ResolveOut:
     keys = check_keys(rows)
     links = await repository.links_by_keys(session, company_id=ctx.company_id, keys=keys)
     targets = await read_targets(session, ctx, list(links.values()))
     ignores = {key: ignore_suggestion(row) for key, row in zip(keys, rows, strict=True) if key not in links}
-    # The recipes are read only when some row may get a recipe suggestion (case 35)
-    needs_recipes = any(suggestion is None for suggestion in ignores.values())
-    recipes = await active_final_dishes(session, ctx) if needs_recipes else []
+    # Dishes and items are read only when some row may get a suggestion (case 35)
+    candidates: list[Candidate] = []
+    if any(suggestion is None for suggestion in ignores.values()):
+        candidates = recipe_candidates(await final_dishes(session, ctx)) + item_candidates(await resale_items(session, ctx))
+    inactive: list[Candidate[RecipeListOut]] | None = None  # read once, and only if some row needs it
     products = []
     for key, row in zip(keys, rows, strict=True):
         link = links.get(key)
         suggestion = None
+        inactive_recipe = None
         if link is not None:
             status = "ignored" if link.target_kind == LinkTarget.IGNORE else "linked"
         else:
-            suggestion = ignores[key] or recipe_suggestion(row.name, recipes)
+            suggestion = ignores[key] or name_suggestion(row.name, candidates)
             status = "suggested" if suggestion else "pending"
+            if suggestion is None or suggestion.confidence != "high":
+                if inactive is None:
+                    inactive = recipe_candidates(await final_dishes(session, ctx, "inactive"))
+                inactive_recipe = inactive_match(row.name, inactive)
         products.append(
             ProductOut(
                 code=row.code,
@@ -211,6 +271,7 @@ async def resolve_products(session: AsyncSession, ctx: TenantContext, rows: Sequ
                 status=status,
                 link=link_out(link, targets) if link else None,
                 suggestion=suggestion,
+                inactive_recipe=inactive_recipe,
             )
         )
     products.sort(key=ordering_key)

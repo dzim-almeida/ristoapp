@@ -68,8 +68,54 @@ describe('eventText', () => {
     expect(entries.map((entry) => entry.title)).toEqual(['Contagem validada', 'Contagem enviada', 'Recontagem pedida', 'Contagem enviada (corte)'])
   })
 
+  it('writes the card events and the finalization (Stock-Count 56 · cases 33 and 34)', () => {
+    expect(eventText(event('submitted', { details: { card: 'Laticínios', items: 8 } }), '')).toEqual({ title: 'Grupo enviado', detail: 'Laticínios: 8 itens.' })
+    expect(eventText(event('submitted', { details: { items: 40, excluded: 2, cards: 3 } }), '')).toEqual({
+      title: 'Contagem finalizada',
+      detail: '40 itens, 2 excluídos, 3 grupos.',
+    })
+    expect(eventText(event('assigned', { details: { card: 'Laticínios', from: 'Ana Souza', to: 'Davi Santos' } }), '')).toEqual({
+      title: 'Grupo atribuído',
+      detail: 'Laticínios: de Ana Souza para Davi Santos.',
+    })
+  })
+
+  it('takes the finalization as the cut, not the card submissions (Stock-Count 56 · case 35)', () => {
+    const card = (id: string) => event('submitted', { id, details: { card: 'Laticínios', items: 8 } })
+    const entries = timelineEntries(
+      [event('validated'), card('c2'), event('submitted', { id: 'f', details: { items: 16, excluded: 0, cards: 2 } }), card('c1')],
+      '',
+      NOW,
+    )
+    expect(entries.map((entry) => entry.title)).toEqual(['Contagem validada', 'Grupo enviado', 'Contagem finalizada (corte)', 'Grupo enviado'])
+  })
+
   it('writes "Evento registrado" for a type it does not know', () => {
     // Stock-Count 12 · case 06
     expect(eventText(event('exported'), '').title).toBe('Evento registrado')
+  })
+})
+
+describe('the day of sales in the trail (Stock-Count 61 · case 05)', () => {
+  const event = (details: Record<string, unknown>) => ({
+    id: '2b2b2b2b-2b2b-4b2b-8b2b-2b2b2b2b2b2b',
+    event_type: 'sales_day_set',
+    item: null,
+    actor_name: 'Carlos André',
+    reason: null,
+    details,
+    created_at: '2026-11-24T13:02:00Z',
+  })
+
+  it('tells the confirmation and the correction', () => {
+    expect(eventText(event({ from: null, to: '2026-11-24', suggested: '2026-11-24' }), '')).toEqual({ title: 'Dia de vendas confirmado', detail: 'Último dia incluído: 24/11/2026.' })
+    expect(eventText(event({ from: '2026-11-23', to: '2026-11-24', suggested: null }), '')).toEqual({ title: 'Dia de vendas corrigido', detail: 'De 23/11/2026 para 24/11/2026.' })
+  })
+
+  it('is never the cut', () => {
+    const submitted = { ...event({ items: 3, excluded: 0 }), id: '3c3c3c3c-3c3c-4c3c-8c3c-3c3c3c3c3c3c', event_type: 'submitted' }
+    // Newest first: the correction of the day came after the finalization
+    const titles = timelineEntries([event({ from: null, to: '2026-11-24' }), submitted], '', NOW).map((entry) => entry.title)
+    expect(titles).toEqual(['Dia de vendas confirmado', 'Contagem enviada (corte)'])
   })
 })

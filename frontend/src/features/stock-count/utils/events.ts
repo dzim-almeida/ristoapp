@@ -1,5 +1,6 @@
 // The trail of the result (Stock-Count 12 and 20): the text of each event and the timeline.
 import type { ExecutionEvent, TimelineEntry } from '@/features/stock-count/types'
+import { dayDate } from './cmv'
 import { localDay, localToday, timeFormat } from './days'
 import { quantityText } from './review'
 
@@ -20,10 +21,26 @@ export function eventText(event: ExecutionEvent, origin: string): { title: strin
     case 'submitted': {
       const items = detailNumber(details, 'items')
       const excluded = detailNumber(details, 'excluded')
+      // Stock-Count 56 §8.9: the card submission names the card; the finalization counts the cards
+      if (details && 'card' in details) return { title: 'Grupo enviado', detail: `${detailText(details, 'card')}: ${items} ${items === 1 ? 'item' : 'itens'}.` }
+      if (details && 'cards' in details) {
+        const cards = detailNumber(details, 'cards')
+        return {
+          title: 'Contagem finalizada',
+          detail: `${items} ${items === 1 ? 'item' : 'itens'}, ${excluded} ${excluded === 1 ? 'excluído' : 'excluídos'}, ${cards} ${cards === 1 ? 'grupo' : 'grupos'}.`,
+        }
+      }
       return { title: 'Contagem enviada', detail: `${items} ${items === 1 ? 'item' : 'itens'}, ${excluded} ${excluded === 1 ? 'excluído' : 'excluídos'}.` }
     }
     case 'assigned':
+      if (details && 'card' in details) return { title: 'Grupo atribuído', detail: `${detailText(details, 'card')}: de ${detailText(details, 'from')} para ${detailText(details, 'to')}.` }
       return { title: 'Responsável alterado', detail: `De ${detailText(details, 'from')} para ${detailText(details, 'to')}.` }
+    case 'sales_day_set': {
+      const to = dayDate(detailText(details, 'to'))
+      const from = detailText(details, 'from')
+      if (from) return { title: 'Dia de vendas corrigido', detail: `De ${dayDate(from)} para ${to}.` }
+      return { title: 'Dia de vendas confirmado', detail: `Último dia incluído: ${to}.` }
+    }
     case 'item_excluded':
       return { title: 'Item excluído', detail: `${itemName(event)}: "${event.reason ?? ''}"` }
     case 'recount_requested':
@@ -65,8 +82,9 @@ const cutTitle = (text: { title: string; detail: string }, isCut: boolean) => (i
 /** The lines of the trail: the time of today ("10:02"), with the day otherwise ("23/11 10:02"). */
 export function timelineEntries(events: ExecutionEvent[], origin: string, now: Date): TimelineEntry[] {
   const today = localToday(now)
-  // Newest first: the last "submitted" of the list is the first submission, the cut (Stock-Count 20 §9.4)
-  const cut = events.map((event) => event.event_type).lastIndexOf('submitted')
+  // Newest first: the last "submitted" of the list that is no card submission is the cut (Stock-Count 20 §9.4;
+  // the card submission is no cut, decision 204)
+  const cut = events.map((event) => (event.event_type === 'submitted' && !(event.details && 'card' in event.details) ? 'cut' : '')).lastIndexOf('cut')
   return events.map((event, index) => {
     const instant = new Date(event.created_at)
     const day = localDay(instant)

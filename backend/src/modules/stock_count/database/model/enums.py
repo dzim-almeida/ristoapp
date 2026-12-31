@@ -55,6 +55,7 @@ class ExecutionScope(StrEnum):
     CATEGORIES = "categories"
     GROUPS = "groups"
     ITEMS = "items"
+    ITEM_GROUPS = "item_groups"  # a partial count by item group (remodeling decision 186)
 
 
 class ItemStatus(StrEnum):
@@ -87,6 +88,7 @@ class EventType(StrEnum):
     SURPLUS_ACCEPTED = "surplus_accepted"  # Stock-Count 28
     LABEL_RETURNED = "label_returned"  # Stock-Count 28
     POT_ACCEPTED = "pot_accepted"  # Stock-Count 31: a pot weighed above its balance, accepted (decision 153)
+    SALES_DAY_SET = "sales_day_set"  # Stock-Count 59: the last day of sales of a closing (sales decision 210)
 
 
 class CauseCode(StrEnum):

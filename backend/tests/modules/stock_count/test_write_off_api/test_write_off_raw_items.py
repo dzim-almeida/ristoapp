@@ -8,6 +8,7 @@ import pytest
 from sqlalchemy import select
 
 from src.modules.inventory.database.model import InventoryItem
+from src.modules.stock_count.database.model import StockCountExecution
 from tests.modules.stock_count.conftest import error, start_count, unit
 from tests.modules.stock_count.test_count_markers_api import live, submit
 from tests.modules.stock_count.write_off_helpers import (  # noqa: F401
@@ -39,7 +40,8 @@ async def test_a_shortage_of_a_raw_item(client, as_admin, db_session, tomato):
     [line] = await count_lines(db_session, tomato)
     round_ = await live(db_session, item)
     assert (line.movement_type, line.quantity, line.total_value) == ("count_consumption", Decimal(-3000), Decimal("-60.00"))
-    assert (line.effective_at, line.reference_code) == (round_.submitted_at, data["code"])
+    stored = await db_session.get(StockCountExecution, uuid.UUID(execution["id"]), populate_existing=True)
+    assert (line.effective_at, line.reference_code) == (stored.cut, data["code"])  # the cut is the finalization (Stock-Count 51)
     assert data["cut_at"] is not None and data["completeness"] == "complete" and data["missing_items"] == 0
     stored = await stored_item(db_session, item)
     assert (stored.written_quantity, stored.written_value, stored.surplus_status) == (Decimal(-3000), Decimal("-60.00"), None)

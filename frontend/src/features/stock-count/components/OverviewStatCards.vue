@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarClock, CircleCheck, ClipboardCheck, Play } from '@lucide/vue'
+import { CircleCheck, ClipboardCheck, Play } from '@lucide/vue'
 import { computed } from 'vue'
 
 import { BaseStatCard } from '@/shared/components'
@@ -19,12 +19,8 @@ const value = (read: (data: Overview) => number): number | string => (unavailabl
 
 <template>
   <div class="@container">
-    <!-- Two by two on a tablet and four side by side when they fit (frame 13). On a phone one per row,
-         as the other screens: two by two would cut the labels ("PROGR...") -->
-    <ul data-part="indicators" class="grid grid-cols-1 gap-4 @md:grid-cols-2 @3xl:grid-cols-4">
-      <li>
-        <BaseStatCard label="Programadas hoje" :value="value((data) => data.scheduled_today)" :icon="CalendarClock" tone="brand" :loading="loading" />
-      </li>
+    <!-- Three side by side when they fit (frame 13 minus "Programadas hoje", Stock-Count 54). On a phone one per row -->
+    <ul data-part="indicators" class="grid grid-cols-1 gap-4 @md:grid-cols-3">
       <li>
         <BaseStatCard label="Em andamento" :value="value((data) => data.in_progress)" :icon="Play" tone="amber" :loading="loading" />
       </li>

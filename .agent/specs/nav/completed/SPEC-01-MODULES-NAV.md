@@ -38,6 +38,8 @@
 >
 > **Numeração:** esta spec abre a série **NAV**, separada das séries de autenticação e UI (decisão do usuário). Mudanças futuras na estrutura de rotas (permissões por perfil, submenus) entram como NAV-02, NAV-03 etc.
 
+> **Revisão 8 (2026-12-31), decisão do usuário:** nas telas de contagem marcadas com `meta.keepScrollOnFilter` (Visão Geral, medição, Conferência, Resultado e cartão do cozinheiro), mudar a query no mesmo path não rola a página. Só `pagina` mudando, outro path, `savedPosition`, `hash` e os outros módulos continuam como antes. "Ver itens pendentes" passa a rolar até a lista por conta própria.
+
 ---
 
 ## 1. Objetivo

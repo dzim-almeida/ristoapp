@@ -9,7 +9,7 @@ from sqlalchemy import select, update
 from src.modules.recipes.database.model import Recipe
 from src.modules.recipes.public import get_dish_financials
 from src.modules.sales.database.model import SalePostingProduct
-from src.modules.sales.public import SalesWindow, get_expected_consumption
+from src.modules.sales.public import SalesWindow, get_sales_summaries
 from tests.modules.sales.conftest import SALES_URL, manual_body, recipe_line, resale_line
 
 pytestmark = pytest.mark.anyio
@@ -103,9 +103,10 @@ async def test_a_stored_posting_does_not_follow_the_recipe(client, as_admin, db_
 
     detail = (await client.get(f"{URL}/{data['id']}", headers=as_admin)).json()["data"]
     flour = kitchen["farinha"].id
-    counted = (await get_expected_consumption(db_session, ctx, {flour: SalesWindow(DAY, DAY)}))[flour]
+    summary = (await get_sales_summaries(db_session, ctx, {"day": SalesWindow(DAY, DAY)}))["day"]
     assert expected(detail) == expected(data) == {"Farinha": ("0.600", "6.00")}
-    assert counted.quantity == D(600)
+    assert summary.items is not None
+    assert summary.items[flour].quantity == D(600)
 
 
 async def test_a_resale_item_stays_one_to_one(client, as_admin, kitchen, tray):

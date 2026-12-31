@@ -35,6 +35,7 @@ Hoje o insumo tem uma categoria obrigatória (`inventory_items.category_id NOT N
 - Dois níveis para manter (grupo e categoria), com categoria redundante nos dados migrados.
 - A categoria compartilhada entre grupos (N:N) faz o renomear valer em todos eles.
 - O texto "Produção" passa a nomear a aba das fichas, o grupo do estoque e o tipo da ficha.
+  > **Nota (2026-12-30):** a [ADR-005](./ADR-005-NOMENCLATURA-PREPARO.md) troca os três por "Preparo(s)". A regra do grupo de sistema não muda.
 - O grupo de sistema Produção conta nos 10, e a empresa pode chegar a 11 (a criação do sistema ignora o limite).
 
 ## 4. Alternativas descartadas

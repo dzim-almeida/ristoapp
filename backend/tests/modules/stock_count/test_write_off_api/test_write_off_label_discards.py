@@ -8,7 +8,9 @@ import pytest
 from sqlalchemy import select
 
 from src.modules.stock_count.database.model import StockCountEvent, StockCountExecution
+from tests.modules.inventory.conftest import admin_password  # noqa: F401
 from tests.modules.inventory.test_label_use_api import assert_labels_match
+from tests.modules.stock_count.test_reversal_api import reverse
 from tests.modules.stock_count.conftest import error, start_count
 from tests.modules.stock_count.test_count_markers_api import submit
 from tests.modules.stock_count.write_off_helpers import (  # noqa: F401
@@ -17,6 +19,8 @@ from tests.modules.stock_count.write_off_helpers import (  # noqa: F401
     discard,
     label_row,
     portion_id,
+    manager,
+    pendings,
     portion_status,
     portioned,
     read_all,
@@ -25,6 +29,7 @@ from tests.modules.stock_count.write_off_helpers import (  # noqa: F401
     stored_item,
     unread,
     validate,
+    whole,
 )
 
 
@@ -101,6 +106,73 @@ async def test_d4_a_discard_that_is_not_a_label_not_found(client, as_admin, db_s
         (422, "PENDING_ITEM_INVALID", "discards"), (422, "PENDING_ITEM_INVALID", "discards"),
     ]  # fmt: skip
     assert await count_lines(db_session, sauce) == []  # nothing written
+
+
+async def pot_not_found(client, headers, sauce, portioned):
+    """A count that read every portion and not the pot."""
+    execution, [item] = await start_count(client, headers, [sauce])
+    await read_all(client, headers, execution, item, portioned, range(1, 11))
+    await submit(client, headers, execution)
+    return execution, item
+
+
+async def test_d4_a_pot_not_found_is_discarded(client, as_admin, db_session, sauce, portioned, whole):
+    """Stock-Count 63: what is left of the pot leaves once, as a WASTE line of the count, not as consumption."""
+    execution, item = await pot_not_found(client, as_admin, sauce, portioned)
+
+    response = await validate(client, as_admin, execution, discards=[discard(await portion_id(db_session, whole, 1))])
+
+    assert response.status_code == 200, response.text
+    [line] = await count_lines(db_session, sauce)
+    assert (line.movement_type, line.quantity, line.total_value) == ("waste", Decimal(-5000), Decimal("-64.00"))
+    assert (line.reference_id, line.reason) == (uuid.UUID(execution["id"]), "Estragou: Pote com cheiro azedo")
+    await db_session.refresh(whole)
+    assert whole.balance == 0
+    assert await portion_status(db_session, whole, 1) == "used"
+    assert (await label_row(db_session, item, whole, 1)).outcome is None
+    assert (await stored_item(db_session, item)).written_quantity == Decimal(-5000)
+    report = (await client.get(f"{EXECUTIONS_URL}/{execution['id']}/report", headers=as_admin)).json()["data"]
+    [row] = [row for row in report["items"] if row["item"]["name"] == "Molho"]
+    assert row["semi"] == {"read": "0.000", "without_reading": "0.000", "discarded": "5.000", "surplus": "0.000"}
+
+
+async def test_d4_the_reversal_undoes_the_discard_of_a_pot(client, manager, db_session, sauce, portioned, whole):
+    execution, _ = await pot_not_found(client, manager, sauce, portioned)
+    assert (await validate(client, manager, execution, discards=[discard(await portion_id(db_session, whole, 1))])).status_code == 200
+
+    response = await reverse(client, manager, execution)
+
+    assert response.status_code == 200, response.text
+    await db_session.refresh(whole)
+    assert whole.balance == Decimal(5000)
+    assert await portion_status(db_session, whole, 1) == "stored"
+    assert [line.movement_type for line in await count_lines(db_session, sauce)] == ["waste", "reversal"]
+
+
+async def test_d4_an_empty_pot_is_not_discarded(client, as_admin, db_session, sauce, portioned, make_lot):
+    """Nothing left to discard: the pot is not listed and a discard for it is refused."""
+    empty = await make_lot(sauce, code="OP-2026-086", quantity=5000, cost="0.0128")
+    empty.balance = Decimal(0)
+    await db_session.flush()
+    execution, _ = await pot_not_found(client, as_admin, sauce, portioned)
+
+    assert (await pendings(client, as_admin, execution))["unread_labels"] == []
+    response = await validate(client, as_admin, execution, discards=[discard(await portion_id(db_session, empty, 1))])
+
+    assert (response.status_code, error(response)["code"]) == (422, "PENDING_ITEM_INVALID")
+    assert await count_lines(db_session, sauce) == []
+
+
+async def test_d4_a_pot_of_another_company_is_not_discarded(client, as_admin, db_session, sauce, portioned, whole, as_admin_b):
+    """Tenant isolation: company B cannot reach the count, nor its pot through a count of its own."""
+    execution, _ = await pot_not_found(client, as_admin, sauce, portioned)
+    pot = await portion_id(db_session, whole, 1)
+
+    other = await validate(client, as_admin_b, execution, discards=[discard(pot)])
+
+    assert other.status_code == 404
+    assert await count_lines(db_session, sauce) == []
+    assert await portion_status(db_session, whole, 1) == "stored"
 
 
 @pytest.mark.parametrize(

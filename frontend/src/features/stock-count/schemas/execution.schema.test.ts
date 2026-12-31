@@ -15,4 +15,13 @@ describe('execution list schema', () => {
   it('reads the fixtures of the list', () => {
     expect(EXECUTIONS.every((entry) => executionListSchema.safeParse(entry).success)).toBe(true)
   })
+
+  it('reads the name and the display name of a count', () => {
+    // Stock-Count 54 · case 15
+    const old = execution({ name: null, display_name: 'CT-0040' })
+    expect(executionListSchema.parse(old)).toMatchObject({ name: null, display_name: 'CT-0040' })
+
+    const { display_name: _removed, ...withoutDisplayName } = execution()
+    expect(executionListSchema.safeParse(withoutDisplayName).success).toBe(false)
+  })
 })

@@ -48,7 +48,6 @@ from src.modules.stock_count.database.model import (
     ExecutionKind,
     ItemStatus,
     LabelOutcome,
-    RoundKind,
     StockCountExecution,
     StockCountItem,
     StockCountLabel,
@@ -92,7 +91,7 @@ class ItemPlan:
     labels: list[LabelPlan] = field(default_factory=list)
     found: list[FoundLabel] = field(default_factory=list)
     tolerance: Decimal = _ZERO
-    discarded: set[uuid.UUID] = field(default_factory=set)  # labels not found that the admin discards (D4)
+    discarded: set[uuid.UUID] = field(default_factory=set)  # labels and pots not found that the admin discards (D4)
 
     def not_found(self) -> list[LabelPlan]:
         """The labels not found that leave without a reading, the discarded ones apart (they are WASTE)."""
@@ -111,9 +110,22 @@ class ItemPlan:
             if label.row.read_at is None and label.quantity != 0 and label.row.portion_id not in self.discarded
         ]
 
+    def discardable(self) -> list[LabelPlan]:
+        """What the admin may discard: the labels not found and the pots not found that still hold
+        something (Stock-Count 63)."""
+        return self.not_found() + [label for label in self.unread() if label.outcome is LabelOutcome.POT]
+
     def discarded_labels(self) -> list[LabelPlan]:
-        """The labels not found that the admin discards (D4), as `not_found` and `unread` leave them out."""
-        return [label for label in self.labels if label.row.portion_id in self.discarded and label.outcome is LabelOutcome.MISSING]
+        """The labels and pots not found that the admin discards (D4), as `not_found` and `unread` leave them out."""
+        return [label for label in self.labels if label.row.portion_id in self.discarded]
+
+    def written_lots(self) -> dict[uuid.UUID, Decimal]:
+        """What the count writes for each whole lot: a discarded pot leaves by its own WASTE line."""
+        lots = dict(self.lots)
+        for label in self.discarded_labels():
+            if label.outcome is LabelOutcome.POT:
+                lots[label.row.lot_id] -= label.quantity
+        return lots
 
     def irregular_pots(self) -> list[LabelPlan]:
         return [label for label in self.labels if label.irregular]
@@ -121,7 +133,7 @@ class ItemPlan:
     @property
     def difference(self) -> Decimal:
         """What the count writes for the item, the found labels apart (they have their own pendency)."""
-        return self.quantity + sum(self.lots.values(), _ZERO) + sum(
+        return self.quantity + sum(self.written_lots().values(), _ZERO) + sum(
             (label.quantity for label in self.not_found()), _ZERO
         )
 
@@ -144,7 +156,7 @@ class ItemPlan:
             if keep
             else tuple(
                 CountLotLine(lot_id=lot_id, quantity=q, reissue_label=lot_id in reissued)
-                for lot_id, q in self.lots.items()
+                for lot_id, q in self.written_lots().items()
                 if q != 0
             ),
             missing_portions=tuple(label.row.portion_id for label in self.not_found()),
@@ -201,7 +213,7 @@ class WriteOffPlan:
         return self._unread_out(lambda plan: plan.unread())
 
     def discarded_labels(self) -> list[UnreadLabelOut]:
-        """The labels not found that the admin discards, in the order of the count (the preview of the pendencies)."""
+        """The labels and pots not found that the admin discards, in the order of the count (the preview of the pendencies)."""
         return self._unread_out(lambda plan: plan.discarded_labels())
 
     def _unread_out(self, labels_of) -> list[UnreadLabelOut]:
@@ -209,12 +221,11 @@ class WriteOffPlan:
         for plan in self.items:
             ref, unit = RefOut(id=plan.item.id, name=plan.item.item_name), Unit(plan.item.unit)
             for label in labels_of(plan):
-                whole = label.row.portioning == PortioningKind.WHOLE.value
                 result.append(
                     UnreadLabelOut(
                         item=ref, label=_pending_label(label.row), portioning=label.row.portioning,
                         quantity=to_display(-label.quantity, unit), lot_expired=label.lot_expired,
-                        suggested="discarded" if label.lot_expired and not whole else "left_without_reading",
+                        suggested="discarded" if label.lot_expired else "left_without_reading",
                     )  # fmt: skip
                 )
         return result
@@ -327,8 +338,6 @@ async def _warnings(
     estimates = sum_quantities(await get_item_estimates(session, ctx, spread(windows, lineage)), lineage, raw_ids)
     for plan in plans:
         ref, unit = RefOut(id=plan.item.id, name=plan.item.item_name), Unit(plan.item.unit)
-        if plan.round.kind == RoundKind.RECOUNT.value and plan.round.marked_at and plan.round.marked_at > execution.cut:
-            warnings.append(WarningOut(kind="recounted_after_cut", item=ref, order=None, real=None, estimated=None, received_at=None))
         if plan not in raw:
             continue
         estimated, real = estimates.get(plan.item.item_id, _ZERO), -plan.quantity

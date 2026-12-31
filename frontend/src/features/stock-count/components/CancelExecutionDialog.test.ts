@@ -28,7 +28,7 @@ describe('CancelExecutionDialog', () => {
     wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(CancelExecutionDialog, { open: true, execution: executionInProgress() })) }, { attachTo: document.body })
     await flushPromises()
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Cancelar a contagem CT-0031?')
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Bebidas e Bar · Em andamento')
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Câmara fria — sexta · Em andamento')
 
     await type('Engano')
     expect(confirmButton().disabled).toBe(true)

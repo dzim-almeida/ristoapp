@@ -1,175 +1,82 @@
 # Sales — Histórico de alterações
 
-## 2026-12-27 — Sales 24: uma venda é uma porção (backend)
-**Módulos afetados:** sales, tech-spec (backend, `recipes`: `portions` no contrato). Sem migração.
+> Entradas anteriores a 2026-12-31: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
+
+## 2026-12-31 — União da `develop` com a `feat/dashboard` (backend)
+**Módulos afetados:** sales (backend)
+### Alterado
+- A confirmação junta a remodelagem (período repetido, dias sem vendas, vendido sem valor) e o custo do prato gravado em cada produto (Sales 23). O consumo esperado divide pelas porções (Sales 24).
+
+## 2026-12-31 — Revisão de UX no navegador (frontend)
+**Módulos afetados:** sales e components (entrada própria). Sales 32, 36, 37, 38, 41 e 42, Revisão 2. V1 a V13 com o backend local, em 1280, 768 e 390 px.
 ### Corrigido
-- O consumo esperado de um prato vendido passa a ser o de uma porção, como a ficha calcula custo e preço. Um prato importado com 4 porções esperava 4 vezes mais insumo. A conferência e a confirmação mostram o mesmo número.
-- O rendimento antigo de um prato (diferente de 1) também sai da conta.
-### Decisões
-- Uma venda é uma porção (usuário, 2026-12-27). Lançamentos já gravados não são recalculados.
+- Contagem do filtro "A ligar" parada depois de ligar; foco perdido ao ler o arquivo, recusar, ligar em lote, confirmar e cancelar.
+- Em 768 px, ações do histórico e coluna "Ligado a" fora da tela; em 390 px, "R$" separado do número e busca cortada.
+- O mesmo valor não lido em dois avisos; dica do período que não valia para o período do campo; cobertura no registro manual do histórico.
+### Alterado
+- A barra de lançar diz "nada a ligar · 72 ignorados" quando há produtos em "Ignorar", no lugar de "tudo ligado" (Sales 37, Revisão 3).
+- Atraso e dias faltantes num aviso só; "Marcar sem vendas" fecha o diálogo ao marcar; quem nunca lançou vê só a lista vazia.
+- Registro manual sem cartões vazios e com títulos próprios; "não mudou o estoque" vira uma linha no detalhe; ordem por faturamento em "Todas as situações".
 
-## 2026-12-27 — Sales 23: custo do prato gravado na venda (backend)
-**Módulos afetados:** sales (backend). Migração `5d2b8e60f1a4`.
+## 2026-12-31 — Endereço com um dia que não existe (frontend)
+**Módulos afetados:** sales (frontend). Sales 37 e 41, achado na revisão do fim da série.
+### Corrigido
+- `?de=` e `?ate=` com um dia que não existe (`2026-02-30`) quebravam a tela de lançar e o diálogo dos dias sem vendas; agora o período é ignorado.
+
+## 2026-12-31 — Sales 43: restos da baixa de estoque (frontend, script e docs)
+**Módulos afetados:** sales, components, transactions e stock-count (entradas próprias nos três).
+### Removido
+- Os componentes `StaleBalance*`, sem uso.
+### Alterado
+- Em Movimentações, a origem "Vendas" passa a "Vendas (antigas)".
+
+## 2026-12-31 — Sales 42: detalhe com os produtos vendidos e cancelamento (frontend)
+**Módulos afetados:** sales (frontend). Sem frame no Figma. Verificação no navegador pendente.
 ### Adicionado
-- Ao confirmar um lançamento, cada produto guarda o custo de uma unidade, o preço do cardápio (só pratos) e se faltava custo de algum insumo. Mudanças depois da confirmação não alteram esses valores.
-### Decisões
-- Só vale para lançamentos novos: os antigos ficam sem custo. Nenhuma tela nem resposta da API mudou.
+- Aba "Produtos vendidos" (padrão; `?aba=consumo`), com quantidade, preço médio, faturamento, "% do total" e a que cada produto foi ligado, em cartões no celular.
+### Alterado
+- Cartões: Faturamento, Consumo esperado, Produtos vendidos e Período; o registro manual não mostra cobertura. Justificativa do cancelamento em campo de 3 linhas com contador. O subtítulo mostra o arquivo, e os textos não falam mais da comparação com a contagem.
 
-## 2026-12-23 — Sales 22: revenda ligada ao caixa na troca de unidade do insumo (backend)
+## 2026-12-31 — Sales 41: histórico pelo faturamento do período, com os dias que faltam (frontend)
+**Módulos afetados:** sales (frontend). Sem frame no Figma. Verificação no navegador pendente.
+### Adicionado
+- Bloco dos dias faltantes, com "Lançar" e "Marcar sem vendas" em cada intervalo; o diálogo dos dias sem vendas abre preenchido (também por `?abrir=dias-sem-vendas&de=&ate=`).
+- Período "Mês passado"; quatro cartões do mesmo recorte, com o título dele; lista em cartões no celular.
+### Alterado
+- O filtro de período é o das datas das vendas; a coluna "Insumos" saiu; "Novo Lançamento" virou "Lançar vendas", e "Ritmo" virou "Frequência", em tons neutros. Textos sem a promessa da comparação com a contagem.
+
+## 2026-12-31 — Sales 40: dias faltantes e atraso que desconta os dias sem vendas (backend)
 **Módulos afetados:** sales (backend). Sem migração.
 ### Adicionado
-- Insumo vendido no caixa não troca de unidade: a recusa diz qual produto e pede para desfazer a ligação em Vendas. Lançamentos antigos não mudam.
-
-## 2026-12-21 — Amostra do caixa montada nos testes (testes do backend)
-**Módulos afetados:** sales (testes do backend; nenhum código de produção)
+- `GET /missing-days` (só admin): os dias sem lançamento nem marcação, em intervalos, do primeiro lançamento ao último, nos últimos 90 dias.
 ### Alterado
-- O CSV e o `.xlsx` da amostra "Curva ABC de Vendas" saíram de `anexos/`. Os testes montam os dois em memória por `backend/tests/modules/sales/sales_sample.py`, com as mesmas linhas e valores (Sales 02, Revisão 2). O [acordo](./ACORDO.md) §1.1 registra a remoção.
+- `days_behind` e `overdue` contam desde o último dia coberto: os dias marcados sem vendas logo depois do último lançamento não são atraso.
 
-## 2026-12-13 — Sem tag de módulo no cabeçalho (frontend)
-**Módulos afetados:** sales (frontend)
+## 2026-12-31 — Sales 39: histórico pela data das vendas, cartões num recorte só e busca (backend)
+**Módulos afetados:** sales (backend). Sem migração.
+### Adicionado
+- `sales_from` e `sales_to` em `GET /postings` e `/postings/summary`: entra o lançamento com algum dia no período. O resumo ganha `postings`, `total_revenue`, `covered_percent`, `postings_without_value` e `postings_value_pending`.
+- A busca acha também produto vendido (nome e código) e quem lançou.
 ### Alterado
-- "Módulo de vendas" sai do cabeçalho do Histórico.
+- A lista vem pelo período das vendas, do mais novo ao mais velho; antes, pela data do lançamento.
+- Mensagens da API: "cancelado" e "ligar", no lugar de "estornado" e "vínculo".
 
-## 2026-12-10 — Nomenclatura: "Produzido" nas telas e mensagens ([ADR-002](../inventory/adr/ADR-002-NOMENCLATURA-DE-INSUMOS-E-FICHAS.md))
-**Módulos afetados:** sales (frontend e mensagens do backend)
+## 2026-12-31 — Sales 38: resultado do lançamento na mesma página (frontend)
+**Módulos afetados:** sales (frontend).
+### Adicionado
+- Depois de "Lançar vendas", a própria página mostra o que entrou (`PostingResult`), com "Ver lançamento" e "Lançar outro período", e a lista "Para resolver": faturamento a confirmar, período repetido, insumos sem custo e linhas não lidas.
 ### Alterado
-- Tabelas de lançamento e de conferência: o selo "Semi-preparado" vira "Produzido".
-- Mensagens de erro: "Escolha uma ficha ativa de prato.", "Escolha um insumo comprado ativo." e "Só insumos comprados ativos em unidades (un) podem ser itens de revenda." (Inventory 45). Códigos não mudam.
-
-## 2026-12-04 — Sales 21 Vendas sem baixa nem divergência (telas)
-**Módulos afetados:** sales (frontend)
-### Alterado
-- Histórico (K01): subtítulo "Elas não baixam o estoque", três cartões (Lançamentos no mês, Consumo esperado, Cobertura da receita), cobertura "{x}% unidades" sem a contagem de divergência, selo "Cancelado" e "Cancelar lançamento" no menu da linha; lembrete e notas de rodapé com os textos novos.
-- Conferência (K02) e resultado (K03): consumo esperado por insumo (Insumo, Esperado, Custo médio só na conferência, Valor), com busca e filtro "Todos os tipos" no cliente; cartões Fichas inativas e Produtos do caixa; aviso neutro "Este lançamento não baixou nada do estoque".
-- Cancelar (K04) pede só a justificativa (10 a 400 caracteres); "Lançamento {código} cancelado. O estoque não mudou."; "Este lançamento já foi cancelado." fica no diálogo.
-- Pareamento e Nova venda: "Ignorado" sem "não baixa", "não entra na comparação", "cancelado em".
-- Filtro de situação na URL: `?situacao=cancelado` (aceita `estornado`).
+- Lançar não abre mais o detalhe; o período sugerido espera os dias serem lidos de novo.
 ### Removido
-- Tela, rota, schemas, composables e componentes de divergência; tabela de abaixo do mínimo; senha do estorno. `/vendas/divergencias` redireciona para o histórico com "As divergências não existem mais: as vendas só comparam com a contagem."
+- Aviso "Lançamento ... confirmado" no detalhe.
 
-## 2026-12-01 — Sales 20 Vendas só para análise
-**Módulos afetados:** sales, inventory (contrato de vendas removido)
+## 2026-12-31 — Sales 37: lançar vendas em uma página (frontend)
+**Módulos afetados:** sales (frontend). Sem frame no Figma.
 ### Adicionado
-- `sales/public.py`: `get_expected_consumption` (esperado por insumo, cada um na sua janela) e `get_sales_period` (cobertura, faturamento e o dia a dia), para a Contagem.
+- `/vendas/novo` ("Lançar vendas"): enviar, conferir e lançar sem sair da página, com conferência automática, barra presa ao pé, período sugerido sem os dias marcados (`?de=&ate=`) e escolha de colunas em arquivo recusado.
 ### Alterado
-- Confirmar um lançamento não baixa mais o estoque: guarda o esperado pela ficha do dia e o valor pelo custo médio do momento. Conferência, resultado, histórico e cartões perderam saldo, falta e divergência.
-- Cancelar um lançamento pede só a justificativa (`POST /sales/postings/{id}/reversal` sem `password`).
+- Trocar entre relatório e registro manual não apaga nada; o período vai até hoje (dia operacional); um dia só aparece uma vez.
+- `/vendas/novo/pareamento` e `/conferencia` levam à página única.
 ### Removido
-- Rotas `/sales/shortfalls*`, a tabela `sale_shortfall_resolutions` e as colunas de baixa de `sale_posting_lines` (migração `c41f7a0d9e28`); o contrato de vendas do `inventory` (`sales_ledger.py`).
-### Decisões
-- Dia sem lançamento é dia faltante (decisão 61), mesmo com o restaurante fechado; limite registrado.
+- Telas de pareamento e conferência, barra de etapas, `FileDropzone`, cartão de cobertura e a guarda do rascunho.
 
-## 2026-11-23 — Divergências à vista
-**Módulos afetados:** sales (frontend)
-### Alterado
-- Com divergência aberta, a página Vendas e o resultado do lançamento mostram acima dos cartões um aviso: quantos insumos (e em quantos lançamentos), o que isso causa e o botão "Resolver divergências".
-- O cartão "Divergências abertas" diz "Resolver →" e ganha borda âmbar quando há divergência.
-- "Resolver divergências" saiu do menu "Ações" do resultado do lançamento, que fica com "Estornar lançamento".
-
-## 2026-11-22 — Sales 19 Pareamento v2 (telas)
-**Módulos afetados:** sales (frontend), components (UI 16)
-### Alterado
-- Colunas com título: "Produto do caixa", "Qtd.", "Receita" (ou o selo "Sem valor"), "Sugestão do sistema" / "Ligado a" / "Situação" e "Ações".
-- A sugestão mostra o destino, a confiança ("Alta confiança", "Revisar", "Sugere ignorar") e o motivo em uma linha; um ícone no cabeçalho explica como ela é feita.
-- Ações em três posições fixas nas três abas: "Aceitar" (vermelho, só com sugestão), "Escolher"/"Trocar" e "Ignorar"/"Desfazer".
-- "Escolher" e "Trocar" abrem a busca numa faixa sob a linha, com "Cancelar"; a tabela não tem mais um campo aberto por linha.
-- Barra de seleção cinza neutra; etiquetas sem ícone de chapéu ou de caixa, na ordem "nome · código".
-### Adicionado
-- Seleção por linha, grupo e página também em Pareados e Ignorados, com "Desfazer selecionados" (confirmação e uma chamada a `POST /links/undo`).
-
-## 2026-11-22 — Sales 18 Desfazer vários vínculos de uma vez
-**Módulos afetados:** sales (backend)
-### Adicionado
-- `POST /sales/links/undo` `{ rows, codes }`: apaga os vínculos dos códigos (ficha, revenda ou ignorar), tudo ou nada, e devolve `{ applied, result }` com as sugestões dos produtos que voltaram a pendentes.
-### Alterado
-- O corpo de `/links/ignore` e `/links/undo` é o mesmo schema, `LinkCodesIn` (antes `IgnoreProductsIn`).
-
-## 2026-11-22 — Aviso de período já lançado mais curto
-**Módulos afetados:** sales (frontend)
-### Alterado
-- O aviso "Já existem vendas lançadas em parte desse período" (envio e conferência) mostra só os dias e os lançamentos; saiu a frase "Lançar de novo baixaria esses dias duas vezes. O sistema só avisa: você decide.".
-
-## 2026-11-21 — Sales 17 Pareamento: ignorar em lote e linhas resolvidas mais claras (telas)
-**Módulos afetados:** sales (frontend)
-### Adicionado
-- Seleção de produtos pendentes (por linha, por grupo e pela página) com a barra "N produtos selecionados" e "Ignorar selecionados"; "Ignorar restantes (N)" na barra da tabela. Os dois pedem confirmação, com o que muda, e salvam numa chamada a `POST /sales/links/ignore`.
-- Botão "Ignorar" em cada linha pendente.
-### Alterado
-- Pendentes com sugestão vêm primeiro, no grupo "Com sugestão" (ficha alta, a revisar, sugestões de ignorar); os outros grupos são "Sem valor de venda" e "Sem sugestão · mais vendidos".
-- Cabeçalhos de grupo viraram faixas com fundo próprio, bordas, ícone sólido e contador.
-- A coluna "Sugestão" saiu: a sugestão e o "Aceitar" ficam sob o campo "Ligar a". O seletor não oferece mais "Ignorar" ("Buscar ficha ou insumo").
-- Pareados e Ignorados: o destino é uma etiqueta ("Ficha", "Revenda", "Ignorado · não baixa estoque") e "Trocar", "Cancelar" e "Desfazer" ficam numa coluna à direita.
-### Corrigido
-- Desfazer um vínculo traz a sugestão de volta na hora, sem sair e voltar à tela (o servidor manda as linhas ligadas sem sugestão; a tela pede a da linha de novo).
-
-## 2026-11-20 — Sales 16 Ignorar vários produtos de uma vez
-**Módulos afetados:** sales (backend)
-### Adicionado
-- `POST /sales/links/ignore` `{ rows, codes }`: grava `ignore` para cada código sem vínculo, tudo ou nada, e devolve `{ applied, result }` como `accept-suggestions`. Código já vinculado fica como está; código fora das linhas é desconsiderado.
-### Decisões
-- Rota em lote em vez de uma chamada por linha (aprovado pelo usuário, relatório "Correções para Vendas" item 3).
-
-## 2026-11-20 — Correções do relatório "Correções para Vendas" (itens 1, 2 e 4)
-**Módulos afetados:** sales (frontend)
-### Alterado
-- Ritmo de lançamento: cada opção na cor do risco (diário verde, semanal âmbar, mensal vermelho), no cartão escolhido e no selo "Avisa depois de N dias".
-- Período do envio: "Duração" é um campo somente leitura, no mesmo formato do campo "Período".
-- Registro manual: a busca usa a barra de filtros (`BaseFilterBar`) e o contador "Exibindo N itens adicionados" vai para o rodapé da tabela.
-- Conferência: abre em "Todos os insumos" (primeira aba), com os problemas no topo da lista.
-- Resultado do lançamento: "Resolver divergências" e "Estornar lançamento" ficam num menu "Ações", como no detalhe do insumo.
-
-## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
-**Módulos afetados:** sales (frontend), components
-### Alterado
-- Histórico, Divergências e o cabeçalho do pareamento usam o `BaseFilterBar` (as abas como filtro, "Aceitar todas" no fim); o contador saiu das barras e fica no rodapé da tabela.
-
-## 2026-11-20 — Sugestões das revisões da série aplicadas
-**Módulos afetados:** sales (frontend), inventory, components
-### Corrigido
-- "Ritmo" lê o ritmo salvo quando o estado das vendas falha.
-- Trocar o arquivo mostra "Lendo o arquivo..." e mantém o arquivo lido até a resposta.
-- Pareamento: cada linha fica ocupada até a resposta da própria ação.
-- Conferência sem período avisa e oferece o caminho de volta; o resultado tem nome de seção também carregando ou com erro.
-### Alterado
-- Erro da quantidade do registro manual calculado uma vez por linha; stories dos diálogos de resolução e estorno abrem sozinhas.
-
-## 2026-11-20 — Verificação final da série (V1 a V14)
-**Módulos afetados:** sales, components
-### Corrigido
-- Busca do registro manual: o Enter voltou a adicionar depois de um termo que troca as opções (`BaseCombobox`).
-- Aviso do estorno: sem ponto duplo quando a justificativa termina em ponto.
-### Verificado
-- Envio do CSV e do `.xlsx`, pareamento, cobertura, item de revenda, conferência, confirmação, reenvio, período, resolução, estorno, lote vencido, aviso de saldo, papéis, empresa B e OP sem saldo depois de uma venda.
-
-## 2026-11-20 — Sales 15 Divergências e estorno (telas)
-**Módulos afetados:** sales (frontend)
-### Adicionado
-- `/vendas/divergencias`: cartões, busca e motivo na URL, tabela por insumo com "Resolver", "Ver lote" e a nota de cobertura parcial; o diálogo "Resolver divergência" com a baixa por lançamento, o custo do dia e o saldo depois.
-- "Estornar lançamento" no resultado: justificativa de 10 a 400 caracteres e senha; senha errada fica no campo.
-- "Como funciona" na própria página, como no frame.
-
-## 2026-11-20 — Sales 14 Conferência e resultado (telas)
-**Módulos afetados:** sales (frontend)
-### Adicionado
-- `/vendas/novo/conferencia`: cartões, avisos (sobreposição, arquivo estornado, fichas inativas), tabela com os problemas primeiro e o lote do semi-preparado; "Confirmar lançamento" uma vez só.
-- `/vendas/:postingId`: cabeçalho com o selo, aviso de confirmação, cartões, insumos abaixo do mínimo e consumo por insumo.
-
-## 2026-11-20 — Sales 13 Registro manual (telas)
-**Módulos afetados:** sales (frontend), components
-### Adicionado
-- Modo "Registrar manualmente" (`?modo=manual`): busca em três grupos, "Marcar como revenda e adicionar", lista com quantidades e o contador do rodapé.
-
-## 2026-11-20 — Sales 12 Pareamento (telas)
-**Módulos afetados:** sales (frontend), components
-### Adicionado
-- `/vendas/novo/pareamento`: abas, grupos "Sem valor de venda" e "Mais vendidos", sugestões, "Aceitar todas", ligação a ficha, item de revenda ou Ignorar, e o cartão de cobertura.
-
-## 2026-11-19 — Sales 11 Envio e período (telas)
-**Módulos afetados:** sales (frontend)
-### Adicionado
-- `/vendas/novo`: envio do arquivo (multipart, 60 s), colunas detectadas ou salvas, linhas descartadas, período sugerido, duração e aviso de sobreposição; o rascunho fica só em memória.
-
-## 2026-11-19 — Sales 10 Menu, histórico e ritmo (telas)
-**Módulos afetados:** sales (frontend), router, components
-### Adicionado
-- Menu "Vendas" (só admin), histórico com cartões, filtros na URL, lembrete de atraso e o diálogo do ritmo; cabeçalho "Módulo de vendas" e códigos na cor da marca.

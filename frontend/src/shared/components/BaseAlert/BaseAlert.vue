@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from '@lucide/vue'
-import { computed, onMounted, onScopeDispose, onUpdated, ref, useTemplateRef, type Component } from 'vue'
+import { useEventListener, useResizeObserver } from '@vueuse/core'
+import { computed, onMounted, onScopeDispose, onUpdated, ref, shallowRef, useTemplateRef, type Component } from 'vue'
 
 import BaseIconTile from '../BaseIconTile/BaseIconTile.vue'
 
@@ -98,13 +99,35 @@ function followText(): void {
 }
 onScopeDispose(() => clearTimeout(hideTimer))
 
+// The action bar of the page (UI 18) is taller with its buttons in two rows, and the footer pushes it up at
+// the end of the page: a notice over it would cover the buttons
+const REST_PX = 96 // bottom-24, enough for a bar of one row
+const GAP_PX = 10
+const actionBar = shallowRef<HTMLElement | null>(null)
+const bottom = ref<string>()
+
+function clearBar(): void {
+  if (!props.floating || !visible.value || !root.value) return
+  actionBar.value = document.querySelector<HTMLElement>('[data-action-bar]')
+  const bar = actionBar.value?.getBoundingClientRect()
+  const line = window.innerHeight - REST_PX
+  const covered = bar && bar.bottom > line - root.value.offsetHeight && bar.top < line + GAP_PX - 2
+  bottom.value = covered ? `${Math.round(window.innerHeight - bar.top) + GAP_PX}px` : undefined
+}
+const floatingWindow = () => (props.floating ? window : null)
+useEventListener(floatingWindow, 'scroll', clearBar, { passive: true })
+useEventListener(floatingWindow, 'resize', clearBar, { passive: true })
+useResizeObserver(actionBar, clearBar)
+
 onMounted(() => {
   armTimer()
   followText()
+  clearBar()
   reveal()
 })
 onUpdated(() => {
   followText()
+  clearBar()
   reveal()
 })
 </script>
@@ -114,10 +137,11 @@ onUpdated(() => {
     v-show="visible"
     ref="root"
     :role="role"
+    :style="{ bottom }"
     :class="[
       'flex items-start gap-3 border p-4 text-sm scroll-mt-20',
       $slots.actions && 'flex-wrap sm:flex-nowrap',
-      // Above the action bar of the page (UI 18), which sticks at 16 px from the bottom
+      // Above the action bar of the page (UI 18); `bottom` moves it when the bar reaches this place
       floating && 'fixed inset-x-4 bottom-24 z-50 mx-auto max-w-md shadow-popover',
       tones[tone],
     ]"

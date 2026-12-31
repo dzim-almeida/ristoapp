@@ -85,7 +85,7 @@ describe('PurchaseItemSearchField (Purchasing 06 §9.5)', () => {
 
     await type('xyz')
 
-    expect(document.body.textContent).toContain('Nenhum insumo encontrado. Semi-preparados não entram em compras.')
+    expect(document.body.textContent).toContain('Nenhum insumo encontrado. Insumos produzidos não entram em compras.')
   })
 
   it('emits the chosen option', async () => {

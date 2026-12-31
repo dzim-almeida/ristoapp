@@ -263,7 +263,7 @@ async def test_accept_the_high_suggestions(client, as_admin, four_rows, menu):
 
 async def test_accept_is_all_or_nothing(client, as_admin, menu, db_session, monkeypatch):
     """Case 29: a suggested recipe made inactive after the suggestion was read."""
-    original = pairing.active_final_dishes
+    original = pairing.final_dishes
 
     async def then_inactivate(*args, **kwargs):
         found = await original(*args, **kwargs)
@@ -271,7 +271,7 @@ async def test_accept_is_all_or_nothing(client, as_admin, menu, db_session, monk
         await db_session.flush()
         return found
 
-    monkeypatch.setattr(pairing, "active_final_dishes", then_inactivate)
+    monkeypatch.setattr(pairing, "final_dishes", then_inactivate)
     rows = [a_row("1", "(MARCADOR)"), a_row("2", "PIZZA GRANDE")]
 
     response = await client.post(f"{LINKS}/accept-suggestions", json=rows_body(*rows), headers=as_admin)
@@ -399,3 +399,148 @@ async def test_a_resale_item_must_be_in_units(client, as_admin, make_item, db_se
     assert (body["code"], body["field"], body["message"]) == ("LINK_TARGET_INVALID", "item_id", "O item de revenda precisa estar em unidades (un).")
     await db_session.refresh(item)
     assert item.is_resale is (not mark)
+
+
+# --- resale items and inactive dishes in the suggestions (Sales 34 §10) -----------------------
+
+UNITS = {"base_unit": "un", "unit": "un", "min_stock": Decimal(10), "max_stock": Decimal(60)}
+
+
+def _only(data: dict) -> dict:
+    [product] = data["products"]
+    return product
+
+
+async def test_a_resale_item_is_suggested(client, as_admin, make_item):
+    """Case 01."""
+    item = await make_item(name="Coca-Cola lata", is_resale=True, **UNITS)
+
+    product = _only(await _resolve(client, as_admin, a_row("1", "COCA COLA LATA")))
+
+    suggestion = product["suggestion"]
+    assert (suggestion["kind"], suggestion["confidence"], suggestion["recipe"]) == ("resale_item", "high", None)
+    assert suggestion["item"] == {"id": str(item.id), "name": "Coca-Cola lata", "unit": "un", "is_active": True}
+
+
+@pytest.mark.parametrize(
+    "columns",
+    [{**UNITS}, {**UNITS, "is_resale": True, "is_active": False}, {"base_unit": "g", "unit": "kg", "is_resale": True}],
+)
+async def test_items_that_are_not_offered(client, as_admin, make_item, columns):
+    """Case 02: not marked, inactive or not in units."""
+    await make_item(name="Coca Cola Lata", **columns)
+
+    product = _only(await _resolve(client, as_admin, a_row("1", "COCA COLA LATA")))
+
+    assert (product["status"], product["suggestion"]) == ("pending", None)
+
+
+async def test_a_placeholder_is_ignored_even_with_an_item(client, as_admin, make_item):
+    """Case 05."""
+    await make_item(name="Coca Cola Lata", is_resale=True, **UNITS)
+
+    product = _only(await _resolve(client, as_admin, a_row("1", "COCA COLA LATA", unit_price="0.01")))
+
+    assert product["suggestion"]["kind"] == "ignore"
+
+
+async def test_accept_links_recipes_and_resale_items(client, as_admin, menu, db_session):
+    """Case 06."""
+    rows = [a_row("30", "PIZZA GRANDE"), a_row("31", "COCA COLA LATA"), a_row("50", "LASANHA")]
+
+    response = await client.post(f"{LINKS}/accept-suggestions", json=rows_body(*rows), headers=as_admin)
+
+    assert response.status_code == 200, response.text
+    data = response.json()["data"]
+    assert data["applied"] == 2
+    links = {p["code"]: p["link"] for p in data["result"]["products"]}
+    assert (links["31"]["target_kind"], links["31"]["item"]["id"]) == ("resale_item", str(menu["items"]["coca"].id))
+    assert (links["30"]["target_kind"], links["50"]) == ("recipe", None)
+
+
+async def test_an_item_unmarked_between_the_read_and_the_accept(client, as_admin, menu, db_session, monkeypatch):
+    """Case 07."""
+    original = pairing.resale_items
+
+    async def then_unmark(*args, **kwargs):
+        found = await original(*args, **kwargs)
+        menu["items"]["coca"].is_resale = False
+        await db_session.flush()
+        return found
+
+    monkeypatch.setattr(pairing, "resale_items", then_unmark)
+    rows = [a_row("1", "(MARCADOR)"), a_row("2", "COCA COLA LATA")]
+
+    response = await client.post(f"{LINKS}/accept-suggestions", json=rows_body(*rows), headers=as_admin)
+
+    assert (response.status_code, error(response)["code"], error(response)["field"]) == (422, "LINK_TARGET_INVALID", "item_id")
+    assert await db_session.scalar(select(func.count()).select_from(SaleProductLink)) == 0
+
+
+async def test_an_inactive_dish_explains_the_missing_suggestion(client, as_admin, make_recipe):
+    """Case 08."""
+    old = await make_recipe("Escondidinho", is_active=False)
+
+    product = _only(await _resolve(client, as_admin, a_row("1", "ESCONDIDINHO")))
+
+    assert (product["status"], product["suggestion"]) == ("pending", None)
+    assert (product["inactive_recipe"]["id"], product["inactive_recipe"]["is_active"]) == (str(old.id), False)
+
+
+async def test_the_inactive_dish_stays_beside_a_review_suggestion(client, as_admin, make_recipe):
+    """Sales 34 · §6.3."""
+    await make_recipe("Lasanha Bolonhesa")
+    old = await make_recipe("Lasanha", is_active=False)
+
+    product = _only(await _resolve(client, as_admin, a_row("1", "LASANHA")))
+
+    assert (product["suggestion"]["confidence"], product["inactive_recipe"]["id"]) == ("review", str(old.id))
+
+
+async def test_an_active_dish_wins_over_the_inactive_one(client, as_admin, make_recipe):
+    """Case 09. Names are unique per company, so the inactive one is a near twin (0.81)."""
+    await make_recipe("Escondidinhos", is_active=False)
+    await make_recipe("Escondidinho")
+
+    product = _only(await _resolve(client, as_admin, a_row("1", "ESCONDIDINHO")))
+
+    assert (product["suggestion"]["confidence"], product["inactive_recipe"]) == ("high", None)
+
+
+async def test_a_linked_product_has_no_inactive_recipe(client, as_admin, make_recipe, make_link):
+    """Case 10."""
+    await make_recipe("Escondidinho", is_active=False)
+    await make_link(key="1", code="1", name="ESCONDIDINHO")
+
+    product = _only(await _resolve(client, as_admin, a_row("1", "ESCONDIDINHO")))
+
+    assert (product["status"], product["inactive_recipe"]) == ("ignored", None)
+
+
+async def test_the_other_company_never_shows_up(
+    client, as_admin, make_item, make_recipe, make_category, company_b
+):
+    """Case 11."""
+    category = await make_category(company_b, name="Bebidas")
+    await make_item(company_b, category, name="Coca Cola Lata", is_resale=True, **UNITS)
+    await make_recipe("Escondidinho", is_active=False, company=company_b)
+
+    data = await _resolve(client, as_admin, a_row("1", "COCA COLA LATA"), a_row("2", "ESCONDIDINHO"))
+
+    assert [(p["suggestion"], p["inactive_recipe"]) for p in data["products"]] == [(None, None), (None, None)]
+
+
+async def test_the_inactive_dishes_are_read_only_when_needed(client, as_admin, menu, monkeypatch):
+    """Case 13: every suggestion is high, so only the active dishes are listed."""
+    original = pairing.list_recipes
+    statuses = []
+
+    async def counted(session, ctx, query):
+        statuses.append(query.status)
+        return await original(session, ctx, query)
+
+    monkeypatch.setattr(pairing, "list_recipes", counted)
+
+    await _resolve(client, as_admin, a_row("30", "PIZZA GRANDE"), a_row("31", "COCA COLA LATA"))
+
+    assert statuses == ["active"]

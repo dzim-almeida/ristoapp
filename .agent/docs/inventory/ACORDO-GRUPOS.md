@@ -66,6 +66,8 @@ Decisão de arquitetura: [ADR-003](./adr/ADR-003-GRUPOS-DE-INSUMO.md) (aceita em
 >
 > **Revisão 2 (2026-12-12) — migração e downgrade (Inventory 46, aprovada):** o grupo de sistema é marcado por `is_system` (D1, no lugar de "achado pelo nome" da decisão 10); "Produção" é nome reservado e a categoria de insumo comprado com esse nome vira o grupo "Produção (comprados)" (D2, fecha o risco de §6); categoria sem insumo não ganha grupo (D3); o `downgrade` recusa quando há auditoria de grupo (D6, nota na ADR-003 §5).
 
+> **Revisão 3 (2026-12-30), [ADR-005](./adr/ADR-005-NOMENCLATURA-PREPARO.md) e Inventory 70:** nas decisões 10 e 14, o grupo "Produção" passa a se chamar **"Preparos"**. Os dois nomes ficam reservados.
+
 ## 3. Consequências: telas e estados (insumo do design)
 
 **No escopo da sessão de design** (decisão do usuário): ver grupos, criar grupos, filtro na Visão Geral de Estoque e separação estrita dos grupos nas fichas. Frames existentes: Visão Geral de Estoque (`259-2`) e Visão Geral Fichas Técnicas (`398-1472`) são a base.

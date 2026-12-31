@@ -105,7 +105,7 @@ export const ORIGIN_OPTIONS: SelectOption[] = [
   { value: null, label: 'Todas as origens' },
   { value: 'stock_count', label: 'Contagem' },
   { value: 'production', label: 'Produção' },
-  { value: 'sales', label: 'Vendas' },
+  { value: 'sales', label: 'Vendas (antigas)' }, // only old records: sales no longer write off (decision 267)
   { value: 'purchasing', label: 'Compras' },
 ]
 

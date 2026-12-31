@@ -17,7 +17,7 @@ describe('SelectedRecipeCard', () => {
 
     for (const label of ['Insumos validados em estoque', 'Saldo parcial', 'Insumos em falta']) expect(text).not.toContain(label)
     expect(text).toContain('Rendimento da ficha: 3 L')
-    expect(text).toContain('Processo • Bases, Molhos & Caldos')
+    expect(text).toContain('Preparo • Bases, Molhos & Caldos')
   })
 
   it('explains an invalid volume and the error of the API on the recipe', () => {

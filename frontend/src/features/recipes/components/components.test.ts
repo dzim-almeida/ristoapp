@@ -1,7 +1,7 @@
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
-import { defineComponent, h, ref } from 'vue'
+import { describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, nextTick, ref, unref, type MaybeRef } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { BaseTooltipProvider } from '@/shared/components'
@@ -21,7 +21,6 @@ import FinalDishFinancials from './FinalDishFinancials.vue'
 import MarginBar from './MarginBar.vue'
 import RecipeCategoriesTable from './RecipeCategoriesTable.vue'
 import RecipeCompositionSection from './RecipeCompositionSection.vue'
-import RecipeCompositionRow from './RecipeCompositionRow.vue'
 import RecipeDataSection from './RecipeDataSection.vue'
 import RecipeStepsSection from './RecipeStepsSection.vue'
 import SemiPreparedStockSection from './SemiPreparedStockSection.vue'
@@ -82,7 +81,7 @@ describe('RecipeCategoriesTable', () => {
     const both = { ...CATEGORY, groups: ['dish', 'production'] as RecipeCategory['groups'] }
     const wrapper = mountTable([both, { ...CATEGORY, id: '22222222-2222-4222-8222-222222222222', name: 'Sopas' }])
     const [first, second] = wrapper.findAll('tbody tr')
-    expect(first!.text()).toContain('Também em Produção')
+    expect(first!.text()).toContain('Também em Preparos')
     expect(second!.text()).not.toContain('Também em')
     wrapper.unmount()
 
@@ -103,7 +102,7 @@ describe('RecipeCategoriesTable', () => {
     // Tech-spec 21 case 15
     const wrapper = mountTable([], { group: 'production' })
 
-    expect(wrapper.text()).toContain('Nenhuma categoria em Produção')
+    expect(wrapper.text()).toContain('Nenhuma categoria em Preparos')
     expect(wrapper.text()).toContain('Crie uma categoria ou vincule uma existente.')
     expect(wrapper.text()).not.toContain('Usar categorias sugeridas')
     expect(wrapper.text()).toContain('Nova Categoria')
@@ -134,6 +133,8 @@ const router = createRouter({
   routes: [
     { path: '/', component: { render: () => null } },
     { path: '/fichas-tecnicas/:recipeId', name: 'ficha-tecnica', component: { render: () => null } },
+    { path: '/fichas-tecnicas/:recipeId/editar', name: 'ficha-tecnica-editar', component: { render: () => null } },
+    { path: '/fichas-tecnicas/nova', name: 'ficha-tecnica-nova', component: { render: () => null } },
   ],
 })
 
@@ -151,6 +152,11 @@ function recipe(overrides: Partial<RecipeListItem> = {}): RecipeListItem {
     health: 'balanced',
     missing_cost: false,
     has_shelf_life: null,
+    consolidated_cost: '32.30',
+    yield_quantity: '1.000',
+    yield_unit: 'un',
+    cost_per_unit: null,
+    shelf_lives: null,
     ...overrides,
   }
 }
@@ -164,103 +170,232 @@ function mountRecipes(recipes: RecipeListItem[], props: Record<string, unknown> 
 
 const cell = (row: ReturnType<ReturnType<typeof mountRecipes>['get']>, part: string) => row.get(`[data-part="${part}"]`)
 
+/** A preparation of R$ 35,50 that yields 2,5 kg. */
+function preparation(overrides: Partial<RecipeListItem> = {}): RecipeListItem {
+  return recipe({
+    code: 'REC-002',
+    name: 'Molho de Tomate',
+    recipe_type: 'sub_recipe',
+    menu_price: null,
+    cmv_percent: null,
+    health: null,
+    has_shelf_life: true,
+    consolidated_cost: '35.50',
+    yield_quantity: '2.500',
+    yield_unit: 'kg',
+    cost_per_unit: '14.2000',
+    shelf_lives: [{ name: 'Refrigerado', shelf_life: { value: 3, unit: 'days', hours: 72 } }],
+    ...overrides,
+  })
+}
+
+const headersOf = (wrapper: ReturnType<typeof mountRecipes>) => wrapper.findAll('th').map((th) => th.text())
+const badgeOf = (row: ReturnType<ReturnType<typeof mountRecipes>['get']>, part: string) => row.get(`[data-part="${part}"] > span`)
+
 describe('RecipesTable', () => {
-  it('shows "Sem validade" only on a sub-recipe without shelf life', () => {
-    // Tech-spec 11 case 15
-    const wrapper = mountRecipes([
-      recipe({ name: 'Creme de Confeiteiro', recipe_type: 'sub_recipe', has_shelf_life: false, menu_price: null }),
-      recipe({ name: 'Molho de Tomate Base', recipe_type: 'sub_recipe', has_shelf_life: true, menu_price: null }),
-      recipe({ name: 'Pizza Margherita', has_shelf_life: null }),
+  it('has the columns of each tab, in order (Tech-spec 36 · case 1)', () => {
+    const dishes = mountRecipes([recipe()], { type: 'final_dish' })
+    expect(headersOf(dishes)).toEqual([
+      'Ficha técnica',
+      'Categoria',
+      'Custo do prato (CMV)',
+      'Preço de venda',
+      'CMV %',
+      'Saúde',
+      'Situação',
+      'Ações',
     ])
-    const rows = wrapper.findAll('tbody tr')
-    expect(rows[0]!.find('[data-part="no-shelf-life"]').text()).toBe('Sem validade')
-    expect(rows[1]!.find('[data-part="no-shelf-life"]').exists()).toBe(false)
-    expect(rows[2]!.find('[data-part="no-shelf-life"]').exists()).toBe(false)
+    dishes.unmount()
+
+    const preparations = mountRecipes([preparation()], { type: 'sub_recipe' })
+    expect(headersOf(preparations)).toEqual([
+      'Ficha técnica',
+      'Categoria',
+      'Custo total',
+      'Rendimento',
+      'Custo por unidade',
+      'Validade',
+      'Situação',
+      'Ações',
+    ])
+    preparations.unmount()
+  })
+
+  it('has no value columns for the cook (case 1)', () => {
+    const cook = { showValues: false, canEdit: false }
+    const dishes = mountRecipes([recipe({ cost_per_portion: null, menu_price: null, cmv_percent: null, health: null })], { ...cook, type: 'final_dish' })
+    expect(headersOf(dishes)).toEqual(['Ficha técnica', 'Categoria', 'Situação', 'Ações'])
+    dishes.unmount()
+
+    const preparations = mountRecipes([preparation({ cost_per_portion: null, consolidated_cost: null, cost_per_unit: null })], { ...cook, type: 'sub_recipe' })
+    expect(headersOf(preparations)).toEqual(['Ficha técnica', 'Categoria', 'Rendimento', 'Validade', 'Situação', 'Ações'])
+    expect(preparations.text()).not.toContain('R$')
+    preparations.unmount()
+  })
+
+  it('shows the cost of the whole preparation, its yield and the cost per unit (case 2)', () => {
+    const wrapper = mountRecipes([preparation()], { type: 'sub_recipe' })
+
+    const row = wrapper.get('tbody tr')
+    expect(cell(row, 'total').text()).toBe('R$ 35,50')
+    expect(cell(row, 'yield').text()).toBe('2,5 kg')
+    expect(cell(row, 'unitCost').text()).toBe('R$ 14,20 / kg')
     wrapper.unmount()
   })
 
-  it('shows the health badges with their tones, the cost red only on the alert', () => {
-    // case 05
-    const wrapper = mountRecipes([
-      recipe({ name: 'A', health: 'profitable', cmv_percent: '20.9' }),
-      recipe({ name: 'B', health: 'balanced' }),
-      recipe({ name: 'C', health: 'alert', cmv_percent: '35.6' }),
-    ])
+  it('never judges a dish with an ingredient without cost (case 3)', () => {
+    const wrapper = mountRecipes([recipe({ missing_cost: true, cmv_percent: null, health: null })], { type: 'final_dish' })
+
+    const row = wrapper.get('tbody tr')
+    expect(cell(row, 'cmv').text()).toBe('—')
+    expect(badgeOf(row, 'health').text()).toBe('Custo incompleto')
+    expect(badgeOf(row, 'health').classes()).toContain('text-amber')
+    expect(cell(row, 'cost').text()).toContain('R$ 26,80')
+    expect(cell(row, 'cost').get('[data-part="missing-cost"]').text()).toBe('Algum insumo está sem custo: o valor real é maior.')
+    wrapper.unmount()
+  })
+
+  it('warns about the partial cost of a preparation in both costs', () => {
+    const wrapper = mountRecipes([preparation({ missing_cost: true })], { type: 'sub_recipe' })
+
+    const row = wrapper.get('tbody tr')
+    expect(cell(row, 'total').find('[data-part="missing-cost"]').exists()).toBe(true)
+    expect(cell(row, 'unitCost').find('[data-part="missing-cost"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('gives each health its own tone, the cost red only on the alert (case 4)', () => {
+    const wrapper = mountRecipes(
+      [
+        recipe({ name: 'A', health: 'profitable', cmv_percent: '20.9' }),
+        recipe({ name: 'B', health: 'balanced' }),
+        recipe({ name: 'C', health: 'alert', cmv_percent: '35.6' }),
+      ],
+      { type: 'final_dish' },
+    )
 
     const [profitable, balanced, alert] = wrapper.findAll('tbody tr')
-    expect(profitable!.text()).toContain('Lucrativo')
+    expect(badgeOf(profitable!, 'health').text()).toBe('Lucrativo')
+    expect(badgeOf(profitable!, 'health').classes()).toContain('text-success-text')
     expect(cell(profitable!, 'cmv').classes()).toContain('text-success-text')
     expect(cell(profitable!, 'cost').classes()).not.toContain('text-danger')
-    expect(balanced!.text()).toContain('Equilibrado')
-    expect(cell(balanced!, 'cmv').classes()).toContain('text-text-body')
-    expect(alert!.text()).toContain('Alerta CMV')
+    expect(badgeOf(balanced!, 'health').text()).toBe('Equilibrado')
+    expect(badgeOf(balanced!, 'health').classes()).toContain('text-text-body')
+    expect(badgeOf(alert!, 'health').text()).toBe('Alerta CMV')
     expect(cell(alert!, 'cmv').text()).toBe('35,6%')
     expect(cell(alert!, 'cmv').classes()).toContain('text-danger')
     expect(cell(alert!, 'cost').classes()).toContain('text-danger')
     wrapper.unmount()
   })
 
-  it('shows a sub-recipe without price and CMV, with its badge', () => {
-    // case 06
-    const wrapper = mountRecipes([recipe({ recipe_type: 'sub_recipe', menu_price: null, cmv_percent: null, health: null })])
+  it('keeps the health of an inactive dish in its column, without red numbers (case 5)', () => {
+    const wrapper = mountRecipes([recipe({ is_active: false, health: 'alert' }), recipe({ name: 'Risoto' })], { type: 'final_dish' })
 
-    const cells = wrapper.findAll('tbody td').map((td) => td.text())
-    expect(cells.slice(3, 7)).toEqual(['R$ 26,80', '—', '—', 'Produção'])
+    const [inactive, active] = wrapper.findAll('tbody tr')
+    expect(badgeOf(inactive!, 'status').text()).toBe('Inativa')
+    expect(badgeOf(inactive!, 'health').text()).toBe('Alerta CMV')
+    expect(cell(inactive!, 'cost').classes()).not.toContain('text-danger')
+    expect(badgeOf(active!, 'status').text()).toBe('Ativa')
+    expect(badgeOf(active!, 'status').find('[data-part="dot"]').exists()).toBe(true)
     wrapper.unmount()
   })
 
-  it('mutes an inactive recipe, without colors, with its badge', () => {
-    // case 07
-    const wrapper = mountRecipes([recipe({ is_active: false, health: 'alert' })])
+  it('shows the default shelf life, how many others there are, or that there is none (case 6)', () => {
+    const frozen = { name: 'Congelado', shelf_life: { value: 20, unit: 'days' as const, hours: 480 } }
+    const wrapper = mountRecipes(
+      [
+        preparation(),
+        preparation({ shelf_lives: [...preparation().shelf_lives!, frozen] }),
+        preparation({ shelf_lives: [], has_shelf_life: false }),
+      ],
+      { type: 'sub_recipe' },
+    )
 
-    const row = wrapper.get('tbody tr')
-    expect(row.text()).toContain('Inativa')
-    expect(row.text()).not.toContain('Alerta CMV')
-    expect(cell(row, 'cost').classes()).not.toContain('text-danger')
+    const [one, two, none] = wrapper.findAll('tbody tr')
+    expect(cell(one!, 'shelfLife').text()).toBe('Refrigerado\u00a0· 3 dias')
+    expect(cell(two!, 'shelfLife').get('[data-part="more-shelf-lives"]').text()).toBe('+ 1')
+    expect(cell(two!, 'shelfLife').attributes('title')).toBe('Congelado\u00a0· 20 dias')
+    expect(cell(two!, 'shelfLife').get('.sr-only').text()).toBe('Também: Congelado\u00a0· 20 dias')
+    expect(cell(none!, 'shelfLife').text()).toBe('Sem validade')
+    // It left the side of the name
+    expect(none!.findAll('td')[0]!.text()).not.toContain('Sem validade')
     wrapper.unmount()
   })
 
-  it('names the columns "Código" and "Receita"', () => {
-    // review of the nomenclature
-    const wrapper = mountRecipes([recipe({})])
+  it('cuts a long name on one line, whole in the title, with the code under it (case 7)', () => {
+    const name = 'Ravioli recheado de queijo artesanal com molho de tomate italiano e manjericão fresco'
+    const wrapper = mountRecipes([recipe({ name })], { type: 'final_dish' })
 
-    const headers = wrapper.findAll('th').map((th) => th.text())
-    expect(headers).toContain('Código')
-    expect(headers).toContain('Receita')
-    expect(headers).not.toContain('Código / ID')
-    expect(headers).not.toContain('Prato / Receita')
+    const link = wrapper.get('tbody a')
+    expect(link.classes()).toContain('truncate')
+    expect(link.attributes('title')).toBe(name)
+    expect(cell(wrapper.get('tbody tr'), 'code').text()).toBe('REC-001')
     wrapper.unmount()
   })
 
-  it('has no value columns for the cook', () => {
-    // case 08
-    const wrapper = mountRecipes([recipe({ cost_per_portion: null, menu_price: null, cmv_percent: null, health: null })], {
+  it('tells an inactive category in its title', () => {
+    const wrapper = mountRecipes([recipe({ category: { ...recipe().category, is_active: false } })], { type: 'final_dish' })
+
+    expect(cell(wrapper.get('tbody tr'), 'category').attributes('title')).toBe('Massas (categoria inativa)')
+    wrapper.unmount()
+  })
+
+  it('shows the load error inside the table and asks again (case 9)', async () => {
+    const onRetry = vi.fn()
+    const wrapper = mountRecipes([], { type: 'final_dish', error: 'Sem conexão.', onRetry })
+
+    expect(wrapper.text()).toContain('Não foi possível carregar as fichas técnicas')
+    expect(wrapper.text()).toContain('Sem conexão.')
+    expect(wrapper.text()).not.toContain('Nenhum prato cadastrado')
+    await wrapper.findAll('button').find((button) => button.text() === 'Tentar novamente')!.trigger('click')
+    expect(onRetry).toHaveBeenCalledOnce()
+    wrapper.unmount()
+  })
+
+  it('turns the rows into cards on a phone, with everything the table shows (case 10)', () => {
+    const wrapper = mountRecipes([recipe()], { type: 'final_dish', phone: true })
+
+    expect(wrapper.find('table').exists()).toBe(false)
+    const card = wrapper.get('[data-part="card"]')
+    expect(card.find('button[aria-label="Ações para Pizza Margherita"]').exists()).toBe(true)
+    expect(card.get('a').attributes('href')).toMatch(/^\/fichas-tecnicas\//)
+    for (const text of ['REC-001', 'Massas', 'Equilibrado', 'Ativa', 'R$ 26,80', 'R$ 89,00', '30,1%']) expect(card.text()).toContain(text)
+    expect(card.findAll('dt').map((label) => label.text())).toEqual(['Custo do prato (CMV)', 'Preço de venda', 'CMV %'])
+    wrapper.unmount()
+
+    const preparations = mountRecipes([preparation()], { type: 'sub_recipe', phone: true })
+    expect(preparations.findAll('dt').map((label) => label.text())).toEqual(['Custo total', 'Rendimento', 'Custo por unidade', 'Validade'])
+    preparations.unmount()
+  })
+
+  it('has its own columns on the device, with the type and no money (case 13)', () => {
+    const wrapper = mountRecipes([preparation({ consolidated_cost: null, cost_per_unit: null }), recipe({ cost_per_portion: null, menu_price: null, cmv_percent: null, health: null })], {
+      type: null,
       showValues: false,
       canEdit: false,
     })
 
-    const headers = wrapper.findAll('th').map((th) => th.text())
-    expect(headers).not.toContain('Custo porção (CMV)')
-    expect(headers).not.toContain('Preço de venda')
-    expect(headers).not.toContain('CMV %')
+    expect(headersOf(wrapper)).toEqual(['Ficha técnica', 'Categoria', 'Tipo', 'Rendimento', 'Validade', 'Situação', 'Ações'])
+    const [sub, dish] = wrapper.findAll('tbody tr')
+    expect(cell(sub!, 'type').text()).toBe('Preparo')
+    expect(cell(dish!, 'type').text()).toBe('Prato')
+    expect(cell(dish!, 'shelfLife').text()).toBe('—')
+    expect(wrapper.text()).not.toContain('R$')
     wrapper.unmount()
   })
 
-  it('offers "Ver detalhes" in the row menu, as the stock table', async () => {
-    // Manual test 2026-10-26, item 4
-    const wrapper = mountRecipes([recipe({ name: 'Pizza' })])
+  // Manual test 2026-10-26, item 4; Tech-spec 38 · cases 7 and 11
+  it.each([
+    ['admin', { canEdit: true, canDelete: true }, ['Ver detalhes', 'Editar', 'Duplicar', 'Inativar', 'Excluir']],
+    ['stockist', { canEdit: true, canDelete: false }, ['Ver detalhes', 'Editar', 'Duplicar', 'Inativar']],
+    ['cook', { canEdit: false, canDelete: false }, ['Ver detalhes']],
+  ])('offers in the row menu what the %s may do', async (_role, props, expected) => {
+    const wrapper = mountRecipes([recipe({ name: 'Pizza' })], props)
 
     await wrapper.get('button[aria-label="Ações para Pizza"]').trigger('keydown', { key: 'Enter' })
     await new Promise((resolve) => setTimeout(resolve, 0))
 
-    expect([...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())).toEqual(['Ver detalhes', 'Inativar'])
-    wrapper.unmount()
-  })
-
-  it('warns about an ingredient without cost', () => {
-    const wrapper = mountRecipes([recipe({ missing_cost: true })])
-
-    expect(wrapper.get('[data-part="missing-cost"]').text()).toBe('Algum ingrediente está sem custo.')
+    expect([...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())).toEqual(expected)
     wrapper.unmount()
   })
 })
@@ -271,6 +406,7 @@ describe('RecipesSummaryCards', () => {
     average_cmv_percent: '28.4',
     average_profit: '41.20',
     without_shelf_life: null,
+    incomplete_cost: 0,
     counts: { final_dish: 38, sub_recipe: 12 },
   }
   const PRODUCTION: RecipesSummary = {
@@ -278,44 +414,57 @@ describe('RecipesSummaryCards', () => {
     average_cmv_percent: null,
     average_profit: null,
     without_shelf_life: 3,
+    incomplete_cost: 0,
     counts: { final_dish: 38, sub_recipe: 12 },
   }
-
-  it('shows the three cards with the values of the Figma', () => {
-    const wrapper = mount(RecipesSummaryCards, {
-      props: { summary: SUMMARY, loading: false, error: false, showValues: true, type: 'final_dish' },
+  const mountCards = (props: Record<string, unknown>) =>
+    mount(RecipesSummaryCards, {
+      props: { summary: SUMMARY, loading: false, error: false, showValues: true, type: 'final_dish', ...props },
     })
+  const captionsOf = (wrapper: ReturnType<typeof mountCards>) => wrapper.findAll('[data-part="caption"]').map((caption) => caption.text())
 
-    expect(wrapper.findAll('li')).toHaveLength(3)
+  it('says the values are averages (Tech-spec 36 · case 11)', () => {
+    const wrapper = mountCards({})
+
+    expect(wrapper.findAll('dt').map((label) => label.text())).toEqual(['Total de pratos', 'CMV médio dos pratos', 'Lucro médio por prato'])
     expect(wrapper.text()).toContain('28,4%')
     expect(wrapper.text()).toContain('R$ 41,20')
-    expect(wrapper.text()).toContain('/ porção, em média')
-    // Tech-spec 12 · cases 1 and 2: the names after the review
-    const labels = wrapper.findAll('dt').map((label) => label.text())
-    expect(labels).toEqual(['Total de pratos', 'CMV do cardápio', 'Lucro líquido unitário'])
+    expect(wrapper.text()).not.toContain('porção')
+  })
+
+  it('tells how many dishes stayed out of the averages (case 11)', () => {
+    expect(captionsOf(mountCards({}))).toEqual([])
+    expect(captionsOf(mountCards({ summary: { ...SUMMARY, incomplete_cost: 1 } }))).toEqual(
+      Array(2).fill('1 ficha com custo incompleto ficou fora'),
+    )
+    expect(captionsOf(mountCards({ summary: { ...SUMMARY, incomplete_cost: 3 } }))).toEqual(
+      Array(2).fill('3 fichas com custo incompleto ficaram fora'),
+    )
+  })
+
+  it('tells how many preparations have an incomplete cost, never to the cook (case 11)', () => {
+    const summary = { ...PRODUCTION, incomplete_cost: 3 }
+    expect(captionsOf(mountCards({ summary, type: 'sub_recipe' }))).toEqual(['3 com custo incompleto', 'Não podem ser produzidos'])
+    expect(captionsOf(mountCards({ summary: { ...summary, incomplete_cost: null }, type: 'sub_recipe', showValues: false }))).toEqual([
+      'Não podem ser produzidos',
+    ])
   })
 
   it('shows only the total to the cook', () => {
     // case 09
-    const wrapper = mount(RecipesSummaryCards, {
-      props: {
-        summary: { ...SUMMARY, average_cmv_percent: null, average_profit: null },
-        loading: false,
-        error: false,
-        showValues: false,
-        type: 'final_dish',
-      },
+    const wrapper = mountCards({
+      summary: { ...SUMMARY, average_cmv_percent: null, average_profit: null, incomplete_cost: null },
+      showValues: false,
     })
 
     expect(wrapper.findAll('li')).toHaveLength(1)
     expect(wrapper.text()).toContain('Total de pratos')
+    expect(captionsOf(wrapper)).toEqual([])
   })
 
   it('shows the total of preparations and the ones without shelf life on the production tab', () => {
     // Tech-spec 21 case 8
-    const wrapper = mount(RecipesSummaryCards, {
-      props: { summary: PRODUCTION, loading: false, error: false, showValues: true, type: 'sub_recipe' },
-    })
+    const wrapper = mountCards({ summary: PRODUCTION, type: 'sub_recipe' })
 
     expect(wrapper.findAll('dt').map((label) => label.text())).toEqual(['Total de preparos', 'Sem validade'])
     expect(wrapper.text()).toContain('Não podem ser produzidos')
@@ -323,17 +472,11 @@ describe('RecipesSummaryCards', () => {
   })
 
   it('shows the same two cards to the cook on the production tab: none of them is a cost', () => {
-    const wrapper = mount(RecipesSummaryCards, {
-      props: { summary: PRODUCTION, loading: false, error: false, showValues: false, type: 'sub_recipe' },
-    })
-
-    expect(wrapper.findAll('li')).toHaveLength(2)
+    expect(mountCards({ summary: PRODUCTION, type: 'sub_recipe', showValues: false }).findAll('li')).toHaveLength(2)
   })
 
   it('shows dashes when the summary failed', () => {
-    const wrapper = mount(RecipesSummaryCards, {
-      props: { summary: null, loading: false, error: true, showValues: true, type: 'sub_recipe' },
-    })
+    const wrapper = mountCards({ summary: null, error: true, type: 'sub_recipe' })
 
     expect(wrapper.findAll('dd').map((value) => value.text())).toEqual(['—', '—'])
   })
@@ -347,7 +490,7 @@ function compositionLine(overrides: Partial<CompositionLineValues> = {}): Compos
     itemName: 'Molho Pomodoro',
     itemUnit: 'kg',
     kind: 'raw',
-    stockLevel: 'ideal',
+    subRecipeId: null,
     isActive: true,
     unit: 'kg',
     gross: '0.120',
@@ -358,90 +501,113 @@ function compositionLine(overrides: Partial<CompositionLineValues> = {}): Compos
   }
 }
 
-function mountRow(line: CompositionLineValues, props: Record<string, unknown> = {}) {
+const MOLHO_ID = '11111111-1111-4111-8111-111111111111'
+
+/** The section with a router: the names of the ingredients are links. */
+function mountComposition(items: MaybeRef<CompositionLineValues[]>, props: Record<string, unknown> = {}) {
+  const page = { render: () => null }
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', name: 'start', component: page },
+      { path: '/fichas-tecnicas/:recipeId', name: 'ficha-tecnica', component: page },
+      { path: '/estoque/insumos/:itemId', name: 'estoque-insumo', component: page },
+    ],
+  })
   return mount(
-    { render: () => h(BaseTooltipProvider, () => h('table', [h('tbody', [h(RecipeCompositionRow, { line, index: 0, ...props })])])) },
-    { attachTo: document.body },
+    { render: () => h(BaseTooltipProvider, () => h(RecipeCompositionSection, { items: unref(items), ...props })) },
+    { attachTo: document.body, global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient() }]] } },
   )
 }
 
-describe('RecipeCompositionRow', () => {
+describe('RecipeCompositionSection', () => {
+  const ITEM = compositionLine().itemId
+
+  it('describes the composition of both types, never as a dish (Tech-spec 35 · case 3)', () => {
+    const wrapper = mountComposition([])
+
+    expect(wrapper.text()).toContain('Insumos e preparos usados nesta ficha.')
+    expect(wrapper.text()).toContain('Nenhum insumo na composição.')
+    expect(wrapper.find('[data-part="composition-total"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('draws the link between the net quantity and the factor, which changes nothing', async () => {
     // Tech-spec 14 · cases 4 and 5
-    const wrapper = mountRow(compositionLine())
-    const row = wrapper.getComponent(RecipeCompositionRow)
+    const wrapper = mountComposition([compositionLine()])
 
-    const link = wrapper.get('[data-part="net-factor-link"] [role="img"]')
+    const link = wrapper.get('[data-part="net-factor-link"][role="img"]')
     expect(link.attributes('aria-label')).toBe(
       'Quantidade líquida e fator de correção se calculam um pelo outro: preencha um e o outro se ajusta.',
     )
-    // Between the net and the factor cells
-    const cells = wrapper.findAll('td')
-    expect(cells[3]!.attributes('data-part')).toBe('net-factor-link')
     await link.trigger('click')
-    expect(row.emitted('update')).toBeUndefined()
+    expect(wrapper.getComponent(RecipeCompositionSection).emitted('update:items')).toBeUndefined()
     wrapper.unmount()
   })
 
-  it('tells an inactive semi-prepared item in the detail line', () => {
-    // case 12 (the code of the sub-recipe is not in the line of the API: revision 1)
-    const wrapper = mountRow(compositionLine({ kind: 'semi_prepared', isActive: false }))
+  it('tells an inactive semi-prepared item in the detail line, without a stock level (Tech-spec 37 · case 7)', () => {
+    const wrapper = mountComposition([compositionLine({ kind: 'semi_prepared', isActive: false })])
 
     const detail = wrapper.get('[data-part="line-detail"]').text()
-    expect(detail).toContain('Produção')
+    expect(detail).toContain('Preparo')
     expect(detail).toContain('Insumo inativo')
+    expect(wrapper.text()).not.toMatch(/Estoque|Sem estoque/)
     wrapper.unmount()
   })
 
-  it.each([
-    ['out_of_stock', 'Sem estoque'],
-    ['critical', 'Estoque crítico'],
-    ['low', 'Estoque baixo'],
-    ['ideal', 'Estoque normal'],
-    ['excess', 'Estoque alto'],
-  ] as const)('labels the level %s', (level, label) => {
-    // case 13
-    const wrapper = mountRow(compositionLine({ stockLevel: level }))
-
-    expect(wrapper.text()).toContain(label)
-    wrapper.unmount()
+  it('writes the units in one way (case 7)', async () => {
+    const editing = mountComposition([compositionLine()])
+    await flushPromises()
+    expect(editing.get('button[aria-label="Unidade de Molho Pomodoro"]').text()).toBe('kg')
+    editing.unmount()
   })
 
-  it.each([
-    ['out_of_stock', 'bg-danger'],
-    ['critical', 'bg-danger-soft'],
-    ['low', 'bg-amber-soft'],
-    ['ideal', 'bg-success-soft'],
-    ['excess', 'bg-info-soft'],
-  ] as const)('colors the level %s as the stock screen', (level, background) => {
-    // Manual test 2026-10-26, item 8
-    const wrapper = mountRow(compositionLine({ stockLevel: level }))
-
-    expect(wrapper.get('[data-part="stock-level"]').classes()).toContain(background)
-    wrapper.unmount()
-  })
-
-  it('shows no stock level when the line has none, as for cooks (Tech-spec 19 · case 3)', () => {
-    const hidden = mountRow(compositionLine({ stockLevel: null }))
-    expect(hidden.find('[data-part="stock-level"]').exists()).toBe(false)
-    hidden.unmount()
-
-    const shown = mountRow(compositionLine({ stockLevel: 'low' }))
-    expect(shown.get('[data-part="stock-level"]').text()).toBe('Estoque baixo')
-    shown.unmount()
-  })
-
-  it('shows the cost of the line and warns about a missing one', () => {
-    const wrapper = mountRow(compositionLine(), { cost: '1.48', missingCost: true })
+  it('shows the cost of the line, warns about a missing one and repeats the total of the API (case 6)', () => {
+    const costs = { [ITEM]: { cost: '1.48', missingCost: true, subRecipeId: null } }
+    const wrapper = mountComposition([compositionLine()], { costs, ingredientsCost: '7.73' })
 
     expect(wrapper.get('[data-part="line-cost"]').text()).toBe('R$ 1,48')
     expect(wrapper.get('[data-part="line-detail"]').text()).toContain('Sem custo registrado')
+    const total = wrapper.get('[data-part="composition-total"]')
+    expect(total.text()).toContain('Custo dos insumos')
+    expect(total.text()).toContain('R$ 7,73')
+    expect(total.find('[data-part="missing-cost"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('opens the ingredient in a new tab: the recipe of a preparation, the item of a bought one (case 9)', () => {
+    const saved = compositionLine({ itemId: 'a', itemName: 'Molho', kind: 'semi_prepared', subRecipeId: MOLHO_ID })
+    const added = compositionLine({ itemId: 'b', itemName: 'Massa', kind: 'semi_prepared' })
+    const bought = compositionLine({ itemId: 'c', itemName: 'Farinha' })
+    const links = (costs = {}) => {
+      const wrapper = mountComposition([saved, added, bought], { costs })
+      const found = wrapper.findAll('tbody a').map((link) => [link.text(), link.attributes('href'), link.attributes('target')])
+      wrapper.unmount()
+      return found
+    }
+
+    expect(links()).toEqual([
+      ['Molho (abre em nova aba)', `/fichas-tecnicas/${MOLHO_ID}`, '_blank'],
+      ['Farinha (abre em nova aba)', '/estoque/insumos/c', '_blank'],
+    ])
+    // The preview answers the recipe of the new preparation
+    const preview = { b: { cost: '1.00', missingCost: false, subRecipeId: '22222222-2222-4222-8222-222222222222' } }
+    expect(links(preview)[1]).toEqual(['Massa (abre em nova aba)', '/fichas-tecnicas/22222222-2222-4222-8222-222222222222', '_blank'])
+  })
+
+  it('shows the message under its own line', () => {
+    const items = [compositionLine({ itemId: 'a', itemName: 'Sal' }), compositionLine({ itemId: 'b', itemName: 'Ovo' })]
+    const wrapper = mountComposition(items, { rowErrors: { 1: 'Informe a quantidade bruta.' } })
+
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows).toHaveLength(3)
+    expect(rows[1]!.text()).toContain('Ovo')
+    expect(rows[2]!.text()).toBe('Informe a quantidade bruta.')
     wrapper.unmount()
   })
 
   it('derives the factor when the net is typed', async () => {
-    const wrapper = mountRow(compositionLine({ gross: '0.080', net: null }))
-    const row = wrapper.getComponent(RecipeCompositionRow)
+    const wrapper = mountComposition([compositionLine({ gross: '0.080', net: null })])
 
     const net = wrapper.get('input[name="items[0].net"]')
     await net.trigger('focus')
@@ -449,8 +615,30 @@ describe('RecipeCompositionRow', () => {
     await net.trigger('input')
     await new Promise((resolve) => setTimeout(resolve, 0))
 
-    const updates = row.emitted('update') as [CompositionLineValues][]
-    expect(updates.at(-1)![0]).toMatchObject({ net: '0.070', factor: '1.14', lastEdited: 'net' })
+    const updates = wrapper.getComponent(RecipeCompositionSection).emitted('update:items') as [CompositionLineValues[]][]
+    expect(updates.at(-1)![0][0]).toMatchObject({ net: '0.070', factor: '1.14', lastEdited: 'net' })
+    wrapper.unmount()
+  })
+
+  it('focuses the gross of the line just added', async () => {
+    // Found in the end-to-end check: the focus went to a line that did not exist
+    const items = ref<CompositionLineValues[]>([compositionLine()])
+    const wrapper = mountComposition(items, { 'onUpdate:items': (next: CompositionLineValues[]) => (items.value = next) })
+    await wrapper.findAll('button').find((button) => button.text() === 'Adicionar insumo')!.trigger('click')
+
+    wrapper.findComponent({ name: 'RecipeItemPicker' }).vm.$emit('pick', {
+      id: '65fe7946-bb26-4a36-9c59-322acdeb072b',
+      name: 'Cebola Roxa',
+      category: { name: 'Hortifrúti' },
+      unit: 'kg',
+      kind: 'raw',
+      correction_factor: '1.17',
+      stock_level: 'ideal',
+      is_active: true,
+    })
+    await flushPromises()
+
+    expect(document.activeElement?.getAttribute('name')).toBe('items[1].gross')
     wrapper.unmount()
   })
 })
@@ -481,10 +669,10 @@ describe('MarginBar', () => {
 
     const section = wrapper.get('section')
     const heading = section.get('h3')
-    expect(heading.text()).toBe('Composição do Preço no Cardápio')
+    expect(heading.text()).toBe('Composição do Preço de Venda')
     expect(section.attributes('aria-labelledby')).toBe(heading.attributes('id'))
     expect(wrapper.get('[role="img"]').attributes('aria-label')).toBe('CMV 20,2%, Outros custos 15,4%, Lucro 64,4%')
-    expect(wrapper.get('[data-part="margin-label"]').text()).toBe('Margem de lucro real')
+    expect(wrapper.get('[data-part="margin-label"]').text()).toBe('Margem de lucro')
     // Tech-spec 14 · the scale of the review (image 4): three bands, the reached one in bold
     const bands = wrapper.get('[data-part="margin-bands"]').findAll('li')
     expect(bands.map((band) => band.text())).toEqual(['Crítico < 20%', 'Regular 20–40%', 'Meta > 40%'])
@@ -512,7 +700,7 @@ describe('MarginBar', () => {
     ['10.0', 'critical', '10,0%', 'Crítico', 'Margem crítica:', 'left: 16.6'],
   ] as const)('reads the margin %s', (margin, band, value, label, lead, mark) => {
     // case 14
-    const wrapper = mount(MarginBar, { props: { financials: { ...PIZZA, margin_percent: margin, margin_band: band } } })
+    const wrapper = mount(MarginBar, { props: { financials: { ...PIZZA, health: 'balanced', margin_percent: margin, margin_band: band } } })
 
     expect(wrapper.get('[data-part="margin-value"]').text()).toBe(value)
     expect(wrapper.get('[data-part="margin-band"]').text()).toBe(label)
@@ -532,6 +720,42 @@ describe('MarginBar', () => {
     expect(wrapper.get('[data-part="segment-others"]').attributes('style')).toContain('width: 29.4%')
   })
 
+  it('reads the CMV beside the margin (Tech-spec 37 · case 4)', () => {
+    const wrapper = mount(MarginBar, { props: { financials: PIZZA } })
+
+    expect(wrapper.get('[data-part="cmv-health"]').text()).toBe('CMV 20,2% · Lucrativo')
+    expect(wrapper.get('[data-part="margin-message"]').text()).toContain('Excelente margem:')
+  })
+
+  it.each([
+    [
+      'alert',
+      'target',
+      'Os insumos pesam no preço, mas os outros custos são baixos e a margem fica boa. Confira se falta lançar mão de obra ou gastos.',
+    ],
+    [
+      'profitable',
+      'critical',
+      'Os insumos custam pouco, mas mão de obra e gastos consomem o lucro. Reveja esses custos ou o preço.',
+    ],
+  ] as const)('explains a CMV %s with a margin %s (case 4)', (health, band, phrase) => {
+    const wrapper = mount(MarginBar, { props: { financials: { ...PIZZA, health, margin_band: band } } })
+
+    expect(wrapper.get('[data-part="margin-message"]').text()).toBe(phrase)
+  })
+
+  it('asks for the costs when one is missing (case 2)', () => {
+    const financials = { ...PIZZA, suggested_price: null, profit: null, margin_percent: null, margin_band: null, cmv_percent: null, health: null }
+    const wrapper = mount(MarginBar, { props: { financials, incomplete: true } })
+
+    expect(wrapper.get('[data-part="price"]').text()).toBe('R$ 42,00')
+    expect(wrapper.get('[data-part="margin-value"]').text()).toBe('—')
+    expect(wrapper.find('[data-part="cmv-health"]').exists()).toBe(false)
+    expect(wrapper.get('[data-part="margin-message"]').text()).toBe(
+      'Complete os custos para ver a composição do preço e a margem.',
+    )
+  })
+
   it('asks for the menu price without a margin', () => {
     // case 15
     const financials = { ...PIZZA, menu_price: null, margin_percent: null, margin_band: null, cmv_percent: null, profit: null }
@@ -542,7 +766,7 @@ describe('MarginBar', () => {
     expect(wrapper.get('[data-part="margin-value"]').text()).toBe('—')
     expect(wrapper.find('[data-part="margin-mark"]').exists()).toBe(false)
     expect(wrapper.get('[data-part="margin-message"]').text()).toBe(
-      'Informe o preço no cardápio para ver a composição do preço e a margem.',
+      'Informe o preço de venda para ver a composição do preço e a margem.',
     )
   })
 })
@@ -607,20 +831,38 @@ function mountWithForm(render: (form: ReturnType<typeof useRecipeForm>) => Retur
 }
 
 describe('SubRecipeFinancials', () => {
-  it('shows the batch costs of the Molho Pomodoro', () => {
-    // case 04
+  const BATCH: SubRecipeFinancialsValues = {
+    ...POMODORO,
+    cost_per_portion: '3.05',
+    consolidated_cost: '35.50',
+    cost_per_unit: '14.2000',
+    cost_per_dose: '3.55',
+  }
+
+  it('has the parts of the cost in one row and the results in the other (Tech-spec 37 · case 5)', () => {
     const { wrapper } = mountWithForm((form) =>
-      h(SubRecipeFinancials, { form, financials: POMODORO, portions: 10, serverErrors: {}, submitted: false }),
+      h(SubRecipeFinancials, { form, financials: BATCH, portions: 10, serverErrors: {}, submitted: false }),
     )
 
-    const text = wrapper.text()
-    for (const value of ['R$ 25,90', 'R$ 2,59', 'R$ 10,36 / KG (lote 2,5 KG)', 'R$ 30,90', 'R$ 12,36', 'R$ 3,09 custo por dose final']) {
-      expect(text).toContain(value)
-    }
-    expect(text).toContain('10 porções')
-    expect(text).not.toContain('Markup')
-    // Manual test 2026-10-26, item 12
-    expect(text).not.toContain('Consolidado')
+    const cards = wrapper.findAll('[data-part="financial-card"]').map((card) => card.text())
+    expect(cards).toHaveLength(6)
+    expect(cards[0]).toContain('Custo dos insumos')
+    expect(cards[1]).toContain('Mão de obra do lote (opcional)')
+    expect(cards[2]).toContain('Perdas (opcional)')
+    expect(cards[3]).toMatch(/Custo total.*R\$ 35,50/)
+    expect(cards[4]).toMatch(/Custo por kg.*R\$ 14,20.*Lote de 2,5 kg/)
+    expect(cards[5]).toMatch(/Custo por porção.*R\$ 3,55.*Insumos por porção: R\$ 3,05/)
+    expect(wrapper.text()).toContain('10 porções')
+    expect(wrapper.text()).not.toContain('Markup')
+    wrapper.unmount()
+  })
+
+  it('tells which ingredients have no cost (case 2)', () => {
+    const { wrapper } = mountWithForm((form) =>
+      h(SubRecipeFinancials, { form, financials: BATCH, portions: 10, missingCosts: ['Farinha'], serverErrors: {}, submitted: false }),
+    )
+
+    expect(wrapper.get('[data-part="missing-costs"]').text()).toBe('Falta o custo de Farinha. Os valores abaixo estão menores que o real.')
     wrapper.unmount()
   })
 })
@@ -641,8 +883,13 @@ describe('unit of control of a sub-recipe', () => {
 
     const suffixes = (name: string) => wrapper.get(`input[name="${name}"]`).element.parentElement!.textContent
     expect(suffixes('yieldQuantity')).toContain('L')
+    // The suffix of the shared field is uppercase: here the unit keeps its spelling (Tech-spec 37 · case 7)
+    for (const field of ['yieldQuantity', 'minStock']) {
+      expect(wrapper.get(`[data-field="${field}"]`).classes()).toContain('[&_[data-part=suffix]]:normal-case')
+    }
+    expect(wrapper.get('[data-part="unit"]').classes()).toContain('normal-case')
     expect(suffixes('minStock')).toContain('L')
-    expect(wrapper.text()).toContain('Custo total por L')
+    expect(wrapper.text()).toContain('Custo por L')
     wrapper.unmount()
   })
 })
@@ -727,7 +974,7 @@ describe('RecipeDataSection of a final dish (Tech-spec 14)', () => {
     const old = dishForm({ yieldQuantity: '0.450', yieldUnit: 'kg' }, true)
     await flushPromises()
     expect(old.wrapper.get('[data-part="old-dish-yield"]').text()).toBe(
-      'Este prato foi cadastrado com rendimento de 0,45 kg. Pratos agora rendem 1 prato; o valor antigo fica só como registro e não entra no custo.',
+      'Este prato foi cadastrado com rendimento de 0,45 kg. O valor fica só como registro.',
     )
     old.wrapper.unmount()
 
@@ -739,7 +986,7 @@ describe('RecipeDataSection of a final dish (Tech-spec 14)', () => {
 })
 
 describe('FinalDishFinancials after the manual test (2026-10-26)', () => {
-  it('labels the price "Preço no cardápio" only', async () => {
+  it('labels the price "Preço de venda" only', async () => {
     // item 10
     const { wrapper } = mountWithForm(
       (form) => h(FinalDishFinancials, { form, financials: null, serverErrors: {}, submitted: false }),
@@ -748,9 +995,59 @@ describe('FinalDishFinancials after the manual test (2026-10-26)', () => {
     await flushPromises()
 
     const field = wrapper.get('[data-field="menuPrice"]').text()
-    expect(field).toContain('Preço no cardápio')
+    expect(field).toContain('Preço de venda')
     expect(field).not.toContain('salão')
     expect(field).not.toContain('Preço de venda efetivamente praticado')
+    wrapper.unmount()
+  })
+})
+
+describe('FinalDishFinancials (Tech-spec 37)', () => {
+  const mountDish = (props: Record<string, unknown> = {}, values: Partial<RecipeFormValues> = {}) =>
+    mountWithForm((form) => h(FinalDishFinancials, { form, financials: null, serverErrors: {}, submitted: false, ...props }), {
+      recipeType: 'final_dish',
+      ...values,
+    }).wrapper
+
+  it('shows the fees of an old recipe as a part of the total (case 1)', async () => {
+    const wrapper = mountDish({ showOtherFees: true }, { otherFees: '3.00' })
+    await flushPromises()
+
+    const card = wrapper.get('[data-field="otherFees"]')
+    expect(card.text()).toContain('Outros valores')
+    expect(card.text()).toContain('De um cadastro antigo. Zere se não usa mais.')
+    expect((card.get('input').element as HTMLInputElement).value).toBe('3,00')
+    expect(wrapper.text()).toContain('Insumos + Mão de obra + Gastos + Outros valores')
+    wrapper.unmount()
+  })
+
+  it('names the ingredients without cost and shows no result (cases 2 and 3)', () => {
+    const financials = {
+      ingredients_cost: '8.47',
+      cost_per_portion: '8.47',
+      labor_cost: '0.00',
+      additional_costs: '0.00',
+      other_fees: '0.00',
+      consolidated_cost: '8.47',
+      consolidated_cost_per_portion: '8.47',
+      markup: '2.80',
+      suggested_price: null,
+      menu_price: '42.00',
+      profit: null,
+      margin_percent: null,
+      margin_band: null,
+      cmv_percent: null,
+      health: null,
+    }
+    const wrapper = mountDish({ financials, missingCosts: ['Farinha', 'Sal', 'Ovo', 'Leite'] })
+
+    expect(wrapper.get('[data-part="missing-costs"]').text()).toBe(
+      'Falta o custo de Farinha, Sal, Ovo e mais 1. Os valores abaixo estão menores que o real, e o CMV, o preço sugerido e a margem só aparecem com todos os custos.',
+    )
+    expect(wrapper.get('[data-part="suggested-price"]').text()).toBe('—')
+    expect(wrapper.get('[data-part="profit"]').text()).toContain('—')
+    expect(wrapper.get('[data-part="margin-message"]').text()).toContain('Complete os custos')
+    expect(wrapper.get('input[name="menuPrice"]').attributes('readonly')).toBeUndefined()
     wrapper.unmount()
   })
 })
@@ -763,7 +1060,7 @@ describe('SemiPreparedStockSection', () => {
     })
     await flushPromises()
 
-    expect(wrapper.get('[data-part="zero-cost-hint"]').text()).toBe('Os ingredientes ainda não têm custo: o estoque inicial será recusado.')
+    expect(wrapper.get('[data-part="zero-cost-hint"]').text()).toBe('Os insumos ainda não têm custo: o estoque inicial será recusado.')
     wrapper.unmount()
   })
 })
@@ -818,8 +1115,8 @@ describe('money and optional fields (manual test 2026-10-26)', () => {
   })
 
   it.each([
-    ['final_dish', ['Tipo de embalagem (opcional)', 'Descrição do item (opcional)']],
-    ['sub_recipe', ['Descrição do insumo produzido / observações (opcional)']],
+    ['final_dish', ['Recipiente de serviço (opcional)', 'Descrição (opcional)']],
+    ['sub_recipe', ['Descrição (opcional)']],
   ] as const)('marks the optional data of a %s', async (recipeType, labels) => {
     const { wrapper } = mountWithForm(
       (form) => h(RecipeDataSection, { form, serverErrors: {}, submitted: false, canManageCategories: false }),
@@ -854,36 +1151,30 @@ describe('money and optional fields (manual test 2026-10-26)', () => {
   })
 })
 
-describe('RecipeCompositionSection', () => {
-  it('focuses the gross of the line just added', async () => {
-    // Found in the end-to-end check: the focus went to a line that did not exist
-    const wrapper = mount(
-      defineComponent({
-        setup() {
-          const items = ref<CompositionLineValues[]>([compositionLine()])
-          return () =>
-            h(BaseTooltipProvider, () =>
-              h(RecipeCompositionSection, { items: items.value, 'onUpdate:items': (next: CompositionLineValues[]) => (items.value = next) }),
-            )
-        },
-      }),
-      { attachTo: document.body, global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }]] } },
-    )
-    await wrapper.findAll('button').find((button) => button.text() === 'Adicionar insumo')!.trigger('click')
-
-    wrapper.findComponent({ name: 'RecipeItemPicker' }).vm.$emit('pick', {
-      id: '65fe7946-bb26-4a36-9c59-322acdeb072b',
-      name: 'Cebola Roxa',
-      category: { name: 'Hortifrúti' },
-      unit: 'kg',
-      kind: 'raw',
-      correction_factor: '1.17',
-      stock_level: 'ideal',
-      is_active: true,
+describe('RecipeCompositionSection scroll', () => {
+  it('is reached by the keyboard only while the table is wider than its area', async () => {
+    // Verification of the import, finding 5. jsdom lays nothing out: the widths come from here
+    const callbacks: (() => void)[] = []
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: () => void) { callbacks.push(callback) }
+      observe() {}
+      disconnect() {}
     })
-    await flushPromises()
+    const wrapper = mountComposition([])
+    const area = wrapper.get<HTMLElement>('div:has(> table)')
+    const resize = async (scroll: number) => {
+      Object.defineProperty(area.element, 'scrollWidth', { value: scroll, configurable: true })
+      Object.defineProperty(area.element, 'clientWidth', { value: 300, configurable: true })
+      callbacks.forEach((callback) => callback())
+      await nextTick()
+    }
 
-    expect(document.activeElement?.getAttribute('name')).toBe('items[1].gross')
+    await resize(480)
+    expect(area.attributes()).toMatchObject({ tabindex: '0', role: 'group', 'aria-label': 'Composição da ficha' })
+    await resize(300)
+    expect(area.attributes('tabindex')).toBeUndefined()
+    expect(area.attributes('role')).toBeUndefined()
     wrapper.unmount()
+    vi.unstubAllGlobals()
   })
 })

@@ -16,7 +16,7 @@ import {
 import { compareDecimal, formatDecimal } from '@/shared/utils/decimal'
 
 import { divideDecimal } from '../composition'
-import { CONTROL_UNIT_SUFFIXES, UNIT_LABELS } from '../constants'
+import { UNIT_LABELS } from '../constants'
 import { fieldMessage, type RecipeFieldErrors, type RecipeForm } from '../composables/useRecipeForm'
 import { readPortions, RECIPE_LIMITS } from '../schemas/recipe-form.schema'
 import { groupOf } from '../utils'
@@ -30,7 +30,6 @@ const {
   submitted,
   showType = false,
   editing = false,
-  readonly = false,
   canManageCategories,
   currentCategory = null,
   servingContainers = [],
@@ -43,8 +42,6 @@ const {
   showType?: boolean
   /** A saved recipe: the unit of control of a sub-recipe no longer changes (decision 9). */
   editing?: boolean
-  /** The cook reads only (decision 31). */
-  readonly?: boolean
   canManageCategories: boolean
   /** Category of the saved recipe: kept while chosen, even inactive. */
   currentCategory?: { id: string; name: string; is_active: boolean } | null
@@ -65,7 +62,7 @@ const portions = form.useStore((state) => state.values.portions)
  * item 11). A dish has no yield to split (Tech-spec 14). */
 const portionMeasure = computed(() => {
   const count = readPortions(portions.value)
-  const unit = !isFinalDish.value && controlUnit.value && CONTROL_UNIT_SUFFIXES[controlUnit.value]
+  const unit = !isFinalDish.value && controlUnit.value && UNIT_LABELS[controlUnit.value]
   if (count === null || !unit || !yieldQuantity.value || compareDecimal(yieldQuantity.value, '0') <= 0) return null
   const each = divideDecimal(yieldQuantity.value, String(count), 3)
   return each === null ? null : `Cada porção: ${formatDecimal(each)} ${unit}`
@@ -85,21 +82,21 @@ const oldDishYield = computed(() => {
 const texts = computed(() =>
   isFinalDish.value
     ? {
-        description: 'Identificação básica e classificação da receita no cardápio.',
-        name: 'Nome da receita',
+        description: 'Identificação e categoria do prato.',
+        name: 'Nome do prato',
         namePlaceholder: 'Ex: Risoto de Cogumelos Trufado',
         portions: 'Nº de porções',
-        notes: 'Descrição do item (opcional)',
+        notes: 'Descrição (opcional)',
         notesPlaceholder: 'Breve descrição sensorial ou comercial do item para o cardápio e ficha técnica...',
       }
     : {
-        description: 'Identificação básica, lote padrão de preparo e classificação técnica.',
-        name: 'Nome do insumo produzido',
+        description: 'Identificação, categoria e rendimento do lote.',
+        name: 'Nome do preparo',
         namePlaceholder: 'Ex: Molho Pomodoro Rústico Base',
-        portions: 'Nº estimado de porções / doses',
-        notes: 'Descrição do insumo produzido / observações (opcional)',
+        portions: 'Nº de porções do lote',
+        notes: 'Descrição (opcional)',
         notesPlaceholder:
-          'Descrição das características do insumo produzido, notas sobre padrão de lote ou orientações de armazenamento...',
+          'Descrição das características do preparo, notas sobre padrão de lote ou orientações de armazenamento...',
       },
 )
 
@@ -157,7 +154,7 @@ function chooseContainer(option: ComboboxOption | null): void {
       v-if="showType"
       :model-value="recipeType"
       :columns="2"
-      legend="Tipo de receita"
+      legend="Tipo de ficha"
       data-field="recipeType"
       @update:model-value="(value) => value && emit('update:type', value as RecipeType)"
     >
@@ -173,8 +170,8 @@ function chooseContainer(option: ComboboxOption | null): void {
         value="sub_recipe"
         tone="brand"
         emphasis="strong"
-        title="Produção"
-        description="Preparo intermediário: vira um insumo produzido no estoque."
+        title="Preparo"
+        description="Molho, massa ou base: vira um insumo produzido no estoque."
         :icon="CookingPot"
       />
     </BaseOptionCardGroup>
@@ -191,7 +188,6 @@ function chooseContainer(option: ComboboxOption | null): void {
                 autocomplete="off"
                 :maxlength="RECIPE_LIMITS.nameMax"
                 :placeholder="texts.namePlaceholder"
-                :readonly="readonly"
                 @update:model-value="
                   (value) => {
                     field.handleChange(value ?? '')
@@ -203,7 +199,7 @@ function chooseContainer(option: ComboboxOption | null): void {
             </BaseField>
             <!-- Decision 16: the item follows the name of its sub-recipe -->
             <p v-if="editing && !isFinalDish" data-part="rename-hint" class="mt-1.5 text-xs text-text-muted">
-              Renomear a produção também renomeia o insumo produzido.
+              Renomear o preparo também renomeia o insumo no Estoque.
             </p>
           </div>
         </template>
@@ -217,8 +213,7 @@ function chooseContainer(option: ComboboxOption | null): void {
             :model-value="field.state.value"
             :error="message(field.state.meta, 'categoryId')"
             :group="groupOf(recipeType)"
-            :can-manage="canManageCategories && !readonly"
-            :disabled="readonly"
+            :can-manage="canManageCategories"
             :current="currentCategory"
             @update:model-value="
               (value) => {
@@ -237,20 +232,17 @@ function chooseContainer(option: ComboboxOption | null): void {
         :server-errors="serverErrors"
         :submitted="submitted"
         :editing="editing"
-        :readonly="readonly"
         @edited="(field) => emit('edited', field)"
       />
       <div v-else data-field="servingContainer">
-        <BaseField label="Tipo de embalagem (opcional)" :error="serverErrors.servingContainer">
-          <BaseInput v-if="readonly" :model-value="servingContainer" name="servingContainer" readonly />
+        <BaseField label="Recipiente de serviço (opcional)" :error="serverErrors.servingContainer">
           <BaseCombobox
-            v-else
             :model-value="containerChoice"
             :options="containerOptions"
             :search="containerSearch"
             placeholder="Ex: Bowl Porcelana 500ml"
-            hint="Digite o tipo de embalagem."
-            empty-text="Digite o tipo de embalagem."
+            hint="Digite o recipiente."
+            empty-text="Digite o recipiente."
             @update:search="typeContainer"
             @update:model-value="chooseContainer"
           />
@@ -267,13 +259,13 @@ function chooseContainer(option: ComboboxOption | null): void {
         </BaseField>
         <p data-part="dish-yield-hint" class="mt-1.5 text-xs text-text-muted">O rendimento de um prato é sempre o próprio prato.</p>
         <p v-if="oldDishYield" data-part="old-dish-yield" class="mt-1 text-xs text-amber">
-          Este prato foi cadastrado com rendimento de {{ oldDishYield }}. Pratos agora rendem 1 prato; o valor antigo fica
-          só como registro e não entra no custo.
+          Este prato foi cadastrado com rendimento de {{ oldDishYield }}. O valor fica só como registro.
         </p>
       </div>
       <form.Field v-else name="yieldQuantity">
         <template #default="{ field }">
-          <div data-field="yieldQuantity">
+          <!-- normal-case: the unit has one spelling on the screen, "kg" (Tech-spec 37 §6.4) -->
+          <div data-field="yieldQuantity" class="[&_[data-part=suffix]]:normal-case">
             <BaseField label="Rendimento total (lote padrão)" :error="message(field.state.meta, 'yieldQuantity')" required>
               <BaseDecimalInput
                 :model-value="field.state.value"
@@ -281,8 +273,7 @@ function chooseContainer(option: ComboboxOption | null): void {
                 :places="3"
                 fixed
                 placeholder="0,000"
-                :suffix="controlUnit ? CONTROL_UNIT_SUFFIXES[controlUnit] : undefined"
-                :readonly="readonly"
+                :suffix="controlUnit ? UNIT_LABELS[controlUnit] : undefined"
                 :invalid="Boolean(message(field.state.meta, 'yieldQuantity'))"
                 @update:model-value="
                   (value) => {
@@ -306,7 +297,6 @@ function chooseContainer(option: ComboboxOption | null): void {
                 name="portions"
                 inputmode="numeric"
                 maxlength="4"
-                :readonly="readonly"
                 @update:model-value="
                   (value) => {
                     field.handleChange((value ?? '').replace(/\D/g, ''))
@@ -331,7 +321,6 @@ function chooseContainer(option: ComboboxOption | null): void {
               name="description"
               :maxlength="RECIPE_LIMITS.descriptionMax"
               :placeholder="texts.notesPlaceholder"
-              :readonly="readonly"
               @update:model-value="
                 (value) => {
                   field.handleChange(value ?? '')

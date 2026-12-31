@@ -154,7 +154,7 @@ export function cycleNoticeText(lastCompleteAt: string | null, today: string): {
 // --- the rings of the "CMV do ciclo" card (Stock-Count 34 §12) ---------------------------------------
 // Only the geometry is calculated here (fractions of the turn); every value shown is the text of the API.
 
-export type RingTone = 'cmv' | 'stock' | 'unexplained' | 'production' | 'adjustments' | 'losses' | 'others'
+export type RingTone = 'cmv' | 'stock' | 'unexplained' | 'sales' | 'production' | 'adjustments' | 'losses' | 'others'
 
 /** An arc of the ring, as fractions of the turn (0 = 12 o'clock, clockwise). Drawing only. */
 export interface RingArc {
@@ -169,7 +169,7 @@ export interface RingLegendLine {
   key: string
   label: string
   value: string | null
-  tone: RingTone | 'purchases' | 'sales' | 'muted'
+  tone: RingTone | 'purchases' | 'muted'
   /** Below the divider: lowers the CMV, shown with "−" and no arc. */
   reduces: boolean
   /** Shown without its sign ("R$ 510,00"): the cost adjustment; the sign is in the equation (Stock-Count 43). */
@@ -276,8 +276,13 @@ export function cmvComposition(cycle: Cycle): { arcs: RingArc[]; legend: RingLeg
     else if (sign > 0 || key !== 'others') above.push({ key, label, value, tone: key, reduces: false })
     if (sign > 0) slices.push({ key, tone: key, value: Number(value) })
   }
-  // The sales module is off (decision 147): no value and no slice
-  above.push({ key: 'sales', label: 'Vendas', value: null, tone: 'sales', reduces: false })
+  // What the sales expected (sales decision 221): null while they are not read, shown as "–" without a slice
+  above.push({ key: 'sales', label: 'Vendas', value: composition.sales, tone: 'sales', reduces: false })
+  if (composition.sales !== null && compareDecimal(composition.sales, '0') > 0) {
+    // After "Não explicado", the first slice
+    const at = slices[0]?.key === 'unexplained' ? 1 : 0
+    slices.splice(at, 0, { key: 'sales', tone: 'sales', value: Number(composition.sales) })
+  }
 
   // The ring shows what went out; each slice is its share of the positive parts
   const sum = slices.reduce((total, slice) => total + slice.value, 0)

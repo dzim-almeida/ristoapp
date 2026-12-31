@@ -2,7 +2,8 @@
 // "Consumo por insumo" (G01i-1; Stock-Count 32 §10.7) of a closed cycle: what left each item, its value
 // (quantity × average cost) and its share of the CMV of the cycle. Without a cycle it is "Consumo dos itens
 // contados" (G02n): the same rows with no share, because a partial count closes no CMV. Search, type and
-// order filter on the client. No column of sales (decision 147).
+// order filter on the client. With the sales read, what they expected of each item, or why it is not
+// compared (Stock-Count 61 §8.7).
 import { Search, SearchX } from '@lucide/vue'
 import { computed, ref } from 'vue'
 
@@ -12,7 +13,7 @@ import { formatMoney } from '@/shared/utils/decimal'
 import { usePhone } from '../composables/useScreen'
 import type { Cycle } from '../schemas/cmv.schema'
 import type { ReportItem } from '../schemas/report.schema'
-import { cmvShare, percentText, quantityText, REPORT_USE_LABELS } from '../utils'
+import { cmvShare, percentText, quantityText, REPORT_USE_LABELS, salesGapText } from '../utils'
 
 const { items, cycle } = defineProps<{
   items: ReportItem[]
@@ -50,9 +51,13 @@ const rows = computed(() => {
 })
 const filtered = computed(() => search.value.trim() !== '' || kind.value !== null)
 
+// Off, the API sends nothing of sales: a cycle without them, or, without a cycle, no item with them (§3)
+const salesRead = computed(() => (cycle ? cycle.sales !== null : items.some((item) => item.expected !== null || item.sales_gaps.length > 0)))
+
 const columns = computed<TableColumn[]>(() => [
   { key: 'item', label: 'Insumo', sticky: true },
   { key: 'real', label: 'Saída', align: 'end' },
+  ...(salesRead.value ? [{ key: 'expected', label: 'Esperado das vendas', align: 'end' as const }] : []),
   { key: 'value', label: 'Valor', align: 'end' },
   ...(closed.value ? [{ key: 'share', label: '% do CMV', width: 'w-56' }] : []),
 ])
@@ -85,12 +90,17 @@ const share = (item: ReportItem) => (cycle === null || item.cost_missing ? 0 : c
             <span class="flex min-w-0 flex-col">
               <span class="flex flex-wrap items-center gap-2">
                 <span data-part="item-name" class="font-semibold break-words text-text">{{ row.item.name }}</span>
-                <span v-if="row.kind === 'semi_prepared'" data-part="semi-tag" class="rounded-full border border-border bg-surface-subtle px-2 py-0.5 text-2xs font-semibold text-text-body">Semi</span>
+                <span v-if="row.kind === 'semi_prepared'" data-part="semi-tag" class="rounded-full border border-border bg-surface-subtle px-2 py-0.5 text-2xs font-semibold text-text-body">Produzido</span>
               </span>
               <span class="text-xs text-text-muted">{{ row.use ? REPORT_USE_LABELS[row.use] : '—' }}</span>
             </span>
             <span data-part="value" class="shrink-0 font-semibold text-text tabular-nums">{{ row.cost_missing ? 'sem custo' : formatMoney(row.real_value) }}</span>
           </div>
+          <p v-if="salesRead" class="text-sm text-text-muted">
+            Esperado das vendas
+            <span v-if="row.expected !== null" data-part="expected" class="font-medium text-text tabular-nums">{{ quantityText(row.expected, row.unit) }}</span>
+            <span v-else data-part="expected" class="text-text">— <span class="text-xs text-text-muted">{{ salesGapText(row.sales_gaps[0]) }}</span></span>
+          </p>
           <div class="flex items-center gap-3 text-sm">
             <span class="shrink-0 text-text-muted">Saída <span data-part="real" class="font-medium text-text tabular-nums">{{ quantityText(row.real, row.unit) }}</span></span>
             <template v-if="closed">
@@ -106,13 +116,20 @@ const share = (item: ReportItem) => (cycle === null || item.cost_missing ? 0 : c
         <span class="flex flex-col">
           <span class="flex flex-wrap items-center gap-2">
             <span data-part="item-name" class="font-semibold text-text">{{ row.item.name }}</span>
-            <span v-if="row.kind === 'semi_prepared'" data-part="semi-tag" class="rounded-full border border-border bg-surface-subtle px-2 py-0.5 text-2xs font-semibold text-text-body">Semi</span>
+            <span v-if="row.kind === 'semi_prepared'" data-part="semi-tag" class="rounded-full border border-border bg-surface-subtle px-2 py-0.5 text-2xs font-semibold text-text-body">Produzido</span>
           </span>
           <span class="text-xs text-text-muted">{{ row.use ? REPORT_USE_LABELS[row.use] : '—' }}</span>
         </span>
       </template>
       <template #cell-real="{ row }">
         <span data-part="real" class="font-medium text-text tabular-nums">{{ quantityText(row.real, row.unit) }}</span>
+      </template>
+      <template #cell-expected="{ row }">
+        <span v-if="row.expected !== null" data-part="expected" class="font-medium text-text tabular-nums">{{ quantityText(row.expected, row.unit) }}</span>
+        <span v-else data-part="expected" class="flex flex-col items-end">
+          <span class="text-text">—</span>
+          <span class="text-xs whitespace-normal text-text-muted">{{ salesGapText(row.sales_gaps[0]) }}</span>
+        </span>
       </template>
       <template #cell-value="{ row }">
         <span data-part="value" class="font-semibold text-text tabular-nums">{{ row.cost_missing ? 'sem custo' : formatMoney(row.real_value) }}</span>

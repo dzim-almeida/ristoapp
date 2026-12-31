@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import func, select
 
 from src.modules.inventory.database.model import StockMovement
-from tests.modules.stock_count.conftest import STOCK_COUNT_URL, error, package, start_count, unit
+from tests.modules.stock_count.conftest import STOCK_COUNT_URL, error, package, start_count, submit_count, unit
 
 pytestmark = pytest.mark.anyio
 
@@ -38,7 +38,7 @@ async def counted(client, headers, plan, **body) -> tuple[dict, list[dict]]:
     for row, (_, parts) in zip(items, plan, strict=True):
         if parts is not None:
             await save(client, headers, execution, row, *parts)
-    submitted = await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=headers)
+    submitted = await submit_count(client, headers, execution)
     assert submitted.status_code == 200, submitted.text
     return execution, items
 
@@ -144,7 +144,7 @@ async def test_an_excluded_item_stays_out(client, as_admin, pantry):
         json={"version": 1, "reason": "Fora do estoque hoje"},
         headers=as_admin,
     )
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
+    await submit_count(client, as_admin, execution)
 
     rows = (await result(client, as_admin, execution))["data"]
     excluded = (await client.get(f"{EXECUTIONS_URL}/{execution['id']}/items", params={"status": "excluded"}, headers=as_admin)).json()["data"]
@@ -192,24 +192,29 @@ async def test_filters(client, as_admin, reviewed, db_session):
     assert await names(search="queij") == ["Queijo"]
 
 
-async def test_group_filter(client, as_admin, pantry, make_group):
-    """Case 23 (group)."""
-    first = await make_group("Açougue", items=[pantry["meat"]])
-    second = await make_group("Secos", items=[pantry["rice"]])
+async def test_group_filter(client, as_admin, make_item, make_item_group, make_category):
+    """Case 23 (group): the card is the frozen item group."""
+    meats, dry = await make_item_group(name="Açougue"), await make_item_group(name="Secos")
+    category = await make_category(name="Geral")
+    await make_item(name="Carne", group=meats, category=category)
+    await make_item(name="Arroz", group=dry, category=category)
     data = (
         await client.post(
-            EXECUTIONS_URL, json={"scope": "groups", "group_ids": [str(first.id), str(second.id)], "start": True}, headers=as_admin
+            EXECUTIONS_URL,
+            json={"name": "Contagem de teste", "scope": "item_groups", "item_group_ids": [str(meats.id), str(dry.id)], "start": True},
+            headers=as_admin,
         )
     ).json()["data"]
     items = (await client.get(f"{EXECUTIONS_URL}/{data['id']}/items", headers=as_admin)).json()["data"]
     for row in items:
         await save(client, as_admin, data, row, unit("1", "kg"))
-    await client.post(f"{EXECUTIONS_URL}/{data['id']}/submit", headers=as_admin)
+    await submit_count(client, as_admin, data)
+    dry_card = next(card for card in data["groups"] if card["name"] == "Secos")
 
-    rows = (await result(client, as_admin, data, group_id=data["groups"][1]["id"]))["data"]
+    rows = (await result(client, as_admin, data, group_id=dry_card["id"]))["data"]
 
     assert [row["item"]["name"] for row in rows] == ["Arroz"]
-    assert rows[0]["groups"] == [{"id": data["groups"][1]["id"], "name": "Secos"}]
+    assert rows[0]["groups"] == [{"id": dry_card["id"], "name": "Secos"}]
 
 
 async def test_quantities_in_the_display_unit(client, as_admin, reviewed):
@@ -239,7 +244,7 @@ async def test_the_result_uses_the_recount_reference(client, as_admin, pantry, a
         headers=as_admin,
     )
     await save(client, as_admin, execution, recount.json()["data"], unit("8", "kg"))
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
+    await submit_count(client, as_admin, execution)
 
     [row] = (await result(client, as_admin, execution))["data"]
 
@@ -309,7 +314,7 @@ async def test_events(client, as_admin, reviewed):
     response = await client.get(f"{EXECUTIONS_URL}/{reviewed['execution']['id']}/events", params={"page_size": 1}, headers=as_admin)
 
     data = response.json()
-    assert data["meta"]["total_items"] == 2
+    assert data["meta"]["total_items"] == 3  # started, the card sent and the finalization
     [event] = data["data"]
     assert (event["event_type"], event["actor_name"], event["item"]) == ("submitted", "Admin A", None)
 
@@ -319,7 +324,7 @@ async def test_the_blind_count_before_and_after_submitting(client, as_admin, pan
     execution, items = await start_count(client, as_admin, [pantry["meat"]])
     during = (await client.get(f"{EXECUTIONS_URL}/{execution['id']}/items", headers=as_admin)).json()
     await save(client, as_admin, execution, items[0], unit("8", "kg"))
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
+    await submit_count(client, as_admin, execution)
 
     after = (await result(client, as_admin, execution))["data"][0]
 
@@ -368,11 +373,11 @@ async def test_only_the_validation_writes_the_ledger(client, as_admin, admin_a, 
     await client.get(f"{url}/result/summary", headers=as_admin)
     recount = await client.post(f"{url}/items/{items[0]['id']}/recount", json={"version": 2, "reason": "Conferir de novo"}, headers=as_admin)
     await save(client, as_admin, execution, recount.json()["data"], unit("9", "kg"))
-    await client.post(f"{url}/submit", headers=as_admin)
+    await submit_count(client, as_admin, execution)
     unwritten = await db_session.scalar(lines)
     body = {"purchases_attested": True, "causes": [{"item_id": items[0]["id"], "cause": "waste"}]}
     validated = await client.post(f"{url}/validate", json=body, headers=as_admin)
-    correction = await client.post(f"{url}/corrections", json={}, headers=as_admin)
+    correction = await client.post(f"{url}/corrections", json={"name": "Corretiva"}, headers=as_admin)
     await client.get(f"{url}/events", headers=as_admin)
 
     assert (validated.status_code, correction.status_code) == (200, 201)

@@ -33,6 +33,36 @@ export const cycleCompositionSchema = z.object({
   losses: decimalTextSchema,
   others: decimalTextSchema,
   surpluses: decimalTextSchema,
+  /** What the sales expected of the raw items; null without comparison. */
+  sales: decimalTextSchema.nullable().default(null),
+})
+
+const salesPostingSchema = z.object({ id: z.string(), code: z.string(), period_start: daySchema, period_end: daySchema })
+
+/** Why a cycle has or has no CMV % (Stock-Count 60 §5). */
+export const cycleSalesSchema = z.object({
+  /** The days of sales of the cycle; null while a closing has no confirmed day. */
+  start: daySchema.nullable(),
+  end: daySchema.nullable(),
+  /** Every reason at once, in the order of the API; empty = there is a CMV %. A new one is no error. */
+  reasons: z.array(z.string()),
+  unconfirmed_closings: z.array(codeRefSchema),
+  missing_days: z.array(z.object({ start: daySchema, end: daySchema })),
+  crossing_postings: z.array(salesPostingSchema),
+  overlaps: z.array(z.object({ first: salesPostingSchema, second: salesPostingSchema })),
+  postings_without_value: z.array(salesPostingSchema),
+  /** Revenue of part of the products, not confirmed yet; absent in an API before Stock-Count 68. */
+  postings_incomplete_value: z.array(salesPostingSchema).default([]),
+  covered_percent: decimalTextSchema.nullable(),
+})
+
+/** Over the cycles with a reliable revenue only, the same ones in every field (decision 222). */
+export const periodSalesSchema = z.object({
+  cycles_used: z.number().int(),
+  cmv: decimalTextSchema.nullable(),
+  revenue: decimalTextSchema.nullable(),
+  cmv_percent: decimalTextSchema.nullable(),
+  covered_percent: decimalTextSchema.nullable(),
 })
 
 /** Why a closed cycle changed after it was validated (Q2A). */
@@ -66,9 +96,11 @@ export const cycleSchema = z.object({
   partial_counts: z.number().int(),
   /** Oldest first; empty = never revised. */
   revisions: z.array(cycleRevisionSchema),
-  /** Always null while the comparison with sales is off (147); the screen does not show them. */
+  /** Null while the comparison with sales is off or not reliable. */
   revenue: decimalTextSchema.nullable(),
   cmv_percent: decimalTextSchema.nullable(),
+  /** Null while the sales are not read; absent on an older API. */
+  sales: cycleSalesSchema.nullable().default(null),
 })
 
 /** A cycle with an item without measurement: never a value (146). */
@@ -85,6 +117,7 @@ export const cmvCyclesSchema = z.object({
   total: decimalTextSchema.nullable(),
   cycles: z.array(cycleSchema),
   incomplete: z.array(incompleteCycleSchema),
+  sales: periodSalesSchema.nullable().default(null),
 })
 
 export const cycleItemSchema = z.object({
@@ -110,6 +143,9 @@ export type CycleEnd = z.infer<typeof cycleEndSchema>
 export type CycleParts = z.infer<typeof cyclePartsSchema>
 export type CycleComposition = z.infer<typeof cycleCompositionSchema>
 export type CycleRevision = z.infer<typeof cycleRevisionSchema>
+export type SalesPosting = z.infer<typeof salesPostingSchema>
+export type CycleSales = z.infer<typeof cycleSalesSchema>
+export type PeriodSales = z.infer<typeof periodSalesSchema>
 export type Cycle = z.infer<typeof cycleSchema>
 export type IncompleteCycle = z.infer<typeof incompleteCycleSchema>
 export type CmvCycles = z.infer<typeof cmvCyclesSchema>

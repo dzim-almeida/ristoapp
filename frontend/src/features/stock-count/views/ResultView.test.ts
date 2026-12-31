@@ -10,7 +10,7 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from '../constants'
-import { EVENTS, executionInProgress, executionItem, ITEM_LABELS, ITEM_LOTS, NOW, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SEMI_ITEM } from '../test-support/fixtures'
+import { EVENTS, executionInProgress, executionItem, executionWithCards, executionWithoutCards, ITEM_LABELS, ITEM_LOTS, NOW, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SALES_DAY, SEMI_ITEM } from '../test-support/fixtures'
 import { stockCountService } from '../service'
 import { mockScreenWidth } from '../test-support/test-screen'
 import { LATER_ROUTES, signIn } from '../test-support/test-utils'
@@ -58,7 +58,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function mountView(execution: Execution | Error, role: Role = 'admin', options: { items?: ResultItem[]; summary?: ResultSummary; query?: string } = {}) {
+async function mountView(execution: Execution | Error, role: Role = 'admin', options: { items?: ResultItem[]; summary?: ResultSummary; query?: string; state?: Record<string, string> } = {}) {
   signIn(role)
   const admin = role === 'admin'
   if (execution instanceof Error) vi.spyOn(stockCountService, 'getExecution').mockRejectedValue(execution)
@@ -74,7 +74,8 @@ async function mountView(execution: Execution | Error, role: Role = 'admin', opt
       ...LATER_ROUTES.filter((record) => record.name !== RESULT_ROUTE_NAME),
     ],
   })
-  await router.push(`/contagem/execucoes/${COMPLETED.id}/resultado${options.query ?? ''}`)
+  const url = `/contagem/execucoes/${COMPLETED.id}/resultado${options.query ?? ''}`
+  await router.push(options.state ? { path: url, state: options.state } : url)
   wrapper = mount(
     { render: () => h(BaseTooltipProvider, () => h(RouterView)) },
     {
@@ -113,7 +114,7 @@ describe('ResultView', () => {
     // Stock-Count 12 · case 22
     await mountView(COMPLETED)
 
-    expect(wrapper!.get('h1').text()).toBe('Bebidas e Bar')
+    expect(wrapper!.get('h1').text()).toBe('Câmara fria — sexta')
     expect(wrapper!.get('[data-part="code"]').text()).toBe('CT-0031')
     // Stock-Count 20 · case 7: the validation wrote off the stock
     expect(wrapper!.get('[data-part="result-message"]').text()).toBe('Validada por Carlos André em 24/11 às 10:02. O estoque foi baixado.')
@@ -159,6 +160,23 @@ describe('ResultView', () => {
     expect(wrapper!.text()).not.toContain('R$')
   })
 
+  it('shows the cards of a validated count, kept as history even when reversed (Stock-Count 58 · decision 197)', async () => {
+    const validated = executionWithCards({ status: 'completed', validated_at: '2026-11-24T13:02:00Z', validated_by_name: 'Carlos André' })
+    await mountView(validated)
+    expect(wrapper!.findAll('[data-part="summary-card"]')).toHaveLength(3)
+    expect(wrapper!.text()).toContain('Enviado por Carla Lima')
+    wrapper!.unmount()
+
+    await mountView({ ...validated, reversed_at: '2026-11-25T12:00:00Z', reversed_by_name: 'Carla Lima', reversal_reason: 'Validada com a compra errada.' })
+    expect(wrapper!.findAll('[data-part="summary-card"]')).toHaveLength(3)
+  })
+
+  it('has no block of cards in an old count without responsibles, and filters by group (Stock-Count 58 · case 20)', async () => {
+    await mountView(executionWithoutCards({ status: 'completed', validated_at: '2026-11-24T13:02:00Z', validated_by_name: 'Carlos André' }))
+    expect(wrapper!.find('[data-part="cards-summary"]').exists()).toBe(false)
+    expect(wrapper!.findAllComponents(BaseSelect).some((select) => select.props('label') === 'Filtrar por grupo')).toBe(true)
+  })
+
   it('never writes R$ for the stockist', async () => {
     // Stock-Count 12 · case 26
     await mountView(COMPLETED, 'stockist')
@@ -170,6 +188,8 @@ describe('ResultView', () => {
     // Stock-Count 12 · case 27
     await mountView(executionInProgress({ status, submitted_at: null }))
     expect(wrapper!.text()).toContain('Resultado ainda não disponível')
+    // Stock-Count 58 · case 21
+    expect(wrapper!.text()).toContain('O resultado só aparece depois que a contagem é finalizada. Os responsáveis enviam os grupos e o administrador finaliza a contagem.')
     await wrapper!.findAll('button').find((button) => button.text() === 'Voltar ao progresso')!.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.name).toBe(EXECUTION_ROUTE_NAME)
@@ -362,6 +382,13 @@ describe('ResultView · the closing and its late count (Stock-Count 32 §10.4)',
   const CLOSING = { ...COMPLETED, kind: 'closing' as const, closing_missing_items: 2 }
   const LATE = executionInProgress({ id: '7d8e9f0a-1b2c-4d3e-8f4a-5b6c7d8e9f0a', kind: 'late', code: 'CT-0037', closing: { id: COMPLETED.id, code: COMPLETED.code } })
   const button = (text: string) => wrapper!.findAll('button').find((node) => node.text() === text)
+  // The late count needs a name (Stock-Count 55 §8.8)
+  const typeName = async (text: string) => {
+    const input = dialog().querySelector<HTMLInputElement>('input[placeholder^="Ex.: Câmara"]')!
+    input.value = text
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushPromises()
+  }
 
   it('says "Faltam 2 insumos sem medição" and creates the late count from "Contar os que faltaram" (case 08)', async () => {
     vi.spyOn(stockCountService, 'createLateCount').mockResolvedValue(LATE)
@@ -369,9 +396,10 @@ describe('ResultView · the closing and its late count (Stock-Count 32 §10.4)',
     expect(wrapper!.get('[data-part="closing-status"]').text()).toContain('Faltam 2 insumos sem medição')
     button('Contar os que faltaram')!.trigger('click')
     await flushPromises()
+    await typeName('Tardia — sexta')
     dialogButton('Criar contagem tardia').click()
     await flushPromises()
-    expect(stockCountService.createLateCount).toHaveBeenCalledWith(COMPLETED.id, { responsible_id: '99999999-9999-4999-8999-999999999999', modality: 'blind', start: false })
+    expect(stockCountService.createLateCount).toHaveBeenCalledWith(COMPLETED.id, { name: 'Tardia — sexta', responsible_id: '99999999-9999-4999-8999-999999999999', modality: 'blind', start: false })
     expect(router.currentRoute.value.name).toBe(EXECUTION_ROUTE_NAME)
   })
 
@@ -396,6 +424,7 @@ describe('ResultView · the closing and its late count (Stock-Count 32 §10.4)',
     await mountView(CLOSING)
     button('Contar os que faltaram')!.trigger('click')
     await flushPromises()
+    await typeName('Tardia')
     dialogButton('Criar contagem tardia').click()
     await flushPromises()
     expect(dialog().textContent).toContain('Sal grosso')
@@ -426,5 +455,40 @@ describe('ResultView on a phone (Stock-Count 13)', () => {
     expect(wrapper!.findAll('[data-part="card"]').length).toBeGreaterThan(0)
     expect(wrapper!.text().replace('Valores em R$ e custos aparecem só para o administrador.', '')).not.toContain('R$')
     expect(wrapper!.text()).not.toContain('Valor est.')
+  })
+})
+
+describe('ResultView, the day of sales (Stock-Count 61 · case 12)', () => {
+  const CLOSING = { ...COMPLETED, sales_day: SALES_DAY }
+  const card = () => wrapper!.find('[data-part="sales-day-card"]')
+  const dialog = () => document.querySelector('[role="dialog"]')
+
+  it('shows the card of a closing to the admin only, and nothing without the day', async () => {
+    await mountView(CLOSING)
+    expect(card().exists()).toBe(true)
+    expect(dialog()).toBeNull()
+    wrapper!.unmount()
+    await mountView(CLOSING, 'stockist')
+    expect(card().exists()).toBe(false)
+    wrapper!.unmount()
+    await mountView(COMPLETED)
+    expect(card().exists()).toBe(false)
+  })
+
+  it('saves the day from the dialog, with the notice', async () => {
+    const save = vi.spyOn(stockCountService, 'setSalesDay').mockResolvedValue(CLOSING)
+    await mountView(CLOSING)
+    await card().get('button').trigger('click')
+    await flushPromises()
+    ;[...dialog()!.querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Salvar')!.click()
+    await flushPromises()
+    expect(save).toHaveBeenCalledWith(COMPLETED.id, '2026-11-23')
+    expect(dialog()).toBeNull()
+    expect(wrapper!.text()).toContain('Dia de vendas salvo.')
+  })
+
+  it('opens the dialog when a reason of the CMV % leads here', async () => {
+    await mountView(CLOSING, 'admin', { state: { action: 'sales-day' } })
+    expect(dialog()!.textContent).toContain('Confirmar o dia de vendas')
   })
 })

@@ -81,7 +81,7 @@ describe('RecipeCategoriesView', () => {
     expect(wrapper!.get('h1').text()).toBe('Categorias de Ficha')
     expect(wrapper!.text()).not.toContain('Módulo culinário')
     expect(wrapper!.text()).toContain(
-      'Organize as fichas técnicas do cardápio. Categorias com fichas vinculadas podem ser inativadas, mas não excluídas.',
+      'Organize as fichas técnicas. Categorias com fichas vinculadas podem ser inativadas, mas não excluídas.',
     )
     expect(button('Nova Categoria')).toBeDefined()
     expect(button('Vincular existente')).toBeDefined()
@@ -136,9 +136,9 @@ describe('RecipeCategoriesView', () => {
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ group: 'dish', search: 'mas' }))
     // The tabs carry the name alone: the counts are in the limit alert, not in the tabs
     expect(tab('Pratos').text()).toBe('Pratos')
-    expect(tab('Produção').text()).toBe('Produção')
+    expect(tab('Preparos').text()).toBe('Preparos')
 
-    await tab('Produção').trigger('click')
+    await tab('Preparos').trigger('click')
     await flushPromises()
 
     expect(router.currentRoute.value.query).toEqual({ busca: 'mas', grupo: 'producao' })
@@ -151,7 +151,7 @@ describe('RecipeCategoriesView', () => {
     await mountView('/fichas-tecnicas/categorias?grupo=producao')
 
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ group: 'production' }))
-    expect(wrapper!.text()).toContain('Nenhuma categoria em Produção')
+    expect(wrapper!.text()).toContain('Nenhuma categoria em Preparos')
     expect(wrapper!.text()).not.toContain('Usar categorias sugeridas')
   })
 
@@ -184,7 +184,7 @@ describe('RecipeCategoriesView', () => {
     expect(button('Nova Categoria')!.attributes('disabled')).toBeDefined()
     expect(button('Vincular existente')!.attributes('disabled')).toBeDefined()
 
-    await tab('Produção').trigger('click')
+    await tab('Preparos').trigger('click')
     await flushPromises()
 
     expect(wrapper!.text()).not.toContain('Limite de 15 categorias')

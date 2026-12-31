@@ -8,7 +8,8 @@ import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { recipeKeys } from '../constants'
-import type { ConservationModeOption, Recipe } from '../types'
+import { recipesService } from '../service'
+import type { ConservationModeOption, FinalDishFinancials, Recipe, SingleDishPreview } from '../types'
 import RecipeFormView from './RecipeFormView.vue'
 
 const PRATOS = { id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d71', name: 'Pratos Principais', is_active: true }
@@ -34,6 +35,24 @@ const line = (index: number, name: string, fields: { gross: string; net: string;
   missing_cost: false,
 })
 
+const DISH_FINANCIALS: FinalDishFinancials = {
+  ingredients_cost: '7.73',
+  cost_per_portion: '7.73',
+  labor_cost: '3.50',
+  additional_costs: '1.80',
+  other_fees: '1.20',
+  consolidated_cost: '14.23',
+  consolidated_cost_per_portion: '14.23',
+  markup: '2.80',
+  suggested_price: '39.84',
+  menu_price: '42.00',
+  profit: '27.77',
+  margin_percent: '66.1',
+  margin_band: 'target',
+  cmv_percent: '18.4',
+  health: 'profitable',
+}
+
 // The risotto of the Figma (398:493), fictitious data
 const RECIPE: Recipe = {
   id: RECIPE_ID,
@@ -58,23 +77,7 @@ const RECIPE: Recipe = {
   steps: [{ position: 1, text: 'Em uma panela de fundo grosso, aqueça o azeite e refogue a cebola até ficar translúcida.' }],
   shelf_lives: [],
   missing_cost: false,
-  financials: {
-    ingredients_cost: '7.73',
-    cost_per_portion: '7.73',
-    labor_cost: '3.50',
-    additional_costs: '1.80',
-    other_fees: '1.20',
-    consolidated_cost: '14.23',
-    consolidated_cost_per_portion: '14.23',
-    markup: '2.80',
-    suggested_price: '39.84',
-    menu_price: '42.00',
-    profit: '27.77',
-    margin_percent: '66.1',
-    margin_band: 'target',
-    cmv_percent: '18.4',
-    health: 'profitable',
-  },
+  financials: DISH_FINANCIALS,
   created_at: '2026-10-22T15:00:00Z',
   updated_at: '2026-10-22T15:00:00Z',
 }
@@ -155,7 +158,8 @@ const SUB_RECIPE: Recipe = {
 function filledClient(recipe: Recipe): QueryClient {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
   client.setQueryData(recipeKeys.recipe(RECIPE_ID), recipe)
-  client.setQueryData(recipeKeys.categoryOptions, [{ id: PRATOS.id, name: PRATOS.name }])
+  const group = recipe.recipe_type === 'final_dish' ? 'dish' : 'production'
+  client.setQueryData([...recipeKeys.categoryOptions, group], [{ id: recipe.category.id, name: recipe.category.name }])
   client.setQueryData(recipeKeys.servingContainers, ['Bowl Porcelana 500ml', 'Prato raso 28 cm'])
   client.setQueryData(recipeKeys.conservationModeOptions, MODES)
   return client
@@ -180,6 +184,7 @@ function useRecipesRoutes(): void {
     ['/fichas-tecnicas/nova', 'ficha-tecnica-nova'],
     ['/fichas-tecnicas/modos-conservacao', 'fichas-tecnicas-modos-conservacao'],
     ['/fichas-tecnicas/:recipeId', 'ficha-tecnica'],
+    ['/fichas-tecnicas/:recipeId/editar', 'ficha-tecnica-editar'],
   ] as const) {
     if (!router.hasRoute(name)) router.addRoute({ path, name, component: { render: () => null } })
   }
@@ -220,18 +225,94 @@ function screen(role: Role, recipeId: string | undefined, recipe: Recipe = RECIP
 }
 
 export const NewFinalDish = screen('admin', undefined)
+/** An old recipe: "Outros valores" is a part of the total (Tech-spec 37 §6.1). */
 export const Edition = screen('admin', RECIPE_ID)
-export const Inactive = screen('stockist', RECIPE_ID, { ...RECIPE, is_active: false })
-/** The cook's answer has no cost nor stock level (count decision 137, Tech-spec 19). */
-const forCook = (recipe: Recipe): Recipe => ({
-  ...recipe,
-  financials: null,
-  items: recipe.items.map(({ inventory_item: { stock_level: _level, ...item }, ...line }) => ({ ...line, inventory_item: item, cost: null })),
+/** An ingredient without cost: the alert names it and no result is shown (review R1). */
+export const IncompleteCost = screen('admin', RECIPE_ID, {
+  ...RECIPE,
+  missing_cost: true,
+  items: RECIPE.items.map((item, index) => (index === 1 ? { ...item, cost: '0.00', missing_cost: true } : item)),
+  financials: {
+    ...DISH_FINANCIALS,
+    ingredients_cost: '3.53',
+    cost_per_portion: '3.53',
+    other_fees: '0.00',
+    consolidated_cost: '8.83',
+    consolidated_cost_per_portion: '8.83',
+    suggested_price: null,
+    profit: null,
+    margin_percent: null,
+    margin_band: null,
+    cmv_percent: null,
+    health: null,
+  },
 })
-
-export const Cook = screen('cook', RECIPE_ID, forCook(RECIPE))
+/** CMV and margin disagree: a sentence says why (review R7). */
+export const OppositeBands = screen('admin', RECIPE_ID, {
+  ...RECIPE,
+  financials: {
+    ...DISH_FINANCIALS,
+    labor_cost: '0.00',
+    additional_costs: '0.00',
+    other_fees: '0.00',
+    consolidated_cost: '7.73',
+    consolidated_cost_per_portion: '7.73',
+    suggested_price: '21.64',
+    menu_price: '20.34',
+    profit: '12.61',
+    margin_percent: '62.0',
+    cmv_percent: '38.0',
+    health: 'alert',
+  },
+})
+export const Inactive = screen('stockist', RECIPE_ID, { ...RECIPE, is_active: false })
 export const SubRecipeEdition = screen('admin', RECIPE_ID, SUB_RECIPE)
 /** An old sub-recipe without shelf life: the block asks for a mode (decision 56). */
 export const SubRecipeWithoutShelfLife = screen('admin', RECIPE_ID, { ...SUB_RECIPE, shelf_lives: [] })
-/** Without the badge nor "Ver insumo no estoque" (Tech-spec 19). */
-export const SubRecipeCook = screen('cook', RECIPE_ID, forCook(SUB_RECIPE))
+
+// --- dish with several portions (Tech-spec 30, frames 08 and 09), fictitious data -------------------
+
+const OF_FOUR: Recipe = {
+  ...RECIPE,
+  code: 'REC-018',
+  name: 'Escondidinho de Carne',
+  yield_quantity: '1.000',
+  yield_unit: 'un',
+  portions: 4,
+  financials: { ...RECIPE.financials, labor_cost: '12.00', additional_costs: '0.00', other_fees: '3.00' } as Recipe['financials'],
+}
+const DIVIDED: SingleDishPreview = {
+  portions: 4,
+  items: [
+    { name: 'Carne seca', unit_before: 'g', gross_before: '800.000', unit_after: 'g', gross_after: '200.000' },
+    { name: 'Mandioca', unit_before: 'kg', gross_before: '1.200', unit_after: 'kg', gross_after: '0.300' },
+    { name: 'Queijo coalho', unit_before: 'g', gross_before: '200.000', unit_after: 'g', gross_after: '50.000' },
+  ],
+  before: { labor_cost: '12.00', additional_costs: '0.00', other_fees: '3.00', cost_per_dish: '14.20' },
+  after: { labor_cost: '3.00', additional_costs: '0.75', other_fees: '0.00', cost_per_dish: '14.20' },
+}
+
+/** The preview is answered here: the story never calls the API. */
+function answering(preview: SingleDishPreview, label: string): Pick<Story, 'beforeEach' | 'play'> {
+  return {
+    beforeEach: () => {
+      const original = recipesService.previewSingleDish
+      recipesService.previewSingleDish = async () => preview
+      return () => {
+        recipesService.previewSingleDish = original
+      }
+    },
+    play: async ({ canvas, userEvent }) => {
+      await userEvent.click(await canvas.findByRole('button', { name: label }))
+    },
+  }
+}
+
+export const SeveralPortions = screen('admin', RECIPE_ID, OF_FOUR)
+/** An old yield: the expected consumption is not 4 times larger. */
+export const SeveralPortionsOldYield = screen('stockist', RECIPE_ID, { ...OF_FOUR, yield_quantity: '4.000' })
+export const DivideDish: Story = { ...screen('admin', RECIPE_ID, OF_FOUR), ...answering(DIVIDED, 'São de 4: dividir por 4') }
+export const KeepQuantities: Story = {
+  ...screen('admin', RECIPE_ID, OF_FOUR),
+  ...answering({ ...DIVIDED, after: { ...DIVIDED.before, cost_per_dish: '56.80' } }, 'Já são de 1 prato'),
+}

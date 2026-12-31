@@ -212,9 +212,34 @@ Decisões e ordem no [acordo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) e 
 | [Inventory 63 — Prévia e confirmação da troca](./completed/SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md) | Backend | Concluída (2026-12-23) | `POST /items/{id}/unit-change` e a prévia; sai o `base-unit-change`; testes de estresse |
 | [Inventory 64 — "Trocar unidade de medida" (frontend)](./completed/SPEC-64-FRONT-UNIT-CHANGE-INVENTORY.md) | Frontend | Concluída (2026-12-23) | Aviso com campos, conferência das fichas, insumo antigo travado e recadastro dos fardos |
 
-## 13. Série do Painel, lote 1
+## 12. Série da remodelagem da contagem
 
-Leituras e dados que o [Painel](../../docs/dashboard/ARQUITETURA.md) vai usar. Escritas e aprovadas em 2026-12-27. Ordem do lote: Tech-spec 24 → Sales 23 → Sales 24 (primeiras, porque o custo na venda só vale daqui para frente) → Inventory 66, Inventory 67 e Production 27, sem dependência entre si. A seção 12 e a Inventory 65 estão no PR 55.
+Do [acordo da remodelagem da contagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) (decisão 186). O índice da série está no [índice do `stock-count`](../stock-count/README.md).
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Inventory 65 — Leituras públicas dos insumos contáveis por grupo de insumo](./completed/SPEC-65-GROUP-COUNTABLE-READS-INVENTORY.md) | Backend | Concluída (2026-12-21) | `get_group_refs` e `list_countable_item_ids_of_groups` no `public.py`, para a parcial por grupo de insumo (Stock-Count 52) |
+
+## 13. Série da importação de pratos e produções
+
+Do [acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md). O índice da série está no [índice do `tech-spec`](../tech-spec/README.md). As Inventory 66 e 67 são da série do Painel (seção 15).
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Inventory 68 — Limites opcionais no produzido e catálogos](./completed/SPEC-68-RECIPE-IMPORT-CONTRACT-INVENTORY.md) | Backend | Concluída (2026-12-30) | `SemiPreparedRequest` sem limites obrigatórios; `get_item_catalog` e `get_conservation_mode_catalog` |
+
+## 14. Série da revisão das fichas técnicas
+
+Do [acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) e da [ADR-005](../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md). Ordem no [roteiro](../tech-spec/ROTEIRO-REVISAO-FICHAS.md).
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Inventory 69 — Excluir o insumo produzido pelo contrato público](./completed/SPEC-69-DELETE-SEMI-PREPARED-INVENTORY.md) | Backend | Concluída (2026-12-30) | `delete_semi_prepared` e a trava exclusiva no `public.py`, para a exclusão de ficha |
+| [Inventory 70 — "Preparo" no backend](./completed/SPEC-70-PREPARO-NAMING-INVENTORY.md) | Backend | Concluída (2026-12-30) | Grupo de sistema "Preparos" em todas as empresas (migração de dados) e mensagens alinhadas |
+
+## 15. Série do Painel, lote 1
+
+Leituras e dados que o [Painel](../../docs/dashboard/ARQUITETURA.md) vai usar. Escritas e aprovadas em 2026-12-27. Ordem do lote: Tech-spec 24 → Sales 23 → Sales 24 (primeiras, porque o custo na venda só vale daqui para frente) → Inventory 66, Inventory 67 e Production 27, sem dependência entre si.
 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|

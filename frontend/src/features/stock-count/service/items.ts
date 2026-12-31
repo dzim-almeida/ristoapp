@@ -73,8 +73,29 @@ export const itemsService = {
     return executionEnvelope.parse(data).data
   },
 
-  async submitExecution(id: string): Promise<Execution> {
-    const { data } = await http.post<unknown>(`/stock-count/executions/${id}/submit`)
+  /** The admin's finalization (decision 193): same route as the old submission. The last day of sales goes
+   * only when the screen showed it; null is "confirm later" (Stock-Count 59). */
+  async finalizeExecution(id: string, lastSalesDay?: string | null): Promise<Execution> {
+    const url = `/stock-count/executions/${id}/submit`
+    const { data } = lastSalesDay === undefined ? await http.post<unknown>(url) : await http.post<unknown>(url, { last_sales_day: lastSalesDay })
+    return executionEnvelope.parse(data).data
+  },
+
+  /** Confirms or corrects the last day of sales of a finalized closing (Stock-Count 59). */
+  async setSalesDay(id: string, lastSalesDay: string): Promise<Execution> {
+    const { data } = await http.patch<unknown>(`/stock-count/executions/${id}/sales-day`, { last_sales_day: lastSalesDay })
+    return executionEnvelope.parse(data).data
+  },
+
+  /** The card submission (Stock-Count 50 §4.2): the count stays in progress. */
+  async submitCard(executionId: string, cardId: string): Promise<Execution> {
+    const { data } = await http.post<unknown>(`/stock-count/executions/${executionId}/cards/${cardId}/submit`)
+    return executionEnvelope.parse(data).data
+  },
+
+  /** Reassign a card, or assume it with one's own id (Stock-Count 51 §4.2, decision 196). */
+  async assignCard(executionId: string, cardId: string, responsibleId: string): Promise<Execution> {
+    const { data } = await http.post<unknown>(`/stock-count/executions/${executionId}/cards/${cardId}/assign`, { responsible_id: responsibleId })
     return executionEnvelope.parse(data).data
   },
 

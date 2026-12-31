@@ -123,17 +123,24 @@ async def rounds_of_item(
 
 
 async def list_events(
-    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID, offset: int, limit: int
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    execution_id: uuid.UUID,
+    offset: int,
+    limit: int,
+    hidden: Collection[str] = (),
 ) -> tuple[list[tuple[StockCountEvent, str | None]], int]:
-    """The trail of an execution, newest first, with the name of the item of each event."""
-    base = select(StockCountEvent).where(
-        StockCountEvent.company_id == company_id, StockCountEvent.execution_id == execution_id
-    )
-    total = await session.scalar(select(func.count()).select_from(base.subquery()))
+    """The trail of an execution, newest first, with the name of the item of each event. `hidden` types
+    are left out of the page and of the total."""
+    where = [StockCountEvent.company_id == company_id, StockCountEvent.execution_id == execution_id]
+    if hidden:
+        where.append(StockCountEvent.event_type.not_in(list(hidden)))
+    total = await session.scalar(select(func.count()).select_from(select(StockCountEvent).where(*where).subquery()))
     stmt = (
         select(StockCountEvent, StockCountItem.item_name)
         .outerjoin(StockCountItem, StockCountItem.id == StockCountEvent.count_item_id)
-        .where(StockCountEvent.company_id == company_id, StockCountEvent.execution_id == execution_id)
+        .where(*where)
         .order_by(StockCountEvent.created_at.desc(), StockCountEvent.id.desc())
         .offset(offset)
         .limit(limit)

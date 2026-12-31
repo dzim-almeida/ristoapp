@@ -139,8 +139,8 @@ async def test_create_semi_prepared_without_initial_stock(db_session, ctx, compa
     # Inventory 47: the system group is created and the item's category ("Bases", Tech-spec 20) linked to it
     assert sorted((row.entity_type, row.action, row.entity_name) for row in await audit_rows(company_a)) == [
         ("category", "create", "Bases"),
-        ("group", "create", "Produção"),
-        ("group", "update", "Produção"),
+        ("group", "create", "Preparos"),
+        ("group", "update", "Preparos"),
         ("item", "create", "Molho Pomodoro"),
     ]
     assert await _lines(db_session, item.id) == []
@@ -219,6 +219,9 @@ async def test_create_semi_prepared_in_liters_and_units(db_session, ctx, unit, b
         {"unit": Unit.ML},
         {"min_stock": Decimal(10), "max_stock": Decimal(10)},
         {"min_stock": Decimal(-1)},
+        # Inventory 68 · case 03: a limit alone is checked too
+        {"min_stock": Decimal(-1), "max_stock": None},
+        {"min_stock": None, "max_stock": Decimal(0)},
         {"initial_quantity": Decimal(-1)},
         {"initial_quantity": Decimal(1), "unit_cost": None},
         {"initial_quantity": Decimal(1), "unit_cost": Decimal("-0.01")},
@@ -228,6 +231,46 @@ async def test_create_semi_prepared_refuses_an_invalid_request(db_session, ctx, 
     """Inventory 12 · case 06 (unit g) and §6.3 step 1."""
     with pytest.raises(InventoryContractError):
         await create_semi_prepared(db_session, ctx, _request(**fields))
+
+
+async def test_create_semi_prepared_without_limits(client, as_admin, db_session, ctx, no_commit):
+    """Inventory 68 · case 01."""
+    info = await create_semi_prepared(db_session, ctx, _request(min_stock=None, max_stock=None))
+
+    item = await db_session.get(InventoryItem, info.id)
+    assert (item.min_stock, item.max_stock) == (None, None)
+    assert (info.min_stock, info.max_stock) == (None, None)
+    summary = await client.get("/api/v1/inventory/items/summary", headers=as_admin)
+    assert summary.json()["data"]["pending_limits"] == 1
+
+
+@pytest.mark.parametrize(
+    ("fields", "expected"),
+    [
+        ({"min_stock": Decimal("1.5"), "max_stock": None}, (Decimal(1500), None)),
+        ({"min_stock": None, "max_stock": Decimal("4.25")}, (None, Decimal(4250))),
+    ],
+)
+async def test_create_semi_prepared_with_one_limit(db_session, ctx, fields, expected):
+    """Inventory 68 · case 02: the informed one in the base unit, the other to be defined."""
+    info = await create_semi_prepared(db_session, ctx, _request(**fields))
+
+    item = await db_session.get(InventoryItem, info.id)
+    assert (item.min_stock, item.max_stock) == expected
+
+
+async def test_limits_left_for_later_are_defined_in_the_stock(client, as_admin, db_session, ctx):
+    """Inventory 68 · case 05."""
+    info = await create_semi_prepared(db_session, ctx, _request(min_stock=None, max_stock=None))
+
+    response = await client.patch(
+        f"/api/v1/inventory/items/{info.id}", json={"min_stock": "2.000", "max_stock": "9.000"}, headers=as_admin
+    )
+
+    assert response.status_code == 200, response.text
+    item = await db_session.get(InventoryItem, info.id)
+    await db_session.refresh(item)
+    assert (item.min_stock, item.max_stock) == (Decimal(2000), Decimal(9000))
 
 
 async def test_rename_semi_prepared(db_session, ctx, company_a, make_item, audit_rows, no_commit):

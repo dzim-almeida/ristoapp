@@ -76,7 +76,7 @@ async def test_the_system_group_takes_no_position(client, as_admin, db_session, 
         await production_group(db_session, count_ctx)
     await create(client, as_admin, "Bebidas")
 
-    assert await positions(db_session, company_a) == {"Produção": None, "Carnes": 1, "Bebidas": 2}
+    assert await positions(db_session, company_a) == {"Preparos": None, "Carnes": 1, "Bebidas": 2}
 
 
 async def test_each_company_starts_at_one(client, as_admin, as_admin_b, db_session, company_a, company_b):
@@ -107,7 +107,7 @@ async def test_the_group_of_an_item_brings_its_position(
     """Case 08."""
     await make_item_group(name="Carnes")
     drinks = await make_item_group(name="Bebidas")
-    system = await make_item_group(name="Produção", is_system=True)
+    system = await make_item_group(name="Preparos", is_system=True)
     water = await make_item(name="Água", group=drinks)
     sauce = await make_item(name="Molho", kind="semi_prepared", group=system)
     other = await make_item(company_b, await make_category(company_b, name="Secos"), name="Arroz")
@@ -116,7 +116,7 @@ async def test_the_group_of_an_item_brings_its_position(
 
     assert refs == {
         water.id: ItemGroupRef(id=drinks.id, name="Bebidas", color_position=drinks.color_position),
-        sauce.id: ItemGroupRef(id=system.id, name="Produção", color_position=None),
+        sauce.id: ItemGroupRef(id=system.id, name="Preparos", color_position=None),
     }
     assert drinks.color_position is not None
 

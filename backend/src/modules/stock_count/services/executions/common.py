@@ -14,6 +14,7 @@ from src.modules.stock_count.database.model import ExecutionStatus
 logger = logging.getLogger(__package__)
 
 RESPONSIBLE_ROLES = (CompanyRole.ADMIN, CompanyRole.STOCKIST)
+CARD_RESPONSIBLE_ROLES = (CompanyRole.ADMIN, CompanyRole.STOCKIST, CompanyRole.COOK)  # decision 189
 RESULT_STATUSES = (ExecutionStatus.AWAITING_VALIDATION.value, ExecutionStatus.COMPLETED.value)
 WORKING_STATUSES = (
     ExecutionStatus.DRAFT.value,

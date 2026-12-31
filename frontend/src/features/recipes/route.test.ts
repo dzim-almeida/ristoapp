@@ -14,6 +14,8 @@ import { useNavigation } from '@/shared/layout/MainLayout/useNavigation'
 import {
   CONSERVATION_MODES_ROUTE_NAME,
   RECIPE_CATEGORIES_ROUTE_NAME,
+  RECIPE_EDIT_ROUTE_NAME,
+  RECIPE_IMPORT_ROUTE_NAME,
   RECIPE_NEW_ROUTE_NAME,
   RECIPE_ROUTE_NAME,
   RECIPES_OVERVIEW_ROUTE_NAME,
@@ -26,6 +28,8 @@ vi.mock('@/shared/layout/MainLayout/MainLayout.vue', () => ({ default: { render:
 vi.mock('./views/RecipesView.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/RecipeCategoriesView.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/ConservationModesView.vue', () => ({ default: { render: () => null } }))
+vi.mock('./views/ImportRecipesView.vue', () => ({ default: { render: () => null } }))
+vi.mock('./views/RecipeDetailView.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/RecipeFormView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/features/auth/views/ForbiddenView.vue', () => ({ default: { render: () => null } }))
 
@@ -164,6 +168,12 @@ describe('recipes routes', () => {
     expect(router.currentRoute.value.name).toBe('forbidden')
   })
 
+  it('names the import "Importar fichas" and denies it to a cook (Tech-spec 29)', () => {
+    const page = recipesRoutes[0]!.children!.find((route) => route.name === RECIPE_IMPORT_ROUTE_NAME)
+
+    expect(page?.meta).toMatchObject({ title: 'Importar fichas', roles: ['admin', 'stockist'] })
+  })
+
   it('opens a recipe for a cook, as "Ficha Técnica" in the breadcrumb', async () => {
     vi.spyOn(authService, 'refresh').mockResolvedValue(session('cook'))
     await router.push('/fichas-tecnicas/11111111-1111-4111-8111-111111111111')
@@ -173,5 +183,36 @@ describe('recipes routes', () => {
     expect(router.currentRoute.value.name).toBe(RECIPE_ROUTE_NAME)
     expect(router.currentRoute.value.params.recipeId).toBe('11111111-1111-4111-8111-111111111111')
     expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Fichas Técnicas', 'Ficha Técnica'])
+  })
+
+  // Tech-spec 38 · case 14
+  it('keeps the name the other modules link to on the detail', async () => {
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('cook'))
+    await router.push({ name: 'ficha-tecnica', params: { recipeId: '11111111-1111-4111-8111-111111111111' } })
+
+    expect(router.currentRoute.value.path).toBe('/fichas-tecnicas/11111111-1111-4111-8111-111111111111')
+  })
+
+  it.each(['admin', 'stockist'] as const)('opens the edition to a %s, as "Editar ficha" beside the detail', async (role) => {
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session(role))
+    await router.push('/fichas-tecnicas/11111111-1111-4111-8111-111111111111/editar')
+
+    expect(router.currentRoute.value.name).toBe(RECIPE_EDIT_ROUTE_NAME)
+    expect(navigation(role).breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Fichas Técnicas', 'Editar ficha'])
+  })
+
+  it('denies the edition to a cook', async () => {
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('cook'))
+    await router.push('/fichas-tecnicas/11111111-1111-4111-8111-111111111111/editar')
+
+    expect(router.currentRoute.value.name).toBe('forbidden')
+  })
+
+  it('never reads "nova" and "importar" as a recipe', async () => {
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('admin'))
+    await router.push('/fichas-tecnicas/nova')
+    expect(router.currentRoute.value.name).toBe(RECIPE_NEW_ROUTE_NAME)
+    await router.push('/fichas-tecnicas/importar')
+    expect(router.currentRoute.value.name).toBe(RECIPE_IMPORT_ROUTE_NAME)
   })
 })

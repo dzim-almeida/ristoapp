@@ -20,7 +20,7 @@ def period(start: date, end: date) -> PostingPeriodIn:
 
 @pytest.mark.parametrize(
     ("start", "end"),
-    [(a_date(10), a_date(16)), (a_date(18), a_date(18)), (a_date(17), a_date(19)), (date(2026, 8, 19), a_date(18))],
+    [(a_date(10), a_date(16)), (a_date(18), a_date(18)), (a_date(17), a_date(18)), (date(2026, 8, 19), a_date(18))],
 )
 def test_valid_periods(start, end):
     """Cases 01, 02, 03 and 07."""
@@ -31,8 +31,8 @@ def test_valid_periods(start, end):
     ("start", "end", "code", "field"),
     [
         (a_date(16), a_date(10), "PERIOD_INVALID", "period_end"),
-        (a_date(10), a_date(20), "PERIOD_INVALID", "period_end"),
-        (a_date(20), a_date(20), "PERIOD_INVALID", "period_start"),
+        (a_date(10), a_date(19), "PERIOD_INVALID", "period_end"),
+        (a_date(19), a_date(19), "PERIOD_INVALID", "period_start"),
         (date(2026, 8, 18), a_date(18), "PERIOD_TOO_LONG", "period_end"),
         (a_date(18), date(2026, 8, 1), "PERIOD_INVALID", "period_end"),
     ],

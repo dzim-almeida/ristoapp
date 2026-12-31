@@ -137,7 +137,7 @@ class ItemGroupRef:
 
     id: uuid.UUID
     name: str
-    color_position: int | None  # None only for the system group (Produção); without a default on purpose
+    color_position: int | None  # None only for the system group (Preparos); without a default on purpose
 
 
 async def get_item_groups(
@@ -150,6 +150,32 @@ async def get_item_groups(
         item_id: ItemGroupRef(id=group_id, name=name, color_position=color_position)
         for item_id, (group_id, name, color_position) in rows.items()
     }
+
+
+async def get_group_refs(
+    session: AsyncSession, ctx: TenantContext, group_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, ItemGroupRef]:
+    """The item groups of the company among the given ids (remodeling decision 186: a partial count
+    by item group refuses an unknown one). Reads only; another company's or unknown ids are absent.
+    The system group (Preparos) is a group like the others."""
+    rows = await repository.get_group_refs(session, company_id=ctx.company_id, group_ids=list(set(group_ids)))
+    return {
+        group_id: ItemGroupRef(id=group_id, name=name, color_position=color_position)
+        for group_id, (name, color_position) in rows.items()
+    }
+
+
+async def list_countable_item_ids_of_groups(
+    session: AsyncSession, ctx: TenantContext, group_ids: Collection[uuid.UUID], *, limit: int
+) -> list[uuid.UUID]:
+    """What a partial count by item group holds (remodeling decision 186): the active items and the
+    inactive ones with a balance of the given groups, CMV or not, by category name then item name.
+    `limit` bounds the answer: the caller asks for its maximum plus one."""
+    if not group_ids:
+        return []
+    return await repository.list_countable_item_ids(
+        session, company_id=ctx.company_id, limit=limit, group_ids=list(set(group_ids))
+    )
 
 
 async def has_cmv_group(session: AsyncSession, ctx: TenantContext) -> bool:

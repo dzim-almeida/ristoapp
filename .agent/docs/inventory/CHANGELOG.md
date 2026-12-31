@@ -2,6 +2,48 @@
 
 > Entradas anteriores a 2026-12-18: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — União da `develop` com a `feat/dashboard` (backend)
+**Módulos afetados:** inventory (backend). Migração de união `3bfe3babe9a6`, sem operação.
+### Corrigido
+- `get_group_refs` devolve também a posição da cor do grupo. Sem isso, abrir contagem por grupo de insumo daria erro depois da união.
+
+## 2026-12-30 — Textos de preparo e "Situação" (Tech-spec 35)
+**Módulos afetados:** inventory (frontend)
+### Alterado
+- Grupo "Preparos": "Insumos produzidos pelos preparos" e "…vêm das fichas de preparo." "Status" vira "Situação" nos filtros de insumos e categorias.
+
+## 2026-12-30 — Inventory 70: o grupo de sistema passa a se chamar "Preparos" (backend)
+**Módulos afetados:** inventory, tech-spec e production (backend). Migração de dados `d953578246e2`.
+### Alterado
+- O grupo de sistema "Produção" vira "Preparos" em todas as empresas; um grupo comum com esse nome vira "Preparos (comprados)". "Preparos" e "Produção" são reservados.
+- Mensagens: "Este insumo vem de um preparo", "Só preparos abrem ordem de produção", "níveis de preparos", "Os insumos ainda não têm custo" e o grupo "Preparos" das categorias de ficha.
+### Atenção na publicação
+- Antes da migração em produção, rodar a consulta da Inventory 70 §6.1 e avisar as empresas listadas.
+
+## 2026-12-30 — Inventory 69: excluir o insumo produzido pelo contrato público (backend)
+**Módulos afetados:** inventory (backend). Sem migração.
+### Adicionado
+- `delete_semi_prepared` e `claim_item_references` no `public.py`, para a exclusão de ficha (Tech-spec 33). Recusa o insumo com qualquer lançamento além de saldo inicial e estorno, lote, contagem ou grupo de contagem.
+
+## 2026-12-30 — Novo insumo com o nome no endereço
+**Módulos afetados:** inventory (frontend).
+### Adicionado
+- `/estoque/insumos/novo?nome=` preenche o nome do insumo. Usado pela importação de fichas ([achado 9](../tech-spec/VERIFICACAO-IMPORTACAO.md)).
+
+## 2026-12-30 — Inventory 68: contrato para a importação de fichas
+**Módulos afetados:** inventory (backend). Sem migração e sem mudança de rota.
+### Adicionado
+- `get_item_catalog` e `get_conservation_mode_catalog` no `public.py`: todos os insumos e todos os modos da empresa, ativos ou não, numa consulta cada, sem saldo e sem custo.
+### Alterado
+- `SemiPreparedRequest` aceita `min_stock` e `max_stock` vazios: o insumo produzido nasce com "limites pendentes". Um limite informado continua conferido.
+### Corrigido
+- Teste da lista por nível (`test_ledger.py`) ainda esperava a ordem anterior à revisão 6 da Inventory 03 e deixava o CI da `develop` vermelho.
+
+## 2026-12-30 — Insumos inativos no fim da lista de estoque (revisão 6 da Inventory 03)
+**Módulos afetados:** inventory (backend). Sem migração.
+### Alterado
+- `GET /items`: os insumos inativos vêm depois de todos os ativos, na ordem por nome e na ordem por nível, contando a lista inteira e não cada página. Na Visão Geral de Estoque, que abre em "Todos os status", eles ficam nas últimas páginas.
+
 ## 2026-12-27 — Inventory 67: compras por insumo e fornecedor e preço de referência (backend)
 **Módulos afetados:** inventory (backend). Sem rota nem migração.
 ### Adicionado
@@ -68,6 +110,16 @@
 - Estornar uma compra anterior ao ajuste mantém o custo ajustado (spec, caso 9), mas o estorno tira a compra pelo custo dela: nesse caso o livro deixa de somar o valor do estoque. Pendência aberta para o usuário (ver o `SUMMARY.md`).
 ### Verificado
 - Suíte do backend inteira (`TEST_DB=local`), `alembic upgrade head` e `alembic check` no Postgres local. `downgrade` não rodado (pede confirmação, `AGENT.md` §6.2).
+
+## 2026-12-21 — Inventory 65: leituras públicas dos insumos contáveis por grupo de insumo (backend)
+**Módulos afetados:** inventory (backend, `public.py`). Sem rota nova.
+### Adicionado
+- `get_group_refs`: id e nome dos grupos de insumo da empresa entre os pedidos (id desconhecido ou de outra empresa fica de fora).
+- `list_countable_item_ids_of_groups`: os insumos contáveis (ativos, ou inativos com saldo) dos grupos pedidos, contem ou não no CMV, por categoria e nome, com `limit`. Base da parcial por grupo de insumo da Stock-Count 52.
+### Alterado
+- `repository.list_countable_item_ids` aceita `group_ids` (padrão `None`: sem mudança de resultado).
+### Corrigido
+- —
 
 ## 2026-12-20 — Inventory 59: fornecedores no cadastro do insumo (frontend)
 **Módulos afetados:** inventory (frontend). Usa a Inventory 58.

@@ -8,6 +8,8 @@
 | Bloqueia     | [Inventory 63](../../inventory/completed/SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md) |
 | Referência   | [Acordo da unidade e do custo](../../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 33 a 35, 38 e 39 |
 
+> **Revisão 2 (2026-12-25) — remodelagem da contagem (ADR-004):** os grupos de contagem e as rotinas não têm mais rota ([Stock-Count 53](./SPEC-53-ARCHIVE-ROUTINES-REMOVE-COUNT-GROUPS-STOCK-COUNT.md)). A troca continua passando os grupos gravados para o insumo novo, porque eles ficam como histórico. Saíram as travas de vínculo das escritas removidas (`groups.py`, `occurrences.py`); as escritas que ficaram mantêm a trava. Os testes criam o grupo direto no banco e a contagem com nome.
+
 > **Revisão 1 (2026-12-23) — implementação:**
 > 1. **Ciclos fechados antes da troca:** a resposta muda no nome, no `item_id` **e na unidade** do insumo (os do novo); nenhum valor em R$ muda. A §9 citava só o nome.
 > 2. **"Já medido" (§6.2):** qualquer rodada marcada recusa, mesmo a substituída por recontagem ou a de item excluído depois.
@@ -15,6 +17,8 @@
 > 4. `lineage.py`: `merge_quantities` recebe também os insumos pedidos (cada um fica na sua unidade), e há mais três funções puras, `spread`, `sum_quantities` e `latest`.
 > 5. O uso em fichas do relatório é lido pelo insumo mais novo: as fichas só têm ele.
 > 6. As consultas da troca ficam em `database/repository/item_replacement.py`, novo; `validation.py` do repository não mudou. A leitura do consumo faz uma consulta a mais (a das ligações).
+
+> **Revisão (2026-12-30):** o esperado das vendas do relatório segue a família do insumo, convertido na unidade do novo ([Stock-Count 60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md)).
 
 ---
 

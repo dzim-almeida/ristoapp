@@ -26,4 +26,24 @@ describe('sales route', () => {
     expect(router.currentRoute.value.name).toBe('vendas-historico')
     expect(router.currentRoute.value.query).toEqual({ aviso: 'divergencias' })
   })
+
+  it.each(['/vendas/novo/pareamento', '/vendas/novo/conferencia'])('sends %s to the one page', async (path) => {
+    // Sales 37 · case 19 (D5)
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', component: { render: () => null }, children: salesRoutes }],
+    })
+
+    await router.push(path)
+
+    expect(router.currentRoute.value.name).toBe('vendas-novo')
+    expect(router.currentRoute.value.path).toBe('/vendas/novo')
+  })
+
+  it('keeps the whole module for the admin, the new posting included', () => {
+    // Sales 37 · case 19: the guard of the parent applies to every child
+    const [route] = salesRoutes
+    expect(route!.meta).toMatchObject({ roles: ['admin'] })
+    expect(route!.children!.every((child) => !child.meta?.roles)).toBe(true)
+  })
 })

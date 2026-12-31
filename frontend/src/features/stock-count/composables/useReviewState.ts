@@ -1,13 +1,14 @@
 import { ref } from 'vue'
 
 import { reviewReasonSchema, type DiscardCause, type ValidateBody } from '../schemas/review-actions.schema'
+import type { ReviewDraft } from '../schemas/review-draft.schema'
 import type { Pending } from '../types'
 
 /** A surplus above the tolerance: entered at the average cost (decision 87) or kept as it is (D3). */
 export type SurplusResolution = { kind: 'entry'; reason: string } | { kind: 'kept' }
 /**
  * A label of the review, by portion: justified (a used label), reversed (the reading, D5), discarded
- * or left without a reading (a label not found, D4). In memory only: a reload starts again.
+ * or left without a reading (a label not found, D4).
  */
 export type LabelResolution =
   | { kind: 'justify'; reason: string }
@@ -26,7 +27,7 @@ const reasonOk = (reason: string) => reviewReasonSchema.safeParse(reason).succes
 
 /**
  * The decisions of the review kept on the screen until "Validar e baixar" (Stock-Count 19 D3, Revision 8
- * D3 to D5). In memory only: a reload starts again (accepted risk).
+ * D3 to D5). `useReviewDraft` keeps them on the server too (Stock-Count 65).
  */
 export function useReviewState() {
   /** By count item. */
@@ -51,6 +52,12 @@ export function useReviewState() {
   function resolveSurplusEntry(itemId: string, reason: string): boolean {
     if (!reasonOk(reason)) return false
     surpluses.value = put(surpluses.value, itemId, { kind: 'entry', reason })
+    return true
+  }
+  /** One reason written once for several surpluses: each item keeps its own decision, undone on its own. */
+  function resolveSurplusEntries(itemIds: string[], reason: string): boolean {
+    if (!reasonOk(reason)) return false
+    for (const itemId of itemIds) resolveSurplusEntry(itemId, reason)
     return true
   }
   function resolveSurplusKept(itemId: string): void {
@@ -135,6 +142,31 @@ export function useReviewState() {
     pots.value = new Map([...pots.value].filter(([portionId]) => potPortions.has(portionId)))
   }
 
+  /** The decisions as the draft of the server takes them (Stock-Count 64 §4); the password is never one of them. */
+  function snapshot(): ReviewDraft {
+    return {
+      surpluses: [...surpluses.value].map(([item_id, resolution]) => ({ item_id, ...resolution })),
+      labels: [...labels.value].map(([portion_id, resolution]) => ({ portion_id, ...resolution })),
+      pots: [...pots.value].map(([portion_id, pot]) => ({ portion_id, reason: pot.reason, reissue_label: pot.reissueLabel })),
+      recounts: [...recounts.value],
+    }
+  }
+  /** The draft replaces every decision of the screen. */
+  function restore(draft: ReviewDraft): void {
+    surpluses.value = new Map(
+      draft.surpluses.map((row) => [row.item_id, row.kind === 'entry' ? { kind: 'entry', reason: row.reason! } : { kind: 'kept' }]),
+    )
+    labels.value = new Map(
+      draft.labels.map((row): [string, LabelResolution] => {
+        if (row.kind === 'unread') return [row.portion_id, { kind: 'unread' }]
+        if (row.kind === 'discard') return [row.portion_id, { kind: 'discard', cause: row.cause as DiscardCause, reason: row.reason! }]
+        return [row.portion_id, { kind: row.kind, reason: row.reason! }]
+      }),
+    )
+    pots.value = new Map(draft.pots.map((row) => [row.portion_id, { reason: row.reason, reissueLabel: row.reissue_label }]))
+    recounts.value = new Set(draft.recounts)
+  }
+
   function resolutionOf(pending: Pending): Resolution | null {
     if (pending.kind === 'surplus_above_tolerance') {
       const resolution = surpluses.value.get(pending.item.id)
@@ -180,6 +212,7 @@ export function useReviewState() {
 
   return {
     resolveSurplusEntry,
+    resolveSurplusEntries,
     resolveSurplusKept,
     resolveDiscard,
     resolveUnread,
@@ -197,6 +230,8 @@ export function useReviewState() {
     clearRecounts,
     pruneRecounts,
     prune,
+    snapshot,
+    restore,
     resolutionOf,
     resolutionOfLabel,
     resolvedCount,

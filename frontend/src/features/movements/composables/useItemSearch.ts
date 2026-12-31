@@ -14,7 +14,7 @@ export function toComboboxOption(item: ItemOption): ComboboxOption {
   return {
     value: item.id,
     label: item.sku ? `${item.name} · ${item.sku}` : item.name,
-    description: `${item.category.name} · Saldo ${formatDecimal(item.stock)} ${UNIT_LABELS[item.unit]}`,
+    description: `${item.category?.name ?? 'Sem categoria'} · Saldo ${formatDecimal(item.stock)} ${UNIT_LABELS[item.unit]}`,
   }
 }
 
