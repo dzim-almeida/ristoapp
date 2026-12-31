@@ -64,6 +64,7 @@ describe('PostingDetailView', () => {
     )
     const cards = wrapper!.findAllComponents({ name: 'BaseStatCard' }).map((card) => [card.props('label'), card.props('value'), card.props('caption')])
     expect(cards).toEqual([
+      ['Faturamento', 'R$ 18.478,00', undefined],
       ['Consumo esperado', 'R$ 18.432,50', '7 insumos'],
       ['Cobertura da receita', '92%', '88% das unidades'],
       ['Período', '7 dias', '03/11 a 09/11/2026'],
@@ -186,6 +187,79 @@ describe('PostingDetailView', () => {
 
       expect(dialog().querySelector('[data-part="reverse-error"]')!.textContent).toContain('Este lançamento já foi cancelado.')
       expect(salesService.getPosting).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  describe('revenue to be confirmed (Sales 32)', () => {
+    const open = () => postingDetail({ missing_value_products: 3, value_pending: true })
+    const done = () =>
+      postingDetail({
+        missing_value_products: 3,
+        value_confirmed_at: new Date(2026, 11, 30, 9, 12).toISOString(),
+        value_confirmed_by_name: 'Rafael Souza',
+      })
+    const alert = () => wrapper!.find('[data-part="value-pending"]')
+
+    it('confirms from the detail, says so and shows who did it', async () => {
+      // Sales 32 · case 10
+      vi.mocked(salesService.getPosting).mockResolvedValueOnce(open()).mockResolvedValue(done())
+      const confirm = vi.spyOn(salesService, 'confirmValue').mockResolvedValue(done())
+      await mountView()
+      const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+
+      expect(alert().text()).toContain('Faturamento a confirmar')
+      expect(alert().text()).toContain(
+        '3 produtos deste lançamento estão sem valor de venda. O faturamento de R$ 18.478,00 não inclui esses produtos.',
+      )
+      expect(wrapper!.get('[data-part="result-cards"]').text()).toContain('A confirmar: 3 produtos sem valor')
+
+      await alert().get('button').trigger('click')
+      await flushPromises()
+
+      expect(confirm).toHaveBeenCalledWith(postingDetail().id)
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sales'] })
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['stock-count'] })
+      expect(alert().exists()).toBe(false)
+      expect(wrapper!.get('[data-part="notice"]').text()).toBe('Faturamento de VD-2026-007 confirmado.')
+      expect(wrapper!.get('[data-part="value-confirmed"]').text()).toBe(
+        'Faturamento confirmado por Rafael Souza em 30/12/2026 às 09:12, com 3 produtos sem valor.',
+      )
+    })
+
+    it.each([
+      [new ApiError(409, 'POSTING_ALREADY_REVERSED', 'Already reversed.'), 'O lançamento mudou. Os dados foram atualizados.', 2],
+      [new ApiError(404, 'POSTING_NOT_FOUND', 'Not found.'), 'O lançamento mudou. Os dados foram atualizados.', 2],
+      [new ApiError(404, 'NOT_FOUND', 'Not found.'), 'Não foi possível confirmar. Tente de novo.', 1],
+    ])('explains %s', async (error, message, reads) => {
+      // Sales 32 · case 10
+      vi.mocked(salesService.getPosting).mockResolvedValue(open())
+      vi.spyOn(salesService, 'confirmValue').mockRejectedValue(error)
+      await mountView()
+
+      await alert().get('button').trigger('click')
+      await flushPromises()
+
+      expect(wrapper!.get('[data-part="notice"]').text()).toBe(message)
+      expect(salesService.getPosting).toHaveBeenCalledTimes(reads)
+    })
+
+    it('writes one product in the singular and offers no button on a cancelled posting', async () => {
+      // Sales 32 · case 10
+      vi.mocked(salesService.getPosting).mockResolvedValue(postingDetail({ missing_value_products: 1, value_pending: true }))
+      await mountView()
+      expect(alert().text()).toContain('1 produto deste lançamento está sem valor de venda.')
+      wrapper!.unmount()
+
+      vi.mocked(salesService.getPosting).mockResolvedValue(
+        postingDetail({
+          missing_value_products: 1,
+          value_pending: true,
+          status: 'reversed',
+          reversal: { reversed_at: '2026-11-16T13:02:00Z', reversed_by_name: 'Marcos Silva', reason: 'Arquivo errado' },
+        }),
+      )
+      await mountView()
+      expect(alert().exists()).toBe(false)
     })
   })
 

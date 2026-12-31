@@ -20,6 +20,20 @@ export const importColumnsSchema = z.object({
   total: z.string().nullable(),
   /** "profile": the saved columns; the screen asks to confirm the others. */
   source: z.enum(['profile', 'detected', 'form']),
+  /** The admin decided what the value columns are; an old API never asks (Sales 30). */
+  value_confirmed: z.boolean().default(true),
+})
+
+/** "Per unit or the total?" with what each answer would give (Sales 30). */
+export const valueQuestionSchema = z.object({
+  column: z.string(),
+  code: z.string(),
+  name: z.string(),
+  quantity: decimalTextSchema,
+  value: decimalTextSchema,
+  example_as_unit: decimalTextSchema,
+  revenue_as_unit: decimalTextSchema,
+  revenue_as_total: decimalTextSchema,
 })
 
 export const importedRowSchema = z.object({
@@ -31,6 +45,8 @@ export const importedRowSchema = z.object({
   unit_price: decimalTextSchema.nullable(),
   total: decimalTextSchema.nullable(),
   revenue: decimalTextSchema.nullable(),
+  /** The text of a value that is there and could not be read (Sales 30). */
+  unread_value: z.string().nullable().default(null),
 })
 
 export const skippedRowSchema = z.object({
@@ -38,6 +54,9 @@ export const skippedRowSchema = z.object({
   code: z.string(),
   name: z.string(),
   reason: z.enum(['INVALID_QUANTITY', 'MISSING_CODE', 'MISSING_NAME']),
+  /** The text of the quantity; null = blank; absent = an API before Sales 30. */
+  value: z.string().nullable().optional(),
+  ambiguous: z.boolean().default(false),
 })
 
 /** The same file was posted and reversed (decision 23). */
@@ -56,6 +75,7 @@ export const importResultSchema = z.object({
   total_units: decimalTextSchema,
   total_revenue: decimalTextSchema.nullable(),
   reversed_postings: z.array(postingNoticeSchema),
+  value_question: valueQuestionSchema.nullable().default(null),
 })
 
 export const overlapSchema = z.object({

@@ -159,5 +159,6 @@ export const CLOSED_DAYS_SHOWN_DAYS = 366
 export const CLOSED_DAYS_FAILED = 'Não foi possível carregar os dias sem vendas.'
 export const CLOSED_DAYS_SAVE_FAILED = 'Não foi possível salvar. Tente de novo.'
 export const OVERLAP_CHANGED = 'Um dos lançamentos repetidos mudou. Calcule a conferência de novo.'
-export const PAIR_CHANGED = 'O lançamento mudou. Os dados foram atualizados.'
-export const PAIR_FAILED = 'Não foi possível confirmar. Tente de novo.'
+// Also the confirmation of the revenue (Sales 32 §9)
+export const POSTING_CHANGED = 'O lançamento mudou. Os dados foram atualizados.'
+export const CONFIRMATION_FAILED = 'Não foi possível confirmar. Tente de novo.'

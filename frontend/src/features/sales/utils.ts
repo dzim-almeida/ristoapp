@@ -313,6 +313,8 @@ export function productRows(imported: ImportResult | null): ProductRowInput[] {
     quantity: row.quantity,
     unit_price: row.unit_price,
     revenue: row.revenue,
+    // Only when true: an API before Sales 31 refuses an unknown field
+    ...(row.unread_value === null ? {} : { value_unread: true as const }),
   }))
 }
 

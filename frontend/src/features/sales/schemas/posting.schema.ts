@@ -28,6 +28,9 @@ export const postingListSchema = z.object({
   items_count: z.number().int().nonnegative(),
   reversed_at: z.iso.datetime({ offset: true }).nullable(),
   reversed_by_name: z.string().nullable(),
+  /** Absent: an API before Sales 31; null: the posting has no value. */
+  total_revenue: decimalTextSchema.nullable().optional(),
+  value_pending: z.boolean().default(false),
 })
 
 /** PostingsSummaryOut: the three cards of the K01. */

@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-12-13: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Sales 32: faturamento lido nas telas de hoje (frontend)
+**Módulos afetados:** sales (frontend). Sem frame no Figma. Verificação no navegador pendente.
+### Adicionado
+- No envio, a pergunta "por unidade ou total?", o faturamento lido e os valores não lidos; na conferência, os produtos sem valor com a caixa de confirmação; no detalhe, "Faturamento a confirmar" com o botão e quem confirmou; o cartão "Faturamento" na conferência e no resultado.
+- Sugestão de item de revenda no pareamento (a API passa a mandá-la na Sales 34).
+### Alterado
+- O histórico troca a coluna "Cobertura" por "Faturamento" (R$, parte com ficha ou revenda, "A confirmar"). "Linhas ignoradas" viram "linhas não lidas", com o motivo e o texto da quantidade.
+
 ## 2026-12-31 — Sales 31: faturamento incompleto só vale depois de confirmado (backend)
 **Módulos afetados:** sales (backend), stock-count (só a leitura das vendas). Migração `a77b57b483d2`.
 ### Adicionado

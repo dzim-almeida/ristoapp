@@ -5,6 +5,7 @@ import { useRouter, type RouteLocationRaw } from 'vue-router'
 
 import { BaseAlert, BaseButton, BaseEmptyState, BaseLink } from '@/shared/components'
 
+import MissingValueNotice from '../components/MissingValueNotice.vue'
 import ReviewItemsTable from '../components/ReviewItemsTable.vue'
 import ReviewNotices from '../components/ReviewNotices.vue'
 import ReviewSummaryCards from '../components/ReviewSummaryCards.vue'
@@ -34,15 +35,21 @@ onMounted(() => {
 
 // --- repeated periods (Sales 29 §8.2) ----------------------------------------------------------------
 const sameSales = ref(false)
+/** "O faturamento está certo sem eles" (Sales 32 §8.3). */
+const valueConfirmed = ref(false)
 // A new review starts unmarked: the admin declares only what he is seeing (D2)
 watch(
   () => review.preview.value,
-  () => (sameSales.value = false),
+  () => {
+    sameSales.value = false
+    valueConfirmed.value = false
+  },
 )
 
 function recalculate(): void {
   confirmation.clearError()
   sameSales.value = false
+  valueConfirmed.value = false
   if (body) void review.run(body)
 }
 
@@ -85,7 +92,13 @@ function confirm(): void {
   if (!canConfirm.value || !body) return
   // Exactly the postings listed, and only when declared (decision 217)
   const declared = sameSales.value ? (preview.value?.overlaps ?? []).map((overlap) => overlap.posting_id) : []
-  void confirmation.confirm(declared.length ? { ...body, overlap_confirmations: declared } : body)
+  // Only when marked: the box appears only with products to confirm
+  const confirmed = valueConfirmed.value && (preview.value?.missing_value.count ?? 0) > 0
+  void confirmation.confirm({
+    ...body,
+    ...(declared.length ? { overlap_confirmations: declared } : {}),
+    ...(confirmed ? { value_confirmed: true as const } : {}),
+  })
 }
 </script>
 
@@ -120,7 +133,13 @@ function confirm(): void {
     <p v-if="review.loading.value" role="status" class="text-sm text-text-muted">Calculando a conferência...</p>
 
     <template v-if="preview">
-      <ReviewSummaryCards :preview="preview" />
+      <ReviewSummaryCards :preview="preview" :confirmed="valueConfirmed" />
+      <MissingValueNotice
+        v-if="preview.missing_value.count > 0"
+        v-model:confirmed="valueConfirmed"
+        :missing="preview.missing_value"
+        :revenue="preview.coverage.revenue.total"
+      />
       <ReviewNotices v-model:same-sales="sameSales" :preview="preview" :revenue-route="manual ? uploadRoute : null" />
       <ReviewItemsTable :items="preview.items" :resale-ids="resaleIds" />
     </template>

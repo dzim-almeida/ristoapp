@@ -3,7 +3,7 @@ import { ref } from 'vue'
 
 import { toApiError } from '@/shared/api/errors'
 
-import { PAIR_CHANGED, PAIR_FAILED, salesKeys, STOCK_COUNT_KEY } from '../constants'
+import { POSTING_CHANGED, CONFIRMATION_FAILED, salesKeys, STOCK_COUNT_KEY } from '../constants'
 import { salesService } from '../service'
 
 /** The posting or the pair changed under the screen: it is read again (Sales 29 §9). */
@@ -28,9 +28,9 @@ export function useConfirmOverlap() {
       reload()
       return null
     } catch (failure) {
-      if (!CHANGED_CODES.has(toApiError(failure).code)) return PAIR_FAILED
+      if (!CHANGED_CODES.has(toApiError(failure).code)) return CONFIRMATION_FAILED
       reload()
-      return PAIR_CHANGED
+      return POSTING_CHANGED
     } finally {
       confirming.value = false
     }

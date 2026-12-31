@@ -16,7 +16,8 @@ export interface ImportFeedback {
 }
 
 const READ_FAILED = 'Não foi possível ler o arquivo. Tente de novo.'
-const COLUMN_FIELDS: (keyof ColumnMapping)[] = ['code_column', 'name_column', 'quantity_column', 'price_column', 'total_column']
+const ANSWER_FAILED = 'Não foi possível ler o arquivo com essa escolha. Tente de novo.'
+const COLUMN_FIELDS: Exclude<keyof ColumnMapping, 'value_confirmed'>[] = ['code_column', 'name_column', 'quantity_column', 'price_column', 'total_column']
 
 /**
  * Sends the cash register report and reads it again with other columns (Sales 11 §8). The
@@ -28,6 +29,9 @@ export function useImportFile() {
   const feedback = ref<ImportFeedback | null>(null)
   /** Errors per column field ("code_column"), from IMPORT_COLUMNS_NOT_FOUND with a field. */
   const columnErrors = ref<Partial<Record<keyof ColumnMapping, string>>>({})
+  /** The answer to "per unit or the total?" being read with the file (Sales 32). */
+  const answering = ref<'unit' | 'total' | null>(null)
+  const answerError = ref<string | null>(null)
 
   function explain(failure: unknown): void {
     const error = toApiError(failure)
@@ -49,6 +53,7 @@ export function useImportFile() {
     reading.value = true
     feedback.value = null
     columnErrors.value = {}
+    answerError.value = null
     try {
       // No trailing undefined: a mapping only when the admin chose one
       const result = mapping ? await salesService.importFile(file, mapping) : await salesService.importFile(file)
@@ -62,7 +67,41 @@ export function useImportFile() {
     }
   }
 
+  /**
+   * The same file with the answer as the columns (Sales 32 §7): the server is the only one that reads
+   * numbers (ADR-002). A failure keeps the question; a file chosen meanwhile wins.
+   */
+  async function answerValue(meaning: 'unit' | 'total'): Promise<boolean> {
+    const { imported, file } = draft
+    if (!imported?.value_question || !file || answering.value) return false
+    const { code, name, quantity } = imported.columns
+    const column = imported.value_question.column
+    answering.value = meaning
+    answerError.value = null
+    try {
+      const result = await salesService.importFile(file, {
+        code_column: code,
+        name_column: name,
+        quantity_column: quantity,
+        price_column: meaning === 'unit' ? column : '',
+        total_column: meaning === 'total' ? column : '',
+        value_confirmed: 'true',
+      })
+      if (draft.file !== file) return false
+      draft.setImport(result, file)
+      return true
+    } catch {
+      answerError.value = ANSWER_FAILED
+      return false
+    } finally {
+      answering.value = null
+    }
+  }
+
   return {
+    answering,
+    answerError,
+    answerValue,
     reading,
     feedback,
     columnErrors,
@@ -73,6 +112,7 @@ export function useImportFile() {
     clearFeedback: () => {
       feedback.value = null
       columnErrors.value = {}
+      answerError.value = null
     },
   }
 }

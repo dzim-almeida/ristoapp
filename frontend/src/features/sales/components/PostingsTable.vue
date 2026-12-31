@@ -5,6 +5,7 @@ import { RouterLink, useRouter } from 'vue-router'
 
 import {
   BaseAvatar,
+  BaseBadge,
   BaseButton,
   BaseDropdownMenu,
   BaseDropdownMenuItem,
@@ -13,6 +14,7 @@ import {
   BaseTable,
   type TableColumn,
 } from '@/shared/components'
+import { formatMoney } from '@/shared/utils/decimal'
 
 import { POSTING_ROUTE_NAME } from '../constants'
 import type { PostingListEntry } from '../types'
@@ -55,7 +57,7 @@ const linksPosting = computed(() => router.hasRoute(POSTING_ROUTE_NAME))
 const columns: TableColumn[] = [
   { key: 'code', label: 'Lançamento' },
   { key: 'period', label: 'Período' },
-  { key: 'coverage', label: 'Cobertura', align: 'end' },
+  { key: 'revenue', label: 'Faturamento', align: 'end' },
   { key: 'items', label: 'Insumos', align: 'end' },
   { key: 'status', label: 'Situação' },
   { key: 'actor', label: 'Responsável' },
@@ -97,10 +99,19 @@ const columns: TableColumn[] = [
           <span data-part="origin" class="text-2xs whitespace-nowrap text-text-muted">{{ originLabel(row) }}</span>
         </span>
       </template>
-      <template #cell-coverage="{ row }">
+      <template #cell-revenue="{ row }">
         <span class="flex flex-col items-end gap-0.5">
-          <span data-part="revenue" class="font-semibold text-text tabular-nums">{{ formatPercent(row.revenue_percent) }}</span>
-          <span data-part="units" class="text-2xs whitespace-nowrap text-text-muted">{{ formatPercent(row.units_percent) }} unidades</span>
+          <!-- An API before Sales 31 sends no revenue: only the part with a recipe or a resale item -->
+          <span v-if="row.total_revenue === undefined" data-part="revenue" class="font-semibold text-text tabular-nums">
+            {{ formatPercent(row.revenue_percent) }}
+          </span>
+          <template v-else>
+            <span data-part="revenue" class="font-semibold whitespace-nowrap text-text tabular-nums">{{ formatMoney(row.total_revenue) }}</span>
+            <BaseBadge v-if="row.value_pending" data-part="value-pending" tone="amber" shape="pill" size="sm">A confirmar</BaseBadge>
+            <span data-part="coverage" class="max-w-28 text-right text-2xs text-text-muted">
+              {{ row.total_revenue === null ? 'sem valor' : `${formatPercent(row.revenue_percent)} com ficha ou revenda` }}
+            </span>
+          </template>
         </span>
       </template>
       <template #cell-items="{ row }">

@@ -12,6 +12,7 @@ import type {
   importedFileSchema,
   importedRowSchema,
   importResultSchema,
+  valueQuestionSchema,
   overlapSchema,
   postingNoticeSchema,
   skippedRowSchema,
@@ -34,6 +35,7 @@ import type {
   postingSchema,
   previewItemSchema,
   previewSchema,
+  missingValueSchema,
   unitSchema,
 } from './schemas/review.schema'
 import type { closedDaySchema } from './schemas/closed-days.schema'
@@ -87,6 +89,7 @@ export type ImportedFile = z.infer<typeof importedFileSchema>
 export type ImportColumns = z.infer<typeof importColumnsSchema>
 export type ImportedRow = z.infer<typeof importedRowSchema>
 export type SkippedRow = z.infer<typeof skippedRowSchema>
+export type ValueQuestion = z.infer<typeof valueQuestionSchema>
 export type PostingNotice = z.infer<typeof postingNoticeSchema>
 export type Overlap = z.infer<typeof overlapSchema>
 
@@ -97,6 +100,8 @@ export interface ColumnMapping {
   quantity_column: string
   price_column: string
   total_column: string
+  /** Sent only when the admin decided what the value columns are (Sales 30). */
+  value_confirmed?: 'true'
 }
 
 /** The days the sales cover, "YYYY-MM-DD", both counted. */
@@ -126,6 +131,8 @@ export interface ProductRowInput {
   quantity: string
   unit_price: string | null
   revenue: string | null
+  /** Only when true: an API before Sales 31 refuses an unknown field. */
+  value_unread?: true
 }
 
 /** Body of POST /links: only the id of the kind chosen (Sales 03 §5). */
@@ -172,6 +179,7 @@ export type Preview = z.infer<typeof previewSchema>
 export type PreviewItem = z.infer<typeof previewItemSchema>
 export type PreviewWarning = Preview['warnings'][number]
 export type ReviewSummary = Preview['summary']
+export type MissingValue = z.infer<typeof missingValueSchema>
 export type Posting = z.infer<typeof postingSchema>
 export type PostingDetail = z.infer<typeof postingDetailSchema>
 export type PostingItem = z.infer<typeof postingItemSchema>
@@ -181,7 +189,13 @@ export type ItemKindFilter = 'raw' | 'semi_prepared' | 'resale'
 
 /** The body of POST /postings/preview and POST /postings (Sales 05 §5). `overlap_confirmations` goes only at
  * the confirmation, with the postings of the review the admin declared to be other sales (Sales 27). */
-export type PostingRequest = { period_start: string; period_end: string; overlap_confirmations?: string[] } & (
+export type PostingRequest = {
+  period_start: string
+  period_end: string
+  overlap_confirmations?: string[]
+  /** The revenue is right without the products that have no value; only when true (Sales 31). */
+  value_confirmed?: true
+} & (
   | {
       source: 'file'
       file: { name: string; size: number; sha256: string; uploaded_at: string }

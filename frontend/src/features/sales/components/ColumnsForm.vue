@@ -24,7 +24,7 @@ const emit = defineEmits<{ change: [mapping: ColumnMapping] }>()
 const adjusting = ref(false)
 const showFields = computed(() => columns.source !== 'profile' || adjusting.value)
 
-const FIELDS: { key: keyof ColumnMapping; label: string; optional: boolean }[] = [
+const FIELDS: { key: Exclude<keyof ColumnMapping, 'value_confirmed'>; label: string; optional: boolean }[] = [
   { key: 'code_column', label: 'Código do produto', optional: false },
   { key: 'name_column', label: 'Nome do produto', optional: false },
   { key: 'quantity_column', label: 'Quantidade vendida', optional: false },
@@ -43,8 +43,21 @@ const mapping = computed<ColumnMapping>(() => ({
 const headerOptions = computed<SelectOption[]>(() => columns.headers.map((header) => ({ value: header, label: header })))
 const optionsOf = (optional: boolean) => (optional ? [{ value: null, label: 'Nenhuma' }, ...headerOptions.value] : headerOptions.value)
 
-function choose(key: keyof ColumnMapping, value: string | null): void {
-  emit('change', { ...mapping.value, [key]: value ?? '' })
+/** The value columns as the summary says them (Sales 32 §8.2). */
+const values = computed(() => {
+  const { price, total } = columns
+  if (price && total) return `valor unitário = ${price}, total = ${total}`
+  if (price) return `valor unitário = ${price} (preço de cada unidade)`
+  return total ? `total = ${total}` : 'sem coluna de valor'
+})
+
+type Field = Exclude<keyof ColumnMapping, 'value_confirmed'>
+
+function choose(key: Field, value: string | null): void {
+  const next: ColumnMapping = { ...mapping.value, [key]: value ?? '' }
+  // Choosing the price or the total decides what they are (Sales 30); the name or the code do not
+  const decided = columns.value_confirmed || key === 'price_column' || key === 'total_column'
+  emit('change', decided ? { ...next, value_confirmed: 'true' } : next)
 }
 </script>
 
@@ -65,13 +78,13 @@ function choose(key: keyof ColumnMapping, value: string | null): void {
               @update:model-value="choose(field.key, $event)"
             />
           </BaseField>
-          <p v-if="field.key === 'total_column'" class="text-xs text-text-muted">Sem o total, a cobertura é mostrada só por unidades.</p>
+          <p v-if="field.key === 'total_column'" class="text-xs text-text-muted">Sem o total, o faturamento é o valor unitário vezes a quantidade.</p>
         </div>
       </div>
     </template>
     <div v-else data-part="saved-columns" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-muted p-4">
       <p class="text-sm text-text-body">
-        Usando as colunas salvas: código = {{ columns.code }}, nome = {{ columns.name }}, quantidade = {{ columns.quantity }}.
+        Usando as colunas salvas: código = {{ columns.code }}, nome = {{ columns.name }}, quantidade = {{ columns.quantity }}, {{ values }}.
       </p>
       <BaseButton variant="secondary" size="sm" @click="adjusting = true">Ajustar</BaseButton>
     </div>

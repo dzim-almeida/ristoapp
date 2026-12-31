@@ -10,7 +10,7 @@ import { BaseTooltipProvider } from '@/shared/components'
 
 import { DRAFT_LOST_NOTICE } from '../composables/usePostingDraftGuard'
 import { NEW_POSTING_ROUTE_NAME, PAIRING_ROUTE_NAME, POSTING_ROUTE_NAME, REVIEW_ROUTE_NAME, SALES_ROUTE_NAME } from '../constants'
-import { importResult, manualLine, OVERLAP, postingDetail, preview, previewItems, RESALE_ITEM_ID } from '../fixtures'
+import { importResult, manualLine, MISSING_VALUE, OVERLAP, postingDetail, preview, previewItems, RESALE_ITEM_ID } from '../fixtures'
 import { salesService } from '../service'
 import { usePostingDraftStore } from '../store'
 import ReviewView from './ReviewView.vue'
@@ -149,6 +149,37 @@ describe('ReviewView', () => {
     router.back()
     await flushPromises()
     expect(router.currentRoute.value.name).toBe(PAIRING_ROUTE_NAME)
+  })
+
+  it.each([
+    ['without the box', false],
+    ['with the box marked', true],
+  ])('confirms %s, sending value_confirmed only when marked', async (_name, marked) => {
+    // Sales 32 · case 08
+    vi.mocked(salesService.previewPosting).mockResolvedValue(preview({ missing_value: MISSING_VALUE }))
+    const { reversal: _reversal, ...created } = postingDetail()
+    const confirm = vi.spyOn(salesService, 'confirmPosting').mockResolvedValue(created)
+    fileDraft()
+    await mountView()
+    expect(wrapper!.text()).toContain('2 produtos estão sem valor de venda')
+    expect(wrapper!.get('[data-part="review-cards"]').text()).toContain('A confirmar: 2 produtos sem valor')
+
+    if (marked) await wrapper!.get('[data-part="missing-value"] input[type="checkbox"]').setValue(true)
+    await button('Confirmar lançamento').trigger('click')
+    await flushPromises()
+
+    const body = confirm.mock.calls[0]![0]
+    if (marked) expect(body).toHaveProperty('value_confirmed', true)
+    else expect(body).not.toHaveProperty('value_confirmed')
+  })
+
+  it('shows no notice when nothing is missing, even with products accepted before', async () => {
+    // Sales 32 §8.3
+    vi.mocked(salesService.previewPosting).mockResolvedValue(preview({ missing_value: { count: 0, accepted: 3, products: [] } }))
+    fileDraft()
+    await mountView()
+
+    expect(wrapper!.find('[data-part="missing-value"]').exists()).toBe(false)
   })
 
   it('stops on a file already posted by another tab', async () => {

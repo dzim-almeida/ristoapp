@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ArrowLeft, ArrowRight } from '@lucide/vue'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { BaseAlert, BaseButton, BaseLink, BaseSegmentedControl } from '@/shared/components'
+import { formatMoney } from '@/shared/utils/decimal'
 
 import ColumnsForm from '../components/ColumnsForm.vue'
 import FileDropzone from '../components/FileDropzone.vue'
@@ -13,6 +14,8 @@ import OverlapNotice from '../components/OverlapNotice.vue'
 import PeriodForm from '../components/PeriodForm.vue'
 import PostingStepper from '../components/PostingStepper.vue'
 import SkippedRowsDialog from '../components/SkippedRowsDialog.vue'
+import UnreadValuesNotice from '../components/UnreadValuesNotice.vue'
+import ValueQuestion from '../components/ValueQuestion.vue'
 import { useImportFile } from '../composables/useImportFile'
 import { usePeriodCheck } from '../composables/usePeriodCheck'
 import { useSalesStatus } from '../composables/useSalesStatus'
@@ -91,12 +94,27 @@ const dayMonth = (iso: string) => {
 const reversedText = (notice: PostingNotice) =>
   `Este arquivo já foi lançado em ${dayMonth(notice.confirmed_at)} e cancelado em ${dayMonth(notice.reversed_at)} (${notice.code}).`
 
+// --- the value column and the revenue read (Sales 32 §8.1 and §8.2) -----------------------------------
+const question = computed(() => draft.imported?.value_question ?? null)
+const revenueText = computed(() => {
+  const total = draft.imported?.total_revenue
+  return total === null || total === undefined ? 'O arquivo não tem valores de venda.' : null
+})
+const revenueLine = useTemplateRef<HTMLElement>('revenueLine')
+
+async function answer(meaning: 'unit' | 'total'): Promise<void> {
+  if (!(await importing.answerValue(meaning))) return
+  // The question is gone: the focus goes to what it decided (§10)
+  await nextTick()
+  revenueLine.value?.focus()
+}
+
 // --- footer ------------------------------------------------------------------------------------------
 const revenue = computed({ get: () => draft.manualRevenue, set: (value) => draft.setManualRevenue(value) })
 const canContinue = computed(() =>
   manual.value
     ? manualLinesSchema.safeParse(draft.manualLines).success && manualRevenueSchema.safeParse(draft.manualRevenue).success && check.valid.value
-    : draft.hasImport && check.valid.value && !importing.reading.value,
+    : draft.hasImport && !question.value && check.valid.value && !importing.reading.value,
 )
 // A line without quantity blocks the continue (D4)
 const missing = computed(() => missingQuantity(draft.manualLines))
@@ -173,6 +191,21 @@ function next(): void {
           </BaseLink>
         </template>
       </FileDropzone>
+      <ValueQuestion
+        v-if="question"
+        :question="question"
+        :answering="importing.answering.value"
+        :error="importing.answerError.value"
+        @answer="answer"
+      />
+      <!-- The live region exists before its text; empty, it takes back the gap it adds -->
+      <div aria-live="polite" :class="(!draft.imported || question) && '-mt-4'">
+        <p v-if="draft.imported && !question" ref="revenueLine" tabindex="-1" data-part="revenue-read" class="text-sm text-text-body">
+          <template v-if="revenueText">{{ revenueText }}</template>
+          <template v-else>Faturamento lido: <strong class="text-text">{{ formatMoney(draft.imported.total_revenue) }}</strong>. Confira com o total do caixa.</template>
+        </p>
+      </div>
+      <UnreadValuesNotice v-if="draft.imported" :rows="draft.imported.rows" />
       <SkippedRowsDialog v-if="draft.imported" :rows="draft.imported.skipped" />
       <BaseAlert v-for="reversed in draft.imported?.reversed_postings ?? []" :key="reversed.posting_id" data-part="reversed-notice">
         {{ reversedText(reversed) }}
@@ -188,7 +221,7 @@ function next(): void {
       </div>
       <ColumnsForm
         :columns="draft.imported.columns"
-        :disabled="importing.reading.value"
+        :disabled="importing.reading.value || importing.answering.value !== null"
         :errors="importing.columnErrors.value"
         @change="importing.resend"
       />
@@ -228,6 +261,9 @@ function next(): void {
             <BaseButton :trailing-icon="ArrowRight" :disabled="!canContinue" @click="next">Continuar para a conferência</BaseButton>
           </template>
           <template v-else>
+            <p v-if="question" data-part="answer-first" class="text-xs font-bold text-text">
+              Responda o que a coluna “{{ question.column }}” traz para continuar.
+            </p>
             <p v-if="draft.imported" data-part="products-read" class="text-xs font-bold text-text">{{ productsRead }}</p>
             <BaseButton :trailing-icon="ArrowRight" :disabled="!canContinue" @click="next">Continuar para o pareamento</BaseButton>
           </template>

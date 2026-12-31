@@ -9,7 +9,7 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { NEW_POSTING_ROUTE_NAME, PAIRING_ROUTE_NAME, POSTING_ROUTE_NAME, REVIEW_ROUTE_NAME, SALES_ROUTE_NAME } from '../constants'
-import { importResult, MANUAL_OPTIONS, manualLine, OVERLAP, salesStatus } from '../fixtures'
+import { importResult, MANUAL_OPTIONS, manualLine, OVERLAP, salesStatus, VALUE_QUESTION } from '../fixtures'
 import { salesService } from '../service'
 import { usePostingDraftStore } from '../store'
 import NewPostingView from './NewPostingView.vue'
@@ -260,6 +260,95 @@ describe('NewPostingView', () => {
 
     expect(wrapper.get('[data-part="draft-lost"]').text()).toBe('Os dados do envio se perderam ao recarregar a página. Envie o arquivo de novo.')
     expect(wrapper.get('[data-part="reload-warning"]').text()).toBe('Os dados do envio ficam só nesta página. Se você recarregar, envie o arquivo de novo.')
+  })
+
+  describe('the value column and the revenue (Sales 32)', () => {
+    const asked = () =>
+      importResult({
+        columns: { ...importResult().columns, price: 'Valor', total: null, value_confirmed: false },
+        value_question: VALUE_QUESTION,
+        total_revenue: null,
+      })
+    const COLUMNS = { code_column: 'codigo', name_column: 'nome', quantity_column: 'quantidade', value_confirmed: 'true' }
+
+    it('keeps "Continuar" off while the question is open', async () => {
+      // Sales 32 · case 04
+      vi.spyOn(salesService, 'importFile').mockResolvedValue(asked())
+      await mountView({ pairing: true })
+      await chooseFile()
+      await settle()
+
+      expect(wrapper!.text()).toContain('A coluna “Valor” é o preço de cada unidade ou o total vendido?')
+      expect(wrapper!.text()).toContain('Responda o que a coluna “Valor” traz para continuar.')
+      expect(button('Continuar para o pareamento').attributes('disabled')).toBeDefined()
+      expect(wrapper!.find('[data-part="revenue-read"]').exists()).toBe(false)
+    })
+
+    it.each([
+      ['É por unidade', { price_column: 'Valor', total_column: '' }],
+      ['É o total', { price_column: '', total_column: 'Valor' }],
+    ])('reads the file again with "%s", keeping the period, and focuses the revenue', async (label, values) => {
+      // Sales 32 · case 02
+      const read = vi.spyOn(salesService, 'importFile').mockResolvedValueOnce(asked()).mockResolvedValue(importResult())
+      await mountView({ pairing: true })
+      await chooseFile()
+      await settle()
+
+      await button(label).trigger('click')
+      await flushPromises()
+
+      expect(read).toHaveBeenLastCalledWith(expect.any(File), { ...COLUMNS, ...values })
+      expect(usePostingDraftStore().period).toEqual({ start: '2026-11-10', end: '2026-11-17' })
+      const revenue = wrapper!.get('[data-part="revenue-read"]')
+      expect(revenue.text()).toBe('Faturamento lido: R$ 3.716,22. Confira com o total do caixa.')
+      expect(document.activeElement).toBe(revenue.element)
+      expect(button('Continuar para o pareamento').attributes('disabled')).toBeUndefined()
+    })
+
+    it('keeps the question when the answer cannot be read', async () => {
+      // Sales 32 §8.1
+      vi.spyOn(salesService, 'importFile').mockResolvedValueOnce(asked()).mockRejectedValue(new Error('rede'))
+      await mountView()
+      await chooseFile()
+
+      await button('É o total').trigger('click')
+      await flushPromises()
+
+      expect(wrapper!.get('[data-part="answer-error"]').text()).toBe('Não foi possível ler o arquivo com essa escolha. Tente de novo.')
+      expect(button('É o total').attributes('disabled')).toBeUndefined()
+      expect(wrapper!.find('[data-part="file-error"]').exists()).toBe(false)
+    })
+
+    it('shows the revenue read, or that the file has no values', async () => {
+      // Sales 32 · case 04
+      const read = vi.spyOn(salesService, 'importFile').mockResolvedValueOnce(importResult())
+      await mountView()
+      await chooseFile()
+      expect(wrapper!.get('[data-part="revenue-read"]').text()).toBe('Faturamento lido: R$ 3.716,22. Confira com o total do caixa.')
+
+      read.mockResolvedValueOnce(importResult({ total_revenue: null }))
+      await chooseFile()
+      expect(wrapper!.get('[data-part="revenue-read"]').text()).toBe('O arquivo não tem valores de venda.')
+      expect(wrapper!.find('[data-part="unread-values"]').exists()).toBe(false)
+    })
+
+    it.each([1, 12])('lists %i values that were not read', async (count) => {
+      // Sales 32 · case 05
+      const [sample] = importResult().rows
+      const rows = Array.from({ length: count }, (_, index) => ({ ...sample!, line: index + 2, name: `PIZZA ${index + 1}`, unread_value: '1.200' }))
+      vi.spyOn(salesService, 'importFile').mockResolvedValue(importResult({ rows }))
+      await mountView()
+      await chooseFile()
+
+      const notice = () => wrapper!.get('[data-part="unread-values"]')
+      expect(notice().text()).toContain(count === 1 ? '1 valor não foi lido' : '12 valores não foram lidos')
+      expect(notice().findAll('li')[0]!.text()).toBe('PIZZA 1: “1.200”')
+      expect(notice().findAll('li')).toHaveLength(Math.min(count, 10))
+      if (count > 10) {
+        await notice().findAll('button').find((node) => node.text() === 'Ver todos (12)')!.trigger('click')
+        expect(notice().findAll('li')).toHaveLength(12)
+      }
+    })
   })
 
   describe('manual entry (Sales 13)', () => {

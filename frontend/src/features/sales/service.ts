@@ -171,6 +171,12 @@ export const salesService = {
     return postingDetailEnvelope.parse(data).data
   },
 
+  /** "O faturamento está certo": the revenue without the products that have no value (Sales 31). */
+  async confirmValue(postingId: string): Promise<PostingDetail> {
+    const { data } = await http.post<unknown>(`/sales/postings/${postingId}/value-confirmation`)
+    return postingDetailEnvelope.parse(data).data
+  },
+
   /** "São vendas diferentes": the pairs stop being pending (Sales 27). */
   async confirmOverlap(postingId: string, otherIds: string[]): Promise<PostingDetail> {
     const { data } = await http.post<unknown>(`/sales/postings/${postingId}/overlap-confirmation`, { posting_ids: otherIds })

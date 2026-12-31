@@ -28,6 +28,7 @@ import {
   missingQuantity,
   optionSubtitle,
   toManualLines,
+  productRows,
   formatWeekday,
   operationalToday,
   typeLabel,
@@ -330,5 +331,19 @@ describe('revenue and operational day utils (Sales 29)', () => {
 
   it('writes a day with its weekday', () => {
     expect([formatWeekday('2026-11-10'), formatWeekday('2026-11-14')]).toEqual(['Ter', 'Sáb'])
+  })
+})
+
+describe('productRows (Sales 32 §7)', () => {
+  it('sends value_unread only on the rows with a value that was not read', () => {
+    // Sales 32 · case 09
+    const result = importResult()
+    result.rows[0]!.unread_value = '1.200'
+
+    const rows = productRows(result)
+
+    expect(rows[0]).toHaveProperty('value_unread', true)
+    expect(rows[1]).not.toHaveProperty('value_unread')
+    expect(rows[2]).not.toHaveProperty('value_unread')
   })
 })

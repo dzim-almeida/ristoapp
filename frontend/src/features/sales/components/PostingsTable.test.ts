@@ -7,7 +7,7 @@ import { createMemoryHistory, createRouter, type RouteRecordRaw } from 'vue-rout
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { POSTING_ROUTE_NAME } from '../constants'
-import { POSTINGS } from '../fixtures'
+import { posting, POSTINGS } from '../fixtures'
 import type { PostingListEntry } from '../types'
 import PostingsTable from './PostingsTable.vue'
 
@@ -47,8 +47,8 @@ describe('PostingsTable', () => {
     expect(first.get('[data-part="confirmed-at"]').text()).toMatch(/^10\/11\/2026 · \d{2}:12$/)
     expect(first.get('[data-part="period"]').text()).toBe('03/11 a 09/11/2026')
     expect(first.get('[data-part="origin"]').text()).toBe('Excel · 169 produtos')
-    expect(first.get('[data-part="revenue"]').text()).toBe('92%')
-    expect(first.get('[data-part="units"]').text()).toBe('88% unidades')
+    expect(first.get('[data-part="revenue"]').text()).toBe('R$ 18.478,00')
+    expect(first.get('[data-part="coverage"]').text()).toBe('92% com ficha ou revenda')
     expect(first.get('[data-part="items"]').text()).toBe('48')
     expect(first.find('[data-part="shortfall"]').exists()).toBe(false)
     expect(first.get('[data-part="status"]').text()).toBe('Confirmado')
@@ -57,6 +57,29 @@ describe('PostingsTable', () => {
     expect(reversed.text()).toBe('Cancelado')
     expect(reversed.props('tone')).toBe('neutral')
     expect(view.text()).not.toContain('divergência')
+  })
+
+  it('tells the revenue to be confirmed, a posting without value and an API that sends neither', async () => {
+    // Sales 32 · case 11
+    const { total_revenue: _total, value_pending: _pending, ...old } = posting()
+    const view = await mountTable({
+      postings: [
+        posting({ value_pending: true, total_revenue: '6265.09' }),
+        posting({ id: '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e11', total_revenue: null, revenue_percent: null }),
+        { ...old, id: '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e12' } as PostingListEntry,
+      ],
+    })
+    const [pending, without, older] = view.findAll('tbody tr')
+
+    expect(view.findAll('thead th').map((header) => header.text())).toContain('Faturamento')
+    expect(pending!.get('[data-part="revenue"]').text()).toBe('R$ 6.265,09')
+    const badge = pending!.getComponent('[data-part="value-pending"]')
+    expect(badge.text()).toBe('A confirmar')
+    expect((badge as unknown as { props: (name: string) => string }).props('tone')).toBe('amber')
+    expect(without!.get('[data-part="revenue"]').text()).toBe('—')
+    expect(without!.get('[data-part="coverage"]').text()).toBe('sem valor')
+    expect(older!.get('[data-part="revenue"]').text()).toBe('92%')
+    expect(older!.find('[data-part="coverage"]').exists()).toBe(false)
   })
 
   it('offers "Cancelar lançamento" in the menu only on a confirmed posting', async () => {

@@ -124,6 +124,9 @@ export function usePairing() {
   function accept(product: PairingProduct): Promise<boolean> {
     const suggestion = product.suggestion
     if (!suggestion) return Promise.resolve(false)
+    if (suggestion.kind === 'resale_item' && suggestion.item) {
+      return link(product, { target_kind: 'resale_item', item_id: suggestion.item.id })
+    }
     return link(product, suggestion.kind === 'ignore' || !suggestion.recipe ? { target_kind: 'ignore' } : { target_kind: 'recipe', recipe_id: suggestion.recipe.id })
   }
 

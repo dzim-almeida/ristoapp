@@ -4,6 +4,7 @@ import type {
   ImportResult,
   ManualLine,
   Overlap,
+  MissingValue,
   Paginated,
   PairingLink,
   PairingProduct,
@@ -16,6 +17,7 @@ import type {
   ProductOptions,
   SalesStatus,
   Suggestion,
+  ValueQuestion,
 } from './types'
 
 export function posting(overrides: Partial<PostingListEntry> = {}): PostingListEntry {
@@ -35,6 +37,8 @@ export function posting(overrides: Partial<PostingListEntry> = {}): PostingListE
     items_count: 48,
     reversed_at: null,
     reversed_by_name: null,
+    total_revenue: '18478.00',
+    value_pending: false,
     ...overrides,
   }
 }
@@ -148,18 +152,51 @@ export function importResult(overrides: Partial<ImportResult> = {}): ImportResul
       price: 'valor',
       total: 'total',
       source: 'detected',
+      value_confirmed: false,
     },
     rows: [
-      { line: 2, code: '001577', key: '1577', name: 'Pizza Margherita G', quantity: '42.000', unit_price: '69.90', total: '2935.80', revenue: '2935.80' },
-      { line: 3, code: '000210', key: '210', name: 'Refrigerante lata', quantity: '120.000', unit_price: '6.50', total: '780.00', revenue: '780.00' },
-      { line: 4, code: '000999', key: '999', name: '(Pizza grande)', quantity: '42.000', unit_price: '0.01', total: '0.42', revenue: '0.42' },
+      { line: 2, code: '001577', key: '1577', name: 'Pizza Margherita G', quantity: '42.000', unit_price: '69.90', total: '2935.80', revenue: '2935.80', unread_value: null },
+      { line: 3, code: '000210', key: '210', name: 'Refrigerante lata', quantity: '120.000', unit_price: '6.50', total: '780.00', revenue: '780.00', unread_value: null },
+      { line: 4, code: '000999', key: '999', name: '(Pizza grande)', quantity: '42.000', unit_price: '0.01', total: '0.42', revenue: '0.42', unread_value: null },
     ],
     skipped: [],
     total_units: '204.000',
     total_revenue: '3716.22',
     reversed_postings: [],
+    value_question: null,
     ...overrides,
   }
+}
+
+/** The question of a "Valor" column without a total column (Sales 30), fictitious numbers. */
+export const VALUE_QUESTION: ValueQuestion = {
+  column: 'Valor',
+  code: '774',
+  name: 'PIZZA CALABRESA G',
+  quantity: '42.000',
+  value: '2058.00',
+  example_as_unit: '86436.00',
+  revenue_as_unit: '86436.00',
+  revenue_as_total: '2058.00',
+}
+
+export const MISSING_VALUE: MissingValue = {
+  count: 2,
+  accepted: 0,
+  products: [
+    { code: '001548', name: 'NHOQUE RODIZIO', quantity: '4.000', unread: false },
+    { code: '001549', name: 'FETTUCCINE RODIZIO', quantity: '6.000', unread: true },
+  ],
+}
+
+/** A suggestion of a resale item, as the API of Sales 34 sends it. */
+export const RESALE_SUGGESTION: Suggestion = {
+  kind: 'resale_item',
+  recipe: null,
+  item: { id: '3b4c5d6e-7f80-4a9b-8c1d-2e3f4a5b6c09', name: 'Coca-Cola lata 350 ml', unit: 'un', is_active: true },
+  similarity: '1.000',
+  confidence: 'high',
+  reason: 'SAME_NAME',
 }
 
 /** The posting VD-2026-007 of the frame 644:2, overlapping 08/11 to 17/11. */
@@ -211,6 +248,7 @@ export function linkOf(product: PairingProduct, target: Partial<PairingLink>): P
 const highRecipe = (recipe: typeof RECIPE_NHOQUE): Suggestion => ({
   kind: 'recipe',
   recipe,
+  item: null,
   similarity: '0.920',
   confidence: 'high',
   reason: 'SIMILAR_NAME',
@@ -228,7 +266,7 @@ export function pairingProducts(): PairingProduct[] {
     { ...linked, link: linkOf(linked, { recipe: { ...RECIPE_CALABRESA, code: 'REC-020', name: 'Pizza Margherita G' } }) },
     calabresa,
     pairingProduct({ code: '001038', key: '1038', name: 'CHOPP BRAHMA HAPPY HOUR', quantity: '29.000', unit_price: '8.69', revenue: '252.01' }),
-    pairingProduct({ code: '2093', key: '2093', name: 'MORANGO', quantity: '5.000', unit_price: '0.01', revenue: '0.05', status: 'suggested', suggestion: { kind: 'ignore', recipe: null, similarity: null, confidence: 'high', reason: 'PLACEHOLDER_PRICE' } }),
+    pairingProduct({ code: '2093', key: '2093', name: 'MORANGO', quantity: '5.000', unit_price: '0.01', revenue: '0.05', status: 'suggested', suggestion: { kind: 'ignore', recipe: null, item: null, similarity: null, confidence: 'high', reason: 'PLACEHOLDER_PRICE' } }),
     ignored,
   ]
 }
@@ -309,6 +347,7 @@ export function preview(overrides: Partial<Preview> = {}): Preview {
     summary: { products: 169, posted_products: 150, ignored_products: 19, items: items.length, consumption_value: '18432.50' },
     warnings: [],
     items,
+    missing_value: { count: 0, accepted: 0, products: [] },
     ...overrides,
   }
 }
@@ -359,6 +398,10 @@ export function postingDetail(overrides: Partial<PostingDetail> = {}): PostingDe
     reversal: null,
     pending_overlaps: [],
     pending_overlaps_total: 0,
+    missing_value_products: 0,
+    value_pending: false,
+    value_confirmed_at: null,
+    value_confirmed_by_name: null,
     ...overrides,
   }
 }

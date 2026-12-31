@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), com migração |
 | Dependências | — (Sales 02 e 03 concluídas) |
-| Bloqueia     | [Sales 31](./SPEC-31-INCOMPLETE-REVENUE-SALES.md), [Sales 32](../SPEC-32-FRONT-READ-REVENUE-SALES.md) |
+| Bloqueia     | [Sales 31](./SPEC-31-INCOMPLETE-REVENUE-SALES.md), [Sales 32](./SPEC-32-FRONT-READ-REVENUE-SALES.md) |
 | Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **229 a 233**, 269; fatos F1, F2, F4, F5 |
 
 > **Revisão 1 (2026-12-31), implementação.** (1) Ao detectar de novo (§6.4), o preço escolhido no perfil fica quando o cabeçalho não tem coluna de preço conhecida, para um perfil antigo com um nome de coluna próprio não perder o faturamento em silêncio; cabeçalhos já usados por código, nome ou quantidade não viram preço nem total. (2) Número do Excel grande demais para as casas decimais é "não lido" (antes dava `500`). (3) Os espaços repetidos de um texto não lido viram um só antes do corte em 40 caracteres, para a mensagem do `IMPORT_NUMBERS_AMBIGUOUS` não quebrar. (4) Arquivo de apoio a mais: `tests/modules/sales/test_sales_value_confirmed_migration.py`, que sobe e desce a migração num banco próprio; o `downgrade` pela linha de comando não foi rodado. (5) A suíte completa fica para o fim do grupo C ([roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md) §4).

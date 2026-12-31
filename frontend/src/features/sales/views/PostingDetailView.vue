@@ -5,6 +5,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/components'
+import { formatMoney } from '@/shared/utils/decimal'
 
 import PendingOverlaps from '../components/PendingOverlaps.vue'
 import PostingHeader from '../components/PostingHeader.vue'
@@ -12,6 +13,7 @@ import PostingItemsTable from '../components/PostingItemsTable.vue'
 import PostingResultCards from '../components/PostingResultCards.vue'
 import ReversePostingDialog from '../components/ReversePostingDialog.vue'
 import { useConfirmOverlap } from '../composables/useConfirmOverlap'
+import { useConfirmValue } from '../composables/useConfirmValue'
 import { usePosting } from '../composables/usePosting'
 import { POSTING_FAILED, POSTING_GONE, SALES_ROUTE_NAME } from '../constants'
 import type { Overlap } from '../types'
@@ -72,6 +74,32 @@ async function declare(overlap: Overlap): Promise<void> {
     : { tone: 'info', text: `Confirmado: ${code} e ${overlap.code} são vendas diferentes.` }
 }
 
+// --- revenue of part of the products (Sales 32 §8.4) -------------------------------------------------
+const values = useConfirmValue()
+
+async function confirmRevenue(): Promise<void> {
+  if (!posting.value) return
+  const { id, code } = posting.value
+  confirmedCode.value = null
+  const failure = await values.confirm(id)
+  notice.value = failure ? { tone: 'warning', text: failure } : { tone: 'info', text: `Faturamento de ${code} confirmado.` }
+}
+
+const pendingText = computed(() => {
+  const current = posting.value
+  if (!current?.value_pending) return null
+  const revenue = formatMoney(current.coverage.revenue.total)
+  return current.missing_value_products === 1
+    ? `1 produto deste lançamento está sem valor de venda. O faturamento de ${revenue} não inclui esse produto.`
+    : `${current.missing_value_products} produtos deste lançamento estão sem valor de venda. O faturamento de ${revenue} não inclui esses produtos.`
+})
+const confirmedText = computed(() => {
+  const current = posting.value
+  if (!current?.value_confirmed_at) return null
+  const count = current.missing_value_products
+  return `Faturamento confirmado por ${current.value_confirmed_by_name} em ${formatDateAt(current.value_confirmed_at)}, com ${count} ${count === 1 ? 'produto' : 'produtos'} sem valor.`
+})
+
 // The title exists only with the posting: before it (loading, error) the section has a name of its own
 const reversalText = computed(() => {
   const reversal = posting.value?.reversal
@@ -123,11 +151,20 @@ const reversalText = computed(() => {
       </BaseAlert>
       <template v-if="posting.status === 'confirmed'">
         <PendingOverlaps :posting="posting" :busy="pairs.confirming.value" @confirm="declare" />
+        <BaseAlert v-if="pendingText" tone="warning" title="Faturamento a confirmar" data-part="value-pending">
+          {{ pendingText }}
+          <template #actions>
+            <BaseButton variant="secondary" size="sm" :loading="values.confirming.value" @click="confirmRevenue">
+              O faturamento está certo
+            </BaseButton>
+          </template>
+        </BaseAlert>
         <BaseAlert v-if="posting.coverage.revenue.percent === null" tone="neutral" :icon="Info" live data-part="no-value">
           Este lançamento não tem valor de venda, e por isso o CMV % das contagens desses dias não aparece. Para incluir o valor,
           cancele e lance de novo.
         </BaseAlert>
       </template>
+      <p v-if="confirmedText" data-part="value-confirmed" class="text-sm text-text-muted">{{ confirmedText }}</p>
       <PostingResultCards :posting="posting" />
       <PostingItemsTable :items="posting.items" />
       <ReversePostingDialog v-if="cancelTarget" v-model:open="cancelling" :posting="cancelTarget" @reversed="onReversed" @gone="onGone" />

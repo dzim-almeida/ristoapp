@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Sales 32](./SPEC-32-FRONT-READ-REVENUE-SALES.md) **no ar**: o frontend anterior recusa `kind = "resale_item"` |
+| Dependências | [Sales 32](./completed/SPEC-32-FRONT-READ-REVENUE-SALES.md) **no ar**: o frontend anterior recusa `kind = "resale_item"` |
 | Bloqueia     | [Sales 36](./SPEC-36-FRONT-PRODUCTS-CONSUMPTION-TABLES-SALES.md) |
 | Referência   | [Acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **252, 253**, 269; Vendas 26 e 28 |
 

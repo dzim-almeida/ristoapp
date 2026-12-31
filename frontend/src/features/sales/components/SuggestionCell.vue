@@ -17,6 +17,9 @@ function reasonOf(suggestion: Suggestion): string {
   if (suggestion.reason === 'PLACEHOLDER_PRICE') return 'Opção de R$ 0,01: costuma ser marcador do caixa.'
   if (suggestion.reason === 'PLACEHOLDER_NAME') return 'Nome entre parênteses: costuma ser marcador do caixa.'
   if (suggestion.confidence === 'review') return 'Nome parecido: confira antes de aceitar.'
+  if (suggestion.kind === 'resale_item') {
+    return suggestion.reason === 'SAME_NAME' ? 'Mesmo nome do item de revenda.' : 'Nome quase igual ao do item de revenda.'
+  }
   return suggestion.reason === 'SAME_NAME' ? 'Mesmo nome da ficha.' : 'Nome quase igual ao da ficha.'
 }
 
@@ -24,9 +27,11 @@ const view = computed<{ target: string; ignore: boolean; badge: string; tone: Ba
   const suggestion = product.suggestion
   if (!suggestion) return null
   if (suggestion.kind === 'ignore') return { target: 'Ignorar o produto', ignore: true, badge: 'Sugere ignorar', tone: 'neutral', reason: reasonOf(suggestion) }
-  const recipe = suggestion.recipe
+  const { recipe, item } = suggestion
+  const target =
+    suggestion.kind === 'resale_item' ? `Revenda · ${item?.name ?? ''}` : recipe ? `Ficha · ${recipe.name} · ${recipe.code}` : 'Ficha'
   return {
-    target: recipe ? `Ficha · ${recipe.name} · ${recipe.code}` : 'Ficha',
+    target,
     ignore: false,
     badge: suggestion.confidence === 'high' ? 'Alta confiança' : 'Revisar',
     tone: suggestion.confidence === 'high' ? 'success' : 'amber',

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarDays, ChartColumn, FileText, ReceiptText } from '@lucide/vue'
+import { Banknote, CalendarDays, ChartColumn, FileText, ReceiptText } from '@lucide/vue'
 import { computed } from 'vue'
 
 import { BaseStatCard, BaseTooltip } from '@/shared/components'
@@ -18,6 +18,13 @@ const coverage = computed(() => formatPercent(hasRevenue.value ? posting.coverag
 const coverageCaption = computed(() =>
   hasRevenue.value ? `${formatPercent(posting.coverage.units.percent)} das unidades` : 'Das unidades vendidas',
 )
+// The first card (Sales 32 §8.4)
+const revenue = computed(() => {
+  if (!hasRevenue.value) return { value: '—', caption: 'Sem valor de venda' }
+  const count = posting.value_pending ? posting.missing_value_products : 0
+  const caption = count > 0 ? `A confirmar: ${count} ${count === 1 ? 'produto' : 'produtos'} sem valor` : undefined
+  return { value: formatMoney(posting.coverage.revenue.total), caption }
+})
 // Both days count, as the review (Sales 05)
 const days = computed(() => {
   const count = Math.round((Date.parse(posting.period_end) - Date.parse(posting.period_start)) / DAY_MS) + 1
@@ -28,8 +35,11 @@ const ignored = computed(() => posting.products.filter((product) => product.targ
 
 <template>
   <div class="@container">
-    <!-- The four cards of the frame K03 (Sales 21) -->
-    <ul data-part="result-cards" class="grid grid-cols-1 gap-4 @xl:grid-cols-2 @5xl:grid-cols-4">
+    <!-- The revenue (Sales 32) and the four cards of the frame K03 (Sales 21) -->
+    <ul data-part="result-cards" class="grid grid-cols-1 gap-4 @xl:grid-cols-2 @3xl:grid-cols-3">
+      <li>
+        <BaseStatCard label="Faturamento" :value="revenue.value" :caption="revenue.caption" :icon="Banknote" tone="neutral" />
+      </li>
       <li>
         <BaseStatCard
           label="Consumo esperado"
