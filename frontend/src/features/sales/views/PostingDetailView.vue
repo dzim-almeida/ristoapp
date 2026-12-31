@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeft, Info } from '@lucide/vue'
 import { computed, ref } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 
 import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/components'
@@ -20,15 +20,9 @@ import type { Overlap } from '../types'
 import { formatDateAt, formatShortPeriod, toConsumptionRows } from '../utils'
 
 const route = useRoute()
-const router = useRouter()
 const postingId = computed(() => String(route.params.postingId ?? ''))
 const query = usePosting(postingId)
 const posting = computed(() => query.data.value ?? null)
-
-// The confirmation hands over the code once (§9.8): a reload does not show it again
-const routerState = router.options.history.state
-const confirmedCode = ref<string | null>(typeof routerState?.confirmed === 'string' ? routerState.confirmed : null)
-if (confirmedCode.value) router.options.history.replace(router.currentRoute.value.fullPath, { ...routerState, confirmed: null })
 
 const errorText = computed(() => {
   if (!query.isError.value) return null
@@ -52,7 +46,6 @@ const cancelTarget = computed(() =>
 )
 
 function onReversed(reversed: { code: string }): void {
-  confirmedCode.value = null
   notice.value = { tone: 'info', text: `Lançamento ${reversed.code} cancelado. O estoque não mudou.` }
 }
 
@@ -67,7 +60,6 @@ const pairs = useConfirmOverlap()
 async function declare(overlap: Overlap): Promise<void> {
   if (!posting.value) return
   const { id, code } = posting.value
-  confirmedCode.value = null
   const failure = await pairs.confirm(id, overlap.posting_id)
   notice.value = failure
     ? { tone: 'warning', text: failure }
@@ -80,7 +72,6 @@ const values = useConfirmValue()
 async function confirmRevenue(): Promise<void> {
   if (!posting.value) return
   const { id, code } = posting.value
-  confirmedCode.value = null
   const failure = await values.confirm(id)
   notice.value = failure ? { tone: 'warning', text: failure } : { tone: 'info', text: `Faturamento de ${code} confirmado.` }
 }
@@ -143,7 +134,6 @@ const reversalText = computed(() => {
       >
         {{ notice.text }}
       </BaseAlert>
-      <BaseAlert v-if="confirmedCode" floating tone="success" live data-part="confirmed">Lançamento {{ confirmedCode }} confirmado.</BaseAlert>
       <BaseAlert v-if="reversalText" tone="neutral" data-part="reversed">{{ reversalText }}</BaseAlert>
       <!-- The frame K03: the sales only compare (Sales 21) -->
       <BaseAlert v-else tone="neutral" :icon="Info" data-part="no-write-off">

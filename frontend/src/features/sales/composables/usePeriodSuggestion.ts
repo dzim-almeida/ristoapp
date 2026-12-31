@@ -43,5 +43,8 @@ export function usePeriodSuggestion(today: Ref<string>) {
       : `As vendas já estão lançadas até ${dayMonth(postedUntil.value)}. Informe o período deste relatório.`
   })
 
-  return { suggestion, hint }
+  /** The marks are being read again: the suggestion may be of before. */
+  const fetching = computed(() => status.isFetching.value || closed.isFetching.value)
+
+  return { suggestion, hint, fetching }
 }

@@ -1,5 +1,5 @@
 import { useEventListener } from '@vueuse/core'
-import { computed, onScopeDispose, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 
 import {
@@ -14,7 +14,7 @@ import {
 import { manualQuantitySchema, manualRevenueSchema } from '../schemas/manual.schema'
 import { periodError } from '../schemas/period.schema'
 import { usePostingDraftStore } from '../store'
-import type { PairingProduct, PostingMode, PostingRequest } from '../types'
+import type { LaunchResult, PairingProduct, PostingMode, PostingRequest } from '../types'
 import {
   buildPostingRequest,
   computeCounts,
@@ -39,8 +39,9 @@ const linksOf = (products: PairingProduct[]) =>
   products.map((product) => [product.key, product.link?.target_kind, product.link?.recipe?.id, product.link?.item?.id])
 
 /**
- * The one-page posting (Sales 37 §7): the mode, the period, the automatic review, what the bar says
- * and "Lançar vendas". The draft lives in the store, so leaving the page and coming back keeps it.
+ * The one-page posting (Sales 37 §7): the mode, the period, the automatic review, what the bar says,
+ * "Lançar vendas" and its result (Sales 38). The draft lives in the store, so leaving the page and
+ * coming back keeps it; the result does not survive leaving.
  */
 export function useNewPosting() {
   const route = useRoute()
@@ -63,6 +64,9 @@ export function useNewPosting() {
   const check = usePeriodCheck(period, today)
   const periodSuggestion = usePeriodSuggestion(today)
 
+  /** What was posted: while set, the page shows it instead of the upload and the review. */
+  const result = shallowRef<LaunchResult | null>(null)
+
   /** The suggestion fills an empty period once; `?de=&ate=` wins over it. */
   let filled = false
   const asked = { [FROM_QUERY]: route.query[FROM_QUERY], [TO_QUERY]: route.query[TO_QUERY] }
@@ -76,10 +80,12 @@ export function useNewPosting() {
     void router.replace({ query: rest })
   }
   watch(
-    periodSuggestion.suggestion,
-    (suggested) => {
-      if (!filled && suggested && draft.period === null) draft.setPeriod(suggested)
-      if (suggested) filled = true
+    [periodSuggestion.suggestion, periodSuggestion.fetching, result],
+    ([suggested, fetching, posted]) => {
+      // After a posting the marks are read again: the old suggestion would be of days just posted
+      if (filled || posted || fetching || !suggested) return
+      if (draft.period === null) draft.setPeriod(suggested)
+      filled = true
     },
     { immediate: true },
   )
@@ -212,11 +218,23 @@ export function useNewPosting() {
     // Exactly the postings listed, and only when declared (decision 217)
     const declared = sameSales.value ? current.overlaps.map((overlap) => overlap.posting_id) : []
     const confirmed = valueConfirmed.value && current.missing_value.count > 0
-    await confirmation.confirm({
+    // Read before sending: the success clears the draft, and the `201` does not say what is left to solve
+    const left = {
+      missingValue: confirmed ? 0 : current.missing_value.count,
+      overlaps: declared.length ? [] : current.overlaps,
+      hiddenOverlaps: Math.max(current.overlaps_total - current.overlaps.length, 0),
+      costless: current.items.filter((item) => item.unit_cost === null).map((item) => ({ id: item.item_id, name: item.name })),
+      skipped: manual.value ? [] : (draft.imported?.skipped ?? []),
+    }
+    const posting = await confirmation.confirm({
       ...request.body,
       ...(declared.length ? { overlap_confirmations: declared } : {}),
       ...(confirmed ? { value_confirmed: true as const } : {}),
     })
+    if (posting) {
+      result.value = { posting, ...left }
+      return
+    }
     const code = confirmation.error.value?.code
     if (code === 'PRODUCT_NOT_LINKED' || code === 'NOTHING_TO_POST') await pairing.load()
     if (code === 'OVERLAP_INVALID' || code === 'POSTING_NOT_FOUND') {
@@ -236,6 +254,13 @@ export function useNewPosting() {
     }
     return { message: error.message, history: false, postingId: error.postingId }
   })
+
+  /** "Lançar outro período": back to the upload, with the period suggested again. */
+  function again(): void {
+    importing.clearFeedback()
+    filled = false
+    result.value = null
+  }
 
   // --- leaving ------------------------------------------------------------------------------------------
   // Leaving while it saves would hide whether the sales entered (§7.4)
@@ -284,6 +309,8 @@ export function useNewPosting() {
     canLaunch,
     launch,
     launchError,
+    result,
+    again,
     recalculate,
     cancel,
   }

@@ -152,7 +152,7 @@ defineExpose({ openColumns })
 
       <div :class="!manual && 'flex flex-col gap-3 xl:w-96'">
         <div>
-          <h2 :id="manual ? 'upload-title' : undefined" class="text-sm font-bold text-text">Período das vendas</h2>
+          <h2 :id="manual ? 'upload-title' : undefined" :tabindex="manual ? -1 : undefined" class="text-sm font-bold text-text outline-none">Período das vendas</h2>
           <p class="mt-1 text-xs text-text-muted">
             {{ manual ? 'Informe o período que as quantidades cobrem.' : 'O relatório não traz as datas. Informe os dias que ele cobre.' }}
           </p>

@@ -1,20 +1,18 @@
 import { useQueryClient } from '@tanstack/vue-query'
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
 
-import { CONFIRM_FAILED, POSTING_ROUTE_NAME, salesKeys, STOCK_COUNT_KEY } from '../constants'
+import { CONFIRM_FAILED, salesKeys, STOCK_COUNT_KEY } from '../constants'
 import { salesService } from '../service'
 import { usePostingDraftStore } from '../store'
-import type { PostingRequest } from '../types'
+import type { Posting, PostingRequest } from '../types'
 import { toPostingError, type PostingError } from './usePostingPreview'
 
 /**
  * "Lançar vendas" (Sales 37 §7.4): one request at a time (a double click posts once, decision 23); on
  * success the stock, the movements and the counts are read again, the mode posted is cleared and the
- * detail opens (D3, D4).
+ * saved posting is returned for the result on the page (Sales 38).
  */
 export function useConfirmPosting() {
-  const router = useRouter()
   const queryClient = useQueryClient()
   const draft = usePostingDraftStore()
 
@@ -22,8 +20,9 @@ export function useConfirmPosting() {
   const sending = ref(false)
   const error = ref<PostingError | null>(null)
 
-  async function confirm(body: PostingRequest): Promise<void> {
-    if (sending.value) return
+  /** The saved posting; null when refused, or while another request is out. */
+  async function confirm(body: PostingRequest): Promise<Posting | null> {
+    if (sending.value) return null
     sending.value = true
     error.value = null
     try {
@@ -34,10 +33,10 @@ export function useConfirmPosting() {
       // A new sale changes the CMV % of the counts
       void queryClient.invalidateQueries({ queryKey: STOCK_COUNT_KEY })
       draft.resetSource(body.source)
-      sending.value = false
-      await router.replace({ name: POSTING_ROUTE_NAME, params: { postingId: posting.id }, state: { confirmed: posting.code } })
+      return posting
     } catch (failure) {
       error.value = toPostingError(failure, CONFIRM_FAILED)
+      return null
     } finally {
       sending.value = false
     }

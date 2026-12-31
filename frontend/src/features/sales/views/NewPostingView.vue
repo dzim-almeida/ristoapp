@@ -12,6 +12,7 @@ import ManualEntryPanel from '../components/ManualEntryPanel.vue'
 import ManualRevenueField from '../components/ManualRevenueField.vue'
 import PairingBatchDialog from '../components/PairingBatchDialog.vue'
 import PostingNotices from '../components/PostingNotices.vue'
+import PostingResult from '../components/PostingResult.vue'
 import PostingSummaryCards from '../components/PostingSummaryCards.vue'
 import PostingUploadCard from '../components/PostingUploadCard.vue'
 import ProductsTable from '../components/ProductsTable.vue'
@@ -27,7 +28,7 @@ const phone = useMediaQuery('(max-width: 639px)')
 const {
   draft, importing, pairing, review, confirmation, mode, manual, setMode, today, periodProblem, periodSuggestion, check, question,
   products, counts, coverage, pending, unreadKeys, missingQuantities, preview, calculating, consumption, partial, sameSales,
-  valueConfirmed, revenue, bar, canLaunch, launch, launchError, recalculate, cancel,
+  valueConfirmed, revenue, bar, canLaunch, launch, launchError, result, again, recalculate, cancel,
 } = useNewPosting()
 
 const sending = computed(() => confirmation.sending.value)
@@ -145,6 +146,12 @@ async function onLaunch(): Promise<void> {
   goTo(find('[data-part="launch-error"]'))
 }
 
+function onAgain(): void {
+  tab.value = 'products'
+  again()
+  void nextTick(() => goTo(find('#upload-title')))
+}
+
 const asking = ref(false)
 function onCancel(): void {
   if (hasContent.value) asking.value = true
@@ -162,189 +169,193 @@ function onCancel(): void {
       <p class="mt-1 text-sm text-text-muted">Envie o relatório do caixa, confira o faturamento e lance. O estoque não muda.</p>
     </header>
 
-    <BaseSegmentedControl
-      :model-value="mode"
-      :options="MODE_OPTIONS"
-      legend="Como lançar as vendas"
-      wrap
-      :block="phone"
-      :disabled="sending"
-      class="self-start max-sm:self-stretch"
-      @update:model-value="setMode"
-    />
+    <PostingResult v-if="result" :result="result" @again="onAgain" />
 
-    <PostingUploadCard
-      ref="uploadCard"
-      :manual="manual"
-      :imported="draft.imported"
-      :file="draft.file ?? draft.refused?.file ?? null"
-      :refused="draft.refused"
-      :reading="importing.reading.value"
-      :answering="importing.answering.value"
-      :answer-error="importing.answerError.value"
-      :feedback="importing.feedback.value"
-      :column-errors="importing.columnErrors.value"
-      :period="draft.period"
-      :today="today"
-      :period-hint="periodSuggestion.hint.value"
-      :period-error="periodProblem"
-      :disabled="sending"
-      :can-open-posting="canOpenPosting"
-      @choose="onChoose"
-      @resend="importing.resend"
-      @answer="onAnswer"
-      @update:period="draft.setPeriod"
-    />
+    <template v-else>
+      <BaseSegmentedControl
+        :model-value="mode"
+        :options="MODE_OPTIONS"
+        legend="Como lançar as vendas"
+        wrap
+        :block="phone"
+        :disabled="sending"
+        class="self-start max-sm:self-stretch"
+        @update:model-value="setMode"
+      />
 
-    <PostingNotices
-      v-model:same-sales="sameSales"
-      v-model:value-confirmed="valueConfirmed"
-      :manual="manual"
-      :imported="draft.imported"
-      :preview="preview"
-      :period="draft.period"
-      :overlaps="overlaps"
-      :overlaps-total="overlapsTotal"
-      :revenue="revenue"
-      @inform-revenue="informRevenue"
-      @choose-column="uploadCard?.openColumns()"
-      @see-consumption="seeConsumption"
-    />
+      <PostingUploadCard
+        ref="uploadCard"
+        :manual="manual"
+        :imported="draft.imported"
+        :file="draft.file ?? draft.refused?.file ?? null"
+        :refused="draft.refused"
+        :reading="importing.reading.value"
+        :answering="importing.answering.value"
+        :answer-error="importing.answerError.value"
+        :feedback="importing.feedback.value"
+        :column-errors="importing.columnErrors.value"
+        :period="draft.period"
+        :today="today"
+        :period-hint="periodSuggestion.hint.value"
+        :period-error="periodProblem"
+        :disabled="sending"
+        :can-open-posting="canOpenPosting"
+        @choose="onChoose"
+        @resend="importing.resend"
+        @answer="onAnswer"
+        @update:period="draft.setPeriod"
+      />
 
-    <!-- The manual entry without anything yet has nothing to sum up -->
-    <PostingSummaryCards
-      v-if="showCards"
-      :manual="manual"
-      :revenue="revenue"
-      :missing="missingProducts"
-      :counts="counts"
-      :coverage="coverage"
-      :suggested="counts.suggested"
-      :ignored-value="ignoredValue"
-      :lines="draft.manualLines.length"
-      :missing-quantities="missingQuantities"
-      :consumption="preview?.summary.consumption_value ?? null"
-      :items="preview?.summary.items ?? 0"
-      :calculating="calculating"
-    />
+      <PostingNotices
+        v-model:same-sales="sameSales"
+        v-model:value-confirmed="valueConfirmed"
+        :manual="manual"
+        :imported="draft.imported"
+        :preview="preview"
+        :period="draft.period"
+        :overlaps="overlaps"
+        :overlaps-total="overlapsTotal"
+        :revenue="revenue"
+        @inform-revenue="informRevenue"
+        @choose-column="uploadCard?.openColumns()"
+        @see-consumption="seeConsumption"
+      />
 
-    <p v-if="!manual && draft.imported && !question && draft.pairing === null && pairing.loading.value" role="status" class="text-sm text-text-muted">
-      Carregando os produtos…
-    </p>
-    <BaseAlert v-if="!manual && pairing.loadError.value" tone="danger" live data-part="pairing-error">
-      {{ pairing.loadError.value }}
-      <template #actions>
-        <BaseButton variant="secondary" size="sm" @click="pairing.load">Tentar de novo</BaseButton>
-      </template>
-    </BaseAlert>
+      <!-- The manual entry without anything yet has nothing to sum up -->
+      <PostingSummaryCards
+        v-if="showCards"
+        :manual="manual"
+        :revenue="revenue"
+        :missing="missingProducts"
+        :counts="counts"
+        :coverage="coverage"
+        :suggested="counts.suggested"
+        :ignored-value="ignoredValue"
+        :lines="draft.manualLines.length"
+        :missing-quantities="missingQuantities"
+        :consumption="preview?.summary.consumption_value ?? null"
+        :items="preview?.summary.items ?? 0"
+        :calculating="calculating"
+      />
 
-    <section v-if="showReview" aria-labelledby="review-title" class="flex min-w-0 flex-col gap-4">
-      <div>
-        <h2 id="review-title" tabindex="-1" class="text-sm font-bold text-text outline-none">2. Confira</h2>
-        <p class="mt-1 text-xs text-text-muted">O que você liga fica salvo na hora e vale para os próximos relatórios.</p>
-      </div>
-      <div data-part="review-tabs">
-        <BaseSegmentedControl v-model="tab" :options="tabs" legend="O que conferir" tone="brand" wrap :block="phone" />
-      </div>
-
-      <template v-if="tab === 'products'">
-        <BaseAlert v-if="tableError" tone="danger" live data-part="table-error">{{ tableError }}</BaseAlert>
-        <template v-if="manual">
-          <ManualRevenueField :model-value="draft.manualRevenue" @update:model-value="draft.setManualRevenue" />
-          <ManualEntryPanel />
+      <p v-if="!manual && draft.imported && !question && draft.pairing === null && pairing.loading.value" role="status" class="text-sm text-text-muted">
+        Carregando os produtos…
+      </p>
+      <BaseAlert v-if="!manual && pairing.loadError.value" tone="danger" live data-part="pairing-error">
+        {{ pairing.loadError.value }}
+        <template #actions>
+          <BaseButton variant="secondary" size="sm" @click="pairing.load">Tentar de novo</BaseButton>
         </template>
-        <template v-else>
-          <BaseAlert v-if="pairing.acceptError.value" tone="danger" live>{{ pairing.acceptError.value }}</BaseAlert>
-          <BaseAlert v-if="pairing.ignoreError.value" tone="danger" live>{{ pairing.ignoreError.value }}</BaseAlert>
-          <BaseAlert v-if="pairing.undoError.value" tone="danger" live>{{ pairing.undoError.value }}</BaseAlert>
-          <ProductsTable
-            :key="draft.imported?.file.uploaded_at"
-            :products="products"
-            :unread-keys="unreadKeys"
-            :busy-keys="pairing.busyKeys.value"
-            :row-errors="pairing.rowErrors.value"
-            :accepting="pairing.accepting.value"
-            :ignoring="pairing.ignoring.value"
-            :undoing="pairing.undoing.value"
-            @link="pairing.link"
-            @unlink="pairing.unlink"
-            @accept="pairing.accept"
-            @accept-all="pairing.acceptAll"
-            @ignore="pairing.ignore"
-            @ignore-many="(chosen, rest) => batch?.ask(chosen, rest ? 'rest' : 'ignore')"
-            @undo-many="(chosen) => batch?.ask(chosen, 'undo')"
-          />
-        </template>
-      </template>
+      </BaseAlert>
 
-      <div v-else data-part="consumption" class="flex flex-col gap-3" :aria-busy="calculating || undefined">
-        <p v-if="consumptionNotice" data-part="consumption-notice" class="text-sm text-text-muted">{{ consumptionNotice }}</p>
-        <BaseAlert v-else-if="reviewFailed" tone="danger" live data-part="consumption-failed">
-          Não foi possível calcular o consumo esperado. Nada foi gravado.
-          <template #actions>
-            <BaseButton variant="secondary" size="sm" @click="recalculate">Tentar de novo</BaseButton>
-          </template>
-        </BaseAlert>
-        <div v-else-if="!preview" role="status" aria-label="Calculando o consumo esperado" class="flex flex-col gap-3">
-          <BaseSkeleton width="w-64" />
-          <BaseSkeleton shape="block" />
+      <section v-if="showReview" aria-labelledby="review-title" class="flex min-w-0 flex-col gap-4">
+        <div>
+          <h2 id="review-title" tabindex="-1" class="text-sm font-bold text-text outline-none">2. Confira</h2>
+          <p class="mt-1 text-xs text-text-muted">O que você liga fica salvo na hora e vale para os próximos relatórios.</p>
         </div>
-        <template v-else>
-          <p v-if="pendingText" data-part="pending-consumption" class="text-sm font-medium text-amber">{{ pendingText }}</p>
-          <p data-part="consumption-total" class="text-sm text-text-body">
-            <strong class="text-text">{{ formatMoney(preview.summary.consumption_value) }}</strong> esperados pelas fichas
-          </p>
-          <div :class="['transition-opacity motion-reduce:transition-none', calculating && 'opacity-60']">
-            <ConsumptionTable :rows="consumption" />
+        <div data-part="review-tabs">
+          <BaseSegmentedControl v-model="tab" :options="tabs" legend="O que conferir" tone="brand" wrap :block="phone" />
+        </div>
+
+        <template v-if="tab === 'products'">
+          <BaseAlert v-if="tableError" tone="danger" live data-part="table-error">{{ tableError }}</BaseAlert>
+          <template v-if="manual">
+            <ManualRevenueField :model-value="draft.manualRevenue" @update:model-value="draft.setManualRevenue" />
+            <ManualEntryPanel />
+          </template>
+          <template v-else>
+            <BaseAlert v-if="pairing.acceptError.value" tone="danger" live>{{ pairing.acceptError.value }}</BaseAlert>
+            <BaseAlert v-if="pairing.ignoreError.value" tone="danger" live>{{ pairing.ignoreError.value }}</BaseAlert>
+            <BaseAlert v-if="pairing.undoError.value" tone="danger" live>{{ pairing.undoError.value }}</BaseAlert>
+            <ProductsTable
+              :key="draft.imported?.file.uploaded_at"
+              :products="products"
+              :unread-keys="unreadKeys"
+              :busy-keys="pairing.busyKeys.value"
+              :row-errors="pairing.rowErrors.value"
+              :accepting="pairing.accepting.value"
+              :ignoring="pairing.ignoring.value"
+              :undoing="pairing.undoing.value"
+              @link="pairing.link"
+              @unlink="pairing.unlink"
+              @accept="pairing.accept"
+              @accept-all="pairing.acceptAll"
+              @ignore="pairing.ignore"
+              @ignore-many="(chosen, rest) => batch?.ask(chosen, rest ? 'rest' : 'ignore')"
+              @undo-many="(chosen) => batch?.ask(chosen, 'undo')"
+            />
+          </template>
+        </template>
+
+        <div v-else data-part="consumption" class="flex flex-col gap-3" :aria-busy="calculating || undefined">
+          <p v-if="consumptionNotice" data-part="consumption-notice" class="text-sm text-text-muted">{{ consumptionNotice }}</p>
+          <BaseAlert v-else-if="reviewFailed" tone="danger" live data-part="consumption-failed">
+            Não foi possível calcular o consumo esperado. Nada foi gravado.
+            <template #actions>
+              <BaseButton variant="secondary" size="sm" @click="recalculate">Tentar de novo</BaseButton>
+            </template>
+          </BaseAlert>
+          <div v-else-if="!preview" role="status" aria-label="Calculando o consumo esperado" class="flex flex-col gap-3">
+            <BaseSkeleton width="w-64" />
+            <BaseSkeleton shape="block" />
           </div>
-        </template>
+          <template v-else>
+            <p v-if="pendingText" data-part="pending-consumption" class="text-sm font-medium text-amber">{{ pendingText }}</p>
+            <p data-part="consumption-total" class="text-sm text-text-body">
+              <strong class="text-text">{{ formatMoney(preview.summary.consumption_value) }}</strong> esperados pelas fichas
+            </p>
+            <div :class="['transition-opacity motion-reduce:transition-none', calculating && 'opacity-60']">
+              <ConsumptionTable :rows="consumption" />
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <BaseAlert v-if="launchError" tone="danger" live :scroll="false" tabindex="-1" class="outline-none" data-part="launch-error">
+        <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p>{{ launchError.message }}</p>
+          <BaseLink v-if="launchError.history" :to="{ name: SALES_HISTORY_ROUTE_NAME }" size="sm" class="shrink-0">Ver Vendas</BaseLink>
+          <BaseLink
+            v-else-if="launchError.postingId && canOpenPosting"
+            :to="{ name: POSTING_ROUTE_NAME, params: { postingId: launchError.postingId } }"
+            size="sm"
+            class="shrink-0"
+          >
+            Abrir lançamento
+          </BaseLink>
+        </div>
+      </BaseAlert>
+
+      <div data-part="posting-bar" class="sticky bottom-4 z-10">
+        <BaseActionBar :sticky="false" label="Lançamento das vendas">
+          <template #start>
+            <BaseButton variant="secondary" :disabled="sending" @click="onCancel">Cancelar</BaseButton>
+          </template>
+          <template #status>{{ bar.text }}</template>
+          <template #end>
+            <!-- The icon gives the spinner a place beside the text, which stays readable while it saves -->
+            <BaseButton :disabled="!canLaunch || sending" :loading="sending" :leading-icon="sending ? LoaderCircle : undefined" @click="onLaunch">
+              {{ sending ? 'Lançando…' : 'Lançar vendas' }}
+            </BaseButton>
+          </template>
+        </BaseActionBar>
       </div>
-    </section>
 
-    <BaseAlert v-if="launchError" tone="danger" live :scroll="false" tabindex="-1" class="outline-none" data-part="launch-error">
-      <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p>{{ launchError.message }}</p>
-        <BaseLink v-if="launchError.history" :to="{ name: SALES_HISTORY_ROUTE_NAME }" size="sm" class="shrink-0">Ver Vendas</BaseLink>
-        <BaseLink
-          v-else-if="launchError.postingId && canOpenPosting"
-          :to="{ name: POSTING_ROUTE_NAME, params: { postingId: launchError.postingId } }"
-          size="sm"
-          class="shrink-0"
-        >
-          Abrir lançamento
-        </BaseLink>
-      </div>
-    </BaseAlert>
-
-    <div data-part="posting-bar" class="sticky bottom-4 z-10">
-      <BaseActionBar :sticky="false" label="Lançamento das vendas">
-        <template #start>
-          <BaseButton variant="secondary" :disabled="sending" @click="onCancel">Cancelar</BaseButton>
-        </template>
-        <template #status>{{ bar.text }}</template>
-        <template #end>
-          <!-- The icon gives the spinner a place beside the text, which stays readable while it saves -->
-          <BaseButton :disabled="!canLaunch || sending" :loading="sending" :leading-icon="sending ? LoaderCircle : undefined" @click="onLaunch">
-            {{ sending ? 'Lançando…' : 'Lançar vendas' }}
-          </BaseButton>
-        </template>
-      </BaseActionBar>
-    </div>
-
-    <PairingBatchDialog
-      ref="batch"
-      :revenue-percent="coverage.revenue.percent"
-      :loading="pairing.ignoring.value || pairing.undoing.value"
-      @confirm="confirmBatch"
-    />
-    <BaseConfirmDialog
-      v-model:open="asking"
-      title="Cancelar este lançamento?"
-      confirm-label="Cancelar lançamento"
-      cancel-label="Continuar lançando"
-      @confirm="cancel"
-    >
-      <p>O arquivo e os itens digitados saem da tela. O que você já ligou continua salvo.</p>
-    </BaseConfirmDialog>
+      <PairingBatchDialog
+        ref="batch"
+        :revenue-percent="coverage.revenue.percent"
+        :loading="pairing.ignoring.value || pairing.undoing.value"
+        @confirm="confirmBatch"
+      />
+      <BaseConfirmDialog
+        v-model:open="asking"
+        title="Cancelar este lançamento?"
+        confirm-label="Cancelar lançamento"
+        cancel-label="Continuar lançando"
+        @confirm="cancel"
+      >
+        <p>O arquivo e os itens digitados saem da tela. O que você já ligou continua salvo.</p>
+      </BaseConfirmDialog>
+    </template>
   </section>
 </template>

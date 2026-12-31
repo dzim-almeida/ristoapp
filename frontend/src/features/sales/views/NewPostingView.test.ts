@@ -105,6 +105,7 @@ const button = (text: string) => wrapper!.findAll('button').find((node) => node.
 const hasButton = (text: string) => wrapper!.findAll('button').some((node) => node.text() === text)
 const launchButton = () => wrapper!.get('[data-part="posting-bar"] [data-part="end"] button')
 const barText = () => wrapper!.get('[data-part="posting-bar"] [data-part="status"]').text()
+const resultTitle = () => wrapper!.get('[data-part="result-text"]').element.previousElementSibling!.textContent!
 const card = (key: string) => wrapper!.get(`[data-card="${key}"]`).text()
 const radio = (text: string) => wrapper!.findAll('[role="radio"]').find((node) => node.text().startsWith(text))!
 const dialog = () => document.querySelector<HTMLElement>('[role="alertdialog"]')
@@ -165,9 +166,12 @@ describe('NewPostingView: the routine', () => {
 
     expect(salesService.confirmPosting).toHaveBeenCalledTimes(1)
     expect(vi.mocked(salesService.confirmPosting).mock.calls[0]![0]).toEqual(lastBody())
-    expect(router.currentRoute.value.name).toBe(POSTING_ROUTE_NAME)
-    expect(router.currentRoute.value.params.postingId).toBe(created().id)
-    expect(router.options.history.state.confirmed).toBe('VD-2026-007')
+    // Sales 38: the result takes the place of the upload, on the same page
+    expect(router.currentRoute.value.name).toBe(NEW_POSTING_ROUTE_NAME)
+    expect(resultTitle()).toContain('lançadas')
+    expect(document.activeElement?.textContent).toBe(resultTitle())
+    expect(wrapper!.find('[data-part="upload"]').exists()).toBe(false)
+    expect(wrapper!.find('[data-part="posting-bar"]').exists()).toBe(false)
     expect(usePostingDraftStore().imported).toBeNull()
   })
 
@@ -583,7 +587,9 @@ describe('NewPostingView: posting it', () => {
 
     resolve(created())
     await flushPromises()
-    expect(router.currentRoute.value.name).toBe(POSTING_ROUTE_NAME)
+    expect(resultTitle()).toContain('lançadas')
+    await router.push({ name: SALES_ROUTE_NAME })
+    expect(router.currentRoute.value.name).toBe(SALES_ROUTE_NAME)
   })
 
   it('reads the stock and the counts again after posting', async () => {
@@ -597,6 +603,106 @@ describe('NewPostingView: posting it', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sales'] })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['inventory'] })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['stock-count'] })
+  })
+})
+
+describe('NewPostingView: the result', () => {
+  const points = () => wrapper!.findAll('[data-part="points"] > li').map((point) => point.text())
+
+  async function post() {
+    await chooseFile()
+    await settle()
+    await launchButton().trigger('click')
+    await flushPromises()
+  }
+
+  it('shows the figures of the saved posting, not of the review', async () => {
+    // Sales 38 · case 01
+    vi.mocked(salesService.previewPosting).mockResolvedValue(preview({ summary: { ...preview().summary, consumption_value: '1.00' } }))
+    await mountView()
+    await post()
+
+    expect(wrapper!.get('[data-part="result-text"]').text()).toContain('18.432,50 de consumo esperado')
+  })
+
+  it('carries what the last review left to solve', async () => {
+    // Sales 38 · case 02
+    vi.mocked(salesService.importFile).mockResolvedValue(
+      importResult({ skipped: [{ line: 7, code: '9', name: 'X', reason: 'INVALID_QUANTITY', value: 'x', ambiguous: false }] }),
+    )
+    // The fixture has one item without cost
+    vi.mocked(salesService.previewPosting).mockResolvedValue(
+      preview({ overlaps: [OVERLAP], overlaps_total: 1, missing_value: MISSING_VALUE }),
+    )
+    await mountView()
+    await post()
+
+    expect(points()).toHaveLength(4)
+    expect(points().join(' ')).toContain(`O faturamento está sem ${MISSING_VALUE.count}`)
+    expect(points().join(' ')).toContain(`no lançamento ${OVERLAP.code}`)
+    expect(points().join(' ')).toContain('1 insumo está sem custo')
+    expect(points().join(' ')).toContain('1 linha do relatório não foi lida')
+  })
+
+  it('leaves out what was confirmed before posting', async () => {
+    // Sales 38 · case 02
+    vi.mocked(salesService.previewPosting).mockResolvedValue(
+      preview({
+        items: previewItems().filter((item) => item.unit_cost !== null),
+        overlaps: [OVERLAP],
+        overlaps_total: 1,
+        missing_value: MISSING_VALUE,
+      }),
+    )
+    await mountView()
+    await chooseFile()
+    await settle()
+    for (const part of ['overlap', 'missing-value']) {
+      await wrapper!.get(`[data-part="${part}"] input[type="checkbox"]`).setValue(true)
+    }
+    await launchButton().trigger('click')
+    await flushPromises()
+
+    expect(wrapper!.find('[data-part="pending"]').exists()).toBe(false)
+  })
+
+  it('goes back to an empty upload with a new suggestion, keeping what was typed in the other mode', async () => {
+    // Sales 38 · case 05
+    await mountView()
+    const draft = usePostingDraftStore()
+    draft.addLine(manualLine())
+    await chooseFile()
+    await settle()
+    // The marks read again say the sales now reach the 17th: nothing before today is open
+    vi.mocked(salesService.getStatus).mockResolvedValue(salesStatus({ posted_until: '2026-11-15' }))
+    await launchButton().trigger('click')
+    await flushPromises()
+
+    await button('Lançar outro período').trigger('click')
+    await settle()
+
+    expect(wrapper!.find('[data-part="upload"]').exists()).toBe(true)
+    expect(document.activeElement?.id).toBe('upload-title')
+    expect(barText()).toBe('Envie o relatório para começar.')
+    expect(draft.period).toEqual({ start: '2026-11-16', end: '2026-11-17' })
+    expect(draft.manualLines).toHaveLength(1)
+  })
+
+  it('does not post again when the browser goes back', async () => {
+    // Sales 38 · acceptance
+    await mountView('/vendas')
+    await router.push({ name: NEW_POSTING_ROUTE_NAME })
+    await flushPromises()
+    await post()
+
+    router.back()
+    await flushPromises()
+    router.forward()
+    await flushPromises()
+
+    expect(salesService.confirmPosting).toHaveBeenCalledTimes(1)
+    expect(wrapper!.find('[data-part="result-text"]').exists()).toBe(false)
+    expect(barText()).toBe('Envie o relatório para começar.')
   })
 })
 

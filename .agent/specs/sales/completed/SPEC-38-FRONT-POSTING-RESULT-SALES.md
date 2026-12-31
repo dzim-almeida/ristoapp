@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Sales 37](./completed/SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md) |
+| Dependências | [Sales 37](./SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md) |
 | Bloqueia     | — |
-| Referência   | [Acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisão **247**. Sem frame no Figma. Referência: `RecipeImportResult.vue` |
+| Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisão **247**. Sem frame no Figma. Referência: `RecipeImportResult.vue` |
 
 ---
 
@@ -71,10 +71,10 @@ Os mesmos códigos e textos da Sales 32 §9 e da Sales 29 §9, no ponto da lista
 
 ## 10. Critérios de aceite
 
-- [ ] Faturamento e consumo do resultado são os da resposta gravada, não os da conferência.
-- [ ] Sem pendência, a lista não aparece.
-- [ ] Voltar do navegador depois do resultado não relança.
-- [ ] axe sem violações; `test`, `lint` e `vue-tsc` verdes.
+- [x] Faturamento e consumo do resultado são os da resposta gravada, não os da conferência.
+- [x] Sem pendência, a lista não aparece.
+- [x] Voltar do navegador depois do resultado não relança. (teste com o roteador; no navegador real: não verificado)
+- [x] axe sem violações; `test`, `lint` e `vue-tsc` verdes. (axe na story, a 1280, 768 e 390 px; `test`: só `features/sales`, 290; suíte completa no fim do grupo C)
 
 ## 11. Casos de teste
 
@@ -86,3 +86,14 @@ Os mesmos códigos e textos da Sales 32 §9 e da Sales 29 §9, no ponto da lista
 | 04 | Falha ao confirmar: ponto fica, com a mensagem |
 | 05 | "Lançar outro período": envio vazio, período sugerido novo, registro manual do outro modo intacto |
 | 06 | Detalhe sem o aviso antigo de confirmação |
+
+## Revisões
+
+> **Revisão 1 (2026-12-31):** decisões de implementação, sem mudar o contrato.
+>
+> 1. Os pontos a resolver saem da última conferência e do arquivo lido, guardados antes de enviar (a `201` não os traz): insumos sem custo são os de `unit_cost` nulo; o que foi confirmado ou declarado antes de lançar não entra. Pares além dos dez listados contam no "e mais {n}".
+> 2. "Abrir insumo" abre em nova aba, como os outros atalhos da conferência: o resultado não sobrevive a sair da página.
+> 3. O título do par repetido abre com maiúscula ("De 03/11 a 09/11 também estão...") e usa "está" para um dia só.
+> 4. A sugestão de período espera a nova leitura dos dias (o último lançamento mudou).
+> 5. A 768 px os dois botões do cartão ficam empilhados à direita, "Ver lançamento" em cima; lado a lado a partir de 1024 px.
+> 6. O cabeçalho "Lançar vendas" continua sobre o resultado. `SkippedRowsDialog` ganhou `inline` (só o botão "Ver linhas").

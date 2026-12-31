@@ -125,6 +125,19 @@ export type ItemOption = z.infer<typeof itemOptionSchema>
 /** The situation filter of the products; 'pending' covers the suggested ones (Sales 36 §8.1). */
 export type PairingStatusFilter = 'pending' | 'linked' | 'ignored'
 
+/** What the page says once posted (Sales 38): the saved figures and what the last review left open. */
+export interface LaunchResult {
+  posting: Posting
+  /** Products without value the admin did not confirm; 0 when nothing waits. */
+  missingValue: number
+  /** Repeated periods not declared as other sales. */
+  overlaps: Overlap[]
+  /** Overlapping postings beyond the ones the review listed. */
+  hiddenOverlaps: number
+  costless: { id: string; name: string }[]
+  skipped: SkippedRow[]
+}
+
 /** A line of the expected consumption, from the review or from the stored posting (Sales 36 §7). */
 export interface ConsumptionRow {
   id: string

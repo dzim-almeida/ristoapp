@@ -2,6 +2,15 @@
 
 > Entradas anteriores a 2026-12-13: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Sales 38: resultado do lançamento na mesma página (frontend)
+**Módulos afetados:** sales (frontend).
+### Adicionado
+- Depois de "Lançar vendas", a própria página mostra o que entrou (`PostingResult`), com "Ver lançamento" e "Lançar outro período", e a lista "Para resolver": faturamento a confirmar, período repetido, insumos sem custo e linhas não lidas.
+### Alterado
+- Lançar não abre mais o detalhe; o período sugerido espera os dias serem lidos de novo.
+### Removido
+- Aviso "Lançamento ... confirmado" no detalhe.
+
 ## 2026-12-31 — Sales 37: lançar vendas em uma página (frontend)
 **Módulos afetados:** sales (frontend). Sem frame no Figma.
 ### Adicionado

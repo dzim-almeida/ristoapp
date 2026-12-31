@@ -18,13 +18,13 @@ let queryClient: QueryClient
 let wrapper: VueWrapper | undefined
 const stub = { render: () => null }
 
-async function mountView({ state = {} } = {}) {
+async function mountView() {
   const routes: RouteRecordRaw[] = [
     { path: '/vendas', name: SALES_ROUTE_NAME, component: stub },
     { path: '/vendas/:postingId', name: POSTING_ROUTE_NAME, component: PostingDetailView },
   ]
   router = createRouter({ history: createMemoryHistory(), routes })
-  await router.push({ name: POSTING_ROUTE_NAME, params: { postingId: postingDetail().id }, state })
+  await router.push({ name: POSTING_ROUTE_NAME, params: { postingId: postingDetail().id } })
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   wrapper = mount(
     { render: () => h(BaseTooltipProvider, () => h(PostingDetailView)) },
@@ -74,13 +74,15 @@ describe('PostingDetailView', () => {
     expect(wrapper!.text()).not.toMatch(/divergência|Abaixo do mínimo|Saldo/)
   })
 
-  it('says the posting was confirmed when coming from the review, and shows a reversal without actions', async () => {
-    // Sales 14 · case 22; Sales 21 · case 18 ("Cancelado")
-    await mountView({ state: { confirmed: 'VD-2026-007' } })
-    expect(wrapper!.get('[data-part="confirmed"]').text()).toBe('Lançamento VD-2026-007 confirmado.')
-    expect(router.options.history.state.confirmed).toBeNull()
-    wrapper!.unmount()
+  it('has no notice of a confirmation: the posting page already showed the result', async () => {
+    // Sales 38 · case 06
+    await mountView()
+    expect(wrapper!.find('[data-part="confirmed"]').exists()).toBe(false)
+    expect(wrapper!.text()).not.toContain('Lançamento VD-2026-007 confirmado.')
+  })
 
+  it('shows a reversal without actions', async () => {
+    // Sales 21 · case 18 ("Cancelado")
     vi.mocked(salesService.getPosting).mockResolvedValue(
       postingDetail({
         status: 'reversed',
@@ -91,7 +93,6 @@ describe('PostingDetailView', () => {
     expect(wrapper!.get('[data-part="status"]').text()).toBe('Cancelado')
     expect(wrapper!.get('[data-part="reversed"]').text()).toBe('Cancelado em 16/11/2026 às 10:02 por Marcos Silva. Justificativa: Arquivo do dia errado.')
     expect(wrapper!.find('[data-part="cancel"]').exists()).toBe(false)
-    expect(wrapper!.find('[data-part="confirmed"]').exists()).toBe(false)
   })
 
   it('does not repeat the final period of a justification', async () => {

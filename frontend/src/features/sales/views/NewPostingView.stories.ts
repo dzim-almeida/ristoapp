@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { QueryClient, VUE_QUERY_CLIENT } from '@tanstack/vue-query'
 import { createPinia, setActivePinia } from 'pinia'
+import { userEvent, waitFor, within } from 'storybook/test'
 import { useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
@@ -16,6 +17,7 @@ import {
   MISSING_VALUE,
   OVERLAP,
   pairingProducts,
+  postingDetail,
   preview,
   previewItem,
   RECIPE_CALABRESA,
@@ -51,6 +53,10 @@ function answer(scene: Scene): void {
   salesService.listClosedDays = async () => []
   salesService.checkPeriod = async () => []
   salesService.searchProductOptions = async () => MANUAL_OPTIONS
+  salesService.confirmPosting = async () => {
+    const { reversal: _reversal, ...posting } = postingDetail()
+    return posting
+  }
   salesService.importFile = async () => {
     throw new ApiError(422, 'IMPORT_COLUMNS_NOT_FOUND', 'Não encontramos a coluna de quantidade.', {}, [])
   }
@@ -155,3 +161,19 @@ const LINES: ManualLine[] = [
 export const Manual = screen(() => ({ manual: [] }))
 /** With lines, one still without quantity. */
 export const ManualComItens = screen(() => ({ manual: LINES }))
+
+/** After "Lançar vendas": what was posted and what is left to solve. */
+export const Resultado: Story = {
+  ...screen(() => ({
+    imported: importResult({ skipped: [{ line: 9, code: '9', name: 'Couvert', reason: 'INVALID_QUANTITY', value: 'abc', ambiguous: false }] }),
+    preview: preview({ overlaps: [OVERLAP], overlaps_total: 1, missing_value: MISSING_VALUE }),
+  })),
+  play: async ({ canvasElement }) => {
+    const launch = await within(canvasElement).findByRole('button', { name: 'Lançar vendas' })
+    await waitFor(() => {
+      if ((launch as HTMLButtonElement).disabled) throw new Error('the review is not back yet')
+    }, { timeout: 4000 })
+    await userEvent.click(launch)
+    await within(canvasElement).findByRole('button', { name: 'Ver lançamento' })
+  },
+}
