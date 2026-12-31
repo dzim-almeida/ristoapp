@@ -43,6 +43,7 @@ describe('PostingSummaryCards', () => {
       ['Produtos a ligar', 0, 'Tudo ligado'],
       ['Ignorados', 0, 'Nenhum'],
     ])
+    expect(cards({ counts: { ...linked, linked: 1, ignored: 2 }, suggested: 0 }).list[2]).toEqual(['Produtos a ligar', 0, 'Nada a ligar'])
     expect(cards({ missing: 1 }).list[0]![2]).toBe('Sem 1 produto')
     expect(cards({ missing: 2 }).list[0]![2]).toBe('Sem 2 produtos')
     expect(cards({ suggested: 0 }).list[2]![2]).toBe('Nenhum com sugestão')

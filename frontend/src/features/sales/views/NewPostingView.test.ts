@@ -1013,6 +1013,16 @@ describe('NewPostingView: the products (moved from the pairing screen)', () => {
     expect(document.activeElement?.id).toBe('review-title')
   })
 
+  it('says in the bar how many products are ignored, when nothing is left to link', async () => {
+    vi.mocked(salesService.resolveProducts).mockResolvedValue(resolved(linkedProducts(['linked', 'ignored', 'ignored'])))
+    await mountView()
+    await chooseFile()
+    await settle()
+
+    expect(barText()).toBe('10/11 a 17/11 · R$ 3.716,22 · nada a ligar · 2 ignorados')
+    expect(card('pending')).toContain('Nada a ligar')
+  })
+
   it('gives the focus to the refusal of the file', async () => {
     vi.mocked(salesService.importFile).mockRejectedValue(new ApiError(422, 'IMPORT_EMPTY', 'O arquivo não tem nenhuma venda para lançar.'))
     await mountView()

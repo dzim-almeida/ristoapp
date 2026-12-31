@@ -9,6 +9,7 @@
 - Em 768 px, ações do histórico e coluna "Ligado a" fora da tela; em 390 px, "R$" separado do número e busca cortada.
 - O mesmo valor não lido em dois avisos; dica do período que não valia para o período do campo; cobertura no registro manual do histórico.
 ### Alterado
+- A barra de lançar diz "nada a ligar · 72 ignorados" quando há produtos em "Ignorar", no lugar de "tudo ligado" (Sales 37, Revisão 3).
 - Atraso e dias faltantes num aviso só; "Marcar sem vendas" fecha o diálogo ao marcar; quem nunca lançou vê só a lista vazia.
 - Registro manual sem cartões vazios e com títulos próprios; "não mudou o estoque" vira uma linha no detalhe; ordem por faturamento em "Todas as situações".
 

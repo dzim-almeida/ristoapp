@@ -549,6 +549,8 @@ export interface PostingBarState {
   missingQuantities: number
   /** File products still without a link. */
   pending: number
+  /** File products in "Ignorar": they are settled, but not linked. */
+  ignored?: number
   /** The revenue of the report or typed; null when there is none. */
   revenue: string | null
   lines: number
@@ -570,6 +572,7 @@ export function postingBarStatus(state: PostingBarState): { text: string; ready:
   }
   const revenue = state.revenue === null ? 'sem faturamento' : formatMoney(state.revenue)
   if (state.pending > 0) return blocked(`${period} · ${revenue} · ${plural(state.pending, 'produto a ligar', 'produtos a ligar')}`)
-  const rest = state.manual ? plural(state.lines, 'item', 'itens') : 'tudo ligado'
+  const settled = state.ignored ? `nada a ligar · ${plural(state.ignored, 'ignorado', 'ignorados')}` : 'tudo ligado'
+  const rest = state.manual ? plural(state.lines, 'item', 'itens') : settled
   return { text: `${period} · ${revenue} · ${rest}`, ready: true }
 }

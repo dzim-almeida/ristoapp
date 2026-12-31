@@ -84,7 +84,7 @@ const cards = computed<Card[]>(() => {
   let revenueCaption = 'Confira com o total do caixa'
   if (revenue === null) revenueCaption = 'O arquivo não tem valores'
   else if (missing > 0) revenueCaption = missing === 1 ? 'Sem 1 produto' : `Sem ${missing} produtos`
-  let pendingCaption = 'Tudo ligado'
+  let pendingCaption = ignored > 0 ? 'Nada a ligar' : 'Tudo ligado'
   if (pending > 0) pendingCaption = suggested > 0 ? `${suggested} com sugestão` : 'Nenhum com sugestão'
   return [
     { key: 'revenue', label: 'Faturamento lido', value: revenue === null ? '—' : formatMoney(revenue), caption: revenueCaption, icon: Banknote, tone: 'neutral' },

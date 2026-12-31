@@ -461,6 +461,13 @@ describe('the action bar of the posting (Sales 37 §8.7)', () => {
     expect(postingBarStatus(state({ manual: true, lines: 1, revenue: null })).text).toBe('21/12 a 30/12 · sem faturamento · 1 item')
   })
 
+  it('tells the ignored products apart from the linked ones when nothing is left to link', () => {
+    // Sales 37, revision 3: with products in "Ignorar", "tudo ligado" was not true
+    expect(postingBarStatus(state({ ignored: 72 }))).toEqual({ text: '21/12 a 30/12 · R$ 6.265,09 · nada a ligar · 72 ignorados', ready: true })
+    expect(postingBarStatus(state({ ignored: 1 })).text).toBe('21/12 a 30/12 · R$ 6.265,09 · nada a ligar · 1 ignorado')
+    expect(postingBarStatus(state({ ignored: 5, pending: 2 })).text).toBe('21/12 a 30/12 · R$ 6.265,09 · 2 produtos a ligar')
+  })
+
   it('writes one day once and both years when they differ', () => {
     // Sales 37 · case 03
     expect(barPeriod({ start: '2026-12-30', end: '2026-12-30' })).toBe('30/12')

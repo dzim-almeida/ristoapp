@@ -200,6 +200,7 @@ export function useNewPosting() {
       allIgnored: allIgnored.value || nothing,
       missingQuantities: missingQuantities.value,
       pending: pending.value,
+      ignored: counts.value.ignored,
       revenue: revenue.value,
       lines: draft.manualLines.length,
       sending: confirmation.sending.value,
