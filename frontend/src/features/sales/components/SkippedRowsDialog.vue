@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
-import { BaseButton, BaseDialog } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseDialog } from '@/shared/components'
 
 import type { SkippedRow } from '../types'
 
@@ -29,9 +29,11 @@ function reasonOf(row: SkippedRow): string {
 </script>
 
 <template>
-  <div v-if="rows.length > 0" data-part="skipped" class="flex flex-wrap items-center gap-2 text-xs text-text-body">
-    <span>{{ title }}</span>
-    <BaseButton variant="ghost" size="sm" @click="open = true">Ver linhas</BaseButton>
+  <BaseAlert v-if="rows.length > 0" tone="warning" :title="title" data-part="skipped">
+    <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <p>Elas não entram no lançamento.</p>
+      <BaseButton variant="secondary" size="sm" class="shrink-0" @click="open = true">Ver linhas</BaseButton>
+    </div>
     <BaseDialog v-model:open="open" :title="title" size="md">
       <ul class="flex flex-col divide-y divide-divider text-sm">
         <li v-for="row in rows" :key="row.line" class="flex flex-wrap items-baseline justify-between gap-2 py-2">
@@ -45,5 +47,5 @@ function reasonOf(row: SkippedRow): string {
         <BaseButton variant="secondary" @click="open = false">Fechar</BaseButton>
       </template>
     </BaseDialog>
-  </div>
+  </BaseAlert>
 </template>

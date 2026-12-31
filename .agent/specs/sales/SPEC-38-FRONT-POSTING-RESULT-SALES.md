@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Sales 37](./SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md) |
+| Dependências | [Sales 37](./completed/SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md) |
 | Bloqueia     | — |
 | Referência   | [Acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisão **247**. Sem frame no Figma. Referência: `RecipeImportResult.vue` |
 

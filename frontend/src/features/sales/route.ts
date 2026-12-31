@@ -32,20 +32,11 @@ export const salesRoutes: RouteRecordRaw[] = [
         path: 'novo',
         name: NEW_POSTING_ROUTE_NAME,
         component: () => import('./views/NewPostingView.vue'),
-        meta: { title: 'Novo Lançamento' },
+        meta: { title: 'Lançar vendas' },
       },
-      {
-        path: 'novo/pareamento',
-        name: PAIRING_ROUTE_NAME,
-        component: () => import('./views/PairingView.vue'),
-        meta: { title: 'Pareamento' },
-      },
-      {
-        path: 'novo/conferencia',
-        name: REVIEW_ROUTE_NAME,
-        component: () => import('./views/ReviewView.vue'),
-        meta: { title: 'Conferência' },
-      },
+      // One page since Sales 37: old addresses land on it (D5)
+      { path: 'novo/pareamento', name: PAIRING_ROUTE_NAME, redirect: { name: NEW_POSTING_ROUTE_NAME } },
+      { path: 'novo/conferencia', name: REVIEW_ROUTE_NAME, redirect: { name: NEW_POSTING_ROUTE_NAME } },
       // The shortfalls are gone (Sales 21 D3): old links land on the history with a notice
       {
         path: 'divergencias',

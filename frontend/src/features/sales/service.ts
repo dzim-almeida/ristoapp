@@ -149,8 +149,9 @@ export const salesService = {
   },
 
   /** The review: nothing is written (Sales 05). */
-  async previewPosting(body: PostingRequest): Promise<Preview> {
-    const { data } = await http.post<unknown>('/sales/postings/preview', body)
+  async previewPosting(body: PostingRequest, { partial = false }: { partial?: boolean } = {}): Promise<Preview> {
+    // In the URL: an API before Sales 35 ignores the parameter and refuses an unknown field (F13)
+    const { data } = await http.post<unknown>('/sales/postings/preview', body, partial ? { params: { partial: true } } : undefined)
     return previewEnvelope.parse(data).data
   },
 

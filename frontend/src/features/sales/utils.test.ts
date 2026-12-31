@@ -11,7 +11,6 @@ import {
   matchesSearch,
   daysAgoLabel,
   formatFileSize,
-  localDay,
   overlapDays,
   periodDays,
   suggestPeriod,
@@ -22,10 +21,7 @@ import {
   formatShortPeriod,
   originLabel,
   periodStart,
-  countFilled,
-  filledLabel,
   isAdded,
-  missingQuantity,
   optionSubtitle,
   toManualLines,
   productRows,
@@ -37,6 +33,9 @@ import {
   filterExpectedItems,
   formatQuantity,
   formatUnitCost,
+  barPeriod,
+  postingBarStatus,
+  type PostingBarState,
   countLinkSuggestions,
   hasNoCost,
   shareOfTotal,
@@ -52,6 +51,8 @@ describe('sales utils', () => {
     // Sales 10 · case 03
     expect(formatPeriod('2026-11-03', '2026-11-09')).toBe('03/11 a 09/11/2026')
     expect(formatPeriod('2025-12-29', '2026-01-04')).toBe('29/12/2025 a 04/01/2026')
+    // One day is written once (Sales 37 §8.7)
+    expect(formatPeriod('2026-12-30', '2026-12-30')).toBe('30/12/2026')
     expect(formatShortPeriod('2026-11-03', '2026-11-09')).toBe('03/11 a 09/11')
     expect(formatDay('2026-11-09')).toBe('09/11/2026')
     expect(formatDateTime('2026-11-10T12:12:00Z')).toMatch(/^10\/11\/2026 · \d{2}:12$/)
@@ -85,11 +86,27 @@ describe('sales utils', () => {
 })
 
 describe('upload and period utils (Sales 11)', () => {
-  it('suggests the period from the day after the last posting until yesterday', () => {
-    // Sales 11 · case 06
-    expect(suggestPeriod('2026-11-09', '2026-11-18')).toEqual({ start: '2026-11-10', end: '2026-11-17' })
-    expect(suggestPeriod(null, '2026-11-18')).toBeNull()
-    expect(suggestPeriod('2026-11-17', '2026-11-18')).toEqual({ start: '2026-11-17', end: '2026-11-17' })
+  it('suggests from the first open day after the last posting until yesterday', () => {
+    // Sales 11 · case 06; Sales 37 · case 02
+    const none = new Set<string>()
+    expect(suggestPeriod('2026-11-09', none, '2026-11-18')).toEqual({ start: '2026-11-10', end: '2026-11-17' })
+    expect(suggestPeriod('2026-11-16', none, '2026-11-18')).toEqual({ start: '2026-11-17', end: '2026-11-17' })
+    // Everything posted until yesterday, or nothing posted yet: no suggestion (decision 251)
+    expect(suggestPeriod('2026-11-17', none, '2026-11-18')).toBeNull()
+    expect(suggestPeriod(null, none, '2026-11-18')).toBeNull()
+  })
+
+  it('skips the marked days at both ends, not in the middle', () => {
+    // Sales 37 · case 02
+    const marked = new Set(['2026-11-10', '2026-11-13', '2026-11-17'])
+    expect(suggestPeriod('2026-11-09', marked, '2026-11-18')).toEqual({ start: '2026-11-11', end: '2026-11-16' })
+    const all = new Set(['2026-11-16', '2026-11-17'])
+    expect(suggestPeriod('2026-11-15', all, '2026-11-18')).toBeNull()
+  })
+
+  it('stops at 92 days', () => {
+    // Sales 37 · case 02
+    expect(suggestPeriod('2026-01-01', new Set(), '2026-12-31')).toEqual({ start: '2026-01-02', end: '2026-04-03' })
   })
 
   it('counts both days of a period', () => {
@@ -112,9 +129,7 @@ describe('upload and period utils (Sales 11)', () => {
     expect(formatFileSize(1258291)).toBe('1,2 MB')
   })
 
-  it('takes the day of the browser, and tomorrow', () => {
-    const now = new Date(2026, 10, 18, 23, 30)
-    expect(localDay(now)).toBe('2026-11-18')
+  it('adds days across the months', () => {
     expect(addDays('2026-11-30', 1)).toBe('2026-12-01')
   })
 })
@@ -199,13 +214,9 @@ describe('manual entry utils (Sales 13)', () => {
     expect(typeLabel('resale_item')).toBe('REVENDA')
   })
 
-  it('counts the lines with and without a quantity', () => {
+  it('says whether a destination was already added', () => {
     // Sales 13 · case 04
-    const lines = [manualLine(), manualLine({ id: 'b', quantity: null }), manualLine({ id: 'c', quantity: '0.000' }), manualLine({ id: 'd', quantity: '' })]
-    expect(countFilled(lines)).toBe(1)
-    expect(missingQuantity(lines)).toBe(2)
-    expect(filledLabel(1)).toBe('1 item com quantidade')
-    expect(filledLabel(5)).toBe('5 itens com quantidade')
+    const lines = [manualLine(), manualLine({ id: 'b', quantity: null })]
     expect(isAdded(lines, 'recipe', 'b')).toBe(true)
     expect(isAdded(lines, 'resale_item', 'b')).toBe(false)
   })
@@ -391,5 +402,53 @@ describe('countLinkSuggestions', () => {
     ]
 
     expect(countLinkSuggestions(products)).toBe(1)
+  })
+})
+
+describe('the action bar of the posting (Sales 37 §8.7)', () => {
+  const period = { start: '2026-12-21', end: '2026-12-30' }
+  const state = (changes: Partial<PostingBarState> = {}): PostingBarState => ({
+    manual: false,
+    hasContent: true,
+    question: null,
+    period,
+    allIgnored: false,
+    missingQuantities: 0,
+    pending: 0,
+    revenue: '6265.09',
+    lines: 0,
+    sending: false,
+    ...changes,
+  })
+
+  it('says the first thing that keeps the report from being posted', () => {
+    // Sales 37 · case 03
+    const rows: [Partial<PostingBarState>, string][] = [
+      [{ hasContent: false }, 'Envie o relatório para começar.'],
+      [{ hasContent: false, manual: true }, 'Adicione os itens vendidos.'],
+      [{ question: 'Valor', period: null }, 'Responda o que a coluna “Valor” traz.'],
+      [{ period: null, allIgnored: true }, 'Informe o período das vendas.'],
+      [{ allIgnored: true, pending: 2 }, 'Todos os produtos estão em Ignorar: não há o que lançar.'],
+      [{ manual: true, missingQuantities: 1 }, '21/12 a 30/12 · 1 item sem quantidade'],
+      [{ manual: true, missingQuantities: 2 }, '21/12 a 30/12 · 2 itens sem quantidade'],
+      [{ pending: 2 }, '21/12 a 30/12 · R$ 6.265,09 · 2 produtos a ligar'],
+      [{ pending: 1 }, '21/12 a 30/12 · R$ 6.265,09 · 1 produto a ligar'],
+      [{ sending: true }, 'Não feche esta página.'],
+    ]
+
+    for (const [changes, text] of rows) expect(postingBarStatus(state(changes))).toEqual({ text, ready: false })
+  })
+
+  it('is ready with everything linked, by file and by hand', () => {
+    // Sales 37 · case 03
+    expect(postingBarStatus(state())).toEqual({ text: '21/12 a 30/12 · R$ 6.265,09 · tudo ligado', ready: true })
+    expect(postingBarStatus(state({ manual: true, lines: 12, revenue: '10.00' })).text).toBe('21/12 a 30/12 · R$ 10,00 · 12 itens')
+    expect(postingBarStatus(state({ manual: true, lines: 1, revenue: null })).text).toBe('21/12 a 30/12 · sem faturamento · 1 item')
+  })
+
+  it('writes one day once and both years when they differ', () => {
+    // Sales 37 · case 03
+    expect(barPeriod({ start: '2026-12-30', end: '2026-12-30' })).toBe('30/12')
+    expect(barPeriod({ start: '2026-12-29', end: '2027-01-04' })).toBe('29/12/2026 a 04/01/2027')
   })
 })

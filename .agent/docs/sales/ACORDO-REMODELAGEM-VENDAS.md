@@ -175,7 +175,7 @@ Branch `feat/sales-remodel`. Ordem, cuidados, deploy e verificação no [roteiro
 | B3 | [Sales 35](../../specs/sales/completed/SPEC-35-PARTIAL-PREVIEW-COLUMNS-SALES.md) | Backend | Consumo com pendências; colunas reconhecidas no erro | 242, 249 | A2 |
 | B4 | [UI 21](../../specs/components/completed/SPEC-21-IMPORT-FILE-UPLOAD-SLOTS-UI.md) | Frontend | Espaços opcionais no `ImportFileUpload` | 257 | — |
 | B5 | [Sales 36](../../specs/sales/completed/SPEC-36-FRONT-PRODUCTS-CONSUMPTION-TABLES-SALES.md) | Frontend | Tabelas de produtos e de consumo, com cartões | 244, 252 a 254, 256, 258 | A4, B2 |
-| B6 | [Sales 37](../../specs/sales/SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md) | Frontend | A página única | 240 a 246, 248 a 251, 255, 257 a 259 | B1, B3, B4, B5 |
+| B6 | [Sales 37](../../specs/sales/completed/SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md) | Frontend | A página única | 240 a 246, 248 a 251, 255, 257 a 259 | B1, B3, B4, B5 |
 | B7 | [Sales 38](../../specs/sales/SPEC-38-FRONT-POSTING-RESULT-SALES.md) | Frontend | O resultado na página | 247 | B6 |
 | C1 | [Sales 39](../../specs/sales/SPEC-39-HISTORY-FILTERS-SALES.md) | Backend | Filtro pela data das vendas, cartões, busca | 258, 261 a 263 | A2, B1 |
 | C2 | [Sales 40](../../specs/sales/SPEC-40-MISSING-DAYS-SALES.md) | Backend | Dias faltantes e atraso | 264, 265 | B1 |

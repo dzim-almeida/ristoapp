@@ -52,7 +52,7 @@ const ignored = computed(() => posting.products.filter((product) => product.targ
       <li>
         <BaseTooltip :text="COVERAGE_HINT">
           <div tabindex="0" data-part="coverage" class="h-full rounded-xl focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none">
-            <BaseStatCard label="Cobertura da receita" :value="coverage" :caption="coverageCaption" :icon="ChartColumn" tone="success" />
+            <BaseStatCard label="Faturamento com ficha ou revenda" :value="coverage" :caption="coverageCaption" :icon="ChartColumn" tone="success" />
           </div>
         </BaseTooltip>
       </li>

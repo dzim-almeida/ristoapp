@@ -349,6 +349,7 @@ export function preview(overrides: Partial<Preview> = {}): Preview {
     warnings: [],
     items,
     missing_value: { count: 0, accepted: 0, products: [] },
+    pending_products: 0,
     ...overrides,
   }
 }

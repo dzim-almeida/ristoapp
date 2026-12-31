@@ -15,7 +15,7 @@ describe('PostingsSummaryCards', () => {
     expect(labels(wrapper)).toEqual([
       ['Lançamentos no mês', 6, undefined],
       ['Consumo esperado', 'R$ 18.432,50', undefined],
-      ['Cobertura da receita', '92%', undefined],
+      ['Faturamento com ficha ou revenda', '92%', undefined],
     ])
     expect(wrapper.text()).not.toContain('Divergências')
     expect(wrapper.find('a').exists()).toBe(false)

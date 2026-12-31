@@ -8,7 +8,7 @@
 | Bloqueia     | [Stock-Count 61](../../stock-count/completed/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) (liga para "Dias sem vendas"), [Stock-Count 62](../../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões 212 a 219, 227 e P5. **Sem frame no Figma** |
 
-> **Revisão (2026-12-31) — planejada, ainda não implementada ([acordo da remodelagem](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md)):** os textos sobre o CMV % mudam ([Sales 37](../SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md), [Sales 41](../SPEC-41-FRONT-HISTORY-SALES.md), 259), a caixa "São vendas diferentes" passa para a página única, e o diálogo dos dias sem vendas aceita um intervalo inicial ([Sales 41](../SPEC-41-FRONT-HISTORY-SALES.md)).
+> **Revisão (2026-12-31) — planejada, ainda não implementada ([acordo da remodelagem](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md)):** os textos sobre o CMV % mudam ([Sales 37](./SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md), [Sales 41](../SPEC-41-FRONT-HISTORY-SALES.md), 259), a caixa "São vendas diferentes" passa para a página única, e o diálogo dos dias sem vendas aceita um intervalo inicial ([Sales 41](../SPEC-41-FRONT-HISTORY-SALES.md)).
 
 > **Aprovada em 2026-12-30 pelo usuário**, sem frame no Figma (P5: reaproveitar os componentes de `shared/components`) e com os textos da §8.
 

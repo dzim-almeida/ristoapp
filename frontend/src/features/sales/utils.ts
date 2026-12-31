@@ -1,7 +1,7 @@
 // Pure helpers of the sales screens: dates, percentages and the texts of a line (Sales 10 §9.2).
 import { addDecimal, compareDecimal, formatDecimal, formatMoney } from '@/shared/utils/decimal'
 
-import { manualQuantitySchema } from './schemas/manual.schema'
+import { PERIOD_MAX_DAYS } from './constants'
 import type {
   ConsumptionRow,
   Coverage,
@@ -40,8 +40,9 @@ export function formatDay(day: string): string {
   return `${date}/${month}/${year}`
 }
 
-/** "03/11 a 09/11/2026"; with two years, both: "29/12/2025 a 04/01/2026". */
+/** "03/11 a 09/11/2026"; with two years, both: "29/12/2025 a 04/01/2026"; one day: "30/12/2026". */
 export function formatPeriod(start: string, end: string): string {
+  if (start === end) return formatDay(start)
   const first = dayParts(start)
   const last = dayParts(end)
   const head = first.year === last.year ? `${first.date}/${first.month}` : formatDay(start)
@@ -104,11 +105,6 @@ function dayFromNumber(value: number): string {
   return new Date(value * DAY_MS).toISOString().slice(0, 10)
 }
 
-/** The day in the browser's time, "YYYY-MM-DD" (decision 22: the dates of the period are local). */
-export function localDay(now: Date): string {
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-}
-
 const OPERATIONAL_DAY_START_HOUR = 4
 const SAO_PAULO_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' })
 
@@ -128,12 +124,26 @@ export function addDays(day: string, days: number): string {
   return dayFromNumber(dayNumber(day) + days)
 }
 
-/** From the day after the last posting until yesterday (Sales 11 §9.1); nothing without a posting. */
-export function suggestPeriod(postedUntil: string | null, today: string): PostingPeriod | null {
+/** From the first day still open after the last posting to yesterday, without the marked days at both
+ *  ends; at most 92 days (Sales 37 §7.3; decision 251). null when everything is posted, or without any
+ *  posting. */
+export function suggestPeriod(postedUntil: string | null, marked: ReadonlySet<string>, today: string): PostingPeriod | null {
   if (postedUntil === null) return null
-  const yesterday = addDays(today, -1)
-  const next = addDays(postedUntil, 1)
-  return { start: next < yesterday ? next : yesterday, end: yesterday }
+  let start = addDays(postedUntil, 1)
+  let end = addDays(today, -1)
+  while (start <= end && marked.has(start)) start = addDays(start, 1)
+  while (end >= start && marked.has(end)) end = addDays(end, -1)
+  if (start > end) return null
+  const longest = addDays(start, PERIOD_MAX_DAYS - 1)
+  return { start, end: end > longest ? longest : end }
+}
+
+/** The period of the action bar: "21/12 a 30/12", "30/12", or both years when they differ. */
+export function barPeriod(period: PostingPeriod): string {
+  const { start, end } = period
+  if (start === end) return dayMonth(start)
+  if (dayParts(start).year !== dayParts(end).year) return `${formatDay(start)} a ${formatDay(end)}`
+  return `${dayMonth(start)} a ${dayMonth(end)}`
 }
 
 /** Both days counted: "10 dias", "1 dia". */
@@ -278,21 +288,6 @@ export function manualKey(kind: ManualKind, id: string): string {
 export function isAdded(lines: ManualLine[], kind: ManualKind, id: string): boolean {
   const key = manualKey(kind, id)
   return lines.some((line) => line.key === key)
-}
-
-/** Lines with a valid quantity. */
-export function countFilled(lines: ManualLine[]): number {
-  return lines.filter((line) => manualQuantitySchema.safeParse(line.quantity).success).length
-}
-
-/** Lines without any quantity typed. */
-export function missingQuantity(lines: ManualLine[]): number {
-  return lines.filter((line) => !line.quantity?.trim()).length
-}
-
-/** "5 itens com quantidade", "1 item com quantidade". */
-export function filledLabel(count: number): string {
-  return `${count} ${count === 1 ? 'item' : 'itens'} com quantidade`
 }
 
 /** The lines of the manual PostingRequest (§8); the quantity goes as the field's decimal text. */
@@ -450,4 +445,43 @@ export function formatDateAt(iso: string): string {
 /** "8 insumos", "1 insumo". */
 export function itemsLabel(count: number): string {
   return plural(count, 'insumo', 'insumos')
+}
+
+// --- the one-page posting (Sales 37) ------------------------------------------------------------------
+
+export interface PostingBarState {
+  manual: boolean
+  /** A file read, or a manual line added. */
+  hasContent: boolean
+  /** The value column still to be explained, or null. */
+  question: string | null
+  /** Valid on the screen and not refused by the server; null when missing or broken. */
+  period: PostingPeriod | null
+  allIgnored: boolean
+  /** Manual lines without a usable quantity. */
+  missingQuantities: number
+  /** File products still without a link. */
+  pending: number
+  /** The revenue of the report or typed; null when there is none. */
+  revenue: string | null
+  lines: number
+  sending: boolean
+}
+
+/** What the bar says and whether "Lançar vendas" can be pressed: the first row that fits (§8.7). */
+export function postingBarStatus(state: PostingBarState): { text: string; ready: boolean } {
+  const blocked = (text: string) => ({ text, ready: false })
+  if (state.sending) return blocked('Não feche esta página.')
+  if (!state.hasContent) return blocked(state.manual ? 'Adicione os itens vendidos.' : 'Envie o relatório para começar.')
+  if (state.question) return blocked(`Responda o que a coluna “${state.question}” traz.`)
+  if (!state.period) return blocked('Informe o período das vendas.')
+  if (state.allIgnored) return blocked('Todos os produtos estão em Ignorar: não há o que lançar.')
+  const period = barPeriod(state.period)
+  if (state.manual && state.missingQuantities > 0) {
+    return blocked(`${period} · ${plural(state.missingQuantities, 'item', 'itens')} sem quantidade`)
+  }
+  const revenue = state.revenue === null ? 'sem faturamento' : formatMoney(state.revenue)
+  if (state.pending > 0) return blocked(`${period} · ${revenue} · ${plural(state.pending, 'produto a ligar', 'produtos a ligar')}`)
+  const rest = state.manual ? plural(state.lines, 'item', 'itens') : 'tudo ligado'
+  return { text: `${period} · ${revenue} · ${rest}`, ready: true }
 }

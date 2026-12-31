@@ -2,6 +2,16 @@
 
 > Entradas anteriores a 2026-12-13: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Sales 37: lançar vendas em uma página (frontend)
+**Módulos afetados:** sales (frontend). Sem frame no Figma.
+### Adicionado
+- `/vendas/novo` ("Lançar vendas"): enviar, conferir e lançar sem sair da página, com conferência automática, barra presa ao pé, período sugerido sem os dias marcados (`?de=&ate=`) e escolha de colunas em arquivo recusado.
+### Alterado
+- Trocar entre relatório e registro manual não apaga nada; o período vai até hoje (dia operacional); um dia só aparece uma vez.
+- `/vendas/novo/pareamento` e `/conferencia` levam à página única.
+### Removido
+- Telas de pareamento e conferência, barra de etapas, `FileDropzone`, cartão de cobertura e a guarda do rascunho.
+
 ## 2026-12-31 — Sales 36: tabelas de produtos vendidos e de consumo esperado (frontend)
 **Módulos afetados:** sales (frontend). Sem frame no Figma.
 ### Adicionado

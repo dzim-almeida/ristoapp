@@ -32,7 +32,7 @@ Este roteiro fixa a ordem, os cuidados e a verificação. A regra está na spec.
 | B3 | [Sales 35 — Consumo com pendências e colunas](./completed/SPEC-35-PARTIAL-PREVIEW-COLUMNS-SALES.md) | Backend | A2 | Pequeno | `tdd` |
 | B4 | [UI 21 — `ImportFileUpload`](../components/completed/SPEC-21-IMPORT-FILE-UPLOAD-SLOTS-UI.md) | Frontend | — | Pequeno | `tdd` |
 | B5 | [Sales 36 — Tabelas](./completed/SPEC-36-FRONT-PRODUCTS-CONSUMPTION-TABLES-SALES.md) | Frontend | A4, B2 | Grande | `tdd`, `design` |
-| B6 | [Sales 37 — A página](./SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md) | Frontend | B1, B3, B4, B5 | Grande | `tdd`, `design`, `verify` |
+| B6 | [Sales 37 — A página](./completed/SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md) | Frontend | B1, B3, B4, B5 | Grande | `tdd`, `design`, `verify` |
 | B7 | [Sales 38 — Resultado](./SPEC-38-FRONT-POSTING-RESULT-SALES.md) | Frontend | B6 | Pequeno | `tdd`, `design` |
 
 **Grupo C — histórico e detalhe.**

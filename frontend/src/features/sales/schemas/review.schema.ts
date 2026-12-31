@@ -48,6 +48,8 @@ export const previewSchema = z.object({
   warnings: z.array(z.object({ code: z.enum(['RECIPE_INACTIVE', 'ITEM_INACTIVE', 'ITEM_NOT_RESALE']), name: z.string() })),
   items: z.array(previewItemSchema),
   missing_value: missingValueSchema.default({ count: 0, accepted: 0, products: [] }),
+  /** Not linked yet, out of the expected consumption (Sales 35); 0 for an API before it. */
+  pending_products: z.number().int().default(0),
 })
 
 export const postingItemSchema = z.object({

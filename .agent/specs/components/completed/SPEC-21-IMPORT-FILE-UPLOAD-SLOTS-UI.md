@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-31) |
 | Camada       | Frontend (`shared/components/ImportFileUpload`) |
 | Dependências | — |
-| Bloqueia     | [Sales 37](../../sales/SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md) |
+| Bloqueia     | [Sales 37](../../sales/completed/SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md) |
 | Referência   | [Acordo da remodelagem de vendas](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisão **257**; fato F11 |
 
 > **Revisão 1 (2026-12-31), implementação.** Os critérios de navegador (Storybook, teclado, axe, larguras) ficam para a sessão corretiva de UX; foram rodados os testes do componente e das duas importações.

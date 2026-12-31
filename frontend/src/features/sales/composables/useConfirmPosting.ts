@@ -9,21 +9,22 @@ import type { PostingRequest } from '../types'
 import { toPostingError, type PostingError } from './usePostingPreview'
 
 /**
- * "Confirmar lançamento" (Sales 14 §8): one request at a time (a double click posts once, decision
- * 23); on success the stock, the movements and the counts are read again, the draft goes and the result
- * replaces the review in the history (D3, D4).
+ * "Lançar vendas" (Sales 37 §7.4): one request at a time (a double click posts once, decision 23); on
+ * success the stock, the movements and the counts are read again, the mode posted is cleared and the
+ * detail opens (D3, D4).
  */
 export function useConfirmPosting() {
   const router = useRouter()
   const queryClient = useQueryClient()
   const draft = usePostingDraftStore()
 
-  const confirming = ref(false)
+  /** While the request is out: the page is not left. */
+  const sending = ref(false)
   const error = ref<PostingError | null>(null)
 
   async function confirm(body: PostingRequest): Promise<void> {
-    if (confirming.value) return
-    confirming.value = true
+    if (sending.value) return
+    sending.value = true
     error.value = null
     try {
       const posting = await salesService.confirmPosting(body)
@@ -32,12 +33,13 @@ export function useConfirmPosting() {
       void queryClient.invalidateQueries({ queryKey: ['inventory'] })
       // A new sale changes the CMV % of the counts
       void queryClient.invalidateQueries({ queryKey: STOCK_COUNT_KEY })
-      draft.reset()
+      draft.resetSource(body.source)
+      sending.value = false
       await router.replace({ name: POSTING_ROUTE_NAME, params: { postingId: posting.id }, state: { confirmed: posting.code } })
     } catch (failure) {
       error.value = toPostingError(failure, CONFIRM_FAILED)
     } finally {
-      confirming.value = false
+      sending.value = false
     }
   }
 
@@ -45,5 +47,5 @@ export function useConfirmPosting() {
     error.value = null
   }
 
-  return { confirming, error, confirm, clearError }
+  return { sending, error, confirm, clearError }
 }

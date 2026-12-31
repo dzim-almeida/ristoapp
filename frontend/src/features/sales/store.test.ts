@@ -50,16 +50,9 @@ describe('usePostingDraftStore', () => {
     expect(draft.period).toEqual({ start: '2026-11-10', end: '2026-11-17' })
   })
 
-  it('adds and removes manual lines, and switching the mode clears the other one', () => {
+  it('adds and removes manual lines', () => {
     // Sales 13 · case 02
     const draft = usePostingDraftStore()
-    draft.setPeriod({ start: '2026-11-10', end: '2026-11-17' })
-    draft.setImport(importResult(), file())
-
-    draft.setSource('manual')
-    expect(draft.imported).toBeNull()
-    expect(draft.file).toBeNull()
-    expect(draft.period).toEqual({ start: '2026-11-10', end: '2026-11-17' })
 
     draft.addLine(manualLine({ id: 'a' }))
     draft.addLine(manualLine({ id: 'b' }))
@@ -69,40 +62,97 @@ describe('usePostingDraftStore', () => {
     expect(draft.manualLines[0]!.quantity).toBe('2.000')
     draft.removeLine('recipe:a')
     expect(draft.manualLines.map((line) => line.id)).toEqual(['b'])
+  })
 
-    draft.setSource('file')
-    expect(draft.manualLines).toEqual([])
-    expect(draft.period).toEqual({ start: '2026-11-10', end: '2026-11-17' })
+  it('keeps everything when the mode is switched, both ways', () => {
+    // Sales 37 · case 01 (decision 248)
+    const draft = usePostingDraftStore()
+    draft.setPeriod({ start: '2026-11-10', end: '2026-11-17' })
+    draft.setImport(importResult(), file())
 
     draft.setSource('manual')
+    expect(draft.imported?.rows).toHaveLength(3)
     draft.addLine(manualLine())
+    draft.setManualRevenue('2800.00')
+    expect(draft.file).not.toBeNull()
+
+    draft.setSource('file')
+    expect(draft.manualLines).toHaveLength(1)
+    expect(draft.manualRevenue).toBe('2800.00')
+    expect(draft.period).toEqual({ start: '2026-11-10', end: '2026-11-17' })
+  })
+
+  it('clears only the mode that was posted, and the period', () => {
+    // Sales 37 · case 01
+    const draft = usePostingDraftStore()
+    const fill = () => {
+      draft.setPeriod({ start: '2026-11-10', end: '2026-11-17' })
+      draft.setImport(importResult(), file())
+      draft.addLine(manualLine())
+      draft.setManualRevenue('2800.00')
+    }
+
+    fill()
+    draft.resetSource('file')
+    expect([draft.imported, draft.file, draft.period]).toEqual([null, null, null])
+    expect(draft.manualLines).toHaveLength(1)
+
+    fill()
+    draft.resetSource('manual')
+    expect(draft.imported).not.toBeNull()
+    expect([draft.manualLines, draft.manualRevenue, draft.period]).toEqual([[], null, null])
+  })
+
+  it('forgets everything on reset', () => {
+    // Sales 37 · case 01
+    const draft = usePostingDraftStore()
+    draft.setImport(importResult(), file())
+    draft.addLine(manualLine())
+    draft.setManualRevenue('2800.00')
+    draft.setRefused({ file: file(), headers: ['a'], detected: {} })
+
     draft.reset()
-    expect(draft.manualLines).toEqual([])
-    expect(draft.source).toBeNull()
+
+    expect([draft.imported, draft.refused, draft.manualLines, draft.manualRevenue, draft.source, draft.period]).toEqual([
+      null, null, [], null, null, null,
+    ])
+  })
+
+  it('says whether there is something a reload would lose', () => {
+    // Sales 37 · case 01: a file read, a line or a typed total, in either mode
+    const draft = usePostingDraftStore()
+    draft.setPeriod({ start: '2026-11-10', end: '2026-11-17' })
+    expect(draft.hasContent).toBe(false)
+
+    draft.setImport(importResult(), file())
+    expect(draft.hasContent).toBe(true)
+    draft.reset()
+
+    draft.addLine(manualLine())
+    expect(draft.hasContent).toBe(true)
+    draft.reset()
+
+    draft.setManualRevenue('  ')
+    expect(draft.hasContent).toBe(false)
+    draft.setManualRevenue('10.00')
+    expect(draft.hasContent).toBe(true)
   })
 })
 
 describe('usePostingDraftStore: the total of the manual entry (Sales 29)', () => {
   beforeEach(() => setActivePinia(createPinia()))
 
-  it('keeps the total while the period changes, and drops it with the manual entry', () => {
-    // Sales 29 · case 03
+  it('keeps the total while the period, the mode or the file change', () => {
+    // Sales 29 · case 03; Sales 37 (decision 248)
     const draft = usePostingDraftStore()
-    const fill = () => {
-      draft.setSource('manual')
-      draft.setManualRevenue('2800.00')
-    }
+    draft.setSource('manual')
+    draft.setManualRevenue('2800.00')
 
-    fill()
     draft.setPeriod({ start: '2026-11-09', end: '2026-11-15' })
+    draft.setSource('file')
+    draft.setImport(importResult(), file())
     expect(draft.manualRevenue).toBe('2800.00')
 
-    draft.setSource('file')
-    expect(draft.manualRevenue).toBeNull()
-    fill()
-    draft.setImport(importResult(), file())
-    expect(draft.manualRevenue).toBeNull()
-    fill()
     draft.reset()
     expect(draft.manualRevenue).toBeNull()
   })

@@ -98,6 +98,7 @@ export const IMPORT_TIMEOUT_MS = 60_000
 export const IMPORT_MAX_BYTES = 5 * 1024 * 1024
 export const IMPORT_EXTENSIONS = ['.csv', '.xlsx']
 export const PERIOD_CHECK_DEBOUNCE_MS = 300
+export const PERIOD_MAX_DAYS = 92
 
 // --- pairing (Sales 12) ------------------------------------------------------------------------------
 
@@ -109,8 +110,8 @@ export const OPTIONS_STALE_MS = 30_000
 /** The mode of the new posting lives in `?modo=` (D1); absent means the import. */
 export const MODE_QUERY = 'modo'
 export const MODE_OPTIONS: { value: PostingMode; label: string }[] = [
-  { value: 'arquivo', label: 'Importar relatório do caixa' },
-  { value: 'manual', label: 'Registrar manualmente' },
+  { value: 'arquivo', label: 'Relatório do caixa' },
+  { value: 'manual', label: 'Registro manual' },
 ]
 /** Shorter terms list the first options of each group (Sales 04 §5). */
 export const MANUAL_SEARCH_MIN = 2
@@ -129,9 +130,19 @@ export const ITEM_GONE = 'Este insumo não existe mais.'
 // --- review and result (Sales 14) --------------------------------------------------------------------
 
 export const CONSUMPTION_PAGE_SIZE = 20
-export const COVERAGE_HINT = 'Produtos em Ignorar, como contadores e marcadores, não entram na comparação e ficam fora da cobertura.'
-export const PREVIEW_FAILED = 'Não foi possível calcular a conferência.'
-export const CONFIRM_FAILED = 'Não foi possível confirmar o lançamento. Nada foi baixado.'
+export const COVERAGE_HINT = 'Produtos em Ignorar, como contadores e marcadores, ficam fora do consumo esperado e do faturamento com ficha ou revenda.'
+export const PREVIEW_FAILED = 'Não foi possível calcular o consumo esperado. Nada foi gravado.'
+/** The one-page posting (Sales 37 §9). */
+export const CONFIRM_NO_ANSWER =
+  'Não recebemos a resposta. O lançamento pode ter sido gravado: confira em Vendas antes de lançar de novo.'
+export const PRODUCT_LINK_CHANGED = 'A ligação de um produto mudou. Confira os produtos a ligar.'
+export const OVERLAP_CHANGED_AGAIN = 'Um dos lançamentos repetidos mudou. Confira de novo.'
+/** The new review waits after a change (Sales 37 §7.2). */
+export const PREVIEW_DEBOUNCE_MS = 500
+/** `?de=` and `?ate=` fill the period (Sales 37 §5). */
+export const FROM_QUERY = 'de'
+export const TO_QUERY = 'ate'
+export const CONFIRM_FAILED = 'Não foi possível lançar. Nada foi gravado. Tente de novo.'
 export const POSTING_FAILED = 'Não foi possível carregar o lançamento.'
 export const POSTING_GONE = 'Lançamento não encontrado.'
 /** The recipe sheet: written as text, a feature never imports another (Sales 36 §5). */

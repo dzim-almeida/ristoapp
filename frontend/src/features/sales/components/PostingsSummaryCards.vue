@@ -42,7 +42,7 @@ const value = <T,>(read: (data: PostingsSummary) => T): T | string => (unavailab
       </li>
       <li>
         <BaseStatCard
-          label="Cobertura da receita"
+          label="Faturamento com ficha ou revenda"
           :value="value((data) => formatPercent(data.last_revenue_percent))"
           :icon="ChartColumn"
           :loading="loading"

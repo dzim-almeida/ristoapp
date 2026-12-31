@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração |
 | Dependências | [Sales 31](./SPEC-31-INCOMPLETE-REVENUE-SALES.md) |
-| Bloqueia     | [Sales 37](../SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md) |
+| Bloqueia     | [Sales 37](./SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md) |
 | Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **242, 249**, 269; fatos F8, F12, F13 |
 
 > **Revisão 1 (2026-12-31), implementação.** (1) `Plan.pending` é uma lista de `Unlinked` (em `missing_values.py`), e não de `ProductRowIn`: a regra de "sem valor" precisa da chave do produto. (2) Numa coluna do formulário que não existe, a mensagem continua a de antes, e os `detected.*` só vêm quando falta coluna obrigatória. (3) Só os testes de vendas foram rodados; a suíte completa fica para o fim do grupo C.

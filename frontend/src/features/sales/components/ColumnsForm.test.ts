@@ -28,15 +28,13 @@ describe('ColumnsForm', () => {
     expect(wrapper.findAllComponents(BaseSelect).every((select) => select.props('disabled'))).toBe(true)
   })
 
-  it('summarizes the saved columns and opens them on "Ajustar"', async () => {
-    // Sales 11 · case 13
+  it('says which columns are saved, with the fields right below', () => {
+    // Sales 11 · case 13; Sales 37 §8.3 (the link of the page opens it)
     const wrapper = mount(ColumnsForm, { props: { columns: { ...columns, source: 'profile' as const } } })
 
     expect(wrapper.get('[data-part="saved-columns"]').text()).toContain(
       'Usando as colunas salvas: código = codigo, nome = nome, quantidade = quantidade, valor unitário = valor, total = total.',
     )
-    expect(wrapper.findAllComponents(BaseSelect)).toHaveLength(0)
-    await wrapper.findAll('button').find((button) => button.text() === 'Ajustar')!.trigger('click')
     expect(wrapper.findAllComponents(BaseSelect)).toHaveLength(5)
   })
 
@@ -63,7 +61,7 @@ describe('ColumnsForm', () => {
     // Sales 32 · case 03
     const wrapper = mount(ColumnsForm, { props: { columns: { ...columns, source: 'profile' as const, ...values } } })
 
-    expect(wrapper.get('[data-part="saved-columns"] p').text()).toBe(
+    expect(wrapper.get('[data-part="saved-columns"]').text()).toBe(
       `Usando as colunas salvas: código = codigo, nome = nome, quantidade = quantidade, ${summary}`,
     )
   })
@@ -80,5 +78,30 @@ describe('ColumnsForm', () => {
 
     expect(options).toEqual(['codigo', 'codigo', 'codigo', 'Nenhuma', 'Nenhuma'])
     expect(wrapper.get('[data-field="quantity_column"]').text()).toContain('Não encontramos a coluna.')
+  })
+
+  it('reads a refused file only with the three required columns, started from what was recognized', async () => {
+    // Sales 37 · case 20
+    const refused = { headers: ['a', 'b', 'c', 'preco'], code: 'a', name: 'b', quantity: '', price: null, total: null, source: 'detected' as const, value_confirmed: false }
+    const wrapper = mount(ColumnsForm, { props: { columns: refused, pick: true } })
+    const selects = wrapper.findAllComponents(BaseSelect)
+    const read = () => wrapper.findAll('button').find((button) => button.text() === 'Ler o relatório')!
+
+    expect(selects.map((select) => select.props('modelValue'))).toEqual(['a', 'b', null, null, null])
+    expect(read().attributes()).toHaveProperty('disabled')
+
+    selects[2]!.vm.$emit('update:modelValue', 'c')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.emitted('change')).toBeUndefined()
+    await read().trigger('click')
+    // Untouched value columns are left out: the server looks for them again
+    expect(wrapper.emitted('change')).toEqual([[{ code_column: 'a', name_column: 'b', quantity_column: 'c' }]])
+
+    selects[3]!.vm.$emit('update:modelValue', 'preco')
+    await wrapper.vm.$nextTick()
+    await read().trigger('click')
+    expect(wrapper.emitted('change')![1]).toEqual([
+      { code_column: 'a', name_column: 'b', quantity_column: 'c', price_column: 'preco', value_confirmed: 'true' },
+    ])
   })
 })

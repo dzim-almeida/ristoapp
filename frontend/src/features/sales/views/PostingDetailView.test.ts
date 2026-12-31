@@ -66,7 +66,7 @@ describe('PostingDetailView', () => {
     expect(cards).toEqual([
       ['Faturamento', 'R$ 18.478,00', undefined],
       ['Consumo esperado', 'R$ 18.432,50', '7 insumos'],
-      ['Cobertura da receita', '92%', '88% das unidades'],
+      ['Faturamento com ficha ou revenda', '92%', '88% das unidades'],
       ['Período', '7 dias', '03/11 a 09/11/2026'],
       ['Produtos do caixa', 3, '1 ignorado'],
     ])

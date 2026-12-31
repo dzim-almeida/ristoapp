@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-31) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Sales 32](./SPEC-32-FRONT-READ-REVENUE-SALES.md), [Sales 34](./SPEC-34-RESALE-SUGGESTIONS-SALES.md) |
-| Bloqueia     | [Sales 37](../SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md), [Sales 42](../SPEC-42-FRONT-POSTING-DETAIL-SALES.md) |
+| Bloqueia     | [Sales 37](./SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md), [Sales 42](../SPEC-42-FRONT-POSTING-DETAIL-SALES.md) |
 | Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **244, 252 a 254, 256, 258**; fato F10; [aprendizado da coluna larga](../../../docs/sales/learn/2026-11-21-wide-table-hides-actions-column.md). Sem frame no Figma |
 
 > **Revisão 1 (2026-12-31), implementação.** (1) "Aceitar todas" e "Ignorar restantes" aparecem em "A ligar" e em "Todas as situações", havendo produto a ligar. (2) Os textos do diálogo de lote da tela de pareamento ganharam os nomes novos, e o aviso conta as sugestões de ficha e de item de revenda ("sugestão de ligação"). (3) `TargetPicker` não mudou. (4) `ReviewItemsTable` e `PostingItemsTable` e os testes saíram (confirmado pela coordenação); os casos da primeira viraram os 08 a 10 e o da segunda os 09 a 11 (seis linhas por página viraram vinte). (5) Larguras e axe conferidos nas stories com Playwright (cartão de 958 px em 1280, 768 e 390 px). (6) Só os testes de vendas foram rodados; `vue-tsc` e lint no fim do grupo B.

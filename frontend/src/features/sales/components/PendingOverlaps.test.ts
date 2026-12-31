@@ -31,7 +31,7 @@ describe('PendingOverlaps', () => {
     )
     const rows = wrapper.findAll('li')
     expect(rows[0]!.text()).toContain('VD-2026-008 (08/11 a 14/11/2026): 08/11 e 09/11 em comum')
-    expect(rows[1]!.text()).toContain('VD-2026-009 (09/11 a 09/11/2026): 09/11 em comum')
+    expect(rows[1]!.text()).toContain('VD-2026-009 (09/11/2026): 09/11 em comum')
     expect(rows[0]!.get('a').text()).toBe('VD-2026-008')
     expect(wrapper.text()).not.toContain('e mais')
 

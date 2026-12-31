@@ -1,278 +1,350 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowRight } from '@lucide/vue'
+import { ArrowLeft, LoaderCircle } from '@lucide/vue'
+import { useMediaQuery } from '@vueuse/core'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 
-import { BaseAlert, BaseButton, BaseLink, BaseSegmentedControl } from '@/shared/components'
+import { BaseActionBar, BaseAlert, BaseButton, BaseConfirmDialog, BaseLink, BaseSegmentedControl, BaseSkeleton } from '@/shared/components'
 import { formatMoney } from '@/shared/utils/decimal'
 
-import ColumnsForm from '../components/ColumnsForm.vue'
-import FileDropzone from '../components/FileDropzone.vue'
+import ConsumptionTable from '../components/ConsumptionTable.vue'
 import ManualEntryPanel from '../components/ManualEntryPanel.vue'
 import ManualRevenueField from '../components/ManualRevenueField.vue'
-import OverlapNotice from '../components/OverlapNotice.vue'
-import PeriodForm from '../components/PeriodForm.vue'
-import PostingStepper from '../components/PostingStepper.vue'
-import SkippedRowsDialog from '../components/SkippedRowsDialog.vue'
-import UnreadValuesNotice from '../components/UnreadValuesNotice.vue'
-import ValueQuestion from '../components/ValueQuestion.vue'
-import { useImportFile } from '../composables/useImportFile'
-import { usePeriodCheck } from '../composables/usePeriodCheck'
-import { useSalesStatus } from '../composables/useSalesStatus'
-import {
-  MODE_OPTIONS,
-  MODE_QUERY,
-  PAIRING_ROUTE_NAME,
-  POSTING_ROUTE_NAME,
-  REVIEW_ROUTE_NAME,
-  SALES_ROUTE_NAME,
-} from '../constants'
-import { manualLinesSchema, manualRevenueSchema } from '../schemas/manual.schema'
-import { usePostingDraftStore } from '../store'
-import type { PostingMode, PostingNotice } from '../types'
-import { addDays, countFilled, filledLabel, localDay, missingQuantity, suggestPeriod } from '../utils'
+import PairingBatchDialog from '../components/PairingBatchDialog.vue'
+import PostingNotices from '../components/PostingNotices.vue'
+import PostingSummaryCards from '../components/PostingSummaryCards.vue'
+import PostingUploadCard from '../components/PostingUploadCard.vue'
+import ProductsTable from '../components/ProductsTable.vue'
+import { useNewPosting } from '../composables/useNewPosting'
+import { MODE_OPTIONS, POSTING_ROUTE_NAME, SALES_HISTORY_ROUTE_NAME, SALES_ROUTE_NAME } from '../constants'
+import type { PairingProduct } from '../types'
+import { ignoredShare } from '../utils'
 
-const FILE_STEPS = ['Envio', 'Pareamento', 'Conferência', 'Confirmação']
-const MANUAL_STEPS = ['Registro', 'Conferência', 'Confirmação']
-
-const route = useRoute()
 const router = useRouter()
-const draft = usePostingDraftStore()
-const importing = useImportFile()
-const status = useSalesStatus()
+const page = useTemplateRef<HTMLElement>('page')
+const phone = useMediaQuery('(max-width: 639px)')
 
-// The steps after this one send the admin back here after a reload (usePostingDraftGuard)
-const routerState = router.options.history.state
-const notice = ref<string | null>(typeof routerState?.salesNotice === 'string' ? routerState.salesNotice : null)
-if (notice.value) router.options.history.replace(router.currentRoute.value.fullPath, { ...routerState, salesNotice: null })
+const {
+  draft, importing, pairing, review, confirmation, mode, manual, setMode, today, periodProblem, periodSuggestion, check, question,
+  products, counts, coverage, pending, unreadKeys, missingQuantities, preview, calculating, consumption, partial, sameSales,
+  valueConfirmed, revenue, bar, canLaunch, launch, launchError, recalculate, cancel,
+} = useNewPosting()
 
-// --- mode: `?modo=` (D1); switching keeps the period and clears the other mode (D5) ----------------
-const mode = computed<PostingMode>(() => (route.query[MODE_QUERY] === 'manual' ? 'manual' : 'arquivo'))
-const manual = computed(() => mode.value === 'manual')
-watch(
-  mode,
-  (next) => {
-    draft.setSource(next === 'manual' ? 'manual' : 'file')
-    if (next === 'manual') importing.clearFeedback()
-  },
-  { immediate: true },
-)
-
-function setMode(next: string): void {
-  void router.replace({ query: { ...route.query, [MODE_QUERY]: next } })
-}
-
-// --- period: the browser's days (decision 22) ------------------------------------------------------
-const today = ref(localDay(new Date()))
-const suggestion = computed(() => suggestPeriod(status.data.value?.posted_until ?? null, today.value))
-const suggestedText = computed(() => {
-  const period = suggestion.value
-  if (!period) return null
-  const [, month, day] = period.start.split('-')
-  return `Sugerido a partir do último lançamento: de ${day}/${month} até ontem.`
-})
-// The suggestion fills an empty period once
-watch(
-  suggestion,
-  (period) => {
-    if (period && draft.period === null) draft.setPeriod(period)
-  },
-  { immediate: true },
-)
-const period = computed(() => draft.period)
-const check = usePeriodCheck(period, today)
-
-// --- file ------------------------------------------------------------------------------------------
-const rows = computed(() => draft.imported?.rows.length ?? 0)
-const productsRead = computed(() => `${rows.value} ${rows.value === 1 ? 'produto lido' : 'produtos lidos'}`)
+const sending = computed(() => confirmation.sending.value)
 const canOpenPosting = computed(() => router.hasRoute(POSTING_ROUTE_NAME))
+const hasContent = computed(() => draft.hasContent)
 
-const dayMonth = (iso: string) => {
-  const moment = new Date(iso)
-  return `${String(moment.getDate()).padStart(2, '0')}/${String(moment.getMonth() + 1).padStart(2, '0')}`
-}
-const reversedText = (notice: PostingNotice) =>
-  `Este arquivo já foi lançado em ${dayMonth(notice.confirmed_at)} e cancelado em ${dayMonth(notice.reversed_at)} (${notice.code}).`
+// --- what is on the screen ------------------------------------------------------------------------------
+const showReview = computed(() => manual.value || (draft.imported !== null && !question.value && draft.pairing !== null))
+const showCards = showReview
+const missingProducts = computed(() =>
+  valueConfirmed.value ? 0 : (preview.value?.missing_value.count ?? 0),
+)
+const ignoredValue = computed(() => (counts.value.ignored > 0 ? ignoredShare(products.value).value : null))
+const overlaps = computed(() => preview.value?.overlaps ?? check.overlaps.value)
+const overlapsTotal = computed(() => preview.value?.overlaps_total ?? check.overlaps.value.length)
 
-// --- the value column and the revenue read (Sales 32 §8.1 and §8.2) -----------------------------------
-const question = computed(() => draft.imported?.value_question ?? null)
-const revenueText = computed(() => {
-  const total = draft.imported?.total_revenue
-  return total === null || total === undefined ? 'O arquivo não tem valores de venda.' : null
+type Tab = 'products' | 'consumption'
+const tab = ref<Tab>('products')
+const productCount = computed(() => (manual.value ? draft.manualLines.length : products.value.length))
+const tabs = computed(() => [
+  { value: 'products', label: `Produtos vendidos (${productCount.value})` },
+  { value: 'consumption', label: `Consumo esperado (${preview.value?.items.length ?? 0})` },
+])
+const tableError = computed(() => {
+  const error = review.error.value
+  return error && (error.code === 'LINK_TARGET_INVALID' || error.code === 'DUPLICATED_LINE') ? error.message : null
 })
-const revenueLine = useTemplateRef<HTMLElement>('revenueLine')
+/** A failed review, apart from the refusals the page already explains elsewhere. */
+const reviewFailed = computed(() => {
+  const error = review.error.value
+  if (!error) return false
+  return !['FILE_ALREADY_POSTED', 'PERIOD_INVALID', 'PERIOD_TOO_LONG', 'NOTHING_TO_POST', 'LINK_TARGET_INVALID', 'DUPLICATED_LINE', 'PRODUCT_NOT_LINKED'].includes(error.code)
+})
+/** What the consumption tab says instead of the table. */
+const consumptionNotice = computed(() => {
+  if (!draft.period || periodProblem.value) return 'Informe o período para ver o consumo esperado.'
+  if (manual.value && draft.manualLines.length === 0) return 'Adicione os itens vendidos para ver o consumo esperado.'
+  if (manual.value && missingQuantities.value > 0) return 'Informe as quantidades para ver o consumo esperado.'
+  // An API before Sales 35 refuses a partial review (Sales 37 §7.2)
+  if (review.error.value?.code === 'PRODUCT_NOT_LINKED') return 'Ligue todos os produtos para ver o consumo esperado.'
+  return null
+})
+const pendingText = computed(() => {
+  if (!partial.value) return null
+  return pending.value === 1
+    ? 'Falta 1 produto a ligar: o consumo dele ainda não entra.'
+    : `Faltam ${pending.value} produtos a ligar: o consumo deles ainda não entra.`
+})
 
-async function answer(meaning: 'unit' | 'total'): Promise<void> {
+// --- focus and position (§10) ---------------------------------------------------------------------------
+const HEADER_PX = 64
+function goTo(target: HTMLElement | null | undefined): void {
+  if (!target) return
+  target.focus({ preventScroll: true })
+  const { top, bottom } = target.getBoundingClientRect()
+  const bar = page.value?.querySelector('[data-part="posting-bar"]')?.getBoundingClientRect().top ?? window.innerHeight
+  if (top < HEADER_PX || bottom > bar) target.scrollIntoView?.({ block: 'center' })
+}
+const find = (selector: string) => page.value?.querySelector<HTMLElement>(selector)
+
+async function onChoose(file: File): Promise<void> {
+  if (await importing.upload(file)) {
+    await nextTick()
+    // With the question open there is no review yet: the focus goes to it
+    goTo(find('#review-title') ?? find('#upload-title'))
+  } else if (importing.feedback.value) {
+    await nextTick()
+    goTo(find('[data-part="upload"] [role="alert"]') ?? find('#upload-title'))
+  }
+}
+
+async function onAnswer(meaning: 'unit' | 'total'): Promise<void> {
   if (!(await importing.answerValue(meaning))) return
-  // The question is gone: the focus goes to what it decided (§10)
+  // The question is gone: the focus goes to what it decided, once the products are resolved
+  await waitFor(() => showCards.value)
+  goTo(find('[data-card="revenue"]'))
+}
+
+/** Waits for a condition of the screen, without a timer. */
+function waitFor(condition: () => boolean): Promise<void> {
+  return new Promise((resolve) => {
+    if (condition()) return void nextTick(resolve)
+    const stop = watch(condition, (met) => {
+      if (!met) return
+      stop()
+      void nextTick(resolve)
+    })
+  })
+}
+
+const uploadCard = useTemplateRef<InstanceType<typeof PostingUploadCard>>('uploadCard')
+async function informRevenue(): Promise<void> {
+  tab.value = 'products'
   await nextTick()
-  revenueLine.value?.focus()
+  goTo(find('[data-part="revenue"] input'))
+}
+async function seeConsumption(): Promise<void> {
+  tab.value = 'consumption'
+  await nextTick()
+  goTo(find('[data-part="review-tabs"] [role="radio"][aria-checked="true"]'))
 }
 
-// --- footer ------------------------------------------------------------------------------------------
-const revenue = computed({ get: () => draft.manualRevenue, set: (value) => draft.setManualRevenue(value) })
-const canContinue = computed(() =>
-  manual.value
-    ? manualLinesSchema.safeParse(draft.manualLines).success && manualRevenueSchema.safeParse(draft.manualRevenue).success && check.valid.value
-    : draft.hasImport && !question.value && check.valid.value && !importing.reading.value,
-)
-// A line without quantity blocks the continue (D4)
-const missing = computed(() => missingQuantity(draft.manualLines))
-const manualCounter = computed(() =>
-  missing.value > 0 ? `Informe a quantidade de ${missing.value} item(ns).` : filledLabel(countFilled(draft.manualLines)),
-)
-
-function clear(): void {
-  draft.reset()
-  importing.clearFeedback()
-  // The suggestion fills the period again: only the upload is gone
-  if (suggestion.value) draft.setPeriod(suggestion.value)
+// --- batches of the pairing -----------------------------------------------------------------------------
+const batch = useTemplateRef<InstanceType<typeof PairingBatchDialog>>('batch')
+async function confirmBatch(chosen: PairingProduct[], kind: 'ignore' | 'rest' | 'undo'): Promise<void> {
+  await (kind === 'undo' ? pairing.undoMany(chosen) : pairing.ignoreMany(chosen))
+  batch.value?.close()
 }
 
-function cancel(): void {
-  draft.reset()
-  importing.clearFeedback()
-  void router.push({ name: SALES_ROUTE_NAME })
+// --- lançar e cancelar ------------------------------------------------------------------------------------
+async function onLaunch(): Promise<void> {
+  await launch()
+  if (!launchError.value) return
+  await nextTick()
+  goTo(find('[data-part="launch-error"]'))
 }
 
-// The pairing arrives with Sales 12: until then the screen stays (D4 of Sales 10)
-function next(): void {
-  if (!canContinue.value) return
-  // The review arrives with Sales 14: until then the screen stays
-  const target = manual.value ? REVIEW_ROUTE_NAME : PAIRING_ROUTE_NAME
-  if (router.hasRoute(target)) void router.push({ name: target })
+const asking = ref(false)
+function onCancel(): void {
+  if (hasContent.value) asking.value = true
+  else cancel()
 }
 </script>
 
 <template>
-  <section aria-labelledby="new-posting-title" class="flex flex-col gap-6">
-    <div>
+  <section ref="page" aria-labelledby="new-posting-title" class="flex min-w-0 flex-col gap-6">
+    <header>
       <RouterLink v-slot="{ navigate }" :to="{ name: SALES_ROUTE_NAME }" custom>
-        <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" @click="navigate">Voltar para Vendas</BaseButton>
+        <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" :disabled="sending" @click="navigate">Voltar para Vendas</BaseButton>
       </RouterLink>
-      <h1 id="new-posting-title" class="mt-6 text-3xl font-bold tracking-tight text-text">Novo Lançamento</h1>
-      <p v-if="manual" class="mt-1 text-sm text-text-muted">
-        Pesquise os pratos e itens de revenda vendidos e informe a quantidade de cada um. Você confere o efeito no estoque antes de
-        confirmar.
-      </p>
-      <p v-else class="mt-1 text-sm text-text-muted">
-        Envie o relatório de vendas por produto do caixa (CSV ou Excel) ou registre as quantidades manualmente. Você confere o efeito
-        no estoque antes de confirmar.
-      </p>
-    </div>
+      <h1 id="new-posting-title" class="mt-6 text-3xl font-bold tracking-tight text-text">Lançar vendas</h1>
+      <p class="mt-1 text-sm text-text-muted">Envie o relatório do caixa, confira o faturamento e lance. O estoque não muda.</p>
+    </header>
 
-    <BaseAlert v-if="notice" tone="warning" live data-part="draft-lost">{{ notice }}</BaseAlert>
-    <PostingStepper :steps="manual ? MANUAL_STEPS : FILE_STEPS" :current="1" />
     <BaseSegmentedControl
       :model-value="mode"
       :options="MODE_OPTIONS"
-      legend="Como registrar as vendas"
+      legend="Como lançar as vendas"
       wrap
-      class="self-start"
+      :block="phone"
+      :disabled="sending"
+      class="self-start max-sm:self-stretch"
       @update:model-value="setMode"
     />
 
-    <section v-if="!manual" aria-labelledby="file-title" class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-6">
+    <PostingUploadCard
+      ref="uploadCard"
+      :manual="manual"
+      :imported="draft.imported"
+      :file="draft.file ?? draft.refused?.file ?? null"
+      :refused="draft.refused"
+      :reading="importing.reading.value"
+      :answering="importing.answering.value"
+      :answer-error="importing.answerError.value"
+      :feedback="importing.feedback.value"
+      :column-errors="importing.columnErrors.value"
+      :period="draft.period"
+      :today="today"
+      :period-hint="periodSuggestion.hint.value"
+      :period-error="periodProblem"
+      :disabled="sending"
+      :can-open-posting="canOpenPosting"
+      @choose="onChoose"
+      @resend="importing.resend"
+      @answer="onAnswer"
+      @update:period="draft.setPeriod"
+    />
+
+    <PostingNotices
+      v-model:same-sales="sameSales"
+      v-model:value-confirmed="valueConfirmed"
+      :manual="manual"
+      :imported="draft.imported"
+      :preview="preview"
+      :period="draft.period"
+      :overlaps="overlaps"
+      :overlaps-total="overlapsTotal"
+      :revenue="revenue"
+      @inform-revenue="informRevenue"
+      @choose-column="uploadCard?.openColumns()"
+      @see-consumption="seeConsumption"
+    />
+
+    <!-- The manual entry without anything yet has nothing to sum up -->
+    <PostingSummaryCards
+      v-if="showCards"
+      :manual="manual"
+      :revenue="revenue"
+      :missing="missingProducts"
+      :counts="counts"
+      :coverage="coverage"
+      :suggested="counts.suggested"
+      :ignored-value="ignoredValue"
+      :lines="draft.manualLines.length"
+      :missing-quantities="missingQuantities"
+      :consumption="preview?.summary.consumption_value ?? null"
+      :items="preview?.summary.items ?? 0"
+      :calculating="calculating"
+    />
+
+    <p v-if="!manual && draft.imported && !question && draft.pairing === null && pairing.loading.value" role="status" class="text-sm text-text-muted">
+      Carregando os produtos…
+    </p>
+    <BaseAlert v-if="!manual && pairing.loadError.value" tone="danger" live data-part="pairing-error">
+      {{ pairing.loadError.value }}
+      <template #actions>
+        <BaseButton variant="secondary" size="sm" @click="pairing.load">Tentar de novo</BaseButton>
+      </template>
+    </BaseAlert>
+
+    <section v-if="showReview" aria-labelledby="review-title" class="flex min-w-0 flex-col gap-4">
       <div>
-        <h2 id="file-title" class="text-sm font-bold text-text">Arquivo do relatório</h2>
-        <p class="text-xs text-text-muted">Relatório de vendas por produto gerado pelo caixa. PDF não é aceito.</p>
+        <h2 id="review-title" tabindex="-1" class="text-sm font-bold text-text outline-none">2. Confira</h2>
+        <p class="mt-1 text-xs text-text-muted">O que você liga fica salvo na hora e vale para os próximos relatórios.</p>
       </div>
-      <FileDropzone
-        :file="draft.imported?.file ?? null"
-        :products-count="rows"
-        :reading="importing.reading.value"
-        :error="importing.feedback.value?.message ?? null"
-        :error-list="importing.feedback.value?.list ?? []"
-        @choose="importing.upload"
-      >
-        <template v-if="importing.feedback.value?.postingId && canOpenPosting" #error-action>
-          <BaseLink :to="{ name: POSTING_ROUTE_NAME, params: { postingId: importing.feedback.value.postingId } }" size="sm">
-            Abrir lançamento
-          </BaseLink>
+      <div data-part="review-tabs">
+        <BaseSegmentedControl v-model="tab" :options="tabs" legend="O que conferir" tone="brand" wrap :block="phone" />
+      </div>
+
+      <template v-if="tab === 'products'">
+        <BaseAlert v-if="tableError" tone="danger" live data-part="table-error">{{ tableError }}</BaseAlert>
+        <template v-if="manual">
+          <ManualRevenueField :model-value="draft.manualRevenue" @update:model-value="draft.setManualRevenue" />
+          <ManualEntryPanel />
         </template>
-      </FileDropzone>
-      <ValueQuestion
-        v-if="question"
-        :question="question"
-        :answering="importing.answering.value"
-        :error="importing.answerError.value"
-        @answer="answer"
-      />
-      <!-- The live region exists before its text; empty, it takes back the gap it adds -->
-      <div aria-live="polite" :class="(!draft.imported || question) && '-mt-4'">
-        <p v-if="draft.imported && !question" ref="revenueLine" tabindex="-1" data-part="revenue-read" class="text-sm text-text-body">
-          <template v-if="revenueText">{{ revenueText }}</template>
-          <template v-else>Faturamento lido: <strong class="text-text">{{ formatMoney(draft.imported.total_revenue) }}</strong>. Confira com o total do caixa.</template>
-        </p>
-      </div>
-      <UnreadValuesNotice v-if="draft.imported" :rows="draft.imported.rows" />
-      <SkippedRowsDialog v-if="draft.imported" :rows="draft.imported.skipped" />
-      <BaseAlert v-for="reversed in draft.imported?.reversed_postings ?? []" :key="reversed.posting_id" data-part="reversed-notice">
-        {{ reversedText(reversed) }}
-      </BaseAlert>
-    </section>
+        <template v-else>
+          <BaseAlert v-if="pairing.acceptError.value" tone="danger" live>{{ pairing.acceptError.value }}</BaseAlert>
+          <BaseAlert v-if="pairing.ignoreError.value" tone="danger" live>{{ pairing.ignoreError.value }}</BaseAlert>
+          <BaseAlert v-if="pairing.undoError.value" tone="danger" live>{{ pairing.undoError.value }}</BaseAlert>
+          <ProductsTable
+            :key="draft.imported?.file.uploaded_at"
+            :products="products"
+            :unread-keys="unreadKeys"
+            :busy-keys="pairing.busyKeys.value"
+            :row-errors="pairing.rowErrors.value"
+            :accepting="pairing.accepting.value"
+            :ignoring="pairing.ignoring.value"
+            :undoing="pairing.undoing.value"
+            @link="pairing.link"
+            @unlink="pairing.unlink"
+            @accept="pairing.accept"
+            @accept-all="pairing.acceptAll"
+            @ignore="pairing.ignore"
+            @ignore-many="(chosen, rest) => batch?.ask(chosen, rest ? 'rest' : 'ignore')"
+            @undo-many="(chosen) => batch?.ask(chosen, 'undo')"
+          />
+        </template>
+      </template>
 
-    <section v-if="!manual && draft.imported" aria-labelledby="columns-title" class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-6">
-      <div>
-        <h2 id="columns-title" class="text-sm font-bold text-text">Colunas do relatório</h2>
-        <p class="text-xs text-text-muted">
-          Diga qual coluna é o código, o nome e a quantidade do produto. O sistema guarda essa escolha para os próximos envios.
-        </p>
-      </div>
-      <ColumnsForm
-        :columns="draft.imported.columns"
-        :disabled="importing.reading.value || importing.answering.value !== null"
-        :errors="importing.columnErrors.value"
-        @change="importing.resend"
-      />
-    </section>
-
-    <section aria-labelledby="period-title" class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-6">
-      <div>
-        <h2 id="period-title" class="text-sm font-bold text-text">Período das vendas</h2>
-        <p class="text-xs text-text-muted">
-          {{ manual ? 'Informe o período que as quantidades cobrem.' : 'O arquivo não traz as datas. Informe o período que o relatório cobre.' }}
-        </p>
-      </div>
-      <PeriodForm
-        :period="draft.period"
-        :max="addDays(today, 1)"
-        :suggested="suggestedText"
-        :error="check.error.value"
-        @update:period="draft.setPeriod"
-      />
-      <OverlapNotice v-if="draft.period" :period="draft.period" :overlaps="check.overlaps.value" />
-    </section>
-
-    <ManualRevenueField v-if="manual" v-model="revenue" />
-    <ManualEntryPanel v-if="manual" />
-
-    <div class="flex flex-col gap-3">
-      <div class="flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex items-center gap-4">
-          <BaseButton variant="secondary" size="sm" @click="cancel">Cancelar</BaseButton>
-          <BaseButton v-if="!manual" variant="ghost" size="sm" @click="clear">Limpar</BaseButton>
-        </div>
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-          <template v-if="manual">
-            <p v-if="draft.manualLines.length" data-part="manual-counter" class="text-xs font-bold text-text" aria-live="polite">
-              {{ manualCounter }}
-            </p>
-            <BaseButton :trailing-icon="ArrowRight" :disabled="!canContinue" @click="next">Continuar para a conferência</BaseButton>
+      <div v-else data-part="consumption" class="flex flex-col gap-3" :aria-busy="calculating || undefined">
+        <p v-if="consumptionNotice" data-part="consumption-notice" class="text-sm text-text-muted">{{ consumptionNotice }}</p>
+        <BaseAlert v-else-if="reviewFailed" tone="danger" live data-part="consumption-failed">
+          Não foi possível calcular o consumo esperado. Nada foi gravado.
+          <template #actions>
+            <BaseButton variant="secondary" size="sm" @click="recalculate">Tentar de novo</BaseButton>
           </template>
-          <template v-else>
-            <p v-if="question" data-part="answer-first" class="text-xs font-bold text-text">
-              Responda o que a coluna “{{ question.column }}” traz para continuar.
-            </p>
-            <p v-if="draft.imported" data-part="products-read" class="text-xs font-bold text-text">{{ productsRead }}</p>
-            <BaseButton :trailing-icon="ArrowRight" :disabled="!canContinue" @click="next">Continuar para o pareamento</BaseButton>
-          </template>
+        </BaseAlert>
+        <div v-else-if="!preview" role="status" aria-label="Calculando o consumo esperado" class="flex flex-col gap-3">
+          <BaseSkeleton width="w-64" />
+          <BaseSkeleton shape="block" />
         </div>
+        <template v-else>
+          <p v-if="pendingText" data-part="pending-consumption" class="text-sm font-medium text-amber">{{ pendingText }}</p>
+          <p data-part="consumption-total" class="text-sm text-text-body">
+            <strong class="text-text">{{ formatMoney(preview.summary.consumption_value) }}</strong> esperados pelas fichas
+          </p>
+          <div :class="['transition-opacity motion-reduce:transition-none', calculating && 'opacity-60']">
+            <ConsumptionTable :rows="consumption" />
+          </div>
+        </template>
       </div>
-      <!-- Decision 9: nothing of the upload is kept by the browser -->
-      <p v-if="!manual" data-part="reload-warning" class="text-xs text-text-muted">
-        Os dados do envio ficam só nesta página. Se você recarregar, envie o arquivo de novo.
-      </p>
+    </section>
+
+    <BaseAlert v-if="launchError" tone="danger" live :scroll="false" tabindex="-1" class="outline-none" data-part="launch-error">
+      <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p>{{ launchError.message }}</p>
+        <BaseLink v-if="launchError.history" :to="{ name: SALES_HISTORY_ROUTE_NAME }" size="sm" class="shrink-0">Ver Vendas</BaseLink>
+        <BaseLink
+          v-else-if="launchError.postingId && canOpenPosting"
+          :to="{ name: POSTING_ROUTE_NAME, params: { postingId: launchError.postingId } }"
+          size="sm"
+          class="shrink-0"
+        >
+          Abrir lançamento
+        </BaseLink>
+      </div>
+    </BaseAlert>
+
+    <div data-part="posting-bar" class="sticky bottom-4 z-10">
+      <BaseActionBar :sticky="false" label="Lançamento das vendas">
+        <template #start>
+          <BaseButton variant="secondary" :disabled="sending" @click="onCancel">Cancelar</BaseButton>
+        </template>
+        <template #status>{{ bar.text }}</template>
+        <template #end>
+          <!-- The icon gives the spinner a place beside the text, which stays readable while it saves -->
+          <BaseButton :disabled="!canLaunch || sending" :loading="sending" :leading-icon="sending ? LoaderCircle : undefined" @click="onLaunch">
+            {{ sending ? 'Lançando…' : 'Lançar vendas' }}
+          </BaseButton>
+        </template>
+      </BaseActionBar>
     </div>
+
+    <PairingBatchDialog
+      ref="batch"
+      :revenue-percent="coverage.revenue.percent"
+      :loading="pairing.ignoring.value || pairing.undoing.value"
+      @confirm="confirmBatch"
+    />
+    <BaseConfirmDialog
+      v-model:open="asking"
+      title="Cancelar este lançamento?"
+      confirm-label="Cancelar lançamento"
+      cancel-label="Continuar lançando"
+      @confirm="cancel"
+    >
+      <p>O arquivo e os itens digitados saem da tela. O que você já ligou continua salvo.</p>
+    </BaseConfirmDialog>
   </section>
 </template>

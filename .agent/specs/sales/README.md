@@ -86,7 +86,7 @@ Acordo: [remodelagem das telas de vendas](../../docs/sales/ACORDO-REMODELAGEM-VE
 | B3 | [Sales 35](./completed/SPEC-35-PARTIAL-PREVIEW-COLUMNS-SALES.md) | Backend | Concluída (2026-12-31) | Consumo esperado com produtos a ligar; colunas reconhecidas no erro |
 | B4 | [UI 21](../components/completed/SPEC-21-IMPORT-FILE-UPLOAD-SLOTS-UI.md) | Frontend | Concluída (2026-12-31) | `ImportFileUpload` com conteúdo, lista e ação opcionais |
 | B5 | [Sales 36](./completed/SPEC-36-FRONT-PRODUCTS-CONSUMPTION-TABLES-SALES.md) | Frontend | Concluída (2026-12-31) | Tabelas de produtos e de consumo, com cartões no celular |
-| B6 | [Sales 37](./SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md) | Frontend | Backlog | Lançar vendas em uma página |
+| B6 | [Sales 37](./completed/SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md) | Frontend | Concluída (2026-12-31) | Lançar vendas em uma página |
 | B7 | [Sales 38](./SPEC-38-FRONT-POSTING-RESULT-SALES.md) | Frontend | Backlog | Resultado na mesma página |
 | C1 | [Sales 39](./SPEC-39-HISTORY-FILTERS-SALES.md) | Backend | Backlog | Filtro pela data das vendas, cartões num recorte só, busca por produto |
 | C2 | [Sales 40](./SPEC-40-MISSING-DAYS-SALES.md) | Backend | Backlog | Dias faltantes; atraso que desconta os dias sem vendas |

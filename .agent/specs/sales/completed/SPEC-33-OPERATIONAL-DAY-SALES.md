@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração |
 | Dependências | — |
-| Bloqueia     | [Sales 37](../SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md), Sales 39 e 40 |
+| Bloqueia     | [Sales 37](./SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md), Sales 39 e 40 |
 | Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisão **250**; fato F7; decisão 131 da contagem |
 
 > **Revisão 1 (2026-12-31), implementação.** (1) Os instantes gravados (`uploaded_at`, `reversed_at`, `value_confirmed_at`) seguem com `datetime.now(UTC)`: só marcam quando aconteceu, e o dia deles não entra em regra. (2) `importing.py` também passa a data local ao erro de arquivo repetido. (3) Teste a mais trocado: `test_sales_models.py` (o período de uma semana usava a data UTC). (4) O critério do relógio foi conferido com `clock.now_utc` congelado em 01:00 e 23:30 UTC por um apoio fora do repositório: só falham os dois testes que comparam instantes e deixam de fazer sentido com o relógio parado. (5) A suíte completa fica para o fim do grupo C.
