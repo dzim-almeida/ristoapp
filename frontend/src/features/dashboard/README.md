@@ -16,8 +16,9 @@ Frontend do módulo `dashboard`, só de leitura e só do administrador. A Dashbo
 | `service.ts` | `dashboardService`: uma função por rota, com a resposta validada pelo zod |
 | `schemas/` | Zod das respostas (um arquivo por arquivo de `backend/src/modules/dashboard/schemas/`) e o período na URL (`period-query`) |
 | `composables/` | `usePeriod` (período na URL), as consultas (`usePeriods`, `useCmv`, `useGroupItems`, `useDishChart`, `usePurchases`) e `useRouteTarget` (destino, ou nada quando a rota não existe) |
-| `utils/` | `format` (dinheiro em reais inteiros, percentual, datas) e `period` (nome e datas do período) |
-| `test-support/` | Só de testes e stories: `fixtures.ts` (o novembro da especificação, gravado do backend) e `test-utils.ts` |
+| `components/` | `period/`: o campo do período (`PeriodField`), com a lista, a grade de meses e o passo "Personalizado" (Dashboard 08) |
+| `utils/` | `format` (dinheiro em reais inteiros, percentual, datas), `period` (nome e datas do período) e `custom-period` (intervalo entre duas contagens e quantos ciclos ele tem) |
+| `test-support/` | Só de testes e stories: `fixtures.ts` (o novembro da especificação, gravado do backend), `test-utils.ts` e `test-screen.ts` (largura da tela) |
 | `views/` | `DashboardView.vue`: tela provisória até a Dashboard 09 |
 
 ## Dependências

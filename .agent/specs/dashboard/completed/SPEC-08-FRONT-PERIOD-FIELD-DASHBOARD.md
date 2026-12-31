@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-31) |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Frontend (`features/dashboard`) |
-| Dependências | [UI-22](../components/completed/SPEC-22-DASHBOARD-BASE-UI.md) (`BasePopover`, `BaseDrawer` inferior, `useScreen`); [Dashboard 07](./completed/SPEC-07-FRONT-FOUNDATION-DASHBOARD.md) |
+| Dependências | [UI-22](../../components/completed/SPEC-22-DASHBOARD-BASE-UI.md) (`BasePopover`, `BaseDrawer` inferior, `useScreen`); [Dashboard 07](./SPEC-07-FRONT-FOUNDATION-DASHBOARD.md) |
 | Bloqueia     | Dashboard 09 e 15 |
 | Referência   | Figma [10 · Lista aberta](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2802), [10-1 · Personalizado](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-6421), [10-2 · Celular](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-14483) |
+
+> **Revisão 1 (2026-12-31, implementação):** o campo mantém o botão na página enquanto outro período carrega, com o esqueleto dentro dele: trocar o botão pelo esqueleto perderia o foco. "Voltar para a lista" e "Cancelar" levam o foco à opção "Personalizado", porque a lista não tem título próprio. Sem nenhum mês com ciclo (primeira contagem), a parte de meses não aparece. Sem as duas contagens marcadas, o resumo diz "Escolha a primeira e a última contagem.". O botão, a opção e as setas do teclado ficaram em `PeriodButton.vue`, `PeriodOption.vue` e `arrow-keys.ts`. Os rótulos "CICLOS" e "MESES" seguem esta spec; os frames dizem "POR CICLO" e "POR MÊS".
 
 ---
 
@@ -78,11 +80,11 @@ Abrir leva o foco à opção escolhida. Setas ↑ e ↓ andam na lista e, na gra
 
 ## 9. Critérios de aceite
 
-- [ ] Cada opção aplica o período certo, e o campo passa a dizer o nome e as datas dele.
-- [ ] Intervalo personalizado com contagem incompleta no meio conta só os ciclos completos.
-- [ ] Teclado do começo ao fim, sem mouse.
-- [ ] 390 px: painel inferior com rolagem, rodapé visível, sem rolagem horizontal.
-- [ ] Comparado com os frames 10, 10-1 e 10-2.
+- [x] Cada opção aplica o período certo, e o campo passa a dizer o nome e as datas dele.
+- [x] Intervalo personalizado com contagem incompleta no meio conta só os ciclos completos.
+- [x] Teclado do começo ao fim, sem mouse.
+- [x] 390 px: painel inferior com rolagem, rodapé visível, sem rolagem horizontal.
+- [x] Comparado com os frames 10, 10-1 e 10-2.
 
 ## 10. Casos de teste
 

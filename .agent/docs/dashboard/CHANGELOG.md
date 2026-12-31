@@ -1,5 +1,12 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-31 — Dashboard 08: campo do período (frontend)
+**Módulos afetados:** dashboard (frontend). O campo ainda não aparece em `/painel`: entra na Dashboard 09.
+### Adicionado
+- Um campo escolhe o período: último ciclo, últimos 3 ciclos, mês, últimos 3 meses, ano ou ciclo em aberto. Cada mês diz quantos ciclos tem.
+- "Personalizado": primeira e última contagem, com a quantidade de ciclos completos entre elas.
+- No celular, a lista sobe de baixo. Tudo funciona pelo teclado.
+
 ## 2026-12-31 — Dashboard 07: base das telas (frontend)
 **Módulos afetados:** dashboard (frontend). Sem mudança visível: `/painel` continua com a tela provisória.
 ### Adicionado

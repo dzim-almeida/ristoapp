@@ -42,7 +42,7 @@ Um commit por spec, na `feat/dashboard`. Por spec, só os testes dos arquivos de
 |-------|------|-----------------------------|----------|------------|
 | 1 | [UI 22](../components/completed/SPEC-22-DASHBOARD-BASE-UI.md) | Cores de gráfico, número grande, painel suspenso e painel inferior nos componentes base | Concluída (2026-12-31) | — |
 | 2 | [Dashboard 07](./completed/SPEC-07-FRONT-FOUNDATION-DASHBOARD.md) | Ler as rotas, guardar o período no endereço e escrever valores e datas sempre igual | Concluída (2026-12-31) | 1 |
-| 3 | [Dashboard 08](./SPEC-08-FRONT-PERIOD-FIELD-DASHBOARD.md) | O campo do período, com meses, anos e Personalizado | Backlog | 1, 2 |
+| 3 | [Dashboard 08](./completed/SPEC-08-FRONT-PERIOD-FIELD-DASHBOARD.md) | O campo do período, com meses, anos e Personalizado | Concluída (2026-12-31) | 1, 2 |
 | 4 | [NAV-03](../nav/SPEC-03-HOME-BY-ROLE-NAV.md) | Admin abre no Painel, estoquista em Estoque, cozinheiro em Produções | Backlog | — |
 | 5 | [Dashboard 09](./SPEC-09-FRONT-PAGE-NUMBERS-STOCK-DASHBOARD.md) | A página: os quatro números, os avisos, os estados e o Estoque contado | Backlog | 1 a 4 |
 | 6 | [Dashboard 10](./SPEC-10-FRONT-PATH-LOSSES-DASHBOARD.md) | Onde foi gasto: CMV por caminho e perdas por causa | Backlog | 5 |

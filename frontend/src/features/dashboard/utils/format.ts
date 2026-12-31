@@ -4,12 +4,15 @@ import { formatDecimal } from '@/shared/utils/decimal'
 import { UNIT_LABELS } from '../constants'
 import type { Unit } from '../types'
 
-const MONTHS = [
+/** Names of the months, January first. */
+export const MONTHS = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
 ] // prettier-ignore
 
-const SAO_PAULO_YEAR = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric' })
-const currentYear = (): string => SAO_PAULO_YEAR.format(new Date())
+const SAO_PAULO_MONTH = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit' })
+/** "2026-12", in São Paulo. */
+export const currentMonth = (): string => SAO_PAULO_MONTH.format(new Date())
+const currentYear = (): string => currentMonth().slice(0, 4)
 
 /** The sign of a printed number: U+2212 has the width of the digits. */
 const signed = (text: string, prefix = ''): string => (text.startsWith('-') ? `−${prefix}${text.slice(1)}` : `${prefix}${text}`)
@@ -39,6 +42,11 @@ const ofAnotherYear = (day: string): boolean => day.slice(0, 4) !== currentYear(
 /** "03/12", or "03/12/2025" when it is not of the current year. */
 export function shortDate(day: string): string {
   return writeDay(day, ofAnotherYear(day))
+}
+
+/** "03/12/2026", always with the year. */
+export function fullDate(day: string): string {
+  return writeDay(day, true)
 }
 
 /** "26/10 a 03/12"; both ends show the year when one of them is not of the current one. */
