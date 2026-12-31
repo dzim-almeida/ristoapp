@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI), sem migração |
 | Dependências | [Dashboard 01](./SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md), [Stock-Count 71](../stock-count/SPEC-71-CMV-READING-STOCK-COUNT.md), [Inventory 71](../inventory/SPEC-71-LOSSES-BY-CAUSE-INVENTORY.md) e [72](../inventory/SPEC-72-DASHBOARD-READS-INVENTORY.md), [Sales 44](../sales/SPEC-44-DISH-SALES-READ-SALES.md) |
 | Bloqueia     | [Dashboard 03](./SPEC-03-ITEMS-LIST-DASHBOARD.md), [Dashboard 06](./SPEC-06-FULL-EXAMPLE-DASHBOARD.md) |
-| Referência   | [Especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §3, §4.1, §4.2, §4.6, §4.7 e §5; Figma telas 1 a 9 e 14 a 14-3; decisão C em aberto ([índice](./README.md)) |
+| Referência   | [Especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §3, §4.1, §4.2, §4.6, §4.7 e §5; Figma telas 1 a 9 e 14 a 14-3; [visão](../../docs/dashboard/VISAO-DE-NEGOCIO.md) decisão 25 |
 
 ---
 
@@ -249,7 +249,7 @@ Soma das partes dos ciclos. `sales` só existe quando **todos** os ciclos do per
 
 Causa com valor zero não aparece. Valor negativo (estorno de perda de outro período) aparece no fim.
 
-**Decisão C (em aberto).** A recomendação é mostrar `expired` ("Vencida") como causa própria quando existir. Se o usuário preferir as 6 causas do desenho, este serviço soma `expired` em `spoiled` ("Estragou") antes de ordenar: uma linha, sem mudar o Inventory 71.
+**Decisão C (usuário, 2026-12-31):** `expired` ("Vencida") é causa própria, e aparece só quando tem valor.
 
 ### 6.6. Resultado por ciclo
 

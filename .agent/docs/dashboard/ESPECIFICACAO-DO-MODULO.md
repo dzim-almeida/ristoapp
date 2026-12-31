@@ -4,7 +4,7 @@ _2026-12-26 · O que o módulo entrega ao cliente. É a base para o design. Não
 
 > **Revisão 2 (2026-12-27):** alinhada à Proposta D, escolhida pelo usuário. Mudaram os números do topo (§3), a divisão do CMV (§4.2), a comparação entre períodos (§2.3) e os pratos (§4.3). Entraram o grupo Produção (§4.1) e os limites por bloco (§4.7).
 
-> **Revisão 3 (2026-12-31):** trechos vencidos pela união com a `develop` e pela conferência com o código, sem mudar decisão do usuário. O grupo se chama "Preparos" (§4.1, §4.7 e §10; a parte do caminho continua "Produção"). As vendas do ciclo seguem o dia confirmado em cada contagem, com os motivos de falta que a Contagem já usa (§5 e §9). Grupo fora do CMV mostra só as compras (§4.1). Item de revenda pode ficar sem preço (§4.3). Somar ciclos do CMV % usa só os de vendas confiáveis (§2.2). "Dias sem vendas" já existe (§9). As decisões em aberto estão no [índice das specs](../../specs/dashboard/README.md) §3.
+> **Revisão 3 (2026-12-31):** trechos vencidos pela união com a `develop` e pela conferência com o código, sem mudar decisão do usuário. O grupo se chama "Preparos" (§4.1, §4.7 e §10; a parte do caminho continua "Produção"). As vendas do ciclo seguem o dia confirmado em cada contagem, com os motivos de falta que a Contagem já usa (§5 e §9). Grupo fora do CMV mostra só as compras (§4.1). Item de revenda pode ficar sem preço (§4.3). Somar ciclos do CMV % usa só os de vendas confiáveis (§2.2). "Dias sem vendas" já existe (§9). As decisões A, B e C do lote 2, tomadas pelo usuário em 2026-12-31, entraram na §4.2 ("Vencida"), na §4.3 (ciclos com vendas confiáveis) e na [visão](./VISAO-DE-NEGOCIO.md) (23 a 25).
 
 Motivos e alternativas de cada decisão: [`VISAO-DE-NEGOCIO.md`](./VISAO-DE-NEGOCIO.md).
 
@@ -127,7 +127,7 @@ Todo ranking é ordenado por R$, com o percentual ao lado.
 |-------|---------|
 | **Vendas** | Insumos que vão direto ao prato, mais os itens de revenda, pelas fichas do que foi vendido. Não inclui os preparos |
 | **Produção** | Preparos da cozinha que saíram do estoque, medidos pela etiqueta ou pela contagem |
-| **Perdas registradas** | Por causa: Estragou · Queda ou quebra · Contaminação · Erro de preparo · Outro · Sem causa informada |
+| **Perdas registradas** | Por causa: Estragou · Queda ou quebra · Contaminação · Erro de preparo · Outro · Vencida · Sem causa informada |
 | **Não explicado** | O restante: porção maior, ficha desatualizada, erro de contagem ou saída não registrada |
 
 - A venda não baixa estoque no sistema: ela registra o que as fichas previam. Por isso, os preparos do prato ficam só em Produção, sem contar duas vezes.
@@ -148,7 +148,7 @@ Todo ranking é ordenado por R$, com o percentual ao lado.
 | Pratos mostrados | Todos os pratos ativos com ficha técnica |
 | CMV % do prato | Custo ÷ preço, com os selos que as fichas já usam: Lucrativo (menos de 28%), Equilibrado (28% a 35%) e Alerta (acima de 35%) |
 | Custo do prato | Em R$, de uma unidade |
-| Quantidade vendida | No período. Só com vendas: quanto mais vendido, maior o prato aparece no gráfico |
+| Quantidade vendida | Nos ciclos do período com vendas confiáveis, dizendo quantos entraram. Só com vendas: quanto mais vendido, maior o prato aparece no gráfico |
 
 - Nome, custo, CMV % e quantidade aparecem ao passar o mouse ou tocar no prato.
 - Sem vendas, custo e preço são os das fichas de hoje, e a tela diz isso. É o único dado fora do período escolhido.
@@ -212,7 +212,7 @@ Todo ranking é ordenado por R$, com o percentual ao lado.
 | Pratos | Sem limite | Todos com custo e preço, no gráfico | "Ver todos os pratos" e "Ver quais" ficaram fora |
 | Preço dos insumos | Sem limite | 5 maiores diferenças | "Ver todos" |
 | Fornecedores | Sem limite | 5 maiores | "Outros N", "Sem fornecedor" e "Ver todos" |
-| Causas de perda | 6 | Todas | Movimentações |
+| Causas de perda | 7 | Todas as que têm valor | Movimentações |
 | Ciclos | Sem limite | Até 12 pontos. Acima disso, um por mês | CMV por período |
 
 "Ver todos" abre uma página com o mesmo período, busca, ordenação e 20 linhas por página. O detalhe de cada bloco está em [`figma/LINKS.md`](./figma/LINKS.md).

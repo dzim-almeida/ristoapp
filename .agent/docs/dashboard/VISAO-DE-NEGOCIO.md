@@ -2,7 +2,7 @@
 
 _2026-12-26 · Status: dados, filtro, nomes e organização da tela decididos com o usuário; design em andamento; relatório adiado. Não é acordo nem spec._
 
-> **Revisão (2026-12-31):** corrigidos os trechos que a `develop` e o código mudaram (§2.1, §3.1 e §5). Na §7, só a decisão 20 mudou, pelo usuário.
+> **Revisão (2026-12-31):** corrigidos os trechos que a `develop` e o código mudaram (§2.1, §3.1 e §5). Na §7, o usuário mudou a decisão 20 e tomou as 23 a 25.
 
 O que o módulo entrega, em detalhe: [`ESPECIFICACAO-DO-MODULO.md`](./ESPECIFICACAO-DO-MODULO.md). Este documento guarda os motivos.
 
@@ -70,7 +70,7 @@ Os números do topo, os blocos e os cálculos estão na [especificação, §3 e 
 - **Preço:** média paga por insumo contra o período anterior. Sem compra nele, vale a última compra antes dele, com a data.
 - **Fornecedor mais caro:** compara só compras feitas do mesmo insumo. Se o outro fornecedor não vendeu no período, vale a última compra dele, com a data. Entrada sem fornecedor fica fora da comparação.
 - **Não explicado** não é desvio: inclui porção maior, erro de ficha e erro de contagem.
-- **Perda** lançada em Movimentações tem motivo em texto livre e aparece como "Sem causa informada". O vencimento é gravado como causa ("Vencida") no descarte de lote e na conferência da contagem: como mostrá-lo está em aberto ([índice das specs](../../specs/dashboard/README.md) §3, decisão C).
+- **Perda** lançada em Movimentações tem motivo em texto livre e aparece como "Sem causa informada". O vencimento é gravado como causa ("Vencida") no descarte de lote e na conferência da contagem, e aparece como causa própria (decisão 25).
 
 ## 4. Mensagens e falta de dado
 
@@ -140,6 +140,9 @@ Os avisos atuais eram um pedido do piloto: **avisar a equipe** de que não entra
 | 20 | A comparação com vendas volta no fim do lote 2 ([Stock-Count 62](../../specs/stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md)), junto com o Painel. **Liberada pelo usuário em 2026-12-31** ("Sim eu libero a religacao"); muda a decisão de 2026-12-27, que a deixava para o futuro. A versão "Sem vendas" continua para quem não lança vendas ou não confirmou os dias | Painel sem vendas para todos no começo |
 | 21 | O dia sem funcionamento é marcado em Vendas. **Pronto** como "Dias sem vendas" (Sales 26) | Cadastrar as folgas fixas da semana |
 | 22 | O grupo de cada insumo no passado vem do que a contagem completa já grava. Nas contagens antigas, vale o grupo atual. **Substitui a tabela das decisões 5 e 6** | Tabela nova com a foto do estoque |
+| 23 | "Produção" tem o mesmo valor na Contagem e no Painel, sem o preparo usado em outro preparo (decisão A do lote 2; usuário, 2026-12-31: "Aprovo tudo") | Só o Painel descontar: dois valores para o mesmo nome |
+| 24 | O gráfico de pratos soma só os ciclos com vendas confiáveis e diz quantos entraram. Sem nenhum, a ficha de hoje (decisão B; idem) | Tudo ou nada; somar tudo o que foi lançado, que conta em dobro semana repetida |
+| 25 | "Vencida" é uma causa de perda própria no Painel, só quando existir (decisão C; idem). O desenho ganha uma sétima cor | Dentro de "Estragou" ou de "Sem causa informada" |
 
 ## 8. Em aberto
 

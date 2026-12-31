@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI), sem migração e sem rota |
 | Dependências | [Inventory 39](./completed/SPEC-39-LOSSES-IN-LEDGER-INVENTORY.md), [Inventory 62](./completed/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) |
 | Bloqueia     | [Dashboard 02](../dashboard/SPEC-02-CMV-DASHBOARD.md) |
-| Referência   | [Especificação do Painel](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.2; decisão C do lote 2, em aberto ([índice](../dashboard/README.md)) |
+| Referência   | [Especificação do Painel](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.2; decisão C do lote 2 ([visão](../../docs/dashboard/VISAO-DE-NEGOCIO.md) 25) |
 
 ---
 
@@ -82,7 +82,7 @@ A causa, sobre a linha original, na primeira regra que servir:
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | `expired` é uma causa à parte na leitura | O sistema já a grava em dois lugares. Se o Painel vai mostrá-la separada é a decisão C, aplicada na Dashboard 02 |
+| D1 | `expired` é uma causa à parte na leitura | O sistema já a grava em dois lugares. O Painel a mostra separada (decisão C) |
 | D2 | Enum próprio, não `LossCause` | `LossCause` é o que a pessoa pode declarar e tem `CHECK` no banco |
 
 ## 8. Ajustes em outras specs

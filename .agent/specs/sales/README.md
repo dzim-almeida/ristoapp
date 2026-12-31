@@ -170,7 +170,7 @@ Leituras e dados que o [Painel](../../docs/dashboard/ARQUITETURA.md) vai usar. E
 
 ## 6. Série do Painel, lote 2
 
-Leituras que o [Painel](../dashboard/README.md) precisa. Escritas em 2026-12-31, **esperando aprovação**. A ordem do lote está no índice do Painel.
+Leituras que o [Painel](../dashboard/README.md) precisa. Escritas e aprovadas pelo usuário em 2026-12-31. A ordem do lote está no índice do Painel.
 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|

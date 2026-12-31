@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI), sem migração |
 | Dependências | [Dashboard 01](./SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md), [Sales 44](../sales/SPEC-44-DISH-SALES-READ-SALES.md), [Tech-spec 24](../tech-spec/completed/SPEC-24-DISH-FINANCIALS-CONTRACT-TECH-SPEC.md) e [39](../tech-spec/SPEC-39-DISH-HEALTH-TECH-SPEC.md) |
 | Bloqueia     | [Dashboard 06](./SPEC-06-FULL-EXAMPLE-DASHBOARD.md) |
-| Referência   | [Especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.3; [visão](../../docs/dashboard/VISAO-DE-NEGOCIO.md) decisões 15, 19 e 20; Figma telas 1, 4, 5, 6, 11-1 e 14-1; **decisão B em aberto** ([índice](./README.md)) |
+| Referência   | [Especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.3; [visão](../../docs/dashboard/VISAO-DE-NEGOCIO.md) decisões 15, 19 e 20; Figma telas 1, 4, 5, 6, 11-1 e 14-1; decisão 24 da mesma visão |
 
 ---
 
@@ -86,12 +86,7 @@ class DishChartOut(BaseModel):
 
 As janelas: `sales_window` de cada ciclo do período. Em aberto, `open_sales_window` até o último dia lançado (`get_posted_days`), porque os dias seguintes ainda não venceram; sem lançamento depois da contagem, não há janela.
 
-**Decisão B (em aberto).** A recomendação: somar as quantidades **só dos ciclos com vendas confiáveis** e dizer quantos entraram ("vendas de 1 de 2 ciclos"), como já se faz no CMV %. Sem nenhum, a forma sem vendas. O desenho aprovado (tela 6, vendas incompletas) mostra o tamanho pela quantidade vendida, e isso é mantido.
-
-O que muda nas alternativas, só nesta seção:
-
-- **Tudo ou nada:** um ciclo com problema leva o gráfico inteiro para a ficha de hoje. Troca a condição da tabela para "todas as janelas confiáveis".
-- **Somar o que foi lançado:** exige que a Sales 44 devolva também os pratos de janelas com problema, e uma semana lançada duas vezes contaria em dobro.
+**Decisão B (usuário, 2026-12-31):** as quantidades somam **só os ciclos com vendas confiáveis**, e a resposta diz quantos entraram ("vendas de 1 de 2 ciclos"), como no CMV %. Sem nenhum, a forma sem vendas.
 
 "Confiável" aqui é ter as quantidades (`dishes` não nulo na Sales 44). Lançamento sem valor em R$ conta.
 

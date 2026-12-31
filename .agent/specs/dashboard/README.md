@@ -2,7 +2,7 @@
 
 Módulo `dashboard`, só de leitura. Base: [especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md), [visão](../../docs/dashboard/VISAO-DE-NEGOCIO.md), [arquitetura](../../docs/dashboard/ARQUITETURA.md), [Figma](../../docs/dashboard/figma/LINKS.md) e [plano dos lotes](../../docs/dashboard/PLANO-DOS-LOTES.md).
 
-**Situação (2026-12-31):** specs do lote 2 escritas, **esperando a aprovação do usuário** e as decisões da §3. Nada implementado.
+**Situação (2026-12-31):** lote 2 **aprovado pelo usuário** ("Aprovo tudo"), com as decisões A, B e C. Em implementação. A decisão D segue em aberto e não segura nenhuma spec.
 
 A volta das vendas ([Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md)) foi liberada pelo usuário em 2026-12-31 e fecha o lote.
 
@@ -12,7 +12,7 @@ A volta das vendas ([Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARI
 |-------|------|-----------------------------|----------|------------|
 | 1 | [Stock-Count 70](../stock-count/SPEC-70-CLOSINGS-READ-STOCK-COUNT.md) | Quais contagens completas existem, quais ficaram com insumo sem contar e em que grupo cada insumo estava | Backlog | — |
 | 2 | [Stock-Count 71](../stock-count/SPEC-71-CMV-READING-STOCK-COUNT.md) | Quanto cada ciclo gastou, por insumo e por caminho, e o que as fichas previam | Backlog | 1 |
-| 3 | [Stock-Count 72](../stock-count/SPEC-72-NESTED-PRODUCTION-STOCK-COUNT.md) | "Produção" com o mesmo valor na Contagem e no Painel (só se a decisão A for a recomendada) | Backlog | 2 |
+| 3 | [Stock-Count 72](../stock-count/SPEC-72-NESTED-PRODUCTION-STOCK-COUNT.md) | "Produção" com o mesmo valor na Contagem e no Painel (decisão A) | Backlog | 2 |
 | 4 | [Inventory 71](../inventory/SPEC-71-LOSSES-BY-CAUSE-INVENTORY.md) | Quanto se perdeu por causa: estragou, caiu, venceu | Backlog | — |
 | 5 | [Inventory 72](../inventory/SPEC-72-DASHBOARD-READS-INVENTORY.md) | Se o grupo conta no CMV, em quantas compras se pagou mais e a compra anterior de cada insumo | Backlog | — |
 | 6 | [Sales 44](../sales/SPEC-44-DISH-SALES-READ-SALES.md) | Quanto cada prato e cada bebida vendeu, sem contar em dobro uma semana lançada duas vezes | Backlog | — |
@@ -42,11 +42,11 @@ Todas `GET /api/v1/dashboard/...`, só admin, com os mesmos parâmetros de perí
 | `/prices` | Preços, paginado | 05 |
 | `/suppliers` | Fornecedores, paginado | 05 |
 
-## 3. Decisões do usuário em aberto
+## 3. Decisões do usuário
 
-As specs foram escritas com a recomendação. A coluna da direita diz o que muda se ele escolher outra.
+**A, B e C: aprovadas em 2026-12-31**, com a recomendação ([visão](../../docs/dashboard/VISAO-DE-NEGOCIO.md) §7, decisões 23 a 25). **D: em aberto.**
 
-| # | Pergunta | Recomendação e motivo | Alternativas, e o que muda |
+| # | Pergunta | Recomendação e motivo | Alternativas descartadas (em D, ainda possíveis) |
 |---|----------|-----------------------|----------------------------|
 | **A** | Um caldo usado num molho conta duas vezes em "Produção". Quem corrige? | **Contagem e Painel, com o mesmo valor.** Quem clica no CMV do Painel cai na Contagem: dois valores para "Produção" tirariam a confiança. O total do CMV não muda | *Só o Painel:* a Contagem fica como está e os dois números diferem quando há preparo dentro de preparo. A Stock-Count 72 é descartada |
 | **B** | O que o gráfico de Pratos mostra quando faltam vendas em parte do período? | **As quantidades dos ciclos com vendas confiáveis, dizendo quantos** ("vendas de 1 de 2 ciclos"). Sem nenhum, a ficha de hoje. É a mesma regra do CMV % (decisão 222) e mantém o desenho aprovado (tela 6) | *Tudo ou nada:* um dia faltando tira as quantidades do período inteiro. Muda uma condição na Dashboard 04 §6.1. *Somar o que foi lançado:* conta em dobro uma semana lançada duas vezes. Muda a Sales 44 e a Dashboard 04 |
@@ -115,6 +115,6 @@ Textos para o usuário aprovar no lote 3. O dado existe em todos os casos.
 | "Acima do previsto" pode estar maior que o real | `ignored_products`, `missing_cost_products` |
 | Custo estimado do prato | `estimated` |
 | Grupo apagado, sem cor | `kind = "removed"` |
-| A causa "Vencida" (decisão C) | `cause = "expired"` |
+| A causa "Vencida" (decisão C, aprovada; falta a cor) | `cause = "expired"` |
 
 **Limite conhecido:** o link "Ver perdas em Movimentações" lista as perdas de todos os grupos, inclusive os que não contam no CMV (uma perda de Limpeza, por exemplo). O total do Painel usa só os grupos do CMV, como o resto da tela.
