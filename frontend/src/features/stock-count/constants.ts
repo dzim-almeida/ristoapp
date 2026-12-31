@@ -73,6 +73,8 @@ export const ITEMS_PAGE_SIZE = 50
 /** One page of the cook's counts, with no pagination on the screen (Stock-Count 57 D3). */
 export const COOK_LIST_PAGE_SIZE = 50
 export const AUTOSAVE_DEBOUNCE_MS = 600
+/** The decisions of the review go to the server this long after the last change (Stock-Count 65). */
+export const REVIEW_DRAFT_DEBOUNCE_MS = 800
 /** The `:groupId` of an execution without groups: every item, no group filter (D9). */
 export const ALL_ITEMS_GROUP = 'todos'
 /** The previews wait for a pause in the changes (§8). */

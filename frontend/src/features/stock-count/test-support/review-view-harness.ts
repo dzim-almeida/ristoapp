@@ -59,6 +59,8 @@ export function setupReviewView(): void {
       divergence === 'all' ? RESULT_ITEMS : RESULT_ITEMS.filter((item) => (divergence === 'shortage' ? item.difference.startsWith('-') : !item.difference.startsWith('-') && Number(item.difference) > 0)),
     )
     vi.spyOn(stockCountService, 'getPendings').mockResolvedValue(CLEAR)
+    vi.spyOn(stockCountService, 'getReviewDraft').mockResolvedValue({ version: 0, draft: { surpluses: [], labels: [], pots: [], recounts: [] }, updated_at: null, updated_by_name: null })
+    vi.spyOn(stockCountService, 'saveReviewDraft').mockImplementation(async (_id, body) => ({ version: body.version + 1, draft: body.draft, updated_at: NOW.toISOString(), updated_by_name: 'Marina Alves' }))
     vi.spyOn(stockCountService, 'listAllExecutionItems').mockResolvedValue([executionItem(), SEMI_ITEM])
     vi.spyOn(stockCountService, 'listResponsibles').mockResolvedValue(RESPONSIBLES)
     vi.spyOn(stockCountService, 'listExecutionEvents').mockResolvedValue(page([]))

@@ -53,6 +53,8 @@
 
 > **Revisão (2026-12-31):** o pote não encontrado volta a oferecer "Descartada" ([Stock-Count 63](./SPEC-63-POT-DISCARD-STOCK-COUNT.md)). Revoga a Revisão 13.
 
+> **Revisão (2026-12-31):** o risco aceito de perder as decisões ao recarregar acabou ([Stock-Count 65](./SPEC-65-FRONT-REVIEW-DRAFT-STOCK-COUNT.md)).
+
 ---
 
 > **Revisão 10 (2026-12-07) — Inventory 42:** "Digitar código" só para o admin no app e na contagem (decisão 165; a guarda no servidor para o estoquista é a 168, opção A). Este texto mostra a aba para todos até a Inventory 42, que aplica a regra no app e na contagem. Vale sobre as linhas 60 e 217 (E07b), que mostram a aba para todos.

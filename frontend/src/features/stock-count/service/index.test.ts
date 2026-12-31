@@ -347,4 +347,16 @@ describe('stockCountService, executions (Stock-Count 09 and 54)', () => {
     expect(cycles.cycles).toHaveLength(3)
     expect(detail.items).toHaveLength(4)
   })
+
+  it('reads and saves the draft of the review decisions (Stock-Count 64 §5)', async () => {
+    const id = REPORT.execution.id
+    const draft = { surpluses: [{ item_id: 'a', kind: 'kept' as const }], labels: [], pots: [], recounts: [] }
+    const data = { version: 1, draft, updated_at: '2026-11-24T12:00:00Z', updated_by_name: 'Marina Alves' }
+    mock.onGet(`/stock-count/executions/${id}/review-draft`).reply(200, { success: true, data: { ...data, version: 0, updated_at: null, updated_by_name: null } })
+    mock.onPut(`/stock-count/executions/${id}/review-draft`).reply(200, { success: true, data })
+
+    expect((await stockCountService.getReviewDraft(id)).version).toBe(0)
+    expect(await stockCountService.saveReviewDraft(id, { version: 0, draft })).toEqual(data)
+    expect(JSON.parse(mock.history.put[0]!.data)).toEqual({ version: 0, draft })
+  })
 })

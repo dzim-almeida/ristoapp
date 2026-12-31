@@ -70,6 +70,8 @@
 
 > **Revisão (2026-12-31):** §10.2: o pote não encontrado volta a ter "Descartada", com o texto "O pote foi descartado..." ([Stock-Count 63](./SPEC-63-POT-DISCARD-STOCK-COUNT.md)). Revoga a Revisão 21.
 
+> **Revisão (2026-12-31):** as decisões da Conferência deixam de ficar só em memória: são salvas no servidor e restauradas ao abrir ([Stock-Count 65](./SPEC-65-FRONT-REVIEW-DRAFT-STOCK-COUNT.md)). O "recarregar começa de novo" não vale mais.
+
 ## 1. Objetivo
 
 1. **Fechamento e contagem tardia nas telas:** toda contagem que cobre todos os insumos ativos, em qualquer dia (Q1A), aparece com o chip **"Fecha o ciclo"**; a parcial com **"Parcial · não fecha"** (1A; R1); a tardia como **Tardia de CT-NNNN**. O fechamento validado com insumos sem medição mostra quantos faltam e o botão **"Contar os que faltaram"** (145).

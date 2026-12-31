@@ -28,6 +28,7 @@ import ReviewBanners from '../components/ReviewBanners.vue'
 import ReviewHeaderCards from '../components/ReviewHeaderCards.vue'
 import ReviewTableInsights from '../components/ReviewTableInsights.vue'
 import RoundsDrawer from '../components/RoundsDrawer.vue'
+import SaveIndicator from '../components/SaveIndicator.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import ValidateDialog from '../components/ValidateDialog.vue'
 import WarningsDrawer from '../components/WarningsDrawer.vue'
@@ -42,6 +43,7 @@ import { useRequestRecount } from '../composables/useRequestRecount'
 import { useResponsibles } from '../composables/useResponsibles'
 import { useResult, useResultFilters, useResultItems } from '../composables/useResult'
 import { useResultSummary } from '../composables/useResultSummary'
+import { useReviewDraft } from '../composables/useReviewDraft'
 import { useReviewPendings } from '../composables/useReviewPendings'
 import { useReviewState } from '../composables/useReviewState'
 import { useReviewValidation } from '../composables/useReviewValidation'
@@ -102,6 +104,11 @@ const responsibles = useResponsibles(ref(true))
 // The recount can give the cards of the items to a cook (Stock-Count 58 §7); the dialog drops him on a count without cards
 const recountResponsibles = useResponsibles(ref(true), { withCooks: true })
 const state = useReviewState()
+const notice = ref<string | null>(null)
+// Stock-Count 65: the decisions are kept on the server and come back when the screen opens
+const draft = useReviewDraft(executionId, reading, state, () => {
+  notice.value = 'As decisões desta conferência foram alteradas em outra tela. A versão mais recente foi carregada.'
+})
 // A count divided by responsible: the table filters by card and the recount reopens the card of each item
 const byCard = computed(() => execution.value !== null && hasCards(execution.value))
 
@@ -115,18 +122,14 @@ const notAvailable = computed(() =>
   [result.error.value, summary.error.value].some((error) => error && toApiError(error).code === 'RESULT_NOT_AVAILABLE'),
 )
 const loadFailed = computed(() => !notAvailable.value && (detail.isError.value || result.isError.value || summary.isError.value) && !notFound.value)
-const notice = ref<string | null>(null)
 
 // --- pendings and warnings (Stock-Count 19 §9.5, §9.6; Stock-Count 32 §10.3) -------------------------
 const { pendings, previewFailed, previewBlocked, retryPreview, required, unreadLabels, discardedLabels, notFoundLabels, warnings, missingAtClosing, cutAt, totalPendings, resolved, unresolved, classifiedText, notFoundCounts } =
-  useReviewPendings(executionId, reading, execution, state)
+  useReviewPendings(executionId, reading, execution, state, draft.restores)
 // An item that left the result (excluded) leaves the marks too
-watch(
-  () => allResults.data.value,
-  (rows) => {
-    if (rows) state.pruneRecounts(new Set(rows.map((row) => row.id)))
-  },
-)
+watch([() => allResults.data.value, draft.restores], ([rows]) => {
+  if (rows) state.pruneRecounts(new Set(rows.map((row) => row.id)))
+})
 const labels = computed(() => (countItems.data.value ? labelTotals(countItems.data.value).total.labels : null))
 const resultOf = (itemId: string) => allResults.data.value?.find((item) => item.id === itemId)
 const unitOf = (itemId: string) => resultOf(itemId)?.item.unit ?? null
@@ -225,6 +228,8 @@ async function recountBatch(reason: string, responsibleId: string | null, respon
   const ids = marked.value.map((row) => row.id)
   if (ids.length === 0) return
   const cardNames = byCard.value && execution.value ? cardsOfItems(marked.value, execution.value.groups).map((card) => card.name) : []
+  // The server drops the decisions of those items from the draft: what waits goes first
+  await draft.flush()
   // The new rounds start again: the decisions of those items go once the recount is accepted
   if (await leaveWith(() => recountAction.batch.recount(executionId.value, ids, reason, responsibleId, responsibleName, cardNames))) state.clearRecounts()
 }
@@ -317,8 +322,14 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
           </div>
           <p data-part="subtitle" class="mt-1 max-w-2xl text-sm text-text-muted">{{ subtitle }}</p>
         </div>
-        <!-- Assign and cancel on the screen, not in the three dots (pending item 6) -->
-        <ExecutionActions :execution="execution" is-admin @assign="assignOpen = true" @cancel="cancelOpen = true" />
+        <div class="flex flex-wrap items-center gap-3">
+          <div data-part="review-draft" class="flex items-center gap-2">
+            <SaveIndicator :state="draft.indicator.value" :saved-at="draft.savedAt.value" error-text="Não salvo" />
+            <BaseButton v-if="draft.indicator.value === 'error'" variant="secondary" size="sm" @click="draft.retry">Tentar novamente</BaseButton>
+          </div>
+          <!-- Assign and cancel on the screen, not in the three dots (pending item 6) -->
+          <ExecutionActions :execution="execution" is-admin @assign="assignOpen = true" @cancel="cancelOpen = true" />
+        </div>
       </header>
 
       <BaseAlert v-if="notice" floating tone="success" live>{{ notice }}</BaseAlert>

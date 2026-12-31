@@ -160,6 +160,39 @@ describe('useReviewState', () => {
     expect(state.recountIds()).toHaveLength(0)
   })
 
+  it('takes a snapshot of the decisions and restores it in place of the current ones (Stock-Count 65)', () => {
+    const state = useReviewState()
+    expect(state.snapshot()).toEqual({ surpluses: [], labels: [], pots: [], recounts: [] })
+    state.resolveSurplusEntry('a', 'Compra sem nota lançada.')
+    state.resolveSurplusKept('b')
+    state.resolveDiscard('p1', 'Vencida', 'Venceu antes da contagem.')
+    state.resolveUnread('p2')
+    state.justifyUsed('p3', 'A porção continua usada na cozinha.')
+    state.acceptPot('p4', 'Pote completado com molho do mesmo lote.', false)
+    state.markRecount('c')
+    const draft = state.snapshot()
+    expect(draft).toEqual({
+      surpluses: [
+        { item_id: 'a', kind: 'entry', reason: 'Compra sem nota lançada.' },
+        { item_id: 'b', kind: 'kept' },
+      ],
+      labels: [
+        { portion_id: 'p1', kind: 'discard', cause: 'Vencida', reason: 'Venceu antes da contagem.' },
+        { portion_id: 'p2', kind: 'unread' },
+        { portion_id: 'p3', kind: 'justify', reason: 'A porção continua usada na cozinha.' },
+      ],
+      pots: [{ portion_id: 'p4', reason: 'Pote completado com molho do mesmo lote.', reissue_label: false }],
+      recounts: ['c'],
+    })
+
+    const other = useReviewState()
+    other.resolveSurplusKept('z')
+    // The server sends null for the fields a kind does not have
+    other.restore({ ...draft, surpluses: [draft.surpluses[0]!, { item_id: 'b', kind: 'kept', reason: null }] })
+    expect(other.snapshot()).toEqual(draft)
+    expect(other.body(true)).toEqual(state.body(true))
+  })
+
   it('drops the marks of items that left the count, and clears them once the recount is asked', () => {
     const state = useReviewState()
     state.markRecount('a')

@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Em andamento (desde 2026-12-31) |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Stock-Count 64](./SPEC-64-REVIEW-DRAFT-STOCK-COUNT.md) |
 | Bloqueia     | Stock-Count 66 |
@@ -25,10 +25,10 @@ As decisões da Conferência (sobras, etiquetas, potes, marcas de recontagem) s�
 
 ## 9. Critérios de aceite
 
-- [ ] Recarregar a tela traz as decisões de volta.
-- [ ] Mudança salva depois da espera; o indicador acompanha.
-- [ ] Conflito recarrega e avisa; falha não trava a validação.
-- [ ] Nada de senha no corpo.
+- [x] Recarregar a tela traz as decisões de volta (em teste; não verificado no navegador).
+- [x] Mudança salva depois da espera; o indicador acompanha.
+- [x] Conflito recarrega e avisa; falha não trava a validação.
+- [x] Nada de senha no corpo.
 
 ## 10. Casos de teste
 

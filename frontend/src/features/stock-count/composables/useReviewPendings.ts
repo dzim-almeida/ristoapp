@@ -46,6 +46,8 @@ export function useReviewPendings(
   reading: Ref<boolean>,
   execution: Ref<Execution | null>,
   state: ReturnType<typeof useReviewState>,
+  /** Grows when a draft replaces the decisions (Stock-Count 65): they are pruned again. */
+  restores: Ref<number>,
 ) {
   const pendings = usePendings(executionId, reading)
   const required = computed(() => pendings.data.value?.required ?? [])
@@ -77,7 +79,7 @@ export function useReviewPendings(
   const listedPortions = computed(
     () => new Set([...(pendings.data.value?.unread_labels ?? []), ...discardedLabels.value].map((label) => label.label.portion_id)),
   )
-  watch([required, listedPortions], ([current, listed]) => {
+  watch([required, listedPortions, restores], ([current, listed]) => {
     // Only once the pendings are read: before them nothing is listed and every decision would be dropped
     if (pendings.data.value) state.prune(current, listed)
   })
