@@ -8,7 +8,7 @@
 | Bloqueia     | Sales 03 |
 | Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 9, 18 a 21 e 23, fatos F11 e F12 e achados A1 a A7; [ADR-002](../../../docs/sales/adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.7; amostras em [`anexos/`](../../../docs/sales/anexos/) |
 
-> **Revisão (2026-12-31) — planejada, ainda não implementada ([acordo da remodelagem](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md)):** a leitura passa a aceitar `R$` e milhar e a recusar o número ambíguo, e a coluna "Valor" sem total vira pergunta ([Sales 30](./SPEC-30-NUMBERS-VALUE-QUESTION-SALES.md), decisões 229 a 233). O erro de coluna ausente traz o que foi reconhecido ([Sales 35](../SPEC-35-PARTIAL-PREVIEW-COLUMNS-SALES.md)).
+> **Revisão (2026-12-31) — planejada, ainda não implementada ([acordo da remodelagem](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md)):** a leitura passa a aceitar `R$` e milhar e a recusar o número ambíguo, e a coluna "Valor" sem total vira pergunta ([Sales 30](./SPEC-30-NUMBERS-VALUE-QUESTION-SALES.md), decisões 229 a 233). O erro de coluna ausente traz o que foi reconhecido ([Sales 35](./SPEC-35-PARTIAL-PREVIEW-COLUMNS-SALES.md)).
 
 > **Revisão 2 (2026-12-21) — amostra sem arquivos:** o CSV e o `.xlsx` da amostra saíram de `.agent/docs/sales/anexos/` (só `.md` em `.agent/docs`). As fixtures `CSV_SAMPLE` e `XLSX_SAMPLE` da §10 passam a ser montadas em memória por `backend/tests/modules/sales/sales_sample.py`, com as mesmas linhas: o CSV igual byte a byte ao exportado pelo caixa e o `.xlsx` pelo `openpyxl`, com os tipos e os valores do original (0 células diferentes). Os casos e o esperado da §10 não mudam; muda só de onde a fixture vem.
 

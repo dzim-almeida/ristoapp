@@ -135,8 +135,10 @@ def choose_columns(
     if sent:
         base = replace(base, **{field: header or None for field, header in sent.items()})
         source = "form"
-    if any(getattr(base, field) is None for field in _REQUIRED):
-        raise errors.import_columns_not_found(headers)
+    missing = [_FORM_FIELDS[field] for field in _REQUIRED if getattr(base, field) is None]
+    if missing:
+        recognized = {column: getattr(base, field) for field, column in _FORM_FIELDS.items() if getattr(base, field)}
+        raise errors.import_columns_not_found(headers, missing=missing, detected=recognized)
     # A saved answer holds only while the value columns are the ones it answered for
     confirmed = confirmed_in_form or (
         saved is not None

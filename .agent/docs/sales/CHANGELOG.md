@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-12-13: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Sales 35: consumo com produtos a ligar e colunas reconhecidas no erro (backend)
+**Módulos afetados:** sales (backend). Sem migração.
+### Adicionado
+- `POST /postings/preview?partial=true`: produto sem ligação fica fora do consumo e conta em `pending_products`; a cobertura é do relatório inteiro. O lançamento continua exigindo tudo ligado.
+### Alterado
+- `IMPORT_COLUMNS_NOT_FOUND` diz quais colunas faltam e devolve as reconhecidas em `details` (`detected.*`).
+
 ## 2026-12-31 — Sales 34: sugestão de item de revenda e ficha inativa (backend)
 **Módulos afetados:** sales (backend). Sem migração.
 ### Adicionado

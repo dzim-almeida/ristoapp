@@ -83,7 +83,7 @@ Acordo: [remodelagem das telas de vendas](../../docs/sales/ACORDO-REMODELAGEM-VE
 | A5 | [Stock-Count 64](../stock-count/completed/SPEC-64-FRONT-REVENUE-LABELS-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | Texto do motivo e nome da cobertura na Contagem |
 | B1 | [Sales 33](./completed/SPEC-33-OPERATIONAL-DAY-SALES.md) | Backend | Concluída (2026-12-31) | Dia operacional em todo o módulo |
 | B2 | [Sales 34](./completed/SPEC-34-RESALE-SUGGESTIONS-SALES.md) | Backend | Concluída (2026-12-31) | Sugestão de item de revenda; ficha inativa de mesmo nome |
-| B3 | [Sales 35](./SPEC-35-PARTIAL-PREVIEW-COLUMNS-SALES.md) | Backend | Backlog | Consumo esperado com produtos a ligar; colunas reconhecidas no erro |
+| B3 | [Sales 35](./completed/SPEC-35-PARTIAL-PREVIEW-COLUMNS-SALES.md) | Backend | Concluída (2026-12-31) | Consumo esperado com produtos a ligar; colunas reconhecidas no erro |
 | B4 | [UI 21](../components/SPEC-21-IMPORT-FILE-UPLOAD-SLOTS-UI.md) | Frontend | Backlog | `ImportFileUpload` com conteúdo, lista e ação opcionais |
 | B5 | [Sales 36](./SPEC-36-FRONT-PRODUCTS-CONSUMPTION-TABLES-SALES.md) | Frontend | Backlog | Tabelas de produtos e de consumo, com cartões no celular |
 | B6 | [Sales 37](./SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md) | Frontend | Backlog | Lançar vendas em uma página |

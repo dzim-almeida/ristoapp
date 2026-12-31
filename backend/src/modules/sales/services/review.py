@@ -64,7 +64,7 @@ def item_out(line: planning.ExpectedLine, info: StockItemInfo) -> PreviewItemOut
 
 def summary_out(plan: planning.Plan, lines: list[planning.ExpectedLine]) -> PreviewSummaryOut:
     return PreviewSummaryOut(
-        products=len(plan.products),
+        products=len(plan.products) + len(plan.pending),
         posted_products=sum(1 for p in plan.products if p.target_kind != LinkTarget.IGNORE),
         ignored_products=sum(1 for p in plan.products if p.target_kind == LinkTarget.IGNORE),
         items=len(lines),
@@ -83,11 +83,13 @@ def missing_value_out(missing: Missing) -> MissingValueOut:
     )
 
 
-async def preview_posting(session: AsyncSession, ctx: TenantContext, request: PostingRequest) -> PreviewOut:
+async def preview_posting(
+    session: AsyncSession, ctx: TenantContext, request: PostingRequest, *, partial: bool = False
+) -> PreviewOut:
     """Never adds, flushes nor commits (§6.4 step 9)."""
     periods.validate_period(request.period)
     notices = await reversed_notices(session, ctx, request)
-    plan = await planning.build_plan(session, ctx, request)
+    plan = await planning.build_plan(session, ctx, request, partial=partial)
     infos = await get_stock_items(session, ctx, [request.item_id for request in plan.requests])
     lines = planning.expected_lines(plan.requests, infos)
     overlaps = await periods.find_overlaps(session, company_id=ctx.company_id, period=request.period)
@@ -119,6 +121,7 @@ async def preview_posting(session: AsyncSession, ctx: TenantContext, request: Po
         warnings=plan.warnings,
         closed_days=marked,
         missing_value=missing_value_out(plan.missing),
+        pending_products=len(plan.pending),
         items=[
             item_out(line, infos[line.item_id])
             for line in sorted(lines, key=lambda line: (normalize_name(infos[line.item_id].name), line.item_id))

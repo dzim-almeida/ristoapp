@@ -1,7 +1,7 @@
 # Error codes of the sales module. Codes are stable (the frontend relies on them); messages are
 # shown to the end user, hence PT-BR. Each factory arrives with the spec that uses it (Sales 01 §6.4).
 import uuid
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import date
 
 from fastapi import status
@@ -38,12 +38,31 @@ def import_too_many_rows() -> AppError:
     )
 
 
-def import_columns_not_found(headers: Iterable[str], field: str | None = None) -> AppError:
+_COLUMN_NAMES = {"code_column": "código", "name_column": "nome", "quantity_column": "quantidade"}
+
+
+def _missing_columns_text(missing: Sequence[str]) -> str:
+    names = [_COLUMN_NAMES[field] for field in _COLUMN_NAMES if field in missing]
+    if not names:  # a column of the form that is not in the file
+        return "Não encontramos as colunas de código e quantidade."
+    if len(names) == 1:
+        return f"Não encontramos a coluna de {names[0]}."
+    return f"Não encontramos as colunas de {', '.join(names[:-1])} e {names[-1]}."
+
+
+def import_columns_not_found(
+    headers: Iterable[str],
+    field: str | None = None,
+    *,
+    missing: Sequence[str] = (),
+    detected: Mapping[str, str] | None = None,
+) -> AppError:
+    """`detected.*` keeps the recognized columns apart from `headers` and from the form fields: the
+    screen fills the choice with them (decision 242)."""
+    details = [ErrorDetail(field="headers", message=header) for header in headers]
+    details += [ErrorDetail(field=f"detected.{name}", message=header) for name, header in (detected or {}).items()]
     return _unprocessable(
-        "IMPORT_COLUMNS_NOT_FOUND",
-        f"Não encontramos as colunas de código e quantidade. {_BY_PRODUCT}",
-        field,
-        [ErrorDetail(field="headers", message=header) for header in headers],
+        "IMPORT_COLUMNS_NOT_FOUND", f"{_missing_columns_text(missing)} {_BY_PRODUCT}", field, details
     )
 
 

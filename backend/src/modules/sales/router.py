@@ -231,10 +231,14 @@ async def unmark_closed_day(day: date, ctx: AdminContext, session: AsyncSession 
 
 @router.post("/postings/preview", response_model=SuccessResponse[PreviewOut])
 async def preview_posting(
-    payload: PostingRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+    payload: PostingRequest,
+    ctx: AdminContext,
+    partial: Annotated[bool, Query()] = False,
+    session: AsyncSession = Depends(get_db),
 ) -> SuccessResponse[PreviewOut]:
-    """What the posting would expect of the stock; nothing is written (Sales 05)."""
-    return SuccessResponse(data=await review.preview_posting(session, ctx, payload))
+    """What the posting would expect of the stock; nothing is written (Sales 05). With partial=true,
+    products without a link are counted apart instead of refused (Sales 35)."""
+    return SuccessResponse(data=await review.preview_posting(session, ctx, payload, partial=partial))
 
 
 @router.post("/postings", status_code=status.HTTP_201_CREATED, response_model=SuccessResponse[PostingOut])

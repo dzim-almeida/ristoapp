@@ -175,6 +175,7 @@ class PreviewOut(BaseModel):
     items: list[PreviewItemOut]  # by name
     closed_days: list[date]  # marked as without sales: the confirmation undoes them (decision 214)
     missing_value: MissingValueOut
+    pending_products: int  # not linked yet: out of the expected consumption (decision 249). 0 without `partial`
 
 
 # --- the confirmed posting (Sales 06 §5) -------------------------------------------------------

@@ -19,10 +19,10 @@ from src.modules.recipes.public import ProductionRecipe, get_production_recipes
 from src.modules.sales import errors
 from src.modules.sales.database import repository
 from src.modules.sales.database.model import LinkTarget
-from src.modules.sales.schemas.links import CoverageOut
+from src.modules.sales.schemas.links import CoverageOut, ProductRowIn
 from src.modules.sales.schemas.postings import ManualLineIn, PostingRequest, PreviewWarningOut
 from src.modules.sales.services import pairing
-from src.modules.sales.services.missing_values import Missing, missing_products
+from src.modules.sales.services.missing_values import Missing, Unlinked, missing_products
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,12 +67,19 @@ class Plan:
     coverage: CoverageOut
     warnings: list[PreviewWarningOut]
     missing: Missing  # products without value (Sales 31); empty in the manual entry
+    pending: list[Unlinked]  # not linked yet, only in a partial plan: in no line, never written (Sales 35)
 
 
-def compute_coverage(products: list[PlanProduct], revenue: Decimal | None = None) -> CoverageOut:
-    """Recipes and resale items cover; "Ignorar" does not (Sales 03 §6.1). A manual entry has no value per
-    product: its total, when given, is all covered, because every line has a destination (decision 219)."""
-    coverage = pairing.coverage_of([(p.target_kind != LinkTarget.IGNORE, p.quantity, p.revenue) for p in products])
+def compute_coverage(
+    products: list[PlanProduct], revenue: Decimal | None = None, pending: Sequence[Unlinked] = ()
+) -> CoverageOut:
+    """Recipes and resale items cover; "Ignorar" and a pending product do not (Sales 03 §6.1; Sales 35),
+    and the percentage is of the whole report. A manual entry has no value per product: its total, when
+    given, is all covered, because every line has a destination (decision 219)."""
+    coverage = pairing.coverage_of(
+        [(p.target_kind != LinkTarget.IGNORE, p.quantity, p.revenue) for p in products]
+        + [(False, p.quantity, p.revenue) for p in pending]
+    )
     if revenue is None:
         return coverage
     return coverage.model_copy(update={"revenue": pairing.share(revenue, revenue)})
@@ -138,18 +145,27 @@ def _warnings(
     return warnings
 
 
+def _unlinked(row: ProductRowIn, key: str) -> Unlinked:
+    return Unlinked(
+        code=row.code, key=key, name=row.name, quantity=row.quantity, revenue=row.revenue, value_unread=row.value_unread
+    )
+
+
 async def _file_products(
-    session: AsyncSession, ctx: TenantContext, request: PostingRequest
-) -> tuple[list[PlanProduct], set[str]]:
-    """The products and the keys already accepted without value, from the same links."""
+    session: AsyncSession, ctx: TenantContext, request: PostingRequest, *, partial: bool
+) -> tuple[list[PlanProduct], set[str], list[Unlinked]]:
+    """The linked products, the keys already accepted without value (from the same links) and, in a
+    partial plan, the rows without a link."""
     keys = pairing.check_keys(request.rows)
     links = await repository.links_by_keys(session, company_id=ctx.company_id, keys=keys)
-    missing = [row.code for row, key in zip(request.rows, keys, strict=True) if key not in links]
-    if missing:
-        raise errors.product_not_linked(missing)  # D3: the pairing screen solves it
+    unlinked = [_unlinked(row, key) for row, key in zip(request.rows, keys, strict=True) if key not in links]
+    if unlinked and not partial:
+        raise errors.product_not_linked([row.code for row in unlinked])  # D3: the pairing screen solves it
     products = []
     for position, (row, key) in enumerate(zip(request.rows, keys, strict=True), start=1):
-        link = links[key]
+        link = links.get(key)
+        if link is None:
+            continue
         products.append(
             PlanProduct(
                 position=position,
@@ -167,7 +183,7 @@ async def _file_products(
                 value_unread=row.value_unread,
             )
         )
-    return products, {key for key, link in links.items() if link.sold_without_value}
+    return products, {key for key, link in links.items() if link.sold_without_value}, unlinked
 
 
 async def _manual_products(
@@ -208,16 +224,21 @@ async def _manual_products(
     return products
 
 
-async def build_plan(session: AsyncSession, ctx: TenantContext, request: PostingRequest) -> Plan:
-    """Destinations, formula, coverage and warnings of a posting (§6.3)."""
+async def build_plan(
+    session: AsyncSession, ctx: TenantContext, request: PostingRequest, *, partial: bool = False
+) -> Plan:
+    """Destinations, formula, coverage and warnings of a posting (§6.3). `partial` is for the review
+    only: products without a link are left out instead of refused (Sales 35 D1)."""
     accepted: set[str] = set()
+    pending: list[Unlinked] = []
     if request.source == "file":
-        products, accepted = await _file_products(session, ctx, request)
+        products, accepted, pending = await _file_products(session, ctx, request, partial=partial)
     else:
         products = await _manual_products(session, ctx, request.lines)
     recipes = await get_production_recipes(session, ctx, {p.recipe_id for p in products if p.recipe_id})
     items = await get_stock_items(session, ctx, {p.item_id for p in products if p.item_id})
-    for index, product in enumerate(products):
+    for product in products:
+        index = product.position - 1  # the row or line it came from, pending rows counted
         # A resale item whose base unit changed after the link cannot be 1 sold = 1 written off (D4)
         if product.item_id and items[product.item_id].base_unit != BaseUnit.UN:
             field = f"rows.{index}.code" if request.source == "file" else f"lines.{index}.item_id"
@@ -231,12 +252,13 @@ async def build_plan(session: AsyncSession, ctx: TenantContext, request: Posting
         for product in products
     ]
     requests = _requirements(products, recipes)
-    if not requests:
+    if not requests and not (partial and request.source == "file"):
         raise errors.nothing_to_post()
     return Plan(
         products=products,
         requests=requests,
-        coverage=compute_coverage(products, request.revenue),
+        coverage=compute_coverage(products, request.revenue, pending),
         warnings=_warnings(products, recipes, items),
-        missing=missing_products(products, accepted),
+        missing=missing_products([*products, *pending], accepted),
+        pending=pending,
     )

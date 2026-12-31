@@ -16,14 +16,26 @@ if TYPE_CHECKING:  # planning imports this module
 
 
 @dataclass(frozen=True, slots=True)
+class Unlinked:
+    """A row of a file without a link, in a partial review (Sales 35): sold, but in no line yet."""
+
+    code: str
+    key: str
+    name: str
+    quantity: Decimal
+    revenue: Decimal | None
+    value_unread: bool
+
+
+@dataclass(frozen=True, slots=True)
 class Missing:
     count: int = 0  # without value and not accepted before; 0 = nothing to confirm
     accepted: int = 0  # without value, accepted in an earlier posting
-    products: tuple[PlanProduct, ...] = ()  # the first ones asked: unread first, then the larger quantity
+    products: tuple[PlanProduct | Unlinked, ...] = ()  # the first ones asked: unread first, then the larger quantity
     keys: tuple[str, ...] = ()  # to remember when confirmed: without value, and not for being unreadable
 
 
-def missing_products(products: Sequence[PlanProduct], accepted: Collection[str]) -> Missing:
+def missing_products(products: Sequence[PlanProduct | Unlinked], accepted: Collection[str]) -> Missing:
     """`accepted` = keys the admin already said are sold without value; it never covers a value that is
     in the file and was not read. A posting where nothing adds up is already "without value" (219)."""
     if not sum((p.revenue for p in products if p.revenue is not None), Decimal("0.00")):

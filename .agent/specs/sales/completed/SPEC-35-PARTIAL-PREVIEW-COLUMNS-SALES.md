@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Sales 31](./completed/SPEC-31-INCOMPLETE-REVENUE-SALES.md) |
-| Bloqueia     | [Sales 37](./SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md) |
-| Referência   | [Acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **242, 249**, 269; fatos F8, F12, F13 |
+| Dependências | [Sales 31](./SPEC-31-INCOMPLETE-REVENUE-SALES.md) |
+| Bloqueia     | [Sales 37](../SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md) |
+| Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **242, 249**, 269; fatos F8, F12, F13 |
+
+> **Revisão 1 (2026-12-31), implementação.** (1) `Plan.pending` é uma lista de `Unlinked` (em `missing_values.py`), e não de `ProductRowIn`: a regra de "sem valor" precisa da chave do produto. (2) Numa coluna do formulário que não existe, a mensagem continua a de antes, e os `detected.*` só vêm quando falta coluna obrigatória. (3) Só os testes de vendas foram rodados; a suíte completa fica para o fim do grupo C.
 
 ---
 
@@ -84,16 +86,16 @@ Nada é gravado, como hoje.
 
 ## 8. Ajustes em outras specs e testes
 
-Notas já aplicadas: Sales [02](./completed/SPEC-02-IMPORT-FILE-SALES.md) e [05](./completed/SPEC-05-REVIEW-SALES.md). `test_sales_import_api.py`: a mensagem e os `details` de coluna ausente mudam.
+Notas já aplicadas: Sales [02](./SPEC-02-IMPORT-FILE-SALES.md) e [05](./SPEC-05-REVIEW-SALES.md). `test_sales_import_api.py`: a mensagem e os `details` de coluna ausente mudam.
 
 **Conflito com a `feat/dashboard`:** `planning.py` (`_requirements`, a divisão por porções) é vizinho e se une sozinho hoje; conferir depois da união que o parcial também divide por porções.
 
 ## 9. Critérios de aceite
 
-- [ ] Sem `partial`, respostas iguais às de hoje, com `pending_products` 0.
-- [ ] Ligando tudo, a conferência parcial e a completa dão os mesmos itens e valores.
-- [ ] `POST /postings` com produto sem ligação continua `409`.
-- [ ] Suíte inteira verde com `TEST_DB=local`.
+- [x] Sem `partial`, respostas iguais às de hoje, com `pending_products` 0.
+- [x] Ligando tudo, a conferência parcial e a completa dão os mesmos itens e valores.
+- [x] `POST /postings` com produto sem ligação continua `409`.
+- [ ] Suíte inteira verde com `TEST_DB=local`. _Pendente: fim do grupo C._
 
 ## 10. Casos de teste
 
