@@ -13,6 +13,7 @@ import LossesBlock from '../components/LossesBlock.vue'
 import PathBlock from '../components/PathBlock.vue'
 import PeriodAlerts from '../components/PeriodAlerts.vue'
 import PricesBlock from '../components/PricesBlock.vue'
+import ResultsBlock from '../components/ResultsBlock.vue'
 import SectionTitle from '../components/SectionTitle.vue'
 import StockBlock from '../components/StockBlock.vue'
 import SummaryNumbers from '../components/SummaryNumbers.vue'
@@ -94,6 +95,11 @@ function retryAll(): void {
             <PricesBlock v-if="purchases.data.value?.prices !== null" :prices="purchases.data.value?.prices" :period="period" />
             <SuppliersBlock v-if="purchases.data.value?.suppliers !== null" :suppliers="purchases.data.value?.suppliers" :period="period" />
           </div>
+        </section>
+
+        <section v-if="closed && !cmvFailed && cmv.data.value?.results !== null" class="flex flex-col gap-3.5">
+          <SectionTitle title="Como evoluiu" description="O resultado de cada ciclo, de uma contagem completa à outra" />
+          <ResultsBlock :results="cmv.data.value?.results" :sales="cmv.data.value?.sales" :selected="selected" />
         </section>
       </template>
     </div>

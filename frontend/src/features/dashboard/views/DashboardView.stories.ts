@@ -7,10 +7,11 @@ import { BaseTooltipProvider } from '@/shared/components'
 import { ROUTES } from '../constants'
 import { dashboardService } from '../service'
 import {
-  EMPTY_CMV, EMPTY_PERIODS, EMPTY_PURCHASES, FIVE_PRICES, MEAT_ITEMS, NOVEMBER_CHART, NOVEMBER_CMV, NOVEMBER_CMV_WITHOUT_SALES, NOVEMBER_PERIODS,
-  NOVEMBER_PURCHASES, OPEN_CMV, OPEN_PERIODS,
+  EMPTY_CMV, EMPTY_PERIODS, EMPTY_PURCHASES, FIVE_PRICES, FOUR_CYCLES, FOUR_CYCLES_IN_MONEY, MEAT_ITEMS, NOVEMBER_CHART, NOVEMBER_CMV, NOVEMBER_CMV_WITHOUT_SALES, NOVEMBER_PERIODS,
+  NOVEMBER_PURCHASES, OPEN_CMV, OPEN_PERIODS, THREE_MONTHS,
 } from '../test-support/fixtures' // prettier-ignore
 import type { Cmv, DishChart, DishRow, GroupRef, ItemRow, Paginated, Periods, PriceRow, Purchases } from '../types'
+import type { Results } from '../utils'
 import DashboardView from './DashboardView.vue'
 
 const meta = {
@@ -61,8 +62,11 @@ const CHART: DishChart = { ...NOVEMBER_CHART, dishes: DISHES.map(dishRow), dishe
 
 const PURCHASES: Purchases = { ...NOVEMBER_PURCHASES, prices: FIVE_PRICES }
 
+/** With the two cycles of October before it. */
+const FRAME_1: Cmv = { ...NOVEMBER_CMV, results: FOUR_CYCLES }
+
 /** The page over answers of its own: no story reaches an API. */
-function screen({ periods = NOVEMBER_PERIODS, cmv = NOVEMBER_CMV, items = MEAT_ITEMS, dishes = CHART, purchases = PURCHASES }: Answers = {}): Story {
+function screen({ periods = NOVEMBER_PERIODS, cmv = FRAME_1, items = MEAT_ITEMS, dishes = CHART, purchases = PURCHASES }: Answers = {}): Story {
   return {
     decorators: [
       () => ({
@@ -119,6 +123,26 @@ const MEAT = FIVE_PRICES.rows[0]!
 const price = (index: number, name: string, previous_price: string, now: string, change_percent: string, difference: string, previous_date: string | null = null): PriceRow => ({
   ...MEAT, item: { id: `00000000-0000-4000-8000-0000000004${String(index).padStart(2, '0')}`, name }, previous_price, price: now, change_percent, difference, previous_date,
 }) // prettier-ignore
+const MONTHS_OF_YEAR: [string, string, string, string, string, string][] = [
+  ['01', '108300.00', '17600.00', '30.2', '26.8', '11.2'], ['02', '109100.00', '17900.00', '30.6', '27.0', '11.8'], ['03', '110400.00', '18200.00', '31.0', '27.2', '12.3'],
+  ['04', '111000.00', '18100.00', '30.8', '27.2', '11.7'], ['05', '112500.00', '18600.00', '31.4', '27.5', '12.4'], ['06', '113100.00', '18200.00', '31.2', '27.5', '11.9'],
+  ['07', '113700.00', '19400.00', '31.9', '27.9', '12.6'], ['08', '114200.00', '20300.00', '31.6', '27.8', '12.0'], ['09', '116800.00', '21000.00', '31.5', '27.8', '11.8'],
+  ['10', '115900.00', '24100.00', '31.8', '28.0', '12.1'], ['11', '117400.00', '33100.00', '32.3', '28.4', '12.2'],
+] // prettier-ignore
+/** Frame 4: the year has 22 cycles, one point per month. */
+const ELEVEN_MONTHS: Results = {
+  ...THREE_MONTHS,
+  chart_by: 'month',
+  cycles: [],
+  months: MONTHS_OF_YEAR.map(([month, stock_value, cmv, cmv_percent, forecast_percent, above_forecast_percent]) => ({
+    ...THREE_MONTHS.months[0]!, month: `2026-${month}`, stock_value, cmv, cmv_percent, forecast_percent, above_forecast_percent,
+  })),
+  total: { ...THREE_MONTHS.total, cycles: 22, cycles_with_revenue: 22, stock_value: '117400.00', cmv: '216500.00', cmv_percent: '31.5', above_forecast_percent: '12.1' },
+} // prettier-ignore
+const YEAR: Periods = {
+  ...NOVEMBER_PERIODS,
+  selected: { ...NOVEMBER_PERIODS.selected, period: 'year', first_month: '2026-01', last_month: '2026-12', year: 2026, start_day: '2025-12-28', cycles: 22 },
+}
 /** Frame 4: eleven groups with long names. */
 export const ManyGroups = screen({
   dishes: { ...CHART, dishes: MANY_DISHES.map(dishRow), dishes_total: 80, out_of_chart: 14 },
@@ -143,8 +167,10 @@ export const ManyGroups = screen({
       overpaid_items_total: 14,
     },
   }, // prettier-ignore
+  periods: YEAR,
   cmv: {
     ...NOVEMBER_CMV,
+    results: ELEVEN_MONTHS,
     path: { sales: '148900.00', production: '41500.00', losses: '7600.00', adjustments: '4200.00', unexplained: '14300.00', total: '216500.00' },
     summary: { cmv: '216500.00', stock_value: '117400.00', purchases_value: '216200.00', losses_value: '7600.00' },
     groups: {
@@ -211,10 +237,57 @@ export const PricesDown = screen({
     },
   },
 }) // prettier-ignore
-/** Frame 6-1. */
-export const WithoutSales = screen({ dishes: RECIPES, cmv: { ...NOVEMBER_CMV_WITHOUT_SALES, sales: { ...NOVEMBER_CMV_WITHOUT_SALES.sales!, status: 'never_posted' } } })
+/** Frame 5. */
+export const WithoutSales = screen({ dishes: RECIPES, cmv: { ...NOVEMBER_CMV_WITHOUT_SALES, results: FOUR_CYCLES_IN_MONEY, sales: { ...NOVEMBER_CMV_WITHOUT_SALES.sales!, status: 'never_posted' } } })
 
-/** Frame 6 with the notice of frame 14: sales missing and cycles left out. */
+const LAST = FOUR_CYCLES.cycles[3]!
+const NO_PERCENT = { cmv_percent: null, forecast_percent: null, above_forecast_percent: null }
+const lastWithoutSales = (reasons: string[], extra: Partial<NonNullable<typeof LAST.sales>>): Cmv => ({
+  ...NOVEMBER_CMV_WITHOUT_SALES,
+  sales: { ...NOVEMBER_CMV.sales!, status: 'incomplete', reasons, missing_days_count: 4, ...extra },
+  results: {
+    ...FOUR_CYCLES,
+    cycles: [...FOUR_CYCLES.cycles.slice(0, 3), { ...LAST, ...NO_PERCENT, sales: { ...LAST.sales!, reasons, ...extra } }],
+    total: { ...FOUR_CYCLES.total, cycles_with_revenue: 1 },
+  },
+})
+/** Frame 6: the sales of some days are missing. */
+export const MissingSales = screen({ cmv: lastWithoutSales(['missing_days'], { missing_days: [{ start: '2026-11-30', end: '2026-12-03' }] }) })
+/** Frame 6-1. */
+export const CrossingPosting = screen({
+  cmv: lastWithoutSales(['crossing_posting'], { crossing_postings: [{ id: LAST.count.id, code: 'VD-2026-004', period_start: '2026-12-01', period_end: '2026-12-06' }] }),
+})
+const LAST_CYCLE = {
+  periods: { ...NOVEMBER_PERIODS, selected: { ...NOVEMBER_PERIODS.selected, period: 'last_cycle', first_month: null, last_month: null, start_day: '2026-11-09', cycles: 1 } },
+  cmv: { ...NOVEMBER_CMV, results: { ...FOUR_CYCLES, cycles: [{ ...FOUR_CYCLES.cycles[2]!, previous: true }, LAST], total: { ...FOUR_CYCLES.total, cycles: 1, cycles_with_revenue: 1 } } },
+} satisfies Answers
+/** Frame 2. */
+export const LastCycle = screen(LAST_CYCLE)
+/** Frame 3. */
+export const LastThreeMonths = screen({
+  periods: { ...NOVEMBER_PERIODS, selected: { ...NOVEMBER_PERIODS.selected, period: 'last_3_months', first_month: '2026-09', start_day: '2026-08-31', cycles: 6 } },
+  cmv: { ...NOVEMBER_CMV, results: THREE_MONTHS },
+})
+/** The most cycles the chart takes, with the CMV under the forecast in some, and both notes. */
+export const TwelveCycles = screen({
+  cmv: {
+    ...NOVEMBER_CMV,
+    sales: { ...NOVEMBER_CMV.sales!, ignored_products: 2 },
+    results: {
+      ...THREE_MONTHS,
+      cycles: [...THREE_MONTHS.cycles, ...THREE_MONTHS.cycles].map((each, index) => ({
+        ...each,
+        ...(index === 7 && NO_PERCENT),
+        ...([3, 4, 9].includes(index) && { cmv_percent: '27.1', above_forecast_percent: '-3.1' }),
+        count: { ...each.count, id: `00000000-0000-4000-8000-0000000006${String(index).padStart(2, '0')}` },
+      })),
+      total: { ...THREE_MONTHS.total, cycles: 12, cycles_with_revenue: 11 },
+    },
+  },
+})
+const INCOMPLETE = { ...FOUR_CYCLES.cycles[2]!.count, missing_items: 3 }
+
+/** Frame 14: sales missing and cycles left out. */
 export const Alerts = screen({
   periods: {
     ...NOVEMBER_PERIODS,
@@ -223,7 +296,16 @@ export const Alerts = screen({
       excluded: [{ cycles: 2, start_day: '2026-10-26', end_day: '2026-12-03', counts: [{ id: COUNT.id, code: COUNT.code, day: COUNT.day, missing_items: 3 }] }],
     },
   },
-  cmv: { ...NOVEMBER_CMV_WITHOUT_SALES, sales: { ...NOVEMBER_CMV.sales!, status: 'incomplete', reasons: ['missing_days'], missing_days_count: 4 } },
+  cmv: {
+    ...NOVEMBER_CMV_WITHOUT_SALES,
+    sales: { ...NOVEMBER_CMV.sales!, status: 'incomplete', reasons: ['missing_days'], missing_days_count: 4 },
+    results: {
+      ...FOUR_CYCLES,
+      cycles: FOUR_CYCLES.cycles.map((each) =>
+        each.previous ? each : { ...each, ...NO_PERCENT, cmv: null, stock_value: each.count.id === INCOMPLETE.id ? null : each.stock_value, excluded: true, sales: null, missing_at: INCOMPLETE },
+      ),
+    },
+  },
 })
 
 /** Frame 7. */

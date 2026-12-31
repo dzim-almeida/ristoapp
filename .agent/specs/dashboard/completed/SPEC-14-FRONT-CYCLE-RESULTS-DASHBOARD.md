@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-31) |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Frontend (`features/dashboard`) |
-| Dependências | [Dashboard 09](./completed/SPEC-09-FRONT-PAGE-NUMBERS-STOCK-DASHBOARD.md); [12](./completed/SPEC-12-FRONT-DISHES-CHART-DASHBOARD.md) (`charts/scale.ts`) |
+| Dependências | [Dashboard 09](./SPEC-09-FRONT-PAGE-NUMBERS-STOCK-DASHBOARD.md); [12](./SPEC-12-FRONT-DISHES-CHART-DASHBOARD.md) (`charts/scale.ts`) |
 | Bloqueia     | — |
-| Referência   | [Especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §3.2 e §4.6; Figma 1, 3, 4, 5, [6](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-4603), 6-1, 13, 13-1 e [14](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-8538) (contagem incompleta) |
+| Referência   | [Especificação](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §3.2 e §4.6; Figma 1, 3, 4, 5, [6](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-4603), 6-1, 13, 13-1 e [14](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-8538) (contagem incompleta) |
+
+> **Revisão 1 (2026-12-31, implementação):** arquivos de apoio além dos da §3: `components/ResultsPlot.vue` (o que linhas e barras têm em comum) e `charts/scale.ts` (os passos redondos, agora também para este eixo). **Do Figma, além desta spec:** no "Último ciclo", os nomes no alto são "Ciclo anterior" e "Último ciclo", e com um ou dois ciclos uma linha liga os dois valores de cada um (frame 2); sem período anterior, os meses têm fundo cinza alternado (frame 3); a barra tem até 72 px, e não 64, e o eixo começa em "0 mil" (frame 5); "Estoque" no lugar de "Estoque contado" quando o cartão é estreito (frame 12). **Completado:** por mês, o apoio diz "de cada mês". O eixo em % aumenta o passo quando o rótulo do menor ponto não caberia acima das datas. Com muitos ciclos, os rótulos aparecem de dois em dois ou de três em três, sempre com o do último; a tabela tem todos. Quando falta só o valor das vendas, "Acima do previsto" mostra o percentual que existe, e não o motivo. Mês com todos os ciclos fora dos dados: "sem ciclo". A linha compacta da tabela vale abaixo de 768 px, como em Grupos e insumos.
 
 ---
 
@@ -106,10 +108,10 @@ Rodapé: "Ver CMV por período ›" (`contagem-cmv`).
 
 ## 9. Critérios de aceite
 
-- [ ] Os gráficos das telas 1, 3, 4, 5, 6 e 14 com os mesmos eixos, rótulos e trechos.
-- [ ] O CMV abaixo do previsto não pinta a área e troca a posição dos rótulos.
-- [ ] Cada linha abre o ciclo certo na Contagem.
-- [ ] 12 ciclos no computador sem rótulos encavalados; 4 no celular como no frame 13.
+- [x] Os gráficos das telas 1, 3, 4, 5, 6 e 14 com os mesmos eixos, rótulos e trechos.
+- [x] O CMV abaixo do previsto não pinta a área e troca a posição dos rótulos.
+- [x] Cada linha abre o ciclo certo na Contagem.
+- [x] 12 ciclos no computador sem rótulos encavalados; 4 no celular como no frame 13.
 
 ## 10. Casos de teste
 

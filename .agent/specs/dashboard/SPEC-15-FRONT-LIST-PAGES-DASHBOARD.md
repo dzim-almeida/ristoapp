@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada pelo usuário em 2026-12-31) |
 | Camada       | Frontend (`features/dashboard`) |
-| Dependências | Dashboard [08](./completed/SPEC-08-FRONT-PERIOD-FIELD-DASHBOARD.md) a [14](./SPEC-14-FRONT-CYCLE-RESULTS-DASHBOARD.md) |
+| Dependências | Dashboard [08](./completed/SPEC-08-FRONT-PERIOD-FIELD-DASHBOARD.md) a [14](./completed/SPEC-14-FRONT-CYCLE-RESULTS-DASHBOARD.md) |
 | Bloqueia     | Lote 4 (revisão de UX e UI) |
 | Referência   | Figma [11 · Grupos e insumos](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-6075) e [11-1 · Outras listas](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-13328); [`LINKS.md`](../../docs/dashboard/figma/LINKS.md), Regras por bloco |
 

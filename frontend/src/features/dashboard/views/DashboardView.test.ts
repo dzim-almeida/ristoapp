@@ -50,7 +50,7 @@ const FIRST_COUNT: Periods = { ...OPEN_PERIODS, selected: { ...OPEN_PERIODS.sele
 const NO_COUNT: Periods = { ...OPEN_PERIODS, selected: { ...OPEN_PERIODS.selected, stage: 'no_count', start_day: null, first_count: null, last_count: null } }
 const NO_COUNT_CMV: Cmv = { ...OPEN_CMV, summary: { ...OPEN_CMV.summary, stock_value: null }, stock: null }
 
-const CLOSED = ['summary', 'Estoque contado', 'Onde foi gasto', 'O que pesou', 'Por que encareceu']
+const CLOSED = ['summary', 'Estoque contado', 'Onde foi gasto', 'O que pesou', 'Por que encareceu', 'Como evoluiu']
 
 describe('DashboardView', () => {
   it.each([
@@ -124,7 +124,7 @@ describe('DashboardView', () => {
   it('keeps the rest of the page when the purchases fail, and asks only them again', async () => {
     getPurchases.mockRejectedValueOnce(new Error('down'))
     const { wrapper } = await open()
-    const section = wrapper.findAll('section').at(-1)!
+    const section = wrapper.findAll('section').find((each) => each.text().startsWith('Por que encareceu'))!
     expect(section.findAll('[data-part="block-error"]')).toHaveLength(1)
     expect(section.text()).not.toContain('Fornecedores')
     expect(wrapper.text()).toContain('CMV do período por caminho')

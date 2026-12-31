@@ -1,5 +1,13 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-31 — Dashboard 14: Como evoluiu (frontend)
+**Módulos afetados:** dashboard (frontend).
+### Adicionado
+- "Resultado por ciclo": o CMV % e o previsto pelas fichas em linhas, com a área do que passou do previsto, e o período anterior tracejado ao lado. Sem vendas, o CMV de cada ciclo em barras, com os dias.
+- Ciclo sem CMV % diz o motivo no lugar do ponto e na tabela.
+- A tabela dos ciclos, do mais novo ao mais antigo, com a soma de cada mês e o total. Cada linha abre o ciclo na Contagem.
+- Com mais de 12 ciclos, "Resultado por mês": um ponto por mês e os 5 meses mais novos na tabela.
+
 ## 2026-12-31 — Dashboard 13: Por que encareceu (frontend)
 **Módulos afetados:** dashboard (frontend).
 ### Adicionado

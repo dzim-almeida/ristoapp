@@ -665,6 +665,55 @@ export const EMPTY_PERIODS: Periods = { ...NOVEMBER_PERIODS, selected: {
   excluded: [],
 } }
 
+type Results = NonNullable<Cmv['results']>
+const cycle = (
+  n: number, start_day: string, end_day: string, stock_value: string, cmv: string, cmv_percent: string, forecast_percent: string, above: string, previous = false,
+): Results['cycles'][number] => ({
+  ...NOVEMBER_CMV.results!.cycles[1]!, count: { id: id(40 + n), code: `CT-${String(n).padStart(4, '0')}`, day: end_day }, start_day, end_day,
+  days: Math.round((Date.parse(end_day) - Date.parse(start_day)) / 86_400_000), month: end_day === '2026-12-03' ? '2026-11' : end_day.slice(0, 7), previous,
+  stock_value, cmv, cmv_percent, forecast_percent, above_forecast_percent: above, sales: { ...NOVEMBER_CMV.results!.cycles[2]!.sales!, start: start_day, end: end_day },
+}) // prettier-ignore
+const OCTOBER = (previous: boolean) => [
+  cycle(12, '2026-09-28', '2026-10-12', '19800.00', '15200.00', '30.5', '28.1', '7.9', previous),
+  cycle(15, '2026-10-12', '2026-10-26', '20200.00', '15600.00', '31.1', '28.4', '8.7', previous),
+] // prettier-ignore
+const NOVEMBER = [
+  cycle(18, '2026-10-26', '2026-11-09', '19600.00', '15900.00', '31.7', '29.1', '8.2'),
+  cycle(21, '2026-11-09', '2026-12-03', '20500.00', '27200.00', '32.2', '28.8', '10.7'),
+] // prettier-ignore
+const sum = (cycles: number, stock_value: string, cmv: string, cmv_percent: string, above_forecast_percent: string): Results['total'] => ({
+  cycles, stock_value, cmv, cmv_percent, forecast_percent: '28.5', above_forecast_percent, cycles_with_revenue: cycles, cycles_with_quantities: cycles,
+}) // prettier-ignore
+
+/** The results of frame 1: November, after the two cycles of October. */
+export const FOUR_CYCLES: Results = { ...NOVEMBER_CMV.results!, cycles: [...OCTOBER(true), ...NOVEMBER] }
+
+/** The results of frame 3: three months, without a period before. */
+export const THREE_MONTHS: Results = {
+  chart_by: 'cycle',
+  chart_unit: 'percent',
+  cycles: [
+    cycle(6, '2026-08-31', '2026-09-14', '19400.00', '14600.00', '30.4', '28.2', '7.2'),
+    cycle(9, '2026-09-14', '2026-09-28', '19500.00', '14900.00', '30.6', '28.3', '7.5'),
+    ...OCTOBER(false),
+    ...NOVEMBER,
+  ],
+  months: [
+    { ...sum(2, '19500.00', '29500.00', '30.5', '7.4'), month: '2026-09', previous: false },
+    { ...sum(2, '20200.00', '30800.00', '30.8', '8.3'), month: '2026-10', previous: false },
+    { ...sum(2, '20500.00', '43100.00', '32.0', '9.7'), month: '2026-11', previous: false },
+  ],
+  total: sum(6, '20500.00', '103400.00', '31.2', '8.6'),
+}
+
+/** The results of frame 5: the same cycles, without sales. */
+export const FOUR_CYCLES_IN_MONEY: Results = {
+  ...FOUR_CYCLES,
+  chart_unit: 'money',
+  cycles: FOUR_CYCLES.cycles.map((each) => ({ ...each, cmv_percent: null, forecast_percent: null, above_forecast_percent: null, sales: null })),
+  total: NOVEMBER_CMV_WITHOUT_SALES.results!.total,
+}
+
 export const EMPTY_CMV: Cmv = {
   summary: { cmv: null, stock_value: null, purchases_value: null, losses_value: null },
   stock: null,
