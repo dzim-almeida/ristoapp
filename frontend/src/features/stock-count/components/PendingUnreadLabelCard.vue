@@ -29,12 +29,15 @@ const options = computed<PendingOption[]>(() => {
     description: label.lot_expired ? 'A porção foi descartada. Sai como descarte, na validação.' : 'A porção foi descartada, mesmo no prazo. Sai como descarte, na validação.',
     suggested: label.suggested === 'discarded',
   }
+  // A pot (the whole lot) is never discarded (Stock-Count 31, Revisão 2): the API refuses it
+  const pot = label.portioning === 'whole'
   const unread: PendingOption = {
     value: 'unread',
     title: 'Saída sem leitura',
-    description: 'A porção saiu sem leitura. Sai como consumo, na validação.',
+    description: `${pot ? 'O pote' : 'A porção'} saiu sem leitura. Sai como consumo, na validação.`,
     suggested: label.suggested !== 'discarded',
   }
+  if (pot) return [unread]
   return label.suggested === 'discarded' ? [discard, unread] : [unread, discard]
 })
 const resolvedText = computed(() => {

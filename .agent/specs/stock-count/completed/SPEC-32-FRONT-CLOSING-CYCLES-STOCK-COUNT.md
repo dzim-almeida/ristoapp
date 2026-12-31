@@ -62,6 +62,8 @@
 
 > **Revisão 20 (2026-12-21), [Stock-Count 58](./SPEC-58-FRONT-REVIEW-CARD-RECOUNT-HISTORY-STOCK-COUNT.md):** a legenda do cartão "Corte" do cabeçalho da conferência e do resultado passa de "primeiro envio" para "finalização" (o corte é gravado na finalização do admin, decisão 204), e o rótulo "Responsável" vira "Responsável da contagem".
 
+> **Revisão 21 (2026-12-31):** no §10.2, o pote não encontrado não tem a opção "Descartada" (só "Saída sem leitura", com o texto falando em "O pote"). A prévia recusada bloqueia a validação e mostra um aviso ([Stock-Count 19](./SPEC-19-FRONT-LABELS-PENDINGS-STOCK-COUNT.md) Revisão 13).
+
 ## 1. Objetivo
 
 1. **Fechamento e contagem tardia nas telas:** toda contagem que cobre todos os insumos ativos, em qualquer dia (Q1A), aparece com o chip **"Fecha o ciclo"**; a parcial com **"Parcial · não fecha"** (1A; R1); a tardia como **Tardia de CT-NNNN**. O fechamento validado com insumos sem medição mostra quantos faltam e o botão **"Contar os que faltaram"** (145).

@@ -25,6 +25,7 @@ from tests.modules.stock_count.write_off_helpers import (  # noqa: F401
     stored_item,
     unread,
     validate,
+    whole,
 )
 
 
@@ -101,6 +102,18 @@ async def test_d4_a_discard_that_is_not_a_label_not_found(client, as_admin, db_s
         (422, "PENDING_ITEM_INVALID", "discards"), (422, "PENDING_ITEM_INVALID", "discards"),
     ]  # fmt: skip
     assert await count_lines(db_session, sauce) == []  # nothing written
+
+
+async def test_d4_a_pot_is_never_discarded_at_the_validation(client, as_admin, db_session, sauce, portioned, whole):
+    """Stock-Count 31, Revision 2: the screen offers no discard for a pot, and the validation refuses it too."""
+    execution, [item] = await start_count(client, as_admin, [sauce])
+    await read_all(client, as_admin, execution, item, portioned, range(1, 11))
+    await submit(client, as_admin, execution)
+
+    response = await validate(client, as_admin, execution, discards=[discard(await portion_id(db_session, whole, 1))])
+
+    assert (response.status_code, error(response)["code"]) == (422, "PENDING_ITEM_INVALID")
+    assert await count_lines(db_session, sauce) == []
 
 
 @pytest.mark.parametrize(

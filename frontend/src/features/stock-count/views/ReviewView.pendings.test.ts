@@ -107,6 +107,45 @@ describe('ReviewView', () => {
     expect(document.querySelector('[data-part="pendings-resolved"]')!.textContent).toBe('1 de 2 resolvidas')
   })
 
+  it('keeps "Validar e baixar" off while the preview of the discards is unanswered or refused (Stock-Count 32, Revisão do pote)', async () => {
+    const expired = {
+      item: { id: RESULT_ITEMS[4]!.id, name: 'Molho de Tomate Rústico' },
+      label: { portion_id: '11111111-2222-4333-8444-555555555555', lot_code: 'L-0250', label: 'Porção 4', label_code: 'L-0250-4' },
+      portioning: 'portions' as const,
+      quantity: '1.000',
+      lot_expired: true,
+      suggested: 'discarded' as const,
+    }
+    vi.mocked(stockCountService.getPendings).mockResolvedValue({ ...PENDINGS, required: [], unread_labels: [expired] })
+    let refuse!: (error: Error) => void
+    const preview = vi.spyOn(stockCountService, 'previewPendings').mockImplementationOnce(() => new Promise((_resolve, reject) => (refuse = reject)))
+    await mountView()
+    await openPendings()
+    const card = document.querySelector<HTMLElement>('[data-part="unread-label"]')!
+    await reveal(card)
+    ;[...card.querySelectorAll<HTMLElement>('[role="radio"]')].find((item) => item.textContent?.includes('Descartada'))!.click()
+    await flushPromises()
+    const textarea = card.querySelector<HTMLTextAreaElement>('textarea')!
+    textarea.value = 'Porção vencida, descartada antes da contagem.'
+    textarea.dispatchEvent(new Event('input'))
+    await flushPromises()
+    buttonIn(card, 'Confirmar')[0]!.click()
+    await flushPromises()
+    expect(validateButton().attributes()).toHaveProperty('disabled')
+
+    refuse(new Error('refused'))
+    await flushPromises()
+    expect(validateButton().attributes()).toHaveProperty('disabled')
+    const alert = wrapper!.get('[data-part="preview-error"]')
+    expect(alert.text()).toContain('Não foi possível conferir os descartes.')
+
+    preview.mockResolvedValue({ ...PENDINGS, required: [], unread_labels: [], discarded_labels: [expired] })
+    await alert.findAll('button').find((node) => node.text() === 'Tentar novamente')!.trigger('click')
+    await flushPromises()
+    expect(wrapper!.find('[data-part="preview-error"]').exists()).toBe(false)
+    expect(validateButton().attributes()).not.toHaveProperty('disabled')
+  })
+
   it('says why it cannot validate when the pendings cannot be read', async () => {
     // Stock-Count 19 §10.2: without the pendings, the validation stays off
     vi.mocked(stockCountService.getPendings).mockRejectedValueOnce(new Error('Network Error')).mockResolvedValue(CLEAR)

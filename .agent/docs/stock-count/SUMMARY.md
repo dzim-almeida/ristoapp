@@ -44,7 +44,6 @@ Vêm do [CHANGELOG](./CHANGELOG.md) (entradas de 2026-12-07) e das revisões das
 
 - **Remodelagem:** a verificação ponta a ponta no navegador (roteiro §6) ainda não foi feita; o PR único para a `develop` está aberto (PR 55). O texto "Você enviou esta contagem..." do `ResultHeader` (responsável da contagem) ficou da época do envio único e aguarda decisão.
 - **Gaveta de pendências:** a última mudança não foi reverificada no navegador, porque o banco local não tinha contagem com pendências.
-- **Prévia das pendências:** se a prévia falhar (por exemplo, etiqueta já classificada em outra aba), a gaveta volta ao `GET`, sem aviso próprio.
 - **Aviso "Imprima a nova etiqueta do lote":** lê só a primeira página da trilha (50 eventos). Uma contagem com mais eventos depois da validação pode deixar um pote de fora.
 - **Relatório:** a contagem regular completa ainda mostra "Contagem parcial" no cartão do CMV (pré-existente, ver a Revisão 13 da [Stock-Count 32](../../specs/stock-count/completed/SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md)).
 - **Figma:** há divergências com o frame, algumas ainda aguardando decisão do usuário. Estão no [CHANGELOG de 2026-12-07](./CHANGELOG.md), nas seções "Divergências".

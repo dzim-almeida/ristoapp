@@ -58,6 +58,8 @@
 
 > **Revisão 12 (2026-12-21), [Stock-Count 58](./SPEC-58-FRONT-REVIEW-CARD-RECOUNT-HISTORY-STOCK-COUNT.md):** sai o aviso "recontado depois do corte" (`recounted_after_cut`): o servidor deixou de emiti-lo na Stock-Count 51 (D2), e o schema, o texto e a fixture dos avisos ficam com quatro tipos.
 
+> **Revisão 13 (2026-12-31):** pote (lote inteiro) não encontrado só oferece "Saída sem leitura": descarte é só de porção ([Stock-Count 31](./SPEC-31-LABELS-POTS-VALIDATION-STOCK-COUNT.md) Revisão 2). Enquanto a prévia dos descartes estiver recusada ou sem resposta, "Validar e baixar" fica desligado; a recusa aparece num aviso com "Tentar novamente".
+
 
 ## 1. Objetivo
 

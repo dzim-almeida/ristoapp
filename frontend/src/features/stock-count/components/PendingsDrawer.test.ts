@@ -177,6 +177,21 @@ describe('PendingsDrawer', () => {
     expect(events.at(-1)).toEqual(['unread', FRESH.label.portion_id])
   })
 
+  it('a pot not found takes only "Saída sem leitura"; a portion keeps both options (Stock-Count 31, Revisão 2)', async () => {
+    const pot: UnreadLabel = { ...FRESH, portioning: 'whole', label: { ...FRESH.label, label: 'Lote inteiro' }, suggested: 'discarded' }
+    await open({ pendings: [], unreadLabels: [pot, EXPIRED], resultOf: () => undefined, resolutionOf: () => null, labelResolutionOf: () => null })
+    const titles = (node: HTMLElement) => [...node.querySelectorAll('[role="radio"]')].map((item) => item.textContent)
+    const [potNode, portionNode] = [...root().querySelectorAll<HTMLElement>('[data-part="unread-label"]')] as [HTMLElement, HTMLElement]
+    await reveal(potNode)
+    await reveal(portionNode)
+    expect(titles(potNode)).toHaveLength(1)
+    expect(potNode.textContent).toContain('Saída sem leitura')
+    expect(potNode.textContent).toContain('O pote saiu sem leitura')
+    expect(potNode.textContent).not.toContain('Descartada')
+    expect(titles(portionNode)).toHaveLength(2)
+    expect(portionNode.textContent).toContain('Descartada')
+  })
+
   it('a used label: "Estornar leitura" only when the reading is the way it left; otherwise only "Justificar" (F14n-A2)', async () => {
     // Stock-Count 32 §10.3 and D5
     await open({

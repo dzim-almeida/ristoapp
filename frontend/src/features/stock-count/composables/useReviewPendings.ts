@@ -54,7 +54,16 @@ export function useReviewPendings(
     (pendings.data.value?.unread_labels ?? []).map((label) => label.label.portion_id).filter((portionId) => state.resolutionOfLabel(portionId)?.kind === 'discard'),
   )
   const preview = usePendingsPreview(executionId, discardIds, reading)
-  const previewed = computed(() => (discardIds.value.length > 0 ? (preview.data.value ?? null) : null))
+  const previewing = computed(() => discardIds.value.length > 0)
+  const previewed = computed(() => (previewing.value ? (preview.data.value ?? null) : null))
+  // Without the answer for the current discards the screen does not know what the validation will accept
+  const previewFailed = computed(() => previewing.value && preview.isError.value)
+  const previewBlocked = computed(() => previewing.value && (preview.isError.value || preview.data.value === undefined || preview.isPlaceholderData.value))
+  /** The pendings first: a label classified elsewhere leaves them, and its discard with it. */
+  async function retryPreview(): Promise<void> {
+    await pendings.refetch()
+    if (previewing.value) await preview.refetch()
+  }
   const unreadLabels = computed(() => previewed.value?.unread_labels ?? pendings.data.value?.unread_labels ?? [])
   const discardedLabels = computed(() => previewed.value?.discarded_labels ?? [])
   // Every label not found of the screen, the discarded ones included
@@ -97,6 +106,9 @@ export function useReviewPendings(
 
   return {
     pendings,
+    previewFailed,
+    previewBlocked,
+    retryPreview,
     required,
     unreadLabels,
     discardedLabels,

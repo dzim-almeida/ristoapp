@@ -118,7 +118,7 @@ const loadFailed = computed(() => !notAvailable.value && (detail.isError.value |
 const notice = ref<string | null>(null)
 
 // --- pendings and warnings (Stock-Count 19 §9.5, §9.6; Stock-Count 32 §10.3) -------------------------
-const { pendings, required, unreadLabels, discardedLabels, notFoundLabels, warnings, missingAtClosing, cutAt, totalPendings, resolved, unresolved, classifiedText, notFoundCounts } =
+const { pendings, previewFailed, previewBlocked, retryPreview, required, unreadLabels, discardedLabels, notFoundLabels, warnings, missingAtClosing, cutAt, totalPendings, resolved, unresolved, classifiedText, notFoundCounts } =
   useReviewPendings(executionId, reading, execution, state)
 // An item that left the result (excluded) leaves the marks too
 watch(
@@ -185,6 +185,7 @@ const { validateAction, allExcluded, noDivergence, marked, validateBlocked, vali
   rows: allResults.data,
   pendings,
   unresolved,
+  previewBlocked,
   state,
   pendingsOpen,
 })
@@ -321,6 +322,12 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         Não foi possível carregar as pendências. Sem elas, a contagem não pode ser validada.
         <template #actions>
           <BaseButton variant="secondary" size="sm" :leading-icon="RefreshCw" @click="pendings.refetch()">Tentar novamente</BaseButton>
+        </template>
+      </BaseAlert>
+      <BaseAlert v-if="previewFailed" data-part="preview-error" tone="danger" live>
+        Não foi possível conferir os descartes. Sem essa conferência, a contagem não pode ser validada.
+        <template #actions>
+          <BaseButton variant="secondary" size="sm" :leading-icon="RefreshCw" @click="retryPreview">Tentar novamente</BaseButton>
         </template>
       </BaseAlert>
       <ReviewBanners :pendings="totalPendings" :resolved="resolved" :warnings="warnings.length" @pendings="pendingsOpen = true" @warnings="warningsOpen = true" />
