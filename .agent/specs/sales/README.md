@@ -67,7 +67,7 @@ Acordo: [vendas de volta à contagem e ao CMV](../../docs/sales/ACORDO-VENDAS-E-
 | 5 | [Stock-Count 59](../stock-count/completed/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) | Backend + migração | Concluída (2026-12-30) | Último dia de vendas no fechamento |
 | 6 | [Stock-Count 60](../stock-count/completed/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) | Backend | Concluída (2026-12-30) | CMV %, motivos e composição com vendas; relatório pela mesma data |
 | 7 | [Sales 29](./completed/SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) | Frontend | Concluída (2026-12-30) | Valor no manual, dias sem vendas e período repetido nas telas |
-| 8 | [Stock-Count 61](../stock-count/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | Frontend | Backlog | Dia de vendas na finalização e no resultado; faturamento, CMV % e motivos |
+| 8 | [Stock-Count 61](../stock-count/completed/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | Frontend | Concluída (2026-12-30) | Dia de vendas na finalização e no resultado; faturamento, CMV % e motivos |
 | 9 | [Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Backlog | Religar a leitura, documentos e verificação no navegador |
 
 ### Série da troca de unidade

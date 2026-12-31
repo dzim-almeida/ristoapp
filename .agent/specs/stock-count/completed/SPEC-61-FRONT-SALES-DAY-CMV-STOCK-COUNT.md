@@ -2,17 +2,19 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-30) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 60](./completed/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md), [Sales 29](../sales/completed/SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) |
-| Bloqueia     | [Stock-Count 62](./SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
-| Referência   | [Acordo](../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões 205 a 211, 216, **218**, 219, 221, 222, 224, 227 e P5. **Sem frame no Figma** |
+| Dependências | [Stock-Count 60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md), [Sales 29](../../sales/completed/SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) |
+| Bloqueia     | [Stock-Count 62](../SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
+| Referência   | [Acordo](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões 205 a 211, 216, **218**, 219, 221, 222, 224, 227 e P5. **Sem frame no Figma** |
 
 > **Aprovada em 2026-12-30 pelo usuário**, sem frame no Figma (P5) e com os textos da §8.
 
 > **Revisão 1 (2026-12-30) — CMV % do período (decisão do usuário, 222 corrigida):** o cartão mostra a porcentagem dos ciclos confiáveis e diz quantos entraram, em vez de sumir quando falta um. Mudam a §8.6, a D5, a §11 e o caso 15.
 
 ---
+
+> **Revisão 2 (2026-12-30, implementação; divergências sem mudança de contrato):** (a) com dois fechamentos sem dia confirmado, os botões dizem "Confirmar o dia de CT-0036" e "Confirmar o dia de CT-0041", porque dois botões iguais não dizem qual abre o quê (§8.4); (b) o campo do dia só começa no dia confirmado quando ele ainda está dentro dos limites; fora deles (medição refeita), começa no sugerido (§8.2); (c) um motivo conhecido que chegue sem o detalhe, ou um ciclo sem CMV % e sem motivo, mostra o texto geral; (d) entraram `useSetSalesDay`, `utils/sales.ts` e o `README.md` da feature, como na §5; o teste `CmvSummaryCards.test.ts` é novo.
 
 ## 1. Objetivo
 
@@ -195,15 +197,15 @@ Coluna "Esperado das vendas", só com a leitura ligada (§3): `quantityText(expe
 
 ## 11. Critérios de aceite
 
-- [ ] Com `sales_day` e `sales` nulos, nenhuma tela muda (os testes atuais passam sem alterar asserção).
-- [ ] O dia enviado é o que estava na tela; "Confirmar depois" envia nulo.
-- [ ] Nenhum lugar mostra CMV % sem faturamento confiável, e todo ciclo sem CMV % mostra ao menos um motivo.
-- [ ] O CMV % do período calculado com parte dos ciclos sempre diz quantos entraram.
-- [ ] Todo motivo da API tem texto e, quando há o que fazer, a ação.
-- [ ] Nada aparece para estoquista e cozinheiro.
-- [ ] Tabelas sem corte em 390 px, 768 px e 1.280 px.
-- [ ] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` verdes.
-- [ ] No navegador (skill `verify`, na Stock-Count 62, com a leitura ligada): fluxos V1 a V8 do [roteiro](../sales/ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md).
+- [x] Com `sales_day` e `sales` nulos, nenhuma tela muda (os testes atuais passam sem alterar asserção).
+- [x] O dia enviado é o que estava na tela; "Confirmar depois" envia nulo.
+- [x] Nenhum lugar mostra CMV % sem faturamento confiável, e todo ciclo sem CMV % mostra ao menos um motivo.
+- [x] O CMV % do período calculado com parte dos ciclos sempre diz quantos entraram.
+- [x] Todo motivo da API tem texto e, quando há o que fazer, a ação.
+- [x] Nada aparece para estoquista e cozinheiro.
+- [ ] Tabelas sem corte em 390 px, 768 px e 1.280 px. (no fim da série)
+- [x] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` verdes.
+- [ ] No navegador (skill `verify`, na Stock-Count 62, com a leitura ligada): fluxos V1 a V8 do [roteiro](../../sales/ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md). (no fim da série)
 
 ## 12. Casos de teste
 
@@ -232,4 +234,4 @@ Coluna "Esperado das vendas", só com a leitura ligada (§3): `quantityText(expe
 
 ## 13. Ajustes em outras specs
 
-Ao concluir: notas de revisão nas Stock-Count [32](./completed/SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md), [34](./completed/SPEC-34-FRONT-CYCLE-CMV-RINGS-STOCK-COUNT.md) e [56](./completed/SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md).
+Ao concluir: notas de revisão nas Stock-Count [32](./SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md), [34](./SPEC-34-FRONT-CYCLE-CMV-RINGS-STOCK-COUNT.md) e [56](./SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md).

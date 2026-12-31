@@ -23,7 +23,7 @@ Este roteiro fixa a ordem, os cuidados e a verificação. A regra está na spec.
 | 5 | [Stock-Count 59 — Último dia de vendas](../stock-count/completed/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) | `stock-count` | Backend + migração | 3 (cadeia de migração) | `tdd`, `migration` |
 | 6 | [Stock-Count 60 — Vendas no CMV e no relatório](../stock-count/completed/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) | `stock-count` | Backend | 4, 5 | `tdd` |
 | 7 | [Sales 29 — Telas de vendas](./completed/SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) | `sales` | Frontend | 1, 2, 3 | `tdd`, `design` |
-| 8 | [Stock-Count 61 — Telas da contagem e do CMV](../stock-count/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | `stock-count` | Frontend | 6, 7 | `tdd`, `design` |
+| 8 | [Stock-Count 61 — Telas da contagem e do CMV](../stock-count/completed/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | `stock-count` | Frontend | 6, 7 | `tdd`, `design` |
 | 9 | [Stock-Count 62 — Religar](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | `stock-count` | Backend + docs | todas, **e a Sales 24 do Painel na `develop`** (§1.1) | `tdd`, `verify` |
 
 ```mermaid

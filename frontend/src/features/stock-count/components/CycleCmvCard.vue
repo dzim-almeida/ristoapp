@@ -2,7 +2,8 @@
 // "CMV do ciclo" (G01i-1, 2064:1373; Stock-Count 34): the closed cycle as the equation saldo inicial +
 // compras − saldo final = CMV total, the ring of the stock of the cycle and the ring of the composition of
 // the CMV. Every value and percentage comes from the API (Stock-Count 33): the screen only draws. A count
-// that closes no cycle shows only why, without a value.
+// that closes no cycle shows only why, without a value. With the sales read, the revenue and the CMV % come
+// between the equation and the rings (Stock-Count 61).
 import { ChartColumn, Check, TriangleAlert } from '@lucide/vue'
 import { computed } from 'vue'
 
@@ -14,6 +15,7 @@ import type { Cycle } from '../schemas/cmv.schema'
 import type { CycleStatus } from '../schemas/report.schema'
 import { absoluteMoney, cmvComposition, dayTime, hasCostAdjustment, lowersStock, stockRing, type RingLegendLine } from '../utils'
 import CmvRing from './CmvRing.vue'
+import CycleSalesPanel from './CycleSalesPanel.vue'
 
 const { cycle, status } = defineProps<{ cycle: Cycle | null; status: CycleStatus }>()
 
@@ -120,6 +122,8 @@ const valueText = (line: RingLegendLine) => {
         </div>
       </div>
 
+      <CycleSalesPanel v-if="cycle.sales" :cycle="cycle" :sales="cycle.sales" class="px-5" />
+
       <div class="grid gap-4 px-5 pt-4 pb-4 lg:grid-cols-2">
         <section v-for="ring in rings" :key="ring.key" :data-part="`ring-${ring.key}`" :aria-label="ring.title" class="flex min-w-0 flex-col gap-6 rounded-xl border border-border bg-surface-muted p-4">
           <header class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -151,7 +155,8 @@ const valueText = (line: RingLegendLine) => {
                       <rect x="0.5" y="0.5" width="11" height="11" rx="2.5" class="fill-sky-100 stroke-info" stroke-dasharray="3 2" />
                       <path d="M 1 7 L 7 1 M 2 11 L 11 2 M 7 11 L 11 7" class="stroke-info" stroke-width="1.2" />
                     </svg>
-                    <span v-else-if="line.tone === 'sales'" class="size-3 shrink-0 rounded-xs border border-dashed border-indigo-500" aria-hidden="true" />
+                    <!-- Sales without comparison: the dashed marker, no slice -->
+                    <span v-else-if="line.tone === 'sales' && line.value === null" class="size-3 shrink-0 rounded-xs border border-dashed border-indigo-500" aria-hidden="true" />
                     <span v-else-if="line.tone !== 'muted'" class="size-3 shrink-0 rounded-xs" :class="RING_TONE_CLASSES[line.tone].marker" aria-hidden="true" />
                     <!-- "Sobras" has no slice: the space of the marker keeps the names aligned -->
                     <span v-else-if="line.reduces" class="size-3 shrink-0" aria-hidden="true" />

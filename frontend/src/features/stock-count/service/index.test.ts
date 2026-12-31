@@ -348,3 +348,28 @@ describe('stockCountService, executions (Stock-Count 09 and 54)', () => {
     expect(detail.items).toHaveLength(4)
   })
 })
+
+describe('stockCountService, the day of sales (Stock-Count 61 · case 07)', () => {
+  let mock: MockAdapter
+  beforeEach(() => {
+    mock = new MockAdapter(http)
+    configureSession({ getAccessToken: () => 'token', refreshSession: () => Promise.reject(new Error('x')), onSessionExpired: () => {} })
+  })
+  afterEach(() => mock.restore())
+
+  it('finalizes without a body, with a day and with null, and sets the day of a finalized closing', async () => {
+    const id = 'b5c6d7e8-f9a0-4b1c-8d2e-3f4a5b6c7d8e'
+    mock.onAny().reply(200, { success: true, data: executionDetail() })
+    await stockCountService.finalizeExecution(id)
+    await stockCountService.finalizeExecution(id, '2026-11-23')
+    await stockCountService.finalizeExecution(id, null)
+    await stockCountService.setSalesDay(id, '2026-11-24')
+    const sent = [...mock.history.post!, ...mock.history.patch!].map((request) => [request.method, request.url, request.data ? JSON.parse(request.data as string) : undefined])
+    expect(sent).toEqual([
+      ['post', `/stock-count/executions/${id}/submit`, undefined],
+      ['post', `/stock-count/executions/${id}/submit`, { last_sales_day: '2026-11-23' }],
+      ['post', `/stock-count/executions/${id}/submit`, { last_sales_day: null }],
+      ['patch', `/stock-count/executions/${id}/sales-day`, { last_sales_day: '2026-11-24' }],
+    ])
+  })
+})

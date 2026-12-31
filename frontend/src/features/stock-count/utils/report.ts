@@ -13,6 +13,9 @@ const SALES_GAP_TEXTS: Record<string, string> = {
   missing_days: 'faltam vendas de alguns dias',
   empty_window: 'sem um dia inteiro entre as contagens',
   crossing_posting: 'um lançamento de vendas cruza a contagem',
+  sales_day_unconfirmed: 'dia de vendas não confirmado',
+  unconfirmed_overlap: 'período de vendas repetido',
+  no_previous_count: 'primeira contagem do insumo',
 }
 
 /** Why the sales are not compared; a code the screen does not know is the generic text (§8). */

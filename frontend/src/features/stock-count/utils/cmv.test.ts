@@ -197,3 +197,23 @@ describe('the CMV by closed cycle (Stock-Count 32 §10.5, Revisão 6)', () => {
     expect(CYCLE_PARTIAL_NOTE).toContain('Este ciclo teve contagem parcial.')
   })
 })
+
+describe('the sales in the composition (Stock-Count 61 · case 04)', () => {
+  const line = (cycle: Cycle, key: string) => cmvComposition(cycle).legend.find((entry) => entry.key === key)
+
+  it('gives the sales their value and their slice, and keeps a negative unexplained below the divider', () => {
+    const sold = withComposition('775.70', { unexplained: '-20.00', sales: '700.50' })
+    expect(line(sold, 'sales')).toEqual({ key: 'sales', label: 'Vendas', value: '700.50', tone: 'sales', reduces: false })
+    expect(cmvComposition(sold).arcs.map((arc) => arc.key)).toEqual(['sales', 'production', 'adjustments', 'losses'])
+    expect(line(sold, 'unexplained')).toEqual({ key: 'unexplained', label: 'Não explicado', value: '20.00', tone: 'unexplained', reduces: true })
+    expect(legendSum(sold)).toBe('777.50')
+  })
+
+  it('keeps "–" and no slice without comparison, and no slice for a zero', () => {
+    expect(line(CYCLE_CT0041, 'sales')!.value).toBeNull()
+    expect(cmvComposition(CYCLE_CT0041).arcs.map((arc) => arc.key)).not.toContain('sales')
+    const zero = withComposition('775.70', { sales: '0.00' })
+    expect(line(zero, 'sales')!.value).toBe('0.00')
+    expect(cmvComposition(zero).arcs.map((arc) => arc.key)).not.toContain('sales')
+  })
+})

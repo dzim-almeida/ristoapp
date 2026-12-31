@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-12-21: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-30 — Stock-Count 61: dia de vendas, faturamento e CMV % nas telas
+**Módulos afetados:** stock-count (frontend). Só aparece com a leitura das vendas ligada.
+### Adicionado
+- A finalização pergunta o último dia de vendas; o resultado mostra, confirma ou corrige o dia.
+- Ciclo e relatório mostram faturamento, CMV % e quanto dele tem ficha, ou o motivo de não haver, com o caminho para resolver; o CMV por período diz quantos ciclos entraram na porcentagem.
+- "Vendas" na composição do CMV e "Esperado das vendas" no consumo por insumo; o evento do dia na trilha.
+
 ## 2026-12-30 — Stock-Count 60: vendas no CMV e no relatório pela mesma data (backend)
 **Módulos afetados:** stock-count (backend). Sem migração; a leitura segue desligada.
 ### Alterado

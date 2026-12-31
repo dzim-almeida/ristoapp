@@ -197,6 +197,10 @@ export const DIVERGENCE_OPTIONS: { value: Divergence; label: string; adminOnly?:
 /** Routes of other features, written as text (no import between features, rule 3). */
 export const NEW_SALES_ROUTE_NAME = 'vendas-novo'
 export const MOVEMENTS_ROUTE_NAME = 'movimentacoes'
+/** Where the reasons of a cycle without CMV % are solved (Stock-Count 61 §7). */
+export const SALES_POSTING_ROUTE_NAME = 'vendas-lancamento'
+export const SALES_HISTORY_ROUTE_NAME = 'vendas-historico'
+export const CLOSED_DAYS_QUERY = { abrir: 'dias-sem-vendas' } as const
 /** "Ver OP →" of the warnings (Stock-Count 19): the order of production. */
 export const ORDER_ROUTE_NAME = 'producao-ordem'
 
@@ -225,4 +229,6 @@ export const RING_TONE_CLASSES: Record<RingTone, { fill: string; marker: string 
   adjustments: { fill: 'fill-amber-500', marker: 'bg-amber-500' },
   losses: { fill: 'fill-rose-600', marker: 'bg-rose-600' },
   others: { fill: 'fill-text-muted', marker: 'bg-text-muted' },
+  // The color of the dashed marker the legend has without comparison (Stock-Count 61)
+  sales: { fill: 'fill-indigo-500', marker: 'bg-indigo-500' },
 }

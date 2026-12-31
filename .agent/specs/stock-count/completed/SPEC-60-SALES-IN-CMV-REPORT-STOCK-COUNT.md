@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-30) |
 | Camada       | Backend (FastAPI), sem migração |
 | Dependências | [Sales 28](../../sales/completed/SPEC-28-WINDOW-SUMMARY-SALES.md), [Stock-Count 59](./SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) |
-| Bloqueia     | [Stock-Count 61](../SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md), [Stock-Count 62](../SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
+| Bloqueia     | [Stock-Count 61](./SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md), [Stock-Count 62](../SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões **206**, 209, **211**, 216, **218**, 219, **221**, **222**, 223, **224**, **225**, **226**, 220, 227; §1.3 (medições); fatos F2, F3, F8 e F9 |
 
 > **Revisão 1 (2026-12-30) — CMV % do período (decisão do usuário, 222 corrigida):** o período passa a usar só os ciclos de faturamento confiável, os mesmos nas duas somas, em vez de sumir quando falta um. `PeriodSalesOut` troca `cycles_without_revenue` por `cycles_used` e ganha `cmv`. Mudam a §5, a §6.2, a §9 e os casos 04 e 23.

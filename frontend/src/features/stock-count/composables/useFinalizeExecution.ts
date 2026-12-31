@@ -8,16 +8,25 @@ import { useExecutionAction } from './useExecutionActions'
  * (a count without cards) opens the same dialog as the pending count (D5); the cards not sent come in the error.
  */
 export function useFinalizeExecution() {
-  const action = useExecutionAction((id: string) => stockCountService.finalizeExecution(id), {
+  const run = (id: string, lastSalesDay?: string | null) =>
+    lastSalesDay === undefined ? stockCountService.finalizeExecution(id) : stockCountService.finalizeExecution(id, lastSalesDay)
+  const action = useExecutionAction(run, {
     ALL_ITEMS_EXCLUDED: 'Todos os itens foram excluídos. Cancele a contagem.',
     FORBIDDEN_ROLE: 'Só o administrador pode fazer esta ação.',
     EXECUTION_STATUS_INVALID: 'A contagem mudou de situação. Atualize a página.',
   })
   const pendingDialog = ref(false)
 
-  async function finalize(id: string): Promise<string | null> {
-    if (await action.perform(id)) return 'Contagem finalizada. Agora é com a conferência.'
-    if (action.code.value === 'ITEMS_PENDING') {
+  /** The refusal of the day of sales, shown in the field of the dialog, which stays open. */
+  const salesDayError = ref<string | null>(null)
+
+  async function finalize(id: string, lastSalesDay?: string | null): Promise<string | null> {
+    salesDayError.value = null
+    if (await action.perform(id, lastSalesDay)) return 'Contagem finalizada. Agora é com a conferência.'
+    if (action.code.value === 'SALES_DAY_INVALID') {
+      salesDayError.value = action.failure.value?.message ?? null
+      action.error.value = null
+    } else if (action.code.value === 'ITEMS_PENDING') {
       // Not an error line: the dialog says it
       action.error.value = null
       pendingDialog.value = true
@@ -30,5 +39,5 @@ export function useFinalizeExecution() {
     return null
   }
 
-  return { ...action, finalize, pendingDialog }
+  return { ...action, finalize, pendingDialog, salesDayError }
 }
