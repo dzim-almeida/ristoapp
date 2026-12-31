@@ -74,6 +74,8 @@ MULTIPART_OPENAPI = {
                             field: {"type": "string"}
                             for field in ("code_column", "name_column", "quantity_column", "price_column", "total_column")
                         },
+                        # "true" = the admin decided what the value columns are (Sales 30)
+                        "value_confirmed": {"type": "string"},
                     },
                 }
             }
@@ -93,7 +95,7 @@ async def _bounded(stream: AsyncGenerator[bytes, None], limit: int) -> AsyncGene
         yield chunk
 
 
-async def _read_upload(request: Request) -> tuple[str, bytes, importing.ColumnMapping]:
+async def _read_upload(request: Request) -> tuple[str, bytes, importing.ColumnMapping, bool]:
     if not request.headers.get("content-type", "").startswith("multipart/form-data"):
         raise errors.import_file_unsupported()
     stream = _bounded(request.stream(), IMPORT_MAX_BYTES + IMPORT_MULTIPART_OVERHEAD)
@@ -116,7 +118,7 @@ async def _read_upload(request: Request) -> tuple[str, bytes, importing.ColumnMa
             price=texts.get("price_column"),
             total=texts.get("total_column"),
         )
-        return upload.filename or "", data, mapping
+        return upload.filename or "", data, mapping, texts.get("value_confirmed") == "true"
     finally:
         await form.close()  # the parser's temporary spool goes away with the request
 
@@ -126,8 +128,10 @@ async def import_sales_file(
     request: Request, ctx: AdminContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[ImportOut]:
     """Reads the cash register report without storing it (Sales 02; ADR-002)."""
-    name, data, mapping = await _read_upload(request)
-    result = await importing.import_file(session, ctx, name=name, data=data, mapping=mapping)
+    name, data, mapping, value_confirmed = await _read_upload(request)
+    result = await importing.import_file(
+        session, ctx, name=name, data=data, mapping=mapping, value_confirmed=value_confirmed
+    )
     await session.commit()  # the column profile (D2)
     return SuccessResponse(data=result)
 

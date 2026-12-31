@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI), com migração |
-| Dependências | [Sales 30](./SPEC-30-NUMBERS-VALUE-QUESTION-SALES.md) |
+| Dependências | [Sales 30](./completed/SPEC-30-NUMBERS-VALUE-QUESTION-SALES.md) |
 | Bloqueia     | [Sales 32](./SPEC-32-FRONT-READ-REVENUE-SALES.md), [Stock-Count 63](../stock-count/SPEC-63-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md), Sales 35 e 39 |
 | Referência   | [Acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **234 a 238**, 269, P1 e P2; fatos F3, F4; decisões 218 e 221 do [acordo do CMV](../../docs/sales/ACORDO-VENDAS-E-CMV.md) |
 

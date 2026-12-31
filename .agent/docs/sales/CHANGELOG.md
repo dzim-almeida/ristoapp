@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-12-13: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Sales 30: números do relatório e a pergunta do "Valor" (backend)
+**Módulos afetados:** sales (backend). Migração `142cf00e0f31` (`value_confirmed` em `sale_column_profiles`).
+### Adicionado
+- `POST /imports`: `value_question` ("por unidade ou total?"), `value_confirmed` no formulário e nas colunas, `unread_value` nas linhas, `value` e `ambiguous` nas linhas não lidas e o erro `IMPORT_NUMBERS_AMBIGUOUS`.
+### Alterado
+- A leitura aceita `R$`, espaços e milhar; o número ambíguo segue a pista do arquivo ou não é lido; valor negativo é "não lido"; total ilegível não vira preço × quantidade. Com a pergunta aberta, o arquivo vai sem faturamento.
+
 ## 2026-12-31 — Planejamento: remodelagem das telas de vendas (sem código)
 **Módulos afetados:** sales, stock-count, components, transactions, inventory (docs)
 ### Adicionado

@@ -57,7 +57,7 @@ async def get_column_profile(session: AsyncSession, *, company_id: uuid.UUID) ->
 
 
 async def save_column_profile(
-    session: AsyncSession, *, company_id: uuid.UUID, actor_id: uuid.UUID, mapping: Columns
+    session: AsyncSession, *, company_id: uuid.UUID, actor_id: uuid.UUID, mapping: Columns, value_confirmed: bool
 ) -> None:
     """One profile per company: insert or update (decision 19)."""
     columns = {
@@ -66,6 +66,7 @@ async def save_column_profile(
         "quantity_column": mapping.quantity,
         "price_column": mapping.price,
         "total_column": mapping.total,
+        "value_confirmed": value_confirmed,
     }
     stmt = (
         insert(SaleColumnProfile)

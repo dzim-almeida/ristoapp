@@ -8,6 +8,7 @@ from decimal import Decimal
 from enum import StrEnum
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -274,6 +275,8 @@ class SaleColumnProfile(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditM
     quantity_column: Mapped[str] = mapped_column(String(COLUMN_NAME_MAX_LENGTH), nullable=False)
     price_column: Mapped[str | None] = mapped_column(String(COLUMN_NAME_MAX_LENGTH))
     total_column: Mapped[str | None] = mapped_column(String(COLUMN_NAME_MAX_LENGTH))
+    # The admin decided what the value columns are (Sales 30; decision 231)
+    value_confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
 
 
 class SalePostingCounter(Base):

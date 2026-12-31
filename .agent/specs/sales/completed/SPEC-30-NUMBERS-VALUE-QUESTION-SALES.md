@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), com migração |
 | Dependências | — (Sales 02 e 03 concluídas) |
-| Bloqueia     | [Sales 31](./SPEC-31-INCOMPLETE-REVENUE-SALES.md), [Sales 32](./SPEC-32-FRONT-READ-REVENUE-SALES.md) |
-| Referência   | [Acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **229 a 233**, 269; fatos F1, F2, F4, F5 |
+| Bloqueia     | [Sales 31](../SPEC-31-INCOMPLETE-REVENUE-SALES.md), [Sales 32](../SPEC-32-FRONT-READ-REVENUE-SALES.md) |
+| Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **229 a 233**, 269; fatos F1, F2, F4, F5 |
+
+> **Revisão 1 (2026-12-31), implementação.** (1) Ao detectar de novo (§6.4), o preço escolhido no perfil fica quando o cabeçalho não tem coluna de preço conhecida, para um perfil antigo com um nome de coluna próprio não perder o faturamento em silêncio; cabeçalhos já usados por código, nome ou quantidade não viram preço nem total. (2) Número do Excel grande demais para as casas decimais é "não lido" (antes dava `500`). (3) Os espaços repetidos de um texto não lido viram um só antes do corte em 40 caracteres, para a mensagem do `IMPORT_NUMBERS_AMBIGUOUS` não quebrar. (4) Arquivo de apoio a mais: `tests/modules/sales/test_sales_value_confirmed_migration.py`, que sobe e desce a migração num banco próprio; o `downgrade` pela linha de comando não foi rodado. (5) A suíte completa fica para o fim do grupo C ([roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md) §4).
 
 ---
 
@@ -189,15 +191,15 @@ O exemplo é o produto com a maior diferença entre `valor × quantidade` e `val
 | `test_sales_import_api.py` | Chaves novas na resposta |
 | Casos com cabeçalho `valor` sem `total` nesses arquivos | Procurar com `grep -n "valor" `; os que esperam faturamento passam a mandar `value_confirmed` ou a ter coluna `total` |
 
-Notas de revisão já aplicadas: [Sales 02](./completed/SPEC-02-IMPORT-FILE-SALES.md) e decisões 18 e 19 do acordo de vendas.
+Notas de revisão já aplicadas: [Sales 02](./SPEC-02-IMPORT-FILE-SALES.md) e decisões 18 e 19 do acordo de vendas.
 
 ## 9. Critérios de aceite
 
-- [ ] Nenhuma célula preenchida e não lida some sem aparecer na resposta.
-- [ ] Nenhum arquivo com dúvida no "Valor" devolve faturamento.
-- [ ] A amostra do caixa (`sales_sample.py`) dá o mesmo resultado de hoje: 169 produtos, 15 sem valor, R$ 9.266,92, sem pergunta.
-- [ ] `alembic upgrade head` e `alembic check` limpos, com uma ponta.
-- [ ] `TEST_DB=local uv run pytest` verde.
+- [x] Nenhuma célula preenchida e não lida some sem aparecer na resposta.
+- [x] Nenhum arquivo com dúvida no "Valor" devolve faturamento.
+- [x] A amostra do caixa (`sales_sample.py`) dá o mesmo resultado de hoje: 169 produtos, 15 sem valor, R$ 9.266,92, sem pergunta.
+- [x] `alembic upgrade head` e `alembic check` limpos, com uma ponta.
+- [ ] `TEST_DB=local uv run pytest` verde. **Pendente:** a suíte completa roda no fim do grupo C; aqui, só os testes dos arquivos alterados.
 
 ## 10. Casos de teste
 

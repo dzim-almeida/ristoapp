@@ -60,6 +60,15 @@ def import_empty() -> AppError:
     return _unprocessable("IMPORT_EMPTY", "O arquivo não tem nenhuma venda para lançar.", "file")
 
 
+def import_numbers_ambiguous(text: str, as_thousands: str, as_decimal: str) -> AppError:
+    return _unprocessable(
+        "IMPORT_NUMBERS_AMBIGUOUS",
+        f"As quantidades estão como texto e podem ser lidas de dois jeitos (“{text}” é {as_thousands} ou "
+        f"{as_decimal}). Salve a coluna de quantidade como número e envie de novo.",
+        "file",
+    )
+
+
 def file_already_posted(posting_id: uuid.UUID, code: str, confirmed_at: datetime) -> AppError:
     return ConflictError(
         code="FILE_ALREADY_POSTED",

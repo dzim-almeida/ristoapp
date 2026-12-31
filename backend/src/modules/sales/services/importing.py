@@ -7,20 +7,21 @@ only thing written, after every check passed.
 
 import hashlib
 import logging
-import re
 import unicodedata
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
-from typing import Final, Literal
+from typing import Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.public import SecurityContext
 from src.modules.sales import errors
 from src.modules.sales.constants import (
+    AMBIGUOUS_VALUE_HEADERS,
     COLUMN_SYNONYMS,
+    IMPORT_CELL_TEXT_MAX_LENGTH,
     IMPORT_DUPLICATED_CODES_SHOWN,
     IMPORT_FILE_NAME_MAX_LENGTH,
 )
@@ -33,14 +34,14 @@ from src.modules.sales.schemas.imports import (
     ImportRowOut,
     PostingNoticeOut,
     SkippedRowOut,
+    ValueQuestionOut,
 )
 from src.modules.sales.services import readers
 from src.modules.sales.services.codes import normalize_product_code
+from src.modules.sales.services.numbers import DecimalMark, Unread, decimal_mark, read_number
 
 logger = logging.getLogger(__name__)
 
-INVALID: Final = "INVALID"  # a value that is there but is not a number
-_NUMBER = re.compile(r"^-?\d+(\.\d+)?$")
 _EXTENSIONS = frozenset({".csv", ".xlsx"})
 _FORM_FIELDS = {"code": "code_column", "name": "name_column", "quantity": "quantity_column", "price": "price_column", "total": "total_column"}  # fmt: skip
 _REQUIRED = ("code", "name", "quantity")
@@ -101,14 +102,30 @@ def _profile_mapping(profile, headers: list[str]) -> ColumnMapping | None:
     return None
 
 
+def _detect_values_again(base: ColumnMapping, headers: list[str]) -> ColumnMapping:
+    """Price and total looked up again in the header, so a file that started to bring a total does
+    not inherit its absence (Sales 30 §6.4). Without a known price column, the chosen one stays."""
+    detected = detect_columns(headers)
+    taken = {base.code, base.name, base.quantity}
+    price = detected.price if detected.price not in taken else None
+    total = detected.total if detected.total not in taken else None
+    if price is None and base.price != total:
+        price = base.price
+    return replace(base, price=price, total=total)
+
+
 def choose_columns(
-    headers: list[str], profile, form: ColumnMapping | None
-) -> tuple[ColumnMapping, Literal["profile", "detected", "form"]]:
-    """Form fields over the profile, the profile over the detection (Sales 02 §6.6 step 4)."""
+    headers: list[str], profile, form: ColumnMapping | None, *, confirmed_in_form: bool = False
+) -> tuple[ColumnMapping, Literal["profile", "detected", "form"], bool]:
+    """Form fields over the profile, the profile over the detection (Sales 02 §6.6 step 4), and
+    whether the admin already decided what the value columns are (Sales 30 §6.4)."""
     base = _profile_mapping(profile, headers)
+    saved = profile if base is not None else None
     source: Literal["profile", "detected", "form"] = "profile"
     if base is None:
         base, source = detect_columns(headers), "detected"
+    elif not saved.value_confirmed and base.total is None:
+        base = _detect_values_again(base, headers)
     sent = form.sent() if form else {}
     for field, header in sent.items():
         if header and header not in headers:
@@ -120,36 +137,16 @@ def choose_columns(
         source = "form"
     if any(getattr(base, field) is None for field in _REQUIRED):
         raise errors.import_columns_not_found(headers)
-    return base, source
+    # A saved answer holds only while the value columns are the ones it answered for
+    confirmed = confirmed_in_form or (
+        saved is not None
+        and saved.value_confirmed
+        and (base.price, base.total) == (saved.price_column, saved.total_column)
+    )
+    return base, source, confirmed
 
 
 # --- values -------------------------------------------------------------------------------------
-
-
-def parse_number(value: object, places: int) -> Decimal | None | Literal["INVALID"]:
-    """A number of the file, half up to `places`. Text with a dot or a comma as the decimal mark,
-    never a thousands separator ("1.234,50" is invalid); Excel numbers through repr. None or
-    blank = absent."""
-    if value is None or (isinstance(value, str) and not value.strip()):
-        return None
-    if isinstance(value, bool):
-        return INVALID
-    if isinstance(value, (int, float, Decimal)):
-        try:
-            number = Decimal(repr(value)) if isinstance(value, float) else Decimal(value)
-        except InvalidOperation:
-            return INVALID
-    else:
-        text = str(value).strip()
-        if "." in text and "," in text:
-            return INVALID
-        text = text.replace(",", ".")
-        if not _NUMBER.match(text):
-            return INVALID
-        number = Decimal(text)
-    if not number.is_finite():
-        return INVALID
-    return number.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
 
 
 def _text(value: object) -> str:
@@ -163,6 +160,19 @@ def _text(value: object) -> str:
     return str(value).strip()
 
 
+def _cell_text(value: object) -> str:
+    """The text of a cell that was not read, with its runs of spaces collapsed before the cut."""
+    return " ".join(_text(value).split())[:IMPORT_CELL_TEXT_MAX_LENGTH]
+
+
+def _money(value: object, mark: DecimalMark | None) -> Decimal | Unread | None:
+    """A price or a total: a negative one is not read (decision 230)."""
+    number = read_number(value, 2, mark)
+    if isinstance(number, Decimal) and number < 0:
+        return Unread(_text(value), ambiguous=False)
+    return number
+
+
 def parse_rows(table: readers.Table, columns: ColumnMapping) -> tuple[list[ImportRowOut], list[SkippedRowOut]]:
     """Accepted rows and the skipped ones (D3), in file order. Line 1 is the header."""
     headers = [_text(header) for header in table[0]]
@@ -172,6 +182,10 @@ def parse_rows(table: readers.Table, columns: ColumnMapping) -> tuple[list[Impor
 
     code_at, name_at, quantity_at = index(columns.code), index(columns.name), index(columns.quantity)
     price_at, total_at = index(columns.price), index(columns.total)
+    # One evidence for the whole file: a register writes every number the same way (Sales 30 D1)
+    mark = decimal_mark(
+        raw[at] for raw in table[1:] for at in (quantity_at, price_at, total_at) if at is not None and at < len(raw)
+    )
     rows: list[ImportRowOut] = []
     skipped: list[SkippedRowOut] = []
     for line, raw in enumerate(table[1:], start=2):
@@ -185,19 +199,35 @@ def parse_rows(table: readers.Table, columns: ColumnMapping) -> tuple[list[Impor
             reason = "MISSING_CODE"
         elif not name:
             reason = "MISSING_NAME"
-        quantity = parse_number(cell(quantity_at), 3)
-        if reason is None and (quantity is None or quantity == INVALID or quantity <= 0):
+        quantity = read_number(cell(quantity_at), 3, mark)
+        if reason is None and (not isinstance(quantity, Decimal) or quantity <= 0):
             reason = "INVALID_QUANTITY"
         if reason is not None:
-            skipped.append(SkippedRowOut(line=line, code=code, name=name, reason=reason))
+            of_quantity = reason == "INVALID_QUANTITY"
+            skipped.append(
+                SkippedRowOut(
+                    line=line,
+                    code=code,
+                    name=name,
+                    reason=reason,
+                    value=(_cell_text(cell(quantity_at)) or None) if of_quantity else None,
+                    ambiguous=of_quantity and isinstance(quantity, Unread) and quantity.ambiguous,
+                )
+            )
             continue
         assert isinstance(quantity, Decimal)
-        price = parse_number(cell(price_at), 2)
-        total = parse_number(cell(total_at), 2)
+        price = _money(cell(price_at), mark)
+        total = _money(cell(total_at), mark)
         unit_price = price if isinstance(price, Decimal) else None  # D4
         row_total = total if isinstance(total, Decimal) else None
+        unread_value = None
+        if isinstance(total, Unread):
+            unread_value = _cell_text(total.text)
+        elif total is None and isinstance(price, Unread):
+            unread_value = _cell_text(price.text)
         revenue = row_total
-        if revenue is None and unit_price is not None:
+        # An unreadable total is never replaced by the multiplication (Sales 30 D5)
+        if revenue is None and unread_value is None and unit_price is not None:
             revenue = (unit_price * quantity).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         rows.append(
             ImportRowOut(
@@ -209,9 +239,34 @@ def parse_rows(table: readers.Table, columns: ColumnMapping) -> tuple[list[Impor
                 unit_price=unit_price,
                 total=row_total,
                 revenue=revenue,
+                unread_value=unread_value,
             )
         )
     return rows, skipped
+
+
+def value_question(rows: list[ImportRowOut], columns: ColumnMapping) -> ValueQuestionOut | None:
+    """"Per unit or the total?" (decisions 231 and 232): a header like "Valor", no total column and
+    some product with a value sold other than once. The caller skips it when already answered."""
+    if columns.price is None or columns.total is not None:
+        return None
+    if normalize_header(columns.price) not in AMBIGUOUS_VALUE_HEADERS:
+        return None
+    priced = [row for row in rows if row.unit_price is not None]
+    if all(row.quantity == 1 for row in priced):
+        return None
+    # max() keeps the first of a tie: the first of the file
+    example = max(priced, key=lambda row: abs(row.revenue - row.unit_price))
+    return ValueQuestionOut(
+        column=columns.price,
+        code=example.code,
+        name=example.name,
+        quantity=example.quantity,
+        value=example.unit_price,
+        example_as_unit=example.revenue,
+        revenue_as_unit=sum((row.revenue for row in priced), Decimal("0.00")),
+        revenue_as_total=sum((row.unit_price for row in priced), Decimal("0.00")),
+    )
 
 
 def check_duplicates(rows: list[ImportRowOut]) -> None:
@@ -235,6 +290,15 @@ def total_units(rows: list[ImportRowOut]) -> Decimal:
     return sum((row.quantity for row in rows), Decimal("0.000"))
 
 
+def _two_readings(text: str) -> tuple[str, str]:
+    """"1.200" as "1200" and as "1,2", for the message."""
+
+    def shown(mark: DecimalMark) -> str:
+        return f"{read_number(text, 3, mark):f}".rstrip("0").rstrip(".").replace(".", ",")
+
+    return shown(DecimalMark.COMMA), shown(DecimalMark.POINT)
+
+
 def _total_revenue(rows: list[ImportRowOut]) -> Decimal | None:
     revenues = [row.revenue for row in rows if row.revenue is not None]
     return sum(revenues, Decimal("0.00")) if revenues else None
@@ -244,7 +308,13 @@ def _total_revenue(rows: list[ImportRowOut]) -> Decimal | None:
 
 
 async def import_file(
-    session: AsyncSession, ctx: SecurityContext, *, name: str, data: bytes, mapping: ColumnMapping | None
+    session: AsyncSession,
+    ctx: SecurityContext,
+    *,
+    name: str,
+    data: bytes,
+    mapping: ColumnMapping | None,
+    value_confirmed: bool = False,
 ) -> ImportOut:
     """Reads, checks and returns the file; saves the effective column profile (D2). The caller
     commits (§6.8)."""
@@ -258,11 +328,17 @@ async def import_file(
     require_rows(table)
     headers = [_text(header) for header in table[0]]
     profile = await repository.get_column_profile(session, company_id=ctx.company_id)
-    columns, source = choose_columns(headers, profile, mapping)
+    columns, source, confirmed = choose_columns(headers, profile, mapping, confirmed_in_form=value_confirmed)
     rows, skipped = parse_rows(table, columns)
     check_duplicates(rows)
     if not rows:
+        ambiguous = next((row.value for row in skipped if row.ambiguous), None)
+        if ambiguous is not None:
+            raise errors.import_numbers_ambiguous(ambiguous, *_two_readings(ambiguous))
         raise errors.import_empty()
+    question = None if confirmed else value_question(rows, columns)
+    if question is not None:  # never guessed: the file goes without revenue until answered (decision 233)
+        rows = [row.model_copy(update={"unit_price": None, "total": None, "revenue": None}) for row in rows]
     reversed_postings = []
     for posting in await repository.postings_by_hash(session, company_id=ctx.company_id, file_hash=sha256):
         if posting.status == PostingStatus.CONFIRMED:
@@ -273,7 +349,9 @@ async def import_file(
             )
         )
     # Only after every check: a refused file never changes the profile (case 33)
-    await repository.save_column_profile(session, company_id=ctx.company_id, actor_id=ctx.user_id, mapping=columns)
+    await repository.save_column_profile(
+        session, company_id=ctx.company_id, actor_id=ctx.user_id, mapping=columns, value_confirmed=confirmed
+    )
     logger.info(
         "sales_import_read",
         extra={
@@ -295,10 +373,12 @@ async def import_file(
             price=columns.price,
             total=columns.total,
             source=source,
+            value_confirmed=confirmed,
         ),
         rows=rows,
         skipped=skipped,
         total_units=total_units(rows),
         total_revenue=_total_revenue(rows),
         reversed_postings=reversed_postings,
+        value_question=question,
     )

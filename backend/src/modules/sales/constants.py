@@ -29,9 +29,13 @@ COLUMN_SYNONYMS = {  # normalized header (no accent, lowercase, only letters and
     "code": ("codigo", "cod", "codproduto", "codigodoproduto", "sku"),
     "name": ("nome", "descricao", "produto", "nomedoproduto", "item"),
     "quantity": ("quantidade", "qtd", "qtde", "quant", "qtdvendida"),
-    "price": ("valor", "valorunitario", "preco", "precounitario", "vlrunit"),
-    "total": ("total", "valortotal", "vlrtotal"),
+    "price": ("valor", "valores", "vlr", "valorunitario", "preco", "precounitario", "vlrunit"),
+    "total": ("total", "valortotal", "vlrtotal", "totalvendido", "valortotalvendido", "faturamento"),
 }
+# A price column with one of these headers may hold the total sold: without a total column, it is asked
+# (Sales 30 §6.3; decisions 231 and 232)
+AMBIGUOUS_VALUE_HEADERS = ("valor", "valores", "vlr")  # normalized headers
+IMPORT_CELL_TEXT_MAX_LENGTH = 40  # the text of a cell that was not read
 
 # Pairing (Sales 03; decisions 25 and 26)
 SUGGESTION_HIGH = Decimal("0.8")  # same name or >= 0.8 enters "accept all"

@@ -45,6 +45,9 @@ async def test_the_csv_sample(client, as_admin):
     assert data["columns"]["source"] == "detected"
     assert data["rows"][0]["line"] == 2
     assert (data["total_units"], data["reversed_postings"], data["skipped"]) == ("499.000", [], [])
+    # The register brings "valor" and "total": nothing to ask (Sales 30)
+    assert (data["value_question"], data["columns"]["value_confirmed"], data["total_revenue"]) == (None, False, "9266.92")
+    assert all(row["unread_value"] is None for row in data["rows"])
     keys = {row["code"]: row["key"] for row in data["rows"]}
     assert keys["394O"] == "394O"
     assert any(code.startswith("0") and keys[code] == code.lstrip("0") for code in keys)

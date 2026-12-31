@@ -70,13 +70,13 @@ Acordo: [vendas de volta à contagem e ao CMV](../../docs/sales/ACORDO-VENDAS-E-
 | 8 | [Stock-Count 61](../stock-count/completed/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | Frontend | Concluída (2026-12-30) | Dia de vendas na finalização e no resultado; faturamento, CMV % e motivos |
 | 9 | [Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Backlog | Religar a leitura, documentos e verificação no navegador |
 
-### Série da remodelagem das telas (acordo fechado, não implementada)
+### Série da remodelagem das telas (em implementação)
 
 Acordo: [remodelagem das telas de vendas](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) (decisões 229 a 270). Ordem, publicação e verificação no [roteiro da série](./ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md). As Sales 23 e 24 existem só na `feat/dashboard`.
 
 | Ordem | Spec | Camada | Situação | O que entrega |
 |-------|------|--------|----------|---------------|
-| A1 | [Sales 30](./SPEC-30-NUMBERS-VALUE-QUESTION-SALES.md) | Backend + migração | Backlog | `R$`, milhar e número ambíguo; pergunta "por unidade ou total?" |
+| A1 | [Sales 30](./completed/SPEC-30-NUMBERS-VALUE-QUESTION-SALES.md) | Backend + migração | Concluída (2026-12-31) | `R$`, milhar e número ambíguo; pergunta "por unidade ou total?" |
 | A2 | [Sales 31](./SPEC-31-INCOMPLETE-REVENUE-SALES.md) | Backend + migração | Backlog | Faturamento de parte dos produtos só vale depois de confirmado; faturamento no histórico |
 | A3 | [Stock-Count 63](../stock-count/SPEC-63-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) | Backend | Backlog | Motivo "faturamento a confirmar" no CMV |
 | A4 | [Sales 32](./SPEC-32-FRONT-READ-REVENUE-SALES.md) | Frontend | Backlog | Pergunta, valores não lidos e faturamento lido nas telas de hoje |

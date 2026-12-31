@@ -5,7 +5,7 @@
 | Série | 17 specs: Sales 30 a 43, Stock-Count 63 e 64, UI 21 |
 | Acordo | [Remodelagem das telas de vendas](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md), decisões 229 a 270 |
 | Branch | `feat/sales-remodel`, a partir da `feat/sales-cmv` (PR 63). Um commit por spec. PR só a pedido do usuário |
-| Situação | Acordo fechado em 2026-12-31, com P1 a P5 aceitas pelo usuário. Nada implementado |
+| Situação | Acordo fechado em 2026-12-31, com P1 a P5 aceitas pelo usuário. Grupo A em implementação |
 
 Este roteiro fixa a ordem, os cuidados e a verificação. A regra está na spec.
 
@@ -17,7 +17,7 @@ Este roteiro fixa a ordem, os cuidados e a verificação. A regra está na spec.
 
 | Passo | Spec | Camada | Depende de | Tamanho | Skills |
 |-------|------|--------|------------|---------|--------|
-| A1 | [Sales 30 — Números e pergunta do "Valor"](./SPEC-30-NUMBERS-VALUE-QUESTION-SALES.md) | Backend + migração | — | Médio | `tdd`, `migration` |
+| A1 | [Sales 30 — Números e pergunta do "Valor"](./completed/SPEC-30-NUMBERS-VALUE-QUESTION-SALES.md) | Backend + migração | — | Médio | `tdd`, `migration` |
 | A2 | [Sales 31 — Faturamento incompleto](./SPEC-31-INCOMPLETE-REVENUE-SALES.md) | Backend + migração | A1 | Médio | `tdd`, `migration` |
 | A3 | [Stock-Count 63 — Motivo no CMV](../stock-count/SPEC-63-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) | Backend | A2 | Pequeno | `tdd` |
 | A4 | [Sales 32 — Faturamento lido nas telas de hoje](./SPEC-32-FRONT-READ-REVENUE-SALES.md) | Frontend | A1, A2 | Médio | `tdd`, `design`, `verify` |
@@ -116,6 +116,8 @@ As cinco recomendações da §6 do [acordo](../../docs/sales/ACORDO-REMODELAGEM-
 ## 4. Verificação de cada passo
 
 Durante o passo, só os testes tocados. No fim dele, uma vez: suíte inteira do lado afetado e, no frontend, lint e tipos. Revisão pela skill `code-review`, no formato da §3 dela, antes de cada commit.
+
+> **Revisão 1 (2026-12-31), orientação do usuário.** Uma sessão para cada grupo. A cada spec, só os testes unitários dos arquivos alterados; a suíte completa do backend e do frontend roda **uma vez, no fim do grupo C**, e até lá o critério "suíte verde" das specs fica marcado como pendente. No fim de cada grupo, `vue-tsc` e lint uma vez. A verificação no navegador fica para uma sessão corretiva de UX e UI no fim, que analisa e corrige: até lá os critérios de navegador ficam pendentes. Vale sobre o parágrafo acima e sobre o que as specs pedem.
 
 ## 5. Ordem de publicação
 
