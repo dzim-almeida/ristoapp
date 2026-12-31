@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Stock-Count 70](../stock-count/SPEC-70-CLOSINGS-READ-STOCK-COUNT.md) |
+| Dependências | [Stock-Count 70](../stock-count/completed/SPEC-70-CLOSINGS-READ-STOCK-COUNT.md) |
 | Bloqueia     | Dashboard 02 a 06 |
 | Referência   | [Especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §2, §5, §6 e §7; [visão](../../docs/dashboard/VISAO-DE-NEGOCIO.md) §2 e decisões 2 a 4, 9 e 14; Figma telas 2, 3, 7 a 10-2 e 14 |
 

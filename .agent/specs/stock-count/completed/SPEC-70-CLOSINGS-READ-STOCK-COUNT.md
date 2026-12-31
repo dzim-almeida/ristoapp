@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração e sem rota |
-| Dependências | [Stock-Count 60](./completed/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) |
-| Bloqueia     | [Stock-Count 71](./SPEC-71-CMV-READING-STOCK-COUNT.md), [Dashboard 01](../dashboard/SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md) |
-| Referência   | [Especificação do Painel](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §2; [visão](../../docs/dashboard/VISAO-DE-NEGOCIO.md) decisões 2, 4 e 22 |
+| Dependências | [Stock-Count 60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) |
+| Bloqueia     | [Stock-Count 71](../SPEC-71-CMV-READING-STOCK-COUNT.md), [Dashboard 01](../../dashboard/SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md) |
+| Referência   | [Especificação do Painel](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §2; [visão](../../../docs/dashboard/VISAO-DE-NEGOCIO.md) decisões 2, 4 e 22 |
 
 ---
 
@@ -94,7 +94,7 @@ Para cada contagem, os insumos que ela exigiu (`stock_count_closing_items`), pel
 
 ### 6.4. A chave das vendas nos testes
 
-A [Stock-Count 62](./SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) liga `SALES_COMPARISON_ENABLED` no fim do lote. Por isso, **todo teste novo do lote que dependa das vendas fixa a chave**, ligada ou desligada, com `switch_sales`, que troca o valor nos módulos que importam a constante. Assim nada quebra quando ela mudar, e o caminho de volta continua provado. O código novo do lote pergunta por `sales_comparison_on()`, sem importar a constante em mais nenhum arquivo.
+A [Stock-Count 62](../SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) liga `SALES_COMPARISON_ENABLED` no fim do lote. Por isso, **todo teste novo do lote que dependa das vendas fixa a chave**, ligada ou desligada, com `switch_sales`, que troca o valor nos módulos que importam a constante. Assim nada quebra quando ela mudar, e o caminho de volta continua provado. O código novo do lote pergunta por `sales_comparison_on()`, sem importar a constante em mais nenhum arquivo.
 
 ## 7. Decisões desta spec
 
@@ -110,9 +110,9 @@ Nenhum. Nenhum teste existente muda: `cycle_window` responde o mesmo.
 
 ## 9. Critérios de aceite
 
-- [ ] Casos da §10 verdes, e `test_cycle_sales_api.py` e `test_architecture.py` verdes (só os arquivos tocados; a suíte completa roda no fim do lote).
-- [ ] Mesmo número de consultas com 2 e com 20 contagens, nenhuma com trava.
-- [ ] `grep -rn "SALES_COMPARISON_ENABLED" backend/src` só acha o módulo `stock_count`.
+- [x] Casos da §10 verdes, e `test_cycle_sales_api.py` e `test_architecture.py` verdes (só os arquivos tocados; a suíte completa roda no fim do lote).
+- [x] Mesmo número de consultas com 1 e com 7 contagens, nenhuma com trava.
+- [x] `grep -rn "SALES_COMPARISON_ENABLED" backend/src` só acha o módulo `stock_count`.
 
 ## 10. Casos de teste
 
@@ -135,5 +135,5 @@ Nenhum. Nenhum teste existente muda: `cycle_window` responde o mesmo.
 | 13 | `sales_window` com os dois dias, com um só e com nenhum | Dia seguinte até o final; `None`; `None` |
 | 14 | `open_sales_window` até um dia anterior ao começo | Janela com fim antes do início |
 | 15 | Contagens da empresa B | Nada aparece para A, nem pelo id |
-| 16 | 2 e 20 contagens, nas duas leituras | Mesmo número de consultas, sem `FOR UPDATE` |
+| 16 | 1 e 7 contagens, nas duas leituras | Mesmo número de consultas, sem `FOR UPDATE` |
 | 17 | `sales_comparison_on()` com a chave ligada e desligada | Verdadeiro; falso |

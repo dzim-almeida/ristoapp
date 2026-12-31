@@ -538,11 +538,24 @@ def test_purchasing_public_contract_only_registers_and_exposes_no_model():
 
 
 # Stock-Count 39: what the purchasing module reads of the stock count (purchasing decisions 4 and 19)
-STOCK_COUNT_PUBLIC_API = {"ItemConsumption", "get_item_consumption", "stock_count_replacement"}
+STOCK_COUNT_PUBLIC_API = {
+    "ItemConsumption",
+    "get_item_consumption",
+    "stock_count_replacement",
+    # The complete counts and the days of sales of the cycles, for the dashboard (Stock-Count 70)
+    "ClosingRef",
+    "RecordedGroup",
+    "get_closing_items",
+    "get_closings",
+    "open_sales_window",
+    "operational_day",
+    "sales_comparison_on",
+    "sales_window",
+}
 
 
-def test_stock_count_public_contract_exposes_the_consumption_and_no_model():
-    """Stock-Count 39 · §4; Stock-Count 44: the handler main.py registers."""
+def test_stock_count_public_contract_exposes_the_readings_and_no_model():
+    """Stock-Count 39 · §4; Stock-Count 44: the handler main.py registers; Stock-Count 70: the dashboard."""
     from src.core.database.base import Base
 
     public = importlib.import_module("src.modules.stock_count.public")

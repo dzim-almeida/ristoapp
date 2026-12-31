@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-12-21: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Stock-Count 70: contagens completas no contrato público (backend)
+**Módulos afetados:** stock-count (backend). Sem rota, sem migração.
+### Adicionado
+- `get_closings`, `get_closing_items`, `sales_window`, `open_sales_window`, `sales_comparison_on` e `operational_day` no `public.py`, para o Painel: quais contagens completas existem, quantos insumos faltaram, o grupo de cada insumo na época e os dias de vendas de cada ciclo.
+### Decisões
+- Os testes que dependem das vendas fixam a chave com `switch_sales` (`cycle_world.py`), para não mudarem quando a Stock-Count 62 a ligar.
+
 ## 2026-12-31 — Sales 43: seeds de verificação voltam a rodar
 **Módulos afetados:** stock-count (`backend/scripts`, só dados de teste).
 ### Corrigido
