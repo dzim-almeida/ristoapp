@@ -333,8 +333,8 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 
 | Ordem | Spec | Camada | Situação | Decisões | Depende de |
 |-------|------|--------|----------|----------|------------|
-| A3 | [Stock-Count 63 — Motivo "faturamento a confirmar"](./completed/SPEC-63-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) | Backend | Concluída (2026-12-31) | 239 | Sales 31 |
-| A5 | [Stock-Count 64 — Texto do motivo e nome da cobertura](./completed/SPEC-64-FRONT-REVENUE-LABELS-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | 239, 258 | Stock-Count 63 |
+| A3 | [Stock-Count 68 — Motivo "faturamento a confirmar"](./completed/SPEC-68-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) | Backend | Concluída (2026-12-31) | 239 | Sales 31 |
+| A5 | [Stock-Count 69 — Texto do motivo e nome da cobertura](./completed/SPEC-69-FRONT-REVENUE-LABELS-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | 239, 258 | Stock-Count 68 |
 
 | Método e rota | Papel | Spec |
 |---------------|-------|------|

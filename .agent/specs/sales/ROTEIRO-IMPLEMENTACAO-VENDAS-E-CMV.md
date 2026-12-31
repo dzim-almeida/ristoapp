@@ -48,7 +48,7 @@ A `feat/dashboard`, ainda fora da `develop` em 2026-12-30, tem as **Sales 23** (
 
 ### 1.2. Segunda dependência do passo 9 (2026-12-31)
 
-O passo 9 espera também o **grupo A** da [remodelagem de vendas](./ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md) (Sales 30 a 32, Stock-Count 63 e 64): sem ele, o faturamento pode sair multiplicado ou parcial, sem aviso.
+O passo 9 espera também o **grupo A** da [remodelagem de vendas](./ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md) (Sales 30 a 32, Stock-Count 68 e 69): sem ele, o faturamento pode sair multiplicado ou parcial, sem aviso.
 
 ## 2. Pontos de atenção e "pronto quando"
 

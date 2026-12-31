@@ -1,6 +1,6 @@
 # Sales — Resumo da implementação
 
-_Última atualização: 2026-12-31 (remodelagem completa: Sales 30 a 43, Stock-Count 63 e 64 e UI 21); 2026-12-30 (série das vendas e do CMV, Sales 25 a 29); 2026-12-23 (Sales 22: insumo ligado ao caixa não troca de unidade); 2026-12-04 (Sales 21: telas sem baixa nem divergência); 2026-11-23 (aviso de divergências; desempenho e crescimento medidos); 2026-11-22 (Sales 18 e 19, UI 16 e o aviso de período mais curto); 2026-11-21 (Sales 16 e 17 e as correções do relatório "Correções para Vendas", depois da série: Transactions 17, Inventory 25, Sales 10 a 15, UI-14 e Inventory 26; verificação final V1 a V14 feita)_
+_Última atualização: 2026-12-31 (remodelagem completa: Sales 30 a 43, Stock-Count 68 e 69 e UI 21); 2026-12-30 (série das vendas e do CMV, Sales 25 a 29); 2026-12-23 (Sales 22: insumo ligado ao caixa não troca de unidade); 2026-12-04 (Sales 21: telas sem baixa nem divergência); 2026-11-23 (aviso de divergências; desempenho e crescimento medidos); 2026-11-22 (Sales 18 e 19, UI 16 e o aviso de período mais curto); 2026-11-21 (Sales 16 e 17 e as correções do relatório "Correções para Vendas", depois da série: Transactions 17, Inventory 25, Sales 10 a 15, UI-14 e Inventory 26; verificação final V1 a V14 feita)_
 
 ## O que está pronto
 | Área | Entrega | Spec |

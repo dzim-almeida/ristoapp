@@ -130,7 +130,7 @@
 ## 2026-12-31 — Planejamento: remodelagem das telas de vendas (sem código)
 **Módulos afetados:** sales, stock-count, components, transactions, inventory (docs)
 ### Adicionado
-- [Acordo](./ACORDO-REMODELAGEM-VENDAS.md) (decisões 229 a 270), 17 specs (Sales 30 a 43, Stock-Count 63 e 64, UI 21) e o [roteiro](../../specs/sales/ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md): números certos primeiro, depois o lançamento em uma página, depois histórico e detalhe.
+- [Acordo](./ACORDO-REMODELAGEM-VENDAS.md) (decisões 229 a 270), 17 specs (Sales 30 a 43, Stock-Count 68 e 69, UI 21) e o [roteiro](../../specs/sales/ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md): números certos primeiro, depois o lançamento em uma página, depois histórico e detalhe.
 ### Alterado
 - A Stock-Count 62 (religar o CMV %) passa a depender do grupo A. Notas de revisão nas specs e decisões que mudam, e na ADR-005 do `inventory` ("Faturamento" no lugar de "receita" em Vendas).
 - O usuário aceitou as cinco recomendações do acordo (P1 a P5). `README.md` reescrito: vendas são só análise e não baixam o estoque.

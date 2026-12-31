@@ -1,10 +1,10 @@
-# Stock-Count 64 — Texto do faturamento a confirmar e nome da cobertura (telas)
+# Stock-Count 69 — Texto do faturamento a confirmar e nome da cobertura (telas)
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-31); larguras pendentes |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 63](./SPEC-63-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) |
+| Dependências | [Stock-Count 68](./SPEC-68-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) |
 | Bloqueia     | [Stock-Count 62](../SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **239** e **258**. Sem frame no Figma |
 
@@ -36,7 +36,7 @@ Em `frontend/src/features/stock-count/`.
 
 ## 5. Contrato consumido
 
-`sales.postings_incomplete_value` e o motivo `incomplete_value` (Stock-Count 63). Com a API antiga, a lista é vazia.
+`sales.postings_incomplete_value` e o motivo `incomplete_value` (Stock-Count 68). Com a API antiga, a lista é vazia.
 
 ## 6. Textos
 

@@ -2,7 +2,8 @@
 
 | Campo | Valor |
 |-------|-------|
-| Série | 17 specs: Sales 30 a 43, Stock-Count 63 e 64, UI 21 |
+| Série | 17 specs: Sales 30 a 43, Stock-Count 68 e 69, UI 21 |
+| Numeração | Stock-Count 63 → 68 e 64 → 69 em 2026-12-31, porque a `develop` concluiu Stock-Count 63 a 67 com os mesmos números. Os commits anteriores citam os antigos |
 | Acordo | [Remodelagem das telas de vendas](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md), decisões 229 a 270 |
 | Branch | `feat/sales-remodel`, a partir da `feat/sales-cmv` (PR 63). Um commit por spec. PR só a pedido do usuário |
 | Situação | Acordo fechado em 2026-12-31, com P1 a P5 aceitas pelo usuário. Grupos A, B e C implementados em 2026-12-31, com a suíte completa verde. V1 a V13 verificados no navegador na sessão corretiva de UX, em 2026-12-31 |
@@ -19,9 +20,9 @@ Este roteiro fixa a ordem, os cuidados e a verificação. A regra está na spec.
 |-------|------|--------|------------|---------|--------|
 | A1 | [Sales 30 — Números e pergunta do "Valor"](./completed/SPEC-30-NUMBERS-VALUE-QUESTION-SALES.md) | Backend + migração | — | Médio | `tdd`, `migration` |
 | A2 | [Sales 31 — Faturamento incompleto](./completed/SPEC-31-INCOMPLETE-REVENUE-SALES.md) | Backend + migração | A1 | Médio | `tdd`, `migration` |
-| A3 | [Stock-Count 63 — Motivo no CMV](../stock-count/completed/SPEC-63-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) | Backend | A2 | Pequeno | `tdd` |
+| A3 | [Stock-Count 68 — Motivo no CMV](../stock-count/completed/SPEC-68-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) | Backend | A2 | Pequeno | `tdd` |
 | A4 | [Sales 32 — Faturamento lido nas telas de hoje](./completed/SPEC-32-FRONT-READ-REVENUE-SALES.md) | Frontend | A1, A2 | Médio | `tdd`, `design`, `verify` |
-| A5 | [Stock-Count 64 — Textos na Contagem](../stock-count/completed/SPEC-64-FRONT-REVENUE-LABELS-STOCK-COUNT.md) | Frontend | A3 | Pequeno | `tdd` |
+| A5 | [Stock-Count 69 — Textos na Contagem](../stock-count/completed/SPEC-69-FRONT-REVENUE-LABELS-STOCK-COUNT.md) | Frontend | A3 | Pequeno | `tdd` |
 
 **Grupo B — uma página.**
 
@@ -47,7 +48,7 @@ Este roteiro fixa a ordem, os cuidados e a verificação. A regra está na spec.
 
 ```mermaid
 flowchart LR
-  S30["Sales 30"] --> S31["Sales 31"] --> C63["Stock-Count 63"] --> C64["Stock-Count 64"]
+  S30["Sales 30"] --> S31["Sales 31"] --> C68["Stock-Count 68"] --> C69["Stock-Count 69"]
   S30 & S31 --> S32["Sales 32"] --> S34["Sales 34"] --> S36["Sales 36"]
   S32 --> S36
   S31 --> S35["Sales 35"]
@@ -57,7 +58,7 @@ flowchart LR
   S37 & S39 & S40 --> S41["Sales 41"]
   S36 --> S42["Sales 42"]
   S43["Sales 43"]
-  S32 & C64 --> C62["Stock-Count 62 (religar)"]
+  S32 & C69 --> C62["Stock-Count 62 (religar)"]
 ```
 
 **Cadeia de migração:** `c8ffefdd8a8c` (ponta em 2026-12-31) → Sales 30 → Sales 31. Só essas duas.

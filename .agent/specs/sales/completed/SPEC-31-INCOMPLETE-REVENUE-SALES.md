@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), com migração |
 | Dependências | [Sales 30](./SPEC-30-NUMBERS-VALUE-QUESTION-SALES.md) |
-| Bloqueia     | [Sales 32](./SPEC-32-FRONT-READ-REVENUE-SALES.md), [Stock-Count 63](../../stock-count/completed/SPEC-63-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md), Sales 35 e 39 |
+| Bloqueia     | [Sales 32](./SPEC-32-FRONT-READ-REVENUE-SALES.md), [Stock-Count 68](../../stock-count/completed/SPEC-68-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md), Sales 35 e 39 |
 | Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **234 a 238**, 269, P1 e P2; fatos F3, F4; decisões 218 e 221 do [acordo do CMV](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) |
 
 > **Revisão 1 (2026-12-31), implementação.** (1) `confirm_value` ficou em `services/value_confirmation.py`, e a regra pura em `missing_values.py`: o plano importa a regra, e o caso de uso precisa do detalhe, o que fecharia um ciclo de importação. (2) O `201` de `POST /postings` segue sem os campos novos, como diz a §5.2; o caso 02 confere `value_pending` pelo detalhe. (3) Arquivo de apoio a mais: `tests/modules/stock_count/test_cmv_revenue.py` monta o `SalesSummary` e ganhou `incomplete_value`. (4) O `downgrade` foi exercido em banco próprio (caso 25), não pela linha de comando. (5) A suíte completa fica para o fim do grupo C ([roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md) §4).
@@ -20,7 +20,7 @@ Quando só parte dos produtos tem valor, a soma deixa de valer como faturamento 
 
 **Dentro do escopo:** contar os produtos sem valor; confirmar ao lançar ou depois; lembrar os produtos vendidos sem valor; lançamentos existentes; a leitura da contagem; faturamento na lista.
 
-**Fora do escopo:** motivo no CMV (Stock-Count 63); telas (Sales 32); registro manual, que tem um total só (219).
+**Fora do escopo:** motivo no CMV (Stock-Count 68); telas (Sales 32); registro manual, que tem um total só (219).
 
 ## 3. Arquivos afetados
 

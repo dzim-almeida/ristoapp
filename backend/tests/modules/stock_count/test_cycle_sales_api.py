@@ -529,7 +529,7 @@ async def test_with_the_reading_off(client, as_admin, world, two, sell, monkeypa
     assert composed(data["composition"]) == money(data["total"])
 
 
-# --- revenue to be confirmed (Stock-Count 63 §10; sales decision 239) ---------------------------
+# --- revenue to be confirmed (Stock-Count 68 §10; sales decision 239) ---------------------------
 
 
 def pending() -> dict:
@@ -541,7 +541,7 @@ def pending() -> dict:
 
 
 async def test_a_revenue_to_be_confirmed_hides_the_percent(world, two, sell):
-    """Stock-Count 63 · case 01."""
+    """Stock-Count 68 · case 01."""
     posting = await sell(2, 8, **pending())
 
     data = await world.cycle(two[1])
@@ -552,7 +552,7 @@ async def test_a_revenue_to_be_confirmed_hides_the_percent(world, two, sell):
 
 
 async def test_confirming_the_revenue_brings_the_percent(client, as_admin, world, two, beef, sell):
-    """Stock-Count 63 · case 02: the CMV in R$ does not move."""
+    """Stock-Count 68 · case 02: the CMV in R$ does not move."""
     posting = await sell(2, 8, lines={beef: ("1000", "40.00")}, **pending())
     before = await world.cycle(two[1])
 
@@ -567,7 +567,7 @@ async def test_confirming_the_revenue_brings_the_percent(client, as_admin, world
 
 
 async def test_without_value_and_to_be_confirmed_together(world, two, sell):
-    """Stock-Count 63 · case 03."""
+    """Stock-Count 68 · case 03."""
     blank = await sell(2, 4, None)
     posting = await sell(5, 8, **pending())
 
@@ -579,7 +579,7 @@ async def test_without_value_and_to_be_confirmed_together(world, two, sell):
 
 
 async def test_the_period_uses_only_the_reliable_cycle(client, as_admin, world, add_movement, beef, sell):
-    """Stock-Count 63 · case 04."""
+    """Stock-Count 68 · case 04."""
     await ledger(add_movement, beef, (8, "300.00"), (15, "400.00"))
     for n in (1, 8, 15):
         await world.close(n)
@@ -592,7 +592,7 @@ async def test_the_period_uses_only_the_reliable_cycle(client, as_admin, world, 
 
 
 async def test_a_cancelled_posting_to_be_confirmed_leaves_the_days_missing(client, as_admin, world, two, sell):
-    """Stock-Count 63 · case 05."""
+    """Stock-Count 68 · case 05."""
     posting = await sell(2, 8, **pending())
 
     cancelled = await client.post(
@@ -608,7 +608,7 @@ async def test_a_cancelled_posting_to_be_confirmed_leaves_the_days_missing(clien
 async def test_a_pending_posting_of_another_company_never_enters(
     world, two, sell, make_posting, company_b, admin_b
 ):
-    """Stock-Count 63 · case 06."""
+    """Stock-Count 68 · case 06."""
     await sell(2, 8)
     await make_posting(
         company_b, created_by=admin_b[0].id, period_start=day(2), period_end=day(8),
@@ -623,7 +623,7 @@ async def test_a_pending_posting_of_another_company_never_enters(
 
 @pytest.mark.parametrize("role", ["stockist", "cook"])
 async def test_only_the_admin_sees_the_reason(client, headers_of, two, sell, role):
-    """Stock-Count 63 · case 07."""
+    """Stock-Count 68 · case 07."""
     await sell(2, 8, **pending())
 
     response = await client.get(f"{CMV_URL}/cycles/{two[1]['id']}", headers=headers_of[role])
@@ -632,7 +632,7 @@ async def test_only_the_admin_sees_the_reason(client, headers_of, two, sell, rol
 
 
 async def test_with_the_reading_off_a_pending_posting_says_nothing(world, two, sell, monkeypatch):
-    """Stock-Count 63 · case 08."""
+    """Stock-Count 68 · case 08."""
     await sell(2, 8, **pending())
     for module in (cmv, report, reading):
         monkeypatch.setattr(module, "SALES_COMPARISON_ENABLED", False)

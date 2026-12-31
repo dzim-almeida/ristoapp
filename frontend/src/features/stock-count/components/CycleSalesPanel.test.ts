@@ -50,7 +50,7 @@ describe('CycleSalesPanel (Stock-Count 61 · cases 13 and 14)', () => {
   })
 
   it('names the covered part as in Vendas', async () => {
-    // Stock-Count 64 · case 03
+    // Stock-Count 69 · case 03
     await panel(SOLD_CYCLE)
     const term = wrapper!.get('[data-part="sales-covered"]').element.previousElementSibling!
     expect(term.textContent!.trim()).toBe('Faturamento com ficha ou revenda')

@@ -101,11 +101,11 @@ describe('the reasons of a cycle without CMV % (Stock-Count 61 · cases 02 and 0
   })
 })
 
-describe('a revenue to be confirmed (Stock-Count 64)', () => {
+describe('a revenue to be confirmed (Stock-Count 69)', () => {
   const many = (count: number) => Array.from({ length: count }, (_, index) => ({ ...POSTING, id: `p-${index}`, code: `VD-2026-10${index}` }))
 
   it('asks for the confirmation in each posting, linked by its code', () => {
-    // Stock-Count 64 · case 01
+    // Stock-Count 69 · case 01
     const value = sales({ reasons: ['incomplete_value'], postings_incomplete_value: [POSTING] })
     expect(texts(value)).toEqual(['VD-2026-004 tem produtos sem valor de venda. Confirme o faturamento no lançamento.'])
     expect(salesReasonLines(value, 'x')[0]!.parts[0]).toEqual({ code: 'VD-2026-004', postingId: 'p-4' })
@@ -118,7 +118,7 @@ describe('a revenue to be confirmed (Stock-Count 64)', () => {
   })
 
   it('has the general text when an older API sends the reason without the postings', () => {
-    // Stock-Count 64 · case 02
+    // Stock-Count 69 · case 02
     expect(texts(sales({ reasons: ['incomplete_value'], postings_incomplete_value: [] }))).toEqual([
       'Não foi possível comparar com as vendas deste ciclo.',
     ])

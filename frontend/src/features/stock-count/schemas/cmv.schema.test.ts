@@ -57,7 +57,7 @@ describe('the sales of the cycle (Stock-Count 61 · case 06)', () => {
   })
 })
 
-describe('the postings to be confirmed (Stock-Count 64 · case 04)', () => {
+describe('the postings to be confirmed (Stock-Count 69 · case 04)', () => {
   it('reads an empty list when an older API does not send them', () => {
     const { postings_incomplete_value: _postings, ...sales } = SOLD_CYCLE.sales!
     const parsed = cmvCyclesSchema.parse({ ...CMV_CYCLES, cycles: [{ ...SOLD_CYCLE, sales }] })

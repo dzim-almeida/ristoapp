@@ -111,7 +111,7 @@ function reasonLines(reason: string, sales: CycleSales, finalId: string): SalesR
         sales.postings_without_value.map((posting) => [link(posting), ' não tem valor de venda. Cancele e lance de novo com o valor.']),
       )
     case 'incomplete_value':
-      // The button that confirms is in the detail of the posting, with the products in sight (Stock-Count 64 D1)
+      // The button that confirms is in the detail of the posting, with the products in sight (Stock-Count 69 D1)
       return capped(
         reason,
         sales.postings_incomplete_value.map((posting) => [link(posting), ' tem produtos sem valor de venda. Confirme o faturamento no lançamento.']),
