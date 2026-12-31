@@ -2,6 +2,17 @@
 
 > Entradas anteriores a 2026-12-21: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Stock-Count 67: relatório da contagem com gráficos
+**Módulos afetados:** stock-count (frontend)
+### Adicionado
+- Aba "Contagem" no relatório de toda contagem validada: números da contagem e maiores faltas e sobras; diferença por grupo e por categoria, com os recontados; saiu e previsto pelas produções, com as perdas declaradas; evolução da acuracidade. Cada bloco carrega e falha sozinho.
+### Alterado
+- O CMV do ciclo e o "Consumo por insumo" ficam na aba "Ciclo" (`?aba=ciclo`), que só aparece quando a contagem fecha ciclo. O relatório abre na aba "Contagem".
+### Corrigido
+- A contagem completa que não fecha ciclo não diz mais "Contagem parcial" no relatório.
+### Decisões
+- A acuracidade só se compara com contagens do mesmo tipo (completa ou parcial). O insumo de uso direto em prato fica fora da comparação com as produções (decisão 118).
+
 ## 2026-12-31 — Contagem: melhorias de uso
 **Módulos afetados:** stock-count (backend e frontend)
 ### Adicionado

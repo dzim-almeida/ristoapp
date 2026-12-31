@@ -85,7 +85,7 @@ export const stockCountRoutes: RouteRecordRaw[] = [
         path: 'execucoes/:executionId/relatorio',
         name: REPORT_ROUTE_NAME,
         component: () => import('./views/CountReportView.vue'),
-        meta: { title: 'Relatório da contagem' },
+        meta: { title: 'Relatório da contagem', keepScrollOnFilter: true },
         beforeEnter: requireAdmin,
       },
       // The CMV by closed cycle (Stock-Count 24 and 32): money, admin only

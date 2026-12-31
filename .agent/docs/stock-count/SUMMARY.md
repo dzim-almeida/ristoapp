@@ -1,8 +1,8 @@
 # Stock-Count — Resumo da implementação
 
-_Última atualização: 2026-12-31 (melhorias de uso, Stock-Count 63 a 66, e "cartão" passa a "grupo" na tela); 2026-12-23 (Stock-Count 44: contagem, CMV e consumo na troca de unidade do insumo); 2026-12-22 (Stock-Count 42 e 43, ajuste de custo fora do CMV do ciclo: parcela própria na conta, no anel e na tabela); 2026-12-21 (remodelagem da contagem, Stock-Count 49 a 58 e Inventory 65); 2026-12-19 (Stock-Count 39, leitura pública do consumo por ciclo validado); 2026-12-14 (Stock-Count 37, cartões Completa e Parcial); 2026-12-13 (Stock-Count 35 e 36 dos grupos CMV, backend; Stock-Count 33 e 34: cartão "CMV do ciclo" com os anéis). Estado do código conferido com as specs concluídas e com o [CHANGELOG](./CHANGELOG.md) até 2026-12-07; o cartão, em 2026-12-13._
+_Última atualização: 2026-12-31 (relatório da contagem com gráficos, Stock-Count 67; melhorias de uso, Stock-Count 63 a 66, e "cartão" passa a "grupo" na tela); 2026-12-23 (Stock-Count 44: contagem, CMV e consumo na troca de unidade do insumo); 2026-12-22 (Stock-Count 42 e 43, ajuste de custo fora do CMV do ciclo: parcela própria na conta, no anel e na tabela); 2026-12-21 (remodelagem da contagem, Stock-Count 49 a 58 e Inventory 65); 2026-12-19 (Stock-Count 39, leitura pública do consumo por ciclo validado); 2026-12-14 (Stock-Count 37, cartões Completa e Parcial); 2026-12-13 (Stock-Count 35 e 36 dos grupos CMV, backend; Stock-Count 33 e 34: cartão "CMV do ciclo" com os anéis). Estado do código conferido com as specs concluídas e com o [CHANGELOG](./CHANGELOG.md) até 2026-12-07; o cartão, em 2026-12-13._
 
-**Implementado: backend e frontend**, incluindo a baixa pela contagem e pela etiqueta e o CMV por ciclo de fechamento ([ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md)). Specs 01 a 44, 49 a 58 e 63 a 66 do módulo concluídas (59 a 62 estão no PR 63), em `specs/stock-count/completed/` (a remodelagem é a 49 a 58).
+**Implementado: backend e frontend**, incluindo a baixa pela contagem e pela etiqueta e o CMV por ciclo de fechamento ([ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md)). Specs 01 a 44, 49 a 58 e 63 a 67 do módulo concluídas (59 a 62 estão no PR 63), em `specs/stock-count/completed/` (a remodelagem é a 49 a 58).
 
 ## O que está pronto
 
@@ -12,6 +12,7 @@ _Última atualização: 2026-12-31 (melhorias de uso, Stock-Count 63 a 66, e "ca
 | Remodelagem (frontend) | Visão Geral sem rotinas, "Nova Contagem" com nome e responsável por cartão, progresso e envio por cartão, "Finalizar contagem" do admin, "Minhas contagens" do cozinheiro (sem valores), conferência e resultado com o bloco "Cartões" e a recontagem por cartão | 54 a 58 |
 | Leitura pública | `get_item_consumption` e `ItemConsumption` (consumo por ciclo validado, com e sem perdas) em `public.py`; o relatório passou a usar os mesmos auxiliares | 39 |
 | Melhorias de uso | Recontagem pedida pela gaveta, um motivo para várias sobras, descarte de pote não encontrado, decisões da conferência salvas no servidor (`stock_count_review_drafts`, migração `95598b92b5a7`) e aviso ao sair sem salvar | 63 a 66 |
+| Relatório da contagem | Abas "Contagem" (diferenças, grupos e categorias, consumo e perdas, evolução da acuracidade) e "Ciclo" (o CMV, só quando a contagem fecha ciclo) | 67 |
 | Textos | Na tela, "grupo" é a parte da contagem que alguém mede e envia (antes "cartão"); "grupo de insumo" segue sendo o cadastro. Identificadores, códigos `CARD_*` e rotas não mudaram | notas nas 50, 51 e 55 a 58 |
 | Base | Módulo no backend, tabelas `stock_count_*`, contador `CT-NNNN` por empresa | 01 |
 | CMV por grupo (divisão) | A contagem completa é dividida em um cartão por grupo de insumo que conta no CMV (`inventory_group_id` no grupo congelado, migração `da9b1aaa41cd`) | 38 |
@@ -48,7 +49,7 @@ Vêm do [CHANGELOG](./CHANGELOG.md) (entradas de 2026-12-07) e das revisões das
 - **Melhorias de uso (63 a 66):** não verificadas no navegador; o `downgrade` da migração `95598b92b5a7` não foi rodado. O PR 63 também traz migrações: quem integrar por último precisa resolver os dois heads do Alembic.
 - **Gaveta de pendências:** a última mudança não foi reverificada no navegador, porque o banco local não tinha contagem com pendências.
 - **Aviso "Imprima a nova etiqueta do lote":** lê só a primeira página da trilha (50 eventos). Uma contagem com mais eventos depois da validação pode deixar um pote de fora.
-- **Relatório:** a contagem regular completa ainda mostra "Contagem parcial" no cartão do CMV (pré-existente, ver a Revisão 13 da [Stock-Count 32](../../specs/stock-count/completed/SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md)).
+- **Relatório da contagem (67):** conferido no navegador só com dados de exemplo (Storybook), sem a API. Sem frame no Figma.
 - **Figma:** há divergências com o frame, algumas ainda aguardando decisão do usuário. Estão no [CHANGELOG de 2026-12-07](./CHANGELOG.md), nas seções "Divergências".
 - **Sobras negativas no anel da composição:** se uma sobra de contagem for estornada num ciclo posterior, a linha não aparece e a legenda deixa de fechar com o CMV total (ver a Revisão 1 da [Stock-Count 34](../../specs/stock-count/completed/SPEC-34-FRONT-CYCLE-CMV-RINGS-STOCK-COUNT.md)). Aguarda decisão do usuário.
 - **Ajuste de custo (Stock-Count 42 e 43, 2026-12-22):** a parcela fica fora do CMV; o valor aparece sem sinal e o operador da conta diz se soma ou subtrai. O subtítulo do detalhe do ciclo ainda diz "saldo inicial + entradas − saldo final", sem o ajuste (fora do escopo).

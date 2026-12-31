@@ -331,3 +331,4 @@ Resumo dos objetivos de cada spec, em uma página: [RESUMO-OBJETIVOS](./RESUMO-O
 | [Stock-Count 64](./completed/SPEC-64-REVIEW-DRAFT-STOCK-COUNT.md) | Backend + migração | Concluída (2026-12-31) | Rascunho das decisões da conferência |
 | [Stock-Count 65](./completed/SPEC-65-FRONT-REVIEW-DRAFT-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | A conferência salva sozinha e restaura |
 | [Stock-Count 66](./completed/SPEC-66-FRONT-LEAVE-GUARD-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | Aviso ao sair com edição não salva (Conferência e Nova Contagem) |
+| [Stock-Count 67](./completed/SPEC-67-FRONT-COUNT-REPORT-TABS-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | Relatório da contagem com gráficos e a aba "Ciclo" |

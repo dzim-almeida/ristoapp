@@ -74,6 +74,8 @@
 
 > **Revisão (2026-12-31):** sair com decisão ainda não salva pede confirmação ([Stock-Count 66](./SPEC-66-FRONT-LEAVE-GUARD-STOCK-COUNT.md)).
 
+> **Revisão (2026-12-31):** §10.7: o cartão "CMV do ciclo" e o "Consumo por insumo" ficam na aba "Ciclo" (`?aba=ciclo`), sem mudar regra nem texto. A contagem parcial mantém o aviso e a tabela, abaixo dos blocos novos. A completa que não fecha ciclo deixa de mostrar o cartão com "Contagem parcial" e ganha a tabela de consumo ([Stock-Count 67](./SPEC-67-FRONT-COUNT-REPORT-TABS-STOCK-COUNT.md)).
+
 ## 1. Objetivo
 
 1. **Fechamento e contagem tardia nas telas:** toda contagem que cobre todos os insumos ativos, em qualquer dia (Q1A), aparece com o chip **"Fecha o ciclo"**; a parcial com **"Parcial · não fecha"** (1A; R1); a tardia como **Tardia de CT-NNNN**. O fechamento validado com insumos sem medição mostra quantos faltam e o botão **"Contar os que faltaram"** (145).

@@ -110,6 +110,7 @@ export const stockCountKeys = {
   pendingsPreview: (id: string, discards: string[]) => ['stock-count', 'executions', 'detail', id, 'pendings', 'preview', ...discards] as const,
   events: (id: string) => ['stock-count', 'executions', 'detail', id, 'events'] as const,
   report: (id: string) => ['stock-count', 'executions', 'detail', id, 'report'] as const,
+  previousCounts: (id: string) => ['stock-count', 'executions', 'detail', id, 'previous'] as const,
   cmvCycles: (start: string, end: string) => ['stock-count', 'cmv', start, end] as const,
   cycle: (executionId: string) => ['stock-count', 'cmv', 'cycle', executionId] as const,
   resultItems: (id: string, divergence: Divergence) => ['stock-count', 'executions', 'detail', id, 'result-all', divergence] as const,
@@ -227,4 +228,18 @@ export const RING_TONE_CLASSES: Record<RingTone, { fill: string; marker: string 
   adjustments: { fill: 'fill-amber-500', marker: 'bg-amber-500' },
   losses: { fill: 'fill-rose-600', marker: 'bg-rose-600' },
   others: { fill: 'fill-text-muted', marker: 'bg-text-muted' },
+}
+
+// --- the bars of the count report (Stock-Count 67 D3) ----------------------------------------------
+
+export type ReportBarTone = 'shortage' | 'surplus' | 'real' | 'estimated' | 'losses'
+
+/** Orange and blue tell a shortage from a surplus for every color vision, without the red and green of a
+ * verdict; consumption and losses keep the colors of the rings. The label and the value are always text. */
+export const REPORT_BAR_CLASSES: Record<ReportBarTone, string> = {
+  shortage: 'bg-orange-600',
+  surplus: 'bg-sky-600',
+  real: 'bg-teal-600',
+  estimated: 'bg-slate-400',
+  losses: 'bg-rose-600',
 }
