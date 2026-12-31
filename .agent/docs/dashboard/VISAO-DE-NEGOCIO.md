@@ -143,6 +143,7 @@ Os avisos atuais eram um pedido do piloto: **avisar a equipe** de que não entra
 | 23 | "Produção" tem o mesmo valor na Contagem e no Painel, sem o preparo usado em outro preparo (decisão A do lote 2; usuário, 2026-12-31: "Aprovo tudo") | Só o Painel descontar: dois valores para o mesmo nome |
 | 24 | O gráfico de pratos soma só os ciclos com vendas confiáveis e diz quantos entraram. Sem nenhum, a ficha de hoje (decisão B; idem) | Tudo ou nada; somar tudo o que foi lançado, que conta em dobro semana repetida |
 | 25 | "Vencida" é uma causa de perda própria no Painel, só quando existir (decisão C; idem). O desenho ganha uma sétima cor | Dentro de "Estragou" ou de "Sem causa informada" |
+| 26 | Nada a fazer com as vendas antigas de pratos com mais de uma porção (decisão D do lote 2; usuário, 2026-12-31: "Não se preocupa com isso, tá? Porque isso já foi corrigido no sistema e não tem nenhum restaurante hoje que tem esse problema."). Informação dele, não conferida em banco | Relançar desde a última contagem completa, ou todo o histórico |
 
 ## 8. Em aberto
 

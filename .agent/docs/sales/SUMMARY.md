@@ -88,13 +88,12 @@ Ordem de grandeza: ~35 MB/ano por restaurante no ritmo diário (linhas e índice
 **Sinais para fazer:** uma ação em lote passando de 5 s no Neon; um restaurante com mais de 500 pratos ativos ou relatórios acima de 1.000 produtos; o banco passando de 70% do limite do plano do Neon. As melhorias 1 a 4 não mudam a API nem a tela: uma spec só de backend (Sales 20).
 
 ## Pendências conhecidas
-- **Decisão D em aberto:** o que fazer com as vendas de pratos com mais de uma porção confirmadas antes da Sales 24. "Vendas" e "Não explicado" saem errados nos ciclos delas; o faturamento e o CMV % não.
 - **Remodelagem das telas** ([acordo](./ACORDO-REMODELAGEM-VENDAS.md), [roteiro](../../specs/sales/ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md)): implementada. Suíte completa em 2026-12-31: backend 4588 e frontend 4167 testes, sem falha nem teste pulado; `vue-tsc`, lint, build e `alembic check` limpos. V1 a V13 conferidos no navegador com o backend em 2026-12-31, em 1280 e 390 px (768 px onde há tabela), com as correções da Revisão 2 das Sales 32, 36, 37, 38, 41 e 42.
 - Ordem de publicação do grupo C: API (Sales 39 e 40) antes do frontend, porque a lista antiga recusa `sales_from`.
 - **Antes de publicar** (Stock-Count 62 §6.4): o admin confere no histórico o faturamento dos lançamentos já gravados e cancela o que estiver multiplicado (roteiro §7).
 - Migrações do grupo A: `142cf00e0f31` e `a77b57b483d2`, antes da API no ar. Ordem de publicação: migração, API, frontend.
 - As migrações das Sales 26 e 27 foram validadas com `upgrade` e `check`; o `downgrade` delas não foi rodado.
-- **Sales 24 (2026-12-27):** lançamentos confirmados antes não foram recalculados. Os de pratos com porções ou rendimento diferentes de 1 seguem com a conta antiga, e uma janela da Contagem que misture os dois soma contas diferentes.
+- **Sales 24 (2026-12-27):** lançamentos confirmados antes não foram recalculados. Os de pratos com porções ou rendimento diferentes de 1 seguem com a conta antiga, e uma janela da Contagem que misture os dois soma contas diferentes. Nada a fazer: segundo o usuário (2026-12-31), nenhum restaurante tem esse caso.
 - **Sales 23 (2026-12-27):** o Painel lê o custo gravado (Sales 44). `alembic downgrade -1` da `5d2b8e60f1a4` não verificado pela linha de comando; o teste automático cobre a descida.
 - Pareamento v2 visto no app local com o relatório real (Pendentes, "Escolher", aceitar e "Selecionar grupo" em Pareados), sem confirmar o diálogo de "Desfazer selecionados" nem o de "Ignorar restantes" contra o backend: os dois estão cobertos por testes da tela e da API.
 - "Aceitar sugestões" na barra de seleção dos pendentes ficou para depois (decisão do usuário, 2026-11-22).

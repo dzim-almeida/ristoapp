@@ -8,7 +8,7 @@
 - `SALES_COMPARISON_ENABLED = True`: faturamento, CMV %, "Vendas" na composição e esperado por insumo, ou o motivo de não haver. O CMV em R$ é o mesmo.
 - Reverter o commit desta spec desliga a leitura; o Painel continua, na forma "Sem vendas".
 ### Decisões
-- As vendas lançadas pela conta antiga não foram tocadas. O que fazer com elas é a decisão D, em aberto.
+- As vendas lançadas pela conta antiga não foram tocadas. Nada a fazer com elas (decisão do usuário, 2026-12-31).
 
 ## 2026-12-31 — Stock-Count 72: "Produção" sem o preparo usado em outro preparo (backend)
 **Módulos afetados:** stock-count (backend). Sem campo novo.

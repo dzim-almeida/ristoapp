@@ -2,7 +2,7 @@
 
 Módulo `dashboard`, só de leitura. Base: [especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md), [visão](../../docs/dashboard/VISAO-DE-NEGOCIO.md), [arquitetura](../../docs/dashboard/ARQUITETURA.md), [Figma](../../docs/dashboard/figma/LINKS.md) e [plano dos lotes](../../docs/dashboard/PLANO-DOS-LOTES.md).
 
-**Situação (2026-12-31):** lote 2 **aprovado pelo usuário** ("Aprovo tudo"), com as decisões A, B e C. Em implementação. A decisão D segue em aberto e não segura nenhuma spec.
+**Situação (2026-12-31):** lote 2 **aprovado pelo usuário** ("Aprovo tudo"), com as decisões A a D fechadas. **Concluído em 2026-12-31**: as 14 specs.
 
 A volta das vendas ([Stock-Count 62](../stock-count/completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md)) foi liberada pelo usuário em 2026-12-31 e fecha o lote.
 
@@ -44,14 +44,14 @@ Todas `GET /api/v1/dashboard/...`, só admin, com os mesmos parâmetros de perí
 
 ## 3. Decisões do usuário
 
-**A, B e C: aprovadas em 2026-12-31**, com a recomendação ([visão](../../docs/dashboard/VISAO-DE-NEGOCIO.md) §7, decisões 23 a 25). **D: em aberto.**
+**A, B e C: aprovadas em 2026-12-31**, com a recomendação ([visão](../../docs/dashboard/VISAO-DE-NEGOCIO.md) §7, decisões 23 a 25). **D: fechada em 2026-12-31**, com outra resposta: nada a fazer (decisão 26).
 
-| # | Pergunta | Recomendação e motivo | Alternativas descartadas (em D, ainda possíveis) |
+| # | Pergunta | Recomendação e motivo | Alternativas descartadas |
 |---|----------|-----------------------|----------------------------|
 | **A** | Um caldo usado num molho conta duas vezes em "Produção". Quem corrige? | **Contagem e Painel, com o mesmo valor.** Quem clica no CMV do Painel cai na Contagem: dois valores para "Produção" tirariam a confiança. O total do CMV não muda | *Só o Painel:* a Contagem fica como está e os dois números diferem quando há preparo dentro de preparo. A Stock-Count 72 é descartada |
 | **B** | O que o gráfico de Pratos mostra quando faltam vendas em parte do período? | **As quantidades dos ciclos com vendas confiáveis, dizendo quantos** ("vendas de 1 de 2 ciclos"). Sem nenhum, a ficha de hoje. É a mesma regra do CMV % (decisão 222) e mantém o desenho aprovado (tela 6) | *Tudo ou nada:* um dia faltando tira as quantidades do período inteiro. Muda uma condição na Dashboard 04 §6.1. *Somar o que foi lançado:* conta em dobro uma semana lançada duas vezes. Muda a Sales 44 e a Dashboard 04 |
 | **C** | O sistema já grava "Vencida" como causa de perda, e o desenho tem seis causas sem ela. Onde ela aparece? | **Causa própria, "Vencida", só quando existir.** É a perda que mais se evita comprando menos, e somá-la a outra a esconde. O desenho ganha uma sétima cor | *Dentro de "Estragou":* mantém as seis causas do desenho. Muda uma linha na Dashboard 02 §6.5. *Dentro de "Sem causa informada":* diz que falta uma causa que foi informada |
-| **D** | O que fazer com vendas antigas de pratos com mais de uma porção? O consumo delas foi gravado por uma conta que podia esperar os insumos da receita inteira | **Começar do ciclo atual:** confirmar o dia de vendas só da última contagem completa em diante e relançar, desde ela, só os lançamentos com esses pratos. Pouco trabalho, e nenhum número errado aparece | *Relançar todo o histórico:* muito trabalho, e usa a ficha e o custo de hoje, não os do dia. *Deixar como está:* "Vendas" e "Não explicado" errados nesses ciclos, sem aviso. O CMV em R$ e o CMV % não mudam em nenhuma. Detalhe e tarefas do admin na [Stock-Count 62](../stock-count/completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) §6.4 |
+| **D** | O que fazer com vendas antigas de pratos com mais de uma porção? | **Nada.** Resposta do usuário: "Não se preocupa com isso, tá? Porque isso já foi corrigido no sistema e não tem nenhum restaurante hoje que tem esse problema." Informação dele, não conferida em banco | Relançar desde a última contagem completa; relançar todo o histórico |
 
 ## 4. Bloco da tela → campo → rota
 
@@ -112,7 +112,7 @@ Textos para o usuário aprovar no lote 3. O dado existe em todos os casos.
 | Comparação desligada, se um dia for preciso voltar atrás: "Não lançadas" seria falso para quem lançou | `sales.status = "off"` |
 | Quantos ciclos entraram no CMV %, no previsto e nos pratos | `cycles_with_revenue`, `cycles_with_quantities`, `cycles_with_sales` |
 | Outros motivos de falta de vendas: dia não confirmado, período repetido, lançamento sem valor | `sales.reasons` e as listas |
-| "Acima do previsto" pode estar maior que o real | `ignored_products`, `missing_cost_products` |
+| "Acima do previsto" pode estar maior que o real. São o **maior valor entre os ciclos**, não o total do período: não mostrar o número. Texto sugerido, com qualquer um acima de zero: "Pode estar maior que o real: há produtos ignorados ou pratos sem custo completo nas vendas." | `ignored_products`, `missing_cost_products` |
 | Custo estimado do prato | `estimated` |
 | Grupo apagado, sem cor | `kind = "removed"` |
 | A causa "Vencida" (decisão C, aprovada; falta a cor) | `cause = "expired"` |

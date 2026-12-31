@@ -24,5 +24,4 @@ _Última atualização: 2026-12-31 (Stock-Count 62, fim do lote 2)_
 
 ## Pendências conhecidas
 - **Lote 3:** as telas. `/painel` ainda mostra a tela provisória (NAV-01).
-- **Decisão D:** o que o admin faz com as vendas lançadas pela conta antiga ([Stock-Count 62](../../specs/stock-count/completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) §6.4).
 - O total de novembro no "gasto acima do previsto" é 9,8%; a tela 3 do Figma mostra 9,7%, montado com valores já arredondados.

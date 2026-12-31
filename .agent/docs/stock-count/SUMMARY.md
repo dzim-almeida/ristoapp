@@ -45,7 +45,6 @@ Mudanças em outros módulos que a série pede estão nas specs deles (`inventor
 
 ## Pendências conhecidas
 
-- **Vendas lançadas pela conta antiga** (antes da Sales 24): decisão D do usuário em aberto ([Stock-Count 62](../../specs/stock-count/completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) §6.4, com as tarefas do admin antes e depois da publicação).
 
 Vêm do [CHANGELOG](./CHANGELOG.md) (entradas de 2026-12-07) e das revisões das specs. Nada aqui bloqueia o uso.
 

@@ -18,15 +18,15 @@
 > - **O caminho de volta entra nos testes do lote:** as specs novas fixam a chave em cada caso (Stock-Count 70 §6.4).
 > - **A suíte inteira do backend roda aqui**, uma vez, com a chave ligada. Ela saiu da Dashboard 06.
 > - **Arquivos e documentos** das §3 e §6.2 atualizados: quase todos os comentários do frontend que a tabela citava já não existem.
-> - **Vendas antigas e tarefas do admin:** §6.4, com a **decisão D** do usuário em aberto.
+> - **Vendas antigas e tarefas do admin:** §6.4, com a **decisão D** do usuário (fechada na Revisão 4).
 > - **Fluxos do navegador** reescritos na §6.3, porque as telas de Vendas mudaram depois do roteiro.
 
 > **Revisão 4 (2026-12-31, implementação):**
 >
 > - **Suíte completa do backend com as vendas ligadas:** 4.969 testes; 4.968 passaram. O que falhou, `test_stock_count_foundation.py::test_the_public_contract_exposes_no_model`, não tem relação com a chave: repetia à mão a lista do contrato, que cresceu nas Stock-Count 70 e 71. Agora ele só confere que nenhum model sai no contrato; os nomes são do `test_architecture.py`. Rodado de novo o arquivo dele: verde.
 > - **Casos 36 e 37** são um teste só, `test_as_it_goes_live`. Com a chave desligada nos arquivos que têm os dois lados, só ele falha, como deve: ele confere a constante de verdade.
-> - **Navegador:** os 12 fluxos conferidos na pilha local, em 1280 px, e os de V8 também em 390 px. O V1 é na finalização, não na validação: a pergunta do dia fica em "Finalizar contagem".
-> - **A decisão D segue em aberto** e não bloqueia esta spec: nenhuma das opções muda o código. O V12 mostrou o problema ("Vendas" maior que o CMV e "Não explicado" negativo) e a saída recomendada: cancelar e lançar de novo acerta os dois.
+> - **Navegador:** V1 a V11 conferidos na pilha local, em 1280 px, e os de V8 também em 390 px. O V1 é na finalização, não na validação: a pergunta do dia fica em "Finalizar contagem".
+> - **Decisão D fechada pelo usuário:** nada a fazer com as vendas antigas (§6.4). O V12 deixou de ser necessário; já tinha rodado quando a resposta chegou a esta sessão.
 
 > **Pré-requisito fora da série:** a Sales 24 do Painel ("uma venda é uma porção", hoje na `feat/dashboard`) precisa estar na `develop` antes de religar. Sem ela, o esperado de pratos com mais de uma porção sai errado, contra a decisão 218. Ver o [roteiro](../../sales/ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md) §1.1.
 
@@ -114,7 +114,7 @@ Com a skill `verify`, no banco local e com contas fictícias. São os fluxos V1 
 | V6 | Dois motivos a mais: "faturamento a confirmar" (produto sem valor num arquivo) e só dias sem vendas no ciclo. Cada um com a ação que resolve |
 | V8 | O relatório tem gráficos e a aba "Ciclo": conferir "Vendas" na composição e o esperado por insumo |
 | V11 (novo) | Prato de 4 porções: vender 1 espera um quarto da ficha no relatório da contagem |
-| V12 (novo) | Um lançamento antigo gravado pela conta anterior, num ciclo com os dois dias confirmados, e o que a decisão D mandar fazer com ele |
+| ~~V12~~ | Saiu com a decisão D: era o lançamento antigo gravado pela conta anterior |
 
 As respostas do Painel com a chave ligada são conferidas por teste (Dashboard 02 a 06). As telas dele são do lote 3.
 
@@ -132,15 +132,7 @@ Num prato de 4 porções e rendimento 1, a venda antiga esperou os insumos de 4.
 
 **O que protege hoje:** ciclo só usa vendas quando o admin confirmou o dia de vendas nas **duas** contagens. Ciclo antigo sem dia confirmado continua sem CMV %, com o motivo. A exceção é o relatório de contagem **parcial**, que não pede confirmação e passa a mostrar o esperado com os lançamentos antigos.
 
-**Decisão D (usuário, em aberto): o que fazer com o item 2.**
-
-| Opção | O que acontece | Custo |
-|-------|----------------|-------|
-| **1. Começar do ciclo atual (recomendada)** | O admin confirma o dia de vendas só da última contagem completa em diante. Entre os lançamentos feitos desde ela, cancela e lança de novo os que têm prato de mais de uma porção | Poucos lançamentos. Os ciclos antigos seguem sem CMV % |
-| 2. Relançar todo o histórico afetado | Os ciclos antigos também passam a ter "Vendas" pela conta nova | Muito trabalho, e o relançamento usa a ficha e o custo **de hoje**, não os do dia: troca um erro por outro |
-| 3. Deixar como está | Nada a fazer | "Vendas" e "Não explicado" errados nos ciclos com esses pratos, sem nenhum aviso |
-
-A recomendada não usa código novo. Nenhuma das três muda esta spec além do V12.
+**Decisão D (usuário, 2026-12-31): nada a fazer com o item 2.** Resposta dele: "Não se preocupa com isso, tá? Porque isso já foi corrigido no sistema e não tem nenhum restaurante hoje que tem esse problema." Fonte: informação do usuário, **não conferida em banco**. Sem relançamento, aviso, migração nem código.
 
 **O que o admin faz, e quando:**
 
@@ -148,13 +140,11 @@ A recomendada não usa código novo. Nenhuma das três muda esta spec além do V
 |--------|--------|
 | Antes da publicação | Em Vendas, comparar o faturamento de cada lançamento com o do relatório do caixa, começando pelos que caem depois da última contagem completa |
 | Antes da publicação | Cancelar o que estiver multiplicado ou incompleto, com a justificativa |
-| Antes da publicação | Anotar os pratos cuja ficha tem mais de uma porção e responder ao aviso "Esta ficha está com N porções" |
 | Antes da publicação | Não confirmar o dia de vendas de contagens antigas |
 | Depois da publicação | Lançar de novo os cancelados, respondendo se o "Valor" é por unidade ou total |
-| Depois da publicação | Fazer o que a decisão D mandar com os lançamentos dos pratos anotados |
 | Por último | Confirmar o dia de vendas da última contagem completa. O primeiro CMV % aparece quando a próxima contagem completa fechar o ciclo |
 
-**Por que relançar só depois:** o lançamento feito antes da publicação ainda usa a conta antiga do consumo. Enquanto um cancelado não é relançado, o ciclo mostra "faltam vendas", nunca um número errado.
+Enquanto um cancelado não é relançado, o ciclo mostra "faltam vendas", nunca um número errado.
 
 **Se alguma contagem antiga já tem o dia confirmado** (a tela existe desde a Stock-Count 61, e a confirmação se corrige, mas não se desfaz), o ciclo dela mostra o CMV % assim que as vendas voltarem. O admin confere também os lançamentos desse ciclo.
 
@@ -177,8 +167,8 @@ As notas de revisão da §8 de cada spec da série já devem ter sido aplicadas 
 - [x] Os casos com a constante desligada continuam passando por `monkeypatch`.
 - [x] `grep -rn "switched off\|while SALES_COMPARISON_ENABLED is off"` só acha o que descreve o desligamento por escolha.
 - [x] `TEST_DB=local` com a chave desligada nos arquivos de teste do Painel e da Contagem que têm os dois lados: verdes, porque cada caso fixa a chave.
-- [ ] A decisão D respondida (em aberto com o usuário; não bloqueia, Revisão 4). A lista de tarefas do admin está na §6.4.
-- [x] Os 12 fluxos da verificação final com a evidência no relatório; o que não deu para verificar fica escrito, com o motivo.
+- [x] A decisão D respondida (nada a fazer) e a lista de tarefas do admin na §6.4.
+- [x] Os fluxos V1 a V11 da verificação final com a evidência no relatório; o que não deu para verificar fica escrito, com o motivo.
 - [x] CMV em R$ dos ciclos de teste igual antes e depois de ligar.
 - [x] `python3 .agent/tools/check_harness.py` sem achados.
 
