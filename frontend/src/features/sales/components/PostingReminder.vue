@@ -4,23 +4,24 @@ import { computed } from 'vue'
 
 import { BaseAlert, BaseButton } from '@/shared/components'
 
+import { FREQUENCY_WORDS } from '../constants'
 import type { SalesStatus } from '../types'
-import { daysAgoLabel, formatDay } from '../utils'
+import { dayMonth, daysAgoLabel } from '../utils'
 
 const { status } = defineProps<{ status: SalesStatus }>()
 // The page navigates: a component never does (frontend rule §2)
 const emit = defineEmits<{ post: [] }>()
 
-// Shown when overdue, and also when nothing was posted yet: then the backend says
-// overdue = false and the screen decides (D3); texts of the frames K01 and K05 (Sales 21)
+// Shown when overdue, and also when nothing was posted yet: then the backend says overdue = false and
+// the screen decides (D3). days_behind already leaves out the days marked as without sales (Sales 40)
 const reminder = computed(() => {
   if (status.posted_until === null) {
-    return { title: 'Nenhuma venda lançada: lance o primeiro período', body: null }
+    return { title: 'Nenhuma venda lançada', body: 'Lance o primeiro período para acompanhar o faturamento.' }
   }
   if (!status.overdue) return null
   return {
-    title: `Última venda lançada ${daysAgoLabel(status.days_behind ?? 0)}`,
-    body: `As vendas estão lançadas até ${formatDay(status.posted_until)}. Sem elas, a contagem não compara o consumo dos insumos de uso direto.`,
+    title: `Vendas lançadas até ${dayMonth(status.posted_until)}, ${daysAgoLabel(status.days_behind ?? 0)}`,
+    body: `Sua frequência é ${FREQUENCY_WORDS[status.rhythm]}. Lance o período que falta.`,
   }
 })
 </script>
@@ -31,7 +32,7 @@ const reminder = computed(() => {
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
       <div class="min-w-0 flex-1">
         <p data-part="reminder-title" class="font-semibold">{{ reminder.title }}</p>
-        <p v-if="reminder.body" class="text-xs text-text-body">{{ reminder.body }}</p>
+        <p class="text-xs text-text-body">{{ reminder.body }}</p>
       </div>
       <BaseButton variant="secondary" size="sm" class="self-start sm:self-auto" @click="emit('post')">Lançar vendas</BaseButton>
     </div>

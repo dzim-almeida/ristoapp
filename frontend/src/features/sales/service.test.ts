@@ -4,7 +4,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { http } from '@/shared/api/client'
 import { configureSession } from '@/shared/api/session'
 
-import { importResult, ITEM_CHOPP, linkOf, manualLine, OVERLAP, pairingProduct, postingDetail, postingsPage, POSTINGS, preview, PRODUCT_OPTIONS } from './fixtures'
+import {
+  importResult,
+  ITEM_CHOPP,
+  linkOf,
+  manualLine,
+  MISSING_DAYS,
+  OVERLAP,
+  pairingProduct,
+  postingDetail,
+  postingsPage,
+  POSTINGS,
+  preview,
+  PRODUCT_OPTIONS,
+  SUMMARY,
+} from './fixtures'
 import { salesService, toListParams } from './service'
 import { toManualLines } from './utils'
 
@@ -23,7 +37,7 @@ describe('salesService', () => {
 
   it('sends the filters of the history as the API names them', async () => {
     // Sales 10 · case 05
-    const query = { search: 'VD', status: 'reversed' as const, source: 'manual' as const, confirmedFrom: '2026-11-01T00:00:00.000Z', page: 2 }
+    const query = { search: 'VD', status: 'reversed' as const, source: 'manual' as const, salesFrom: '2026-11-01', salesTo: '2026-11-30', page: 2 }
     mock.onGet('/sales/postings').reply(200, { success: true, ...postingsPage(POSTINGS) })
 
     const page = await salesService.listPostings(query)
@@ -32,12 +46,27 @@ describe('salesService', () => {
       status: 'reversed',
       source: 'manual',
       search: 'VD',
-      confirmed_from: '2026-11-01T00:00:00.000Z',
+      sales_from: '2026-11-01',
+      sales_to: '2026-11-30',
       page: 2,
       page_size: 20,
     })
     expect(page.data).toHaveLength(5)
-    expect(toListParams({ search: '', status: null, source: null, confirmedFrom: null, page: 1 })).toEqual({ page: 1, page_size: 20 })
+    expect(toListParams({ search: '', status: null, source: null, salesFrom: null, salesTo: null, page: 1 })).toEqual({ page: 1, page_size: 20 })
+  })
+
+  it('reads the cards of a range of sales days and the missing days', async () => {
+    // Sales 41 · case 03
+    mock.onGet('/sales/postings/summary').reply(200, { success: true, data: SUMMARY })
+    mock.onGet('/sales/missing-days').reply(200, { success: true, data: MISSING_DAYS })
+
+    await salesService.getPostingsSummary({ from: '2026-11-01', to: '2026-11-30' })
+    await salesService.getPostingsSummary({ from: null, to: null })
+    const missing = await salesService.getMissingDays()
+
+    expect(mock.history.get[0]!.params).toEqual({ sales_from: '2026-11-01', sales_to: '2026-11-30' })
+    expect(mock.history.get[1]!.params).toEqual({})
+    expect(missing).toEqual(MISSING_DAYS)
   })
 
   it('reads the status and saves the rhythm', async () => {

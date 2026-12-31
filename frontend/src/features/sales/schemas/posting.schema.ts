@@ -33,13 +33,22 @@ export const postingListSchema = z.object({
   value_pending: z.boolean().default(false),
 })
 
-/** PostingsSummaryOut: the three cards of the K01. */
+/** PostingsSummaryOut: the four cards of one range of sales days (Sales 39). */
 export const postingsSummarySchema = z.object({
-  month_postings: z.number().int().nonnegative(),
-  last_period_start: daySchema.nullable(),
-  last_period_end: daySchema.nullable(),
   consumption_value: decimalTextSchema,
-  last_revenue_percent: decimalTextSchema.nullable(),
+  postings: z.number().int().nonnegative(),
+  /** null: no posting of the range has revenue. */
+  total_revenue: decimalTextSchema.nullable(),
+  covered_percent: decimalTextSchema.nullable(),
+  postings_without_value: z.number().int().nonnegative(),
+  postings_value_pending: z.number().int().nonnegative(),
+})
+
+/** MissingDaysOut: the days without sales nor mark inside what was posted (Sales 40). */
+export const missingDaysSchema = z.object({
+  since: daySchema.nullable(),
+  ranges: z.array(z.object({ start: daySchema, end: daySchema, days: z.number().int().positive() })),
+  total_days: z.number().int().nonnegative(),
 })
 
 /** SalesStatusOut (Sales 09): how far the sales are posted. */

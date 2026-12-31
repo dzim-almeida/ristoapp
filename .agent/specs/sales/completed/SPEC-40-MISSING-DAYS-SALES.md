@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração |
 | Dependências | [Sales 33](./SPEC-33-OPERATIONAL-DAY-SALES.md), [Sales 26](./SPEC-26-CLOSED-DAYS-SALES.md) |
-| Bloqueia     | [Sales 41](../SPEC-41-FRONT-HISTORY-SALES.md) |
+| Bloqueia     | [Sales 41](./SPEC-41-FRONT-HISTORY-SALES.md) |
 | Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **264, 265**, 269; fato F6; decisões 212 e 227 |
 
 > **Revisão 1 (2026-12-31), implementação.** (1) `SalesWindow` também passou para `coverage_days`, junto de `runs` (a leitura do CMV o importa de lá; `public.py` não mudou). (2) `missing_days` responde vazio se os lançamentos forem todos cancelados entre a primeira consulta e a segunda. (3) O caso 13 ficou em `test_sales_missing_days_concurrency.py` (sessões reais); sem a trava dos dias ele falha. (4) A suíte completa fica para o fim do grupo C ([roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md) §4).

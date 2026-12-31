@@ -5,20 +5,26 @@ import { computed, ref, watch } from 'vue'
 import { BaseAlert, BaseButton, BaseDateRangePicker, BaseDialog, BaseField, BaseSkeleton, type DateRange } from '@/shared/components'
 
 import { useClosedDays } from '../composables/useClosedDays'
-import { CLOSED_DAYS_FAILED } from '../constants'
-import { formatDay, formatWeekday } from '../utils'
+import { CLOSED_DAYS_FAILED, CLOSED_DAYS_LIMIT, CLOSED_DAYS_MARK_MAX } from '../constants'
+import { addDays, formatDay, formatWeekday } from '../utils'
 
 /** The days without sales: the list of the last year, marking and unmarking (Sales 29 §8.4). */
 const open = defineModel<boolean>('open', { required: true })
+
+/** A range to mark, when the dialog opens from the missing days or a link (Sales 41 §8.2). */
+const { initialRange = null } = defineProps<{ initialRange?: DateRange | null }>()
 
 const { today, query, saving, fieldError, saveError, mark, unmark, reset } = useClosedDays(open)
 
 const empty: DateRange = { start: null, end: null }
 const range = ref<DateRange>(empty)
+/** The range asked for was longer than one marking takes. */
+const limited = ref(false)
 const newestFirst = computed(() => [...(query.data.value ?? [])].reverse())
 
 function choose(next: DateRange): void {
   range.value = next
+  limited.value = false
   reset()
 }
 
@@ -28,18 +34,30 @@ async function save(): Promise<void> {
   if (await mark(start, end)) range.value = empty
 }
 
-watch(open, (isOpen) => {
-  if (isOpen) return
-  range.value = empty
-  reset()
-})
+watch(
+  open,
+  (isOpen) => {
+    limited.value = false
+    if (!isOpen) {
+      range.value = empty
+      reset()
+      return
+    }
+    const { start, end } = initialRange ?? empty
+    if (!start || !end) return
+    const last = addDays(start, CLOSED_DAYS_MARK_MAX - 1)
+    limited.value = end > last
+    range.value = { start, end: limited.value ? last : end }
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
   <BaseDialog
     v-model:open="open"
     title="Dias sem vendas"
-    description="Marque os dias em que o restaurante não vendeu. Eles contam como lançados, com faturamento zero, no CMV %."
+    description="Marque os dias em que o restaurante não vendeu. Eles contam como lançados, com faturamento zero."
     :icon="CalendarOff"
     icon-tone="neutral"
     size="md"
@@ -59,6 +77,7 @@ watch(open, (isOpen) => {
       <!-- Aligned with the field, under its label -->
       <BaseButton type="submit" class="sm:mt-6" :disabled="!range.start || !range.end" :loading="saving">Marcar</BaseButton>
     </form>
+    <p v-if="limited" data-part="limit" role="status" class="text-xs text-text-muted">{{ CLOSED_DAYS_LIMIT }}</p>
     <BaseAlert v-if="saveError" tone="danger" live data-part="save-error">{{ saveError }}</BaseAlert>
 
     <div v-if="query.isPending.value" role="status" aria-label="Carregando os dias sem vendas" class="flex flex-col gap-3">

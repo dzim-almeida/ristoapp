@@ -6,6 +6,7 @@ import type {
   PostingPeriod,
   PostingsQuery,
   Rhythm,
+  SalesRange,
 } from './types'
 
 // --- routes (Sales 10 §5) ------------------------------------------------------------------------
@@ -34,7 +35,8 @@ export const OPEN_CLOSED_DAYS = 'dias-sem-vendas'
 export const salesKeys = {
   all: ['sales'] as const,
   list: (query: PostingsQuery) => ['sales', 'postings', 'list', query] as const,
-  summary: (confirmedFrom: string | null) => ['sales', 'postings', 'summary', confirmedFrom] as const,
+  summary: (range: SalesRange) => ['sales', 'postings', 'summary', range] as const,
+  missingDays: ['sales', 'missing-days'] as const,
   status: ['sales', 'status'] as const,
   settings: ['sales', 'settings'] as const,
   periodCheck: (period: PostingPeriod | null) => ['sales', 'period-check', period] as const,
@@ -63,33 +65,27 @@ export const SOURCE_OPTIONS: SelectOption[] = [
   { value: 'manual', label: 'Registro manual' },
 ]
 
+/** The days of the sales, not the day they were posted (decision 261). */
 export const PERIOD_OPTIONS: { value: PeriodPreset | null; label: string }[] = [
-  { value: null, label: 'Todo o período' },
-  { value: 'mes', label: 'Este mês' },
-  { value: '30-dias', label: 'Últimos 30 dias' },
-  { value: '90-dias', label: 'Últimos 90 dias' },
+  { value: null, label: 'Vendas de todas as datas' },
+  { value: 'mes', label: 'Vendas deste mês' },
+  { value: 'mes-passado', label: 'Vendas do mês passado' },
+  { value: '30-dias', label: 'Vendas dos últimos 30 dias' },
+  { value: '90-dias', label: 'Vendas dos últimos 90 dias' },
 ]
 
-// --- rhythm (Sales 09; decision 30) ----------------------------------------------------------------
+// --- rhythm (Sales 09; decision 30), "frequência" on screen ----------------------------------------
 
-/**
- * "Avisa depois de N dias": the rhythm days plus the tolerance of the backend (1+1, 7+2, 30+5).
- * The colors say the risk of a stale balance: green, amber, red (user review 2026-11-20).
- */
-export const RHYTHM_OPTIONS: {
-  value: Rhythm
-  label: string
-  description: string
-  warnAfterDays: number
-  cardTone: 'success' | 'amber' | 'brand'
-  badgeTone: 'success' | 'amber' | 'danger'
-}[] = [
-  { value: 'daily', label: 'Diário', description: 'Lanço as vendas todo dia', warnAfterDays: 2, cardTone: 'success', badgeTone: 'success' },
-  { value: 'weekly', label: 'Semanal', description: 'Lanço as vendas toda semana', warnAfterDays: 9, cardTone: 'amber', badgeTone: 'amber' },
-  { value: 'monthly', label: 'Mensal', description: 'Lanço as vendas todo mês', warnAfterDays: 35, cardTone: 'brand', badgeTone: 'danger' },
+/** "Avisa depois de N dias": the rhythm days plus the tolerance of the backend (1+1, 7+2, 30+5). */
+export const RHYTHM_OPTIONS: { value: Rhythm; label: string; description: string; warnAfterDays: number }[] = [
+  { value: 'daily', label: 'Diária', description: 'Lanço as vendas todo dia', warnAfterDays: 2 },
+  { value: 'weekly', label: 'Semanal', description: 'Lanço as vendas toda semana', warnAfterDays: 9 },
+  { value: 'monthly', label: 'Mensal', description: 'Lanço as vendas todo mês', warnAfterDays: 35 },
 ]
 
-export const RHYTHM_LABELS: Record<Rhythm, string> = { daily: 'Diário', weekly: 'Semanal', monthly: 'Mensal' }
+export const RHYTHM_LABELS: Record<Rhythm, string> = { daily: 'Diária', weekly: 'Semanal', monthly: 'Mensal' }
+/** "Sua frequência é semanal." */
+export const FREQUENCY_WORDS: Record<Rhythm, string> = { daily: 'diária', weekly: 'semanal', monthly: 'mensal' }
 
 // --- upload (Sales 11) ----------------------------------------------------------------------------
 
@@ -161,13 +157,17 @@ export const KIND_OPTIONS: SelectOption[] = [
 
 export const REVERSE_FAILED = 'Não foi possível cancelar o lançamento. Nada foi alterado.'
 export const ALREADY_REVERSED = 'Este lançamento já foi cancelado.'
-export const SHORTFALLS_GONE = 'As divergências não existem mais: as vendas só comparam com a contagem.'
-export const POSTINGS_EMPTY = 'Nenhum lançamento ainda. Lance as vendas do caixa para a contagem comparar o consumo.'
+export const SHORTFALLS_GONE = 'As divergências não existem mais: as vendas não mudam o estoque.'
 
 // --- days without sales and repeated periods (Sales 29) --------------------------------------------
 
 /** The list shows the last year, both ends counted: the most the API returns at once. */
 export const CLOSED_DAYS_SHOWN_DAYS = 366
+/** The most one marking takes (Sales 26); a longer range fills the first ones. */
+export const CLOSED_DAYS_MARK_MAX = 31
+export const CLOSED_DAYS_LIMIT = `Marque no máximo ${CLOSED_DAYS_MARK_MAX} dias por vez.`
+/** Ranges of missing days shown before "Ver todos" (Sales 41 §8.2). */
+export const MISSING_RANGES_SHOWN = 3
 export const CLOSED_DAYS_FAILED = 'Não foi possível carregar os dias sem vendas.'
 export const CLOSED_DAYS_SAVE_FAILED = 'Não foi possível salvar. Tente de novo.'
 export const OVERLAP_CHANGED = 'Um dos lançamentos repetidos mudou. Calcule a conferência de novo.'

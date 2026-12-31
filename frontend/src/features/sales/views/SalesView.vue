@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { CalendarDays, CalendarOff, Info, Plus } from '@lucide/vue'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BaseTableFooter } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseTableFooter, type DateRange } from '@/shared/components'
 
 import ClosedDaysDialog from '../components/ClosedDaysDialog.vue'
+import MissingDays from '../components/MissingDays.vue'
 import PostingReminder from '../components/PostingReminder.vue'
 import PostingsFilters from '../components/PostingsFilters.vue'
 import PostingsSummaryCards from '../components/PostingsSummaryCards.vue'
@@ -14,12 +15,14 @@ import PostingsTable from '../components/PostingsTable.vue'
 import RhythmDialog from '../components/RhythmDialog.vue'
 import SalesGuidanceCards from '../components/SalesGuidanceCards.vue'
 import ReversePostingDialog, { type CancelTarget } from '../components/ReversePostingDialog.vue'
+import { useMissingDays } from '../composables/useMissingDays'
 import { usePostings } from '../composables/usePostings'
 import { usePostingsFilters } from '../composables/usePostingsFilters'
 import { usePostingsSummary } from '../composables/usePostingsSummary'
 import { useSalesSettings, useSavedRhythm } from '../composables/useSalesSettings'
 import { useSalesStatus } from '../composables/useSalesStatus'
 import {
+  FROM_QUERY,
   NEW_POSTING_ROUTE_NAME,
   NOTICE_QUERY,
   OPEN_CLOSED_DAYS,
@@ -29,27 +32,32 @@ import {
   RHYTHM_LABELS,
   SHORTFALLS_GONE,
   SHORTFALLS_NOTICE,
+  TO_QUERY,
 } from '../constants'
-import type { PostingDetail, PostingListEntry, PostingsQuery, Rhythm } from '../types'
-import { periodStart } from '../utils'
+import { daySchema } from '../schemas/posting.schema'
+import type { MissingRange, PostingDetail, PostingListEntry, PostingsQuery, Rhythm } from '../types'
+import { operationalToday, rangeTitle, salesRange } from '../utils'
 
 const router = useRouter()
 const route = useRoute()
 const { filters, searchText, hasActiveFilters, applySearch, setStatus, setSource, setPeriod, setPage, clear } =
   usePostingsFilters()
 
-// The period becomes its first instant when the filter changes (UTC, Sales 10 §8)
-const confirmedFrom = computed(() => periodStart(filters.value.period, new Date()))
+// The sales days of the filter, counted from the operational day (Sales 41 §7)
+const range = computed(() => salesRange(filters.value.period, operationalToday(new Date())))
 const query = computed<PostingsQuery>(() => ({
   search: filters.value.search,
   status: filters.value.status,
   source: filters.value.source,
-  confirmedFrom: confirmedFrom.value,
+  salesFrom: range.value.from,
+  salesTo: range.value.to,
   page: filters.value.page,
 }))
 
 const postings = usePostings(query)
-const summary = usePostingsSummary(confirmedFrom)
+const summary = usePostingsSummary(range)
+const cardsTitle = computed(() => rangeTitle(filters.value.period, range.value))
+const missing = useMissingDays()
 const status = useSalesStatus()
 const settings = useSalesSettings()
 
@@ -74,6 +82,9 @@ const canPost = computed(() => router.hasRoute(NEW_POSTING_ROUTE_NAME))
 function newPosting(): void {
   if (canPost.value) void router.push({ name: NEW_POSTING_ROUTE_NAME })
 }
+function postRange({ start, end }: MissingRange): void {
+  if (canPost.value) void router.push({ name: NEW_POSTING_ROUTE_NAME, query: { [FROM_QUERY]: start, [TO_QUERY]: end } })
+}
 function openPosting(posting: PostingListEntry): void {
   void router.push({ name: POSTING_ROUTE_NAME, params: { postingId: posting.id } })
 }
@@ -83,16 +94,50 @@ type Notice = { text: string; tone: 'success' | 'info'; part: string }
 const notice = ref<Notice | null>(null)
 
 const closedDaysOpen = ref(false)
+/** The range the dialog of the days without sales opens with (the missing days, or `?de=&ate=`). */
+const daysToMark = ref<DateRange | null>(null)
+
+/** A range of the URL, only when both days are valid and in order. */
+function queryRange(): DateRange | null {
+  const start = daySchema.safeParse(route.query[FROM_QUERY])
+  const end = daySchema.safeParse(route.query[TO_QUERY])
+  return start.success && end.success && start.data <= end.data ? { start: start.data, end: end.data } : null
+}
+
+function openClosedDays(): void {
+  daysToMark.value = null
+  closedDaysOpen.value = true
+}
+
+// --- marking from the missing days: the focus comes back to the line, or to the titles ----------
+const title = useTemplateRef<HTMLElement>('pageTitle')
+const missingDays = useTemplateRef<InstanceType<typeof MissingDays>>('missingDaysBlock')
+let markedFrom: string | null = null
+
+function askMark(missingRange: MissingRange): void {
+  daysToMark.value = { start: missingRange.start, end: missingRange.end }
+  markedFrom = missingRange.start
+  closedDaysOpen.value = true
+}
+
+watch(closedDaysOpen, (open) => {
+  if (open || markedFrom === null) return
+  missingDays.value?.restoreFocus(markedFrom, title.value)
+  markedFrom = null
+})
 
 // An old shortfalls link (Sales 21 D3): say why, once. A link to the days without sales (Sales 29 §5)
-// opens their dialog. Both leave the URL clean
+// opens their dialog, with the range of `?de=&ate=` when given. Both leave the URL clean
 onMounted(() => {
   const gone = route.query[NOTICE_QUERY] === SHORTFALLS_NOTICE
   const days = route.query[OPEN_QUERY] === OPEN_CLOSED_DAYS
   if (!gone && !days) return
   if (gone) notice.value = { text: SHORTFALLS_GONE, tone: 'info', part: 'shortfalls-gone' }
-  closedDaysOpen.value = days
-  const { [NOTICE_QUERY]: _notice, [OPEN_QUERY]: _open, ...rest } = route.query
+  if (days) {
+    daysToMark.value = queryRange()
+    closedDaysOpen.value = true
+  }
+  const { [NOTICE_QUERY]: _notice, [OPEN_QUERY]: _open, [FROM_QUERY]: _from, [TO_QUERY]: _to, ...rest } = route.query
   void router.replace({ query: rest })
 })
 
@@ -124,7 +169,7 @@ function openRhythm(): void {
 async function saveRhythm(next: Rhythm): Promise<void> {
   if (!(await settings.save(next))) return
   rhythmOpen.value = false
-  notice.value = { text: 'Ritmo atualizado.', tone: 'success', part: 'notice' }
+  notice.value = { text: 'Frequência atualizada.', tone: 'success', part: 'notice' }
 }
 </script>
 
@@ -132,19 +177,21 @@ async function saveRhythm(next: Rhythm): Promise<void> {
   <section aria-labelledby="sales-title" class="flex flex-col gap-6">
     <header class="flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h1 id="sales-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Vendas</h1>
+        <h1 id="sales-title" ref="pageTitle" tabindex="-1" class="mt-1 text-2xl font-bold tracking-tight text-text focus-visible:outline-none">
+          Vendas
+        </h1>
         <p class="mt-1 max-w-2xl text-sm text-text-muted">
-          Lance as vendas do caixa. Elas não baixam o estoque: a contagem compara o consumo real com o esperado por elas.
+          Lance as vendas do caixa para acompanhar o faturamento e o consumo esperado pelas fichas. O estoque não muda.
         </p>
       </div>
       <div data-part="header-actions" class="flex flex-wrap gap-3">
         <BaseButton variant="secondary" :leading-icon="CalendarDays" class="w-full sm:w-auto" @click="openRhythm">
-          Ritmo: {{ RHYTHM_LABELS[rhythm] }}
+          Frequência: {{ RHYTHM_LABELS[rhythm] }}
         </BaseButton>
-        <BaseButton variant="secondary" :leading-icon="CalendarOff" class="w-full sm:w-auto" @click="closedDaysOpen = true">
+        <BaseButton variant="secondary" :leading-icon="CalendarOff" class="w-full sm:w-auto" @click="openClosedDays">
           Dias sem vendas
         </BaseButton>
-        <BaseButton v-if="canPost" :leading-icon="Plus" class="w-full sm:w-auto" @click="newPosting">Novo Lançamento</BaseButton>
+        <BaseButton v-if="canPost" :leading-icon="Plus" class="w-full sm:w-auto" @click="newPosting">Lançar vendas</BaseButton>
       </div>
     </header>
 
@@ -159,7 +206,22 @@ async function saveRhythm(next: Rhythm): Promise<void> {
     </BaseAlert>
     <PostingReminder v-if="status.data.value" :status="status.data.value" @post="newPosting" />
 
-    <PostingsSummaryCards :summary="summary.data.value ?? null" :loading="summary.isPending.value" :error="summary.isError.value" />
+    <MissingDays
+      v-if="missing.data.value && !missing.isError.value"
+      ref="missingDaysBlock"
+      :missing="missing.data.value"
+      :can-post="canPost"
+      @post="postRange"
+      @mark="askMark"
+    />
+
+    <PostingsSummaryCards
+      :summary="summary.data.value ?? null"
+      :loading="summary.isPending.value"
+      :error="summary.isError.value"
+      :title="cardsTitle"
+      :filtered="filters.period !== null"
+    />
 
     <div class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
       <h2 class="sr-only">Lançamentos</h2>
@@ -201,7 +263,7 @@ async function saveRhythm(next: Rhythm): Promise<void> {
     <SalesGuidanceCards />
 
     <ReversePostingDialog v-if="cancelling" v-model:open="cancelOpen" :posting="cancelling" @reversed="cancelled" @gone="cancelGone" />
-    <ClosedDaysDialog v-model:open="closedDaysOpen" />
+    <ClosedDaysDialog v-model:open="closedDaysOpen" :initial-range="daysToMark" />
     <RhythmDialog v-model:open="rhythmOpen" :rhythm="rhythm" :saving="settings.saving.value" :error="settings.error.value" @save="saveRhythm" />
   </section>
 </template>

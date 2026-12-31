@@ -23,7 +23,7 @@ export const postingsQuerySchema = z.object({
     .default(''),
   situacao: z.enum(['confirmado', 'cancelado', 'estornado']).nullable().catch(null).default(null),
   origem: z.enum(['arquivo', 'manual']).nullable().catch(null).default(null),
-  periodo: z.enum(['mes', '30-dias', '90-dias']).nullable().catch(null).default(null),
+  periodo: z.enum(['mes', 'mes-passado', '30-dias', '90-dias']).nullable().catch(null).default(null),
   pagina: z.coerce.number().int().min(1).catch(1).default(1),
 })
 

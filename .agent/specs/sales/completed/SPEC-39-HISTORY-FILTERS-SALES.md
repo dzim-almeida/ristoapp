@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração |
 | Dependências | [Sales 31](./SPEC-31-INCOMPLETE-REVENUE-SALES.md), [Sales 33](./SPEC-33-OPERATIONAL-DAY-SALES.md) |
-| Bloqueia     | [Sales 41](../SPEC-41-FRONT-HISTORY-SALES.md) |
+| Bloqueia     | [Sales 41](./SPEC-41-FRONT-HISTORY-SALES.md) |
 | Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **258, 261 a 263**, 269 |
 
 > **Revisão 1 (2026-12-31), implementação.** (1) `month_postings`, o último período e a cobertura do último seguem como antes; os cartões novos saem de uma consulta só (`postings_figures`), e `consumption_value` usa a mesma consulta, menos quando só os parâmetros antigos (`confirmed_from`/`confirmed_to`) vêm. (2) Intervalo invertido usa a mensagem do período ("O fim do período deve ser depois do início."), em `sales_to`, na lista e no resumo. (3) Medido no banco local, 400 lançamentos × 170 produtos: busca em 220 a 240 ms. (4) A suíte completa fica para o fim do grupo C ([roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md) §4).

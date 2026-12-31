@@ -21,6 +21,7 @@ import type {
   PreviewItem,
   ProductRowInput,
   RecipeOption,
+  SalesRange,
   StockUnit,
 } from './types'
 
@@ -84,13 +85,35 @@ export function daysAgoLabel(days: number): string {
   return `há ${plural(days, 'dia', 'dias')}`
 }
 
-/** First instant of a period of the filter, in UTC (Sales 10 §8); null = the whole history. */
-export function periodStart(preset: PeriodPreset | null, now: Date): string | null {
-  if (preset === null) return null
-  if (preset === 'mes') return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
-  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
-  const days = preset === '30-dias' ? 30 : 90
-  return new Date(today - days * DAY_MS).toISOString()
+/** The sales days of a period of the filter; `today` is the operational one (Sales 41 §7). */
+export function salesRange(preset: PeriodPreset | null, today: string): SalesRange {
+  if (preset === null) return { from: null, to: null }
+  if (preset === '30-dias') return { from: addDays(today, -29), to: today }
+  if (preset === '90-dias') return { from: addDays(today, -89), to: today }
+  const firstOfMonth = `${today.slice(0, 7)}-01`
+  if (preset === 'mes') return { from: firstOfMonth, to: today }
+  const lastOfPrevious = addDays(firstOfMonth, -1)
+  return { from: `${lastOfPrevious.slice(0, 7)}-01`, to: lastOfPrevious }
+}
+
+const MONTHS = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+]
+
+/** The title of the cards: which sales they speak of (decision 262). */
+export function rangeTitle(preset: PeriodPreset | null, range: SalesRange): string {
+  if (!range.from || !range.to) return 'Todas as vendas lançadas'
+  if (preset === 'mes' || preset === 'mes-passado') {
+    const { year, month } = dayParts(range.from)
+    return `Vendas de ${MONTHS[Number(month) - 1]}/${year}`
+  }
+  return `Vendas de ${formatPeriod(range.from, range.to)}`
+}
+
+/** "03/12 a 05/12", or "Ter 08/12" for one day: a range of missing days. */
+export function missingRangeLabel({ start, end }: { start: string; end: string }): string {
+  return start === end ? `${formatWeekday(start)} ${dayMonth(start)}` : `${dayMonth(start)} a ${dayMonth(end)}`
 }
 
 // --- upload and period (Sales 11) ----------------------------------------------------------------

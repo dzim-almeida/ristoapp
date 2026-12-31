@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-12-13: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Sales 41: histórico pelo faturamento do período, com os dias que faltam (frontend)
+**Módulos afetados:** sales (frontend). Sem frame no Figma. Verificação no navegador pendente.
+### Adicionado
+- Bloco dos dias faltantes, com "Lançar" e "Marcar sem vendas" em cada intervalo; o diálogo dos dias sem vendas abre preenchido (também por `?abrir=dias-sem-vendas&de=&ate=`).
+- Período "Mês passado"; quatro cartões do mesmo recorte, com o título dele; lista em cartões no celular.
+### Alterado
+- O filtro de período é o das datas das vendas; a coluna "Insumos" saiu; "Novo Lançamento" virou "Lançar vendas", e "Ritmo" virou "Frequência", em tons neutros. Textos sem a promessa da comparação com a contagem.
+
 ## 2026-12-31 — Sales 40: dias faltantes e atraso que desconta os dias sem vendas (backend)
 **Módulos afetados:** sales (backend). Sem migração.
 ### Adicionado

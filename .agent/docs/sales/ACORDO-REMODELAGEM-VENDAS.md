@@ -179,7 +179,7 @@ Branch `feat/sales-remodel`. Ordem, cuidados, deploy e verificação no [roteiro
 | B7 | [Sales 38](../../specs/sales/completed/SPEC-38-FRONT-POSTING-RESULT-SALES.md) | Frontend | O resultado na página | 247 | B6 |
 | C1 | [Sales 39](../../specs/sales/completed/SPEC-39-HISTORY-FILTERS-SALES.md) | Backend | Filtro pela data das vendas, cartões, busca | 258, 261 a 263 | A2, B1 |
 | C2 | [Sales 40](../../specs/sales/completed/SPEC-40-MISSING-DAYS-SALES.md) | Backend | Dias faltantes e atraso | 264, 265 | B1 |
-| C3 | [Sales 41](../../specs/sales/SPEC-41-FRONT-HISTORY-SALES.md) | Frontend | Histórico | 256 a 259, 261 a 264 | C1, C2, B6 |
+| C3 | [Sales 41](../../specs/sales/completed/SPEC-41-FRONT-HISTORY-SALES.md) | Frontend | Histórico | 256 a 259, 261 a 264 | C1, C2, B6 |
 | C4 | [Sales 42](../../specs/sales/SPEC-42-FRONT-POSTING-DETAIL-SALES.md) | Frontend | Detalhe e cancelamento | 254, 256 a 260 | B5 |
 | C5 | [Sales 43](../../specs/sales/SPEC-43-CLEANUP-SALES.md) | Frontend, script e docs | Restos da baixa de estoque | 266 a 268 | — |
 

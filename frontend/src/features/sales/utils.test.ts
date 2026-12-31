@@ -20,7 +20,8 @@ import {
   formatPeriod,
   formatShortPeriod,
   originLabel,
-  periodStart,
+  rangeTitle,
+  salesRange,
   isAdded,
   optionSubtitle,
   toManualLines,
@@ -75,13 +76,28 @@ describe('sales utils', () => {
     expect(daysAgoLabel(9)).toBe('há 9 dias')
   })
 
-  it('turns a period of the filter into its first instant, in UTC', () => {
-    const now = new Date('2026-11-19T15:30:00Z')
+  it('turns each option of the period filter into the sales days it covers', () => {
+    // Sales 41 · case 01
+    const today = '2026-12-31'
+    expect(salesRange(null, today)).toEqual({ from: null, to: null })
+    expect(salesRange('mes', today)).toEqual({ from: '2026-12-01', to: today })
+    expect(salesRange('mes-passado', today)).toEqual({ from: '2026-11-01', to: '2026-11-30' })
+    expect(salesRange('30-dias', today)).toEqual({ from: '2026-12-02', to: today })
+    expect(salesRange('90-dias', today)).toEqual({ from: '2026-10-03', to: today })
+    // January: the month before is of the year before
+    expect(salesRange('mes-passado', '2027-01-05')).toEqual({ from: '2026-12-01', to: '2026-12-31' })
+    // 1 a.m. of the 1st is still the last day of the month before (operational day)
+    const earlyHours = operationalToday(new Date('2026-12-01T01:00:00-03:00'))
+    expect(salesRange('mes', earlyHours)).toEqual({ from: '2026-11-01', to: '2026-11-30' })
+  })
 
-    expect(periodStart(null, now)).toBeNull()
-    expect(periodStart('mes', now)).toBe('2026-11-01T00:00:00.000Z')
-    expect(periodStart('30-dias', now)).toBe('2026-10-20T00:00:00.000Z')
-    expect(periodStart('90-dias', now)).toBe('2026-08-21T00:00:00.000Z')
+  it('names the range the cards speak of', () => {
+    // Sales 41 · case 07
+    expect(rangeTitle(null, { from: null, to: null })).toBe('Todas as vendas lançadas')
+    expect(rangeTitle('mes', { from: '2026-12-01', to: '2026-12-31' })).toBe('Vendas de dezembro/2026')
+    expect(rangeTitle('mes-passado', { from: '2026-11-01', to: '2026-11-30' })).toBe('Vendas de novembro/2026')
+    expect(rangeTitle('30-dias', { from: '2026-12-02', to: '2026-12-31' })).toBe('Vendas de 02/12 a 31/12/2026')
+    expect(rangeTitle('90-dias', { from: '2025-11-20', to: '2026-02-17' })).toBe('Vendas de 20/11/2025 a 17/02/2026')
   })
 })
 

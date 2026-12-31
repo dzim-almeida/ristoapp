@@ -2,6 +2,7 @@ import type { z } from 'zod'
 
 import type {
   postingListSchema,
+  missingDaysSchema,
   postingsSummarySchema,
   rhythmSchema,
   salesStatusSchema,
@@ -46,11 +47,19 @@ export type PostingListEntry = z.infer<typeof postingListSchema>
 export type PostingStatus = PostingListEntry['status']
 export type PostingSource = PostingListEntry['source']
 export type PostingsSummary = z.infer<typeof postingsSummarySchema>
+export type MissingDays = z.infer<typeof missingDaysSchema>
+export type MissingRange = MissingDays['ranges'][number]
 export type SalesStatus = z.infer<typeof salesStatusSchema>
 export type SalesSettings = z.infer<typeof settingsSchema>
 
-/** "periodo" of the URL: this month, the last 30 or 90 days (Sales 10 §8). */
-export type PeriodPreset = 'mes' | '30-dias' | '90-dias'
+/** "periodo" of the URL: the sales days of this month, the last one, or the last 30 or 90 days. */
+export type PeriodPreset = 'mes' | 'mes-passado' | '30-dias' | '90-dias'
+
+/** The sales days a preset covers, both ends included; null = no limit (Sales 41 §7). */
+export interface SalesRange {
+  from: string | null
+  to: string | null
+}
 
 /** Filters of the history as kept in the URL. */
 export interface PostingsFilters {
@@ -61,12 +70,14 @@ export interface PostingsFilters {
   page: number
 }
 
-/** What the list asks the API: the period already as the first instant (ISO 8601). */
+/** What the list asks the API. */
 export interface PostingsQuery {
   search: string
   status: PostingStatus | null
   source: PostingSource | null
-  confirmedFrom: string | null
+  /** Sales days, both ends included (Sales 39). */
+  salesFrom: string | null
+  salesTo: string | null
   page: number
 }
 

@@ -3,6 +3,7 @@ import type {
   ClosedDay,
   ImportResult,
   ManualLine,
+  MissingDays,
   Overlap,
   MissingValue,
   Paginated,
@@ -109,11 +110,22 @@ export function postingsPage(
 }
 
 export const SUMMARY: PostingsSummary = {
-  month_postings: 6,
-  last_period_start: '2026-11-03',
-  last_period_end: '2026-11-09',
   consumption_value: '18432.50',
-  last_revenue_percent: '92.0',
+  postings: 6,
+  total_revenue: '98210.00',
+  covered_percent: '92.0',
+  postings_without_value: 0,
+  postings_value_pending: 0,
+}
+
+/** Two gaps, the newest first, as GET /sales/missing-days (Sales 40). */
+export const MISSING_DAYS: MissingDays = {
+  since: '2026-09-14',
+  ranges: [
+    { start: '2026-11-10', end: '2026-11-10', days: 1 },
+    { start: '2026-10-27', end: '2026-10-29', days: 3 },
+  ],
+  total_days: 4,
 }
 
 export function salesStatus(overrides: Partial<SalesStatus> = {}): SalesStatus {

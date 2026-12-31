@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import { createMemoryHistory, createRouter, type RouteRecordRaw } from 'vue-router'
 
@@ -21,7 +21,18 @@ afterEach(() => {
   wrapper?.unmount()
   wrapper = undefined
   document.body.innerHTML = ''
+  vi.unstubAllGlobals()
 })
+
+/** A phone: the list turns into cards (decision 256). jsdom has no matchMedia of its own. */
+function onPhone(): void {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(max-width: 639px)',
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+}
 
 async function mountTable(props: { postings: PostingListEntry[] } & Record<string, unknown>, { withPostingRoute = false } = {}) {
   const stub = { render: () => null }
@@ -49,7 +60,9 @@ describe('PostingsTable', () => {
     expect(first.get('[data-part="origin"]').text()).toBe('Excel · 169 produtos')
     expect(first.get('[data-part="revenue"]').text()).toBe('R$ 18.478,00')
     expect(first.get('[data-part="coverage"]').text()).toBe('92% com ficha ou revenda')
-    expect(first.get('[data-part="items"]').text()).toBe('48')
+    expect(view.findAll('thead th').map((header) => header.text())).toEqual([
+      'Lançamento', 'Vendas de', 'Faturamento', 'Situação', 'Responsável', 'Ações',
+    ])
     expect(first.find('[data-part="shortfall"]').exists()).toBe(false)
     expect(first.get('[data-part="status"]').text()).toBe('Confirmado')
     expect(first.text()).toContain('Carlos André')
@@ -112,21 +125,48 @@ describe('PostingsTable', () => {
 
   it('tells an empty history, empty filters and a failed load apart', async () => {
     // Sales 10 · case 07
-    const empty = await mountTable({ postings: [] })
+    const empty = await mountTable({ postings: [], canPost: true })
     expect(empty.text()).toContain('Nenhum lançamento ainda.')
+    expect(empty.findAll('button').some((button) => button.text() === 'Lançar vendas')).toBe(true)
     // Sales 21 · case 6
-    expect(empty.text()).toContain('Lance as vendas do caixa para a contagem comparar o consumo.')
+    expect(empty.text()).toContain('Lance as vendas do caixa para começar.')
     empty.unmount()
 
     const filtered = await mountTable({ postings: [], hasFilters: true })
-    expect(filtered.text()).toContain('Nenhum lançamento encontrado com esses filtros.')
+    expect(filtered.text()).toContain('Nenhum lançamento com esses filtros.')
     await filtered.findAll('button').find((button) => button.text() === 'Limpar filtros')!.trigger('click')
     expect(filtered.findComponent(PostingsTable).emitted('clearFilters')).toHaveLength(1)
     filtered.unmount()
 
     const failed = await mountTable({ postings: [], error: 'Não foi possível carregar os lançamentos.' })
     expect(failed.text()).toContain('Não foi possível carregar os lançamentos.')
-    await failed.findAll('button').find((button) => button.text() === 'Tentar novamente')!.trigger('click')
+    await failed.findAll('button').find((button) => button.text() === 'Tentar de novo')!.trigger('click')
     expect(failed.findComponent(PostingsTable).emitted('retry')).toHaveLength(1)
+  })
+
+  it('turns each posting into a card on a phone, with the actions in sight', async () => {
+    // Sales 41 · case 08
+    onPhone()
+    const view = await mountTable({ postings: POSTINGS }, { withPostingRoute: true })
+    const cards = view.findAll('[data-part="card"]')
+
+    expect(view.find('table').exists()).toBe(false)
+    expect(cards).toHaveLength(5)
+    const first = cards[0]!
+    expect(first.get('[data-part="period"]').text()).toBe('03/11 a 09/11/2026')
+    expect(first.get('[data-part="code"]').text()).toBe('VD-2026-007')
+    expect(first.get('[data-part="status"]').text()).toBe('Confirmado')
+    expect(first.get('[data-part="revenue"]').text()).toBe('R$ 18.478,00')
+    expect(first.text()).toContain('Excel · 169 produtos')
+    expect(first.text()).toContain('Carlos André')
+    const actions = (index: number) => cards[index]!.findAll('button').map((button) => button.text())
+    expect(actions(0)).toEqual(['Ver lançamento', 'Cancelar lançamento'])
+    expect(actions(2)).toEqual(['Ver lançamento'])
+
+    await first.findAll('button')[0]!.trigger('click')
+    await first.findAll('button')[1]!.trigger('click')
+    const table = view.findComponent(PostingsTable)
+    expect(table.emitted('open')).toEqual([[POSTINGS[0]]])
+    expect(table.emitted('cancel')).toEqual([[POSTINGS[0]]])
   })
 })

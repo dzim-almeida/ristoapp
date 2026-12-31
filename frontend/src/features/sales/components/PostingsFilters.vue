@@ -32,7 +32,7 @@ const emit = defineEmits<{
         type="search"
         :leading-icon="Search"
         :maxlength="SEARCH_MAX"
-        placeholder="Buscar lançamento..."
+        placeholder="Buscar por código, arquivo ou produto..."
         aria-label="Buscar lançamento"
         clearable
         clear-label="Limpar busca"
@@ -59,9 +59,9 @@ const emit = defineEmits<{
     <BaseSelect
       :model-value="period"
       :options="PERIOD_OPTIONS"
-      label="Filtrar por período"
+      label="Filtrar pela data das vendas"
       :highlighted="period !== null"
-      class="md:w-44"
+      class="md:w-60"
       @update:model-value="emit('update:period', $event as PeriodPreset | null)"
     />
   </BaseFilterBar>

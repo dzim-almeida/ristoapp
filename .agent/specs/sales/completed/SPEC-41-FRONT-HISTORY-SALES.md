@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Sales 37](./completed/SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md), [Sales 39](./completed/SPEC-39-HISTORY-FILTERS-SALES.md), [Sales 40](./completed/SPEC-40-MISSING-DAYS-SALES.md) |
+| Dependências | [Sales 37](./SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md), [Sales 39](./SPEC-39-HISTORY-FILTERS-SALES.md), [Sales 40](./SPEC-40-MISSING-DAYS-SALES.md) |
 | Bloqueia     | — |
-| Referência   | [Acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **256 a 259, 261 a 264**; fato F10. Sem frame no Figma |
+| Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **256 a 259, 261 a 264**; fato F10. Sem frame no Figma |
+
+> **Revisão 1 (2026-12-31), implementação.** (1) As opções do período dizem "Vendas de todas as datas", "Vendas deste mês", "Vendas do mês passado", "Vendas dos últimos 30 dias" e "Vendas dos últimos 90 dias" (contração em português); o campo ficou com 240 px. (2) Os rótulos da frequência são "Diária", "Semanal" e "Mensal", e as mensagens de erro do diálogo falam em "frequência". (3) Havendo lançamentos a confirmar e sem faturamento ao mesmo tempo, o cartão mostra os dois, separados por " · ". (4) Arquivo de apoio a mais: `PostingRevenue.vue`, o faturamento de um lançamento na tabela e no cartão do celular. (5) O foco volta depois da animação do diálogo: à linha, ao título do bloco ou, se o bloco sumiu, ao título da página. (6) A story passou a usar os espaçamentos do `MainLayout` e a registrar as rotas de lançar e de detalhe; larguras (1280, 768 e 390 px) e axe conferidos nela com Playwright: tabela sem rolagem em 1280, rolagem dentro do cartão em 768, cartões em 390. (7) Navegador (V10 a V13) na sessão corretiva de UX; suíte completa no fim do grupo C ([roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md) §4).
 
 ---
 
@@ -140,12 +142,12 @@ Título da seção dos cartões ligado por `aria-labelledby`; mudança do recort
 
 ## 12. Critérios de aceite
 
-- [ ] Cartões e lista mudam juntos ao trocar o período, e a seção diz qual é.
-- [ ] Marcar ou lançar um intervalo tira a linha sem recarregar.
-- [ ] Endereços salvos com `periodo=mes`, `situacao=estornado` e `aviso=divergencias` continuam abrindo.
-- [ ] `grep -rniE "ritmo|receita|contagem compara" frontend/src/features/sales --include=*.vue` não acha texto de tela.
+- [x] Cartões e lista mudam juntos ao trocar o período, e a seção diz qual é.
+- [x] Marcar ou lançar um intervalo tira a linha sem recarregar.
+- [x] Endereços salvos com `periodo=mes`, `situacao=estornado` e `aviso=divergencias` continuam abrindo.
+- [x] `grep -rniE "ritmo|receita|contagem compara" frontend/src/features/sales --include=*.vue` não acha texto de tela.
 - [ ] axe sem violações; `test`, `lint` e `vue-tsc` verdes.
-- [ ] No navegador: V10 a V13 do [roteiro](./ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md).
+- [ ] No navegador: V10 a V13 do [roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md).
 
 ## 13. Casos de teste
 

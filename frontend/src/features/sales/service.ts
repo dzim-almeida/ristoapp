@@ -5,7 +5,7 @@ import { IMPORT_TIMEOUT_MS, POSTINGS_PAGE_SIZE } from './constants'
 import { closedDaysSchema } from './schemas/closed-days.schema'
 import { importResultSchema, periodCheckSchema } from './schemas/import.schema'
 import { acceptedSchema, itemOptionSchema, linkSchema, productOptionsSchema, resolveSchema } from './schemas/pairing.schema'
-import { postingListSchema, postingsSummarySchema, salesStatusSchema, settingsSchema } from './schemas/posting.schema'
+import { missingDaysSchema, postingListSchema, postingsSummarySchema, salesStatusSchema, settingsSchema } from './schemas/posting.schema'
 import { postingDetailSchema, postingSchema, previewSchema } from './schemas/review.schema'
 import type { ReversalPayload } from './schemas/reversal.schema'
 import type {
@@ -18,6 +18,7 @@ import type {
   ColumnMapping,
   ImportResult,
   LinkInput,
+  MissingDays,
   Overlap,
   PairingLink,
   ProductOptions,
@@ -29,6 +30,7 @@ import type {
   PostingsQuery,
   PostingsSummary,
   Rhythm,
+  SalesRange,
   SalesSettings,
   SalesStatus,
 } from './types'
@@ -48,6 +50,12 @@ const previewEnvelope = successEnvelope(previewSchema)
 const postingEnvelope = successEnvelope(postingSchema)
 const postingDetailEnvelope = successEnvelope(postingDetailSchema)
 const closedDaysEnvelope = successEnvelope(closedDaysSchema)
+const missingDaysEnvelope = successEnvelope(missingDaysSchema)
+
+/** The sales days of GET /sales/postings and its summary: only the ends in use. */
+function toRangeParams({ from, to }: SalesRange): Record<string, string> {
+  return { ...(from ? { sales_from: from } : {}), ...(to ? { sales_to: to } : {}) }
+}
 
 /** Parameters of GET /sales/postings (Sales 08 §5): only the filters in use. */
 export function toListParams(query: PostingsQuery): Record<string, string | number> {
@@ -56,7 +64,7 @@ export function toListParams(query: PostingsQuery): Record<string, string | numb
   if (query.source) params.source = query.source
   const search = query.search.trim()
   if (search) params.search = search
-  if (query.confirmedFrom) params.confirmed_from = query.confirmedFrom
+  Object.assign(params, toRangeParams({ from: query.salesFrom, to: query.salesTo }))
   params.page = query.page
   params.page_size = POSTINGS_PAGE_SIZE
   return params
@@ -70,11 +78,16 @@ export const salesService = {
     return { data: parsed.data, meta: parsed.meta }
   },
 
-  /** The cards; the consumption follows the period of the filter, the others do not. */
-  async getPostingsSummary(confirmedFrom: string | null): Promise<PostingsSummary> {
-    const params = confirmedFrom ? { confirmed_from: confirmedFrom } : {}
-    const { data } = await http.get<unknown>('/sales/postings/summary', { params })
+  /** The cards, all of the same range of sales days (decision 262). */
+  async getPostingsSummary(range: SalesRange): Promise<PostingsSummary> {
+    const { data } = await http.get<unknown>('/sales/postings/summary', { params: toRangeParams(range) })
     return summaryEnvelope.parse(data).data
+  },
+
+  /** The days nobody posted nor marked, newest first (Sales 40; only the admin). */
+  async getMissingDays(): Promise<MissingDays> {
+    const { data } = await http.get<unknown>('/sales/missing-days')
+    return missingDaysEnvelope.parse(data).data
   },
 
   async getStatus(): Promise<SalesStatus> {
