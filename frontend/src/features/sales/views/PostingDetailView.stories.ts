@@ -8,7 +8,7 @@ import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { POSTING_ROUTE_NAME, salesKeys, SALES_ROUTE_NAME, SHORTFALLS_ROUTE_NAME, STOCK_ITEM_ROUTE_NAME } from '../constants'
-import { postingDetail } from '../fixtures'
+import { postingDetail, postingProduct } from '../fixtures'
 import type { PostingDetail } from '../types'
 import PostingDetailView from './PostingDetailView.vue'
 
@@ -40,7 +40,8 @@ function useRoutes(): void {
 const meta = {
   title: 'Sales/PostingDetailView',
   component: PostingDetailView,
-  parameters: { layout: 'padded', a11y: { context: 'body', config: { rules: [{ id: 'region', enabled: false }] } } },
+  // 'fullscreen': the paddings of the MainLayout come from the wrapper
+  parameters: { layout: 'fullscreen', a11y: { context: 'body', config: { rules: [{ id: 'region', enabled: false }] } } },
 } satisfies Meta<typeof PostingDetailView>
 
 export default meta
@@ -53,7 +54,7 @@ function screen(posting: () => PostingDetail): Story {
         components: { BaseTooltipProvider },
         setup: useRoutes,
         provide: { [VUE_QUERY_CLIENT]: setup(posting()) },
-        template: '<BaseTooltipProvider><div class="mx-auto max-w-[1024px] bg-app-background p-8"><story /></div></BaseTooltipProvider>',
+        template: '<BaseTooltipProvider><div class="mx-auto max-w-[1280px] bg-app-background p-4 sm:p-6 lg:p-8"><story /></div></BaseTooltipProvider>',
       }),
     ],
   }
@@ -66,6 +67,30 @@ export const Cancelado = screen(() =>
   postingDetail({
     status: 'reversed',
     reversal: { reversed_at: '2026-11-16T10:02:00-03:00', reversed_by_name: 'Marcos Silva', reason: 'Arquivo do dia errado' },
+  }),
+)
+
+/** A whole report: 169 products, some without value and one combo ignored. */
+export const RelatorioCompleto = screen(() =>
+  postingDetail({
+    products: Array.from({ length: 169 }, (_, index) =>
+      postingProduct({
+        position: index + 1,
+        code: String(1000 + index),
+        name: index % 7 === 0 ? `Rodízio de pizzas com borda recheada ${index + 1}` : `Pizza de Calabresa G ${index + 1}`,
+        quantity: index % 11 === 0 ? '6.500' : `${169 - index}.000`,
+        revenue: index % 13 === 0 ? null : `${(169 - index) * 59}.90`,
+        target_kind: index % 17 === 0 ? 'ignore' : 'recipe',
+      }),
+    ),
+  }),
+)
+/** A manual entry: no value per product and no coverage. */
+export const Manual = screen(() =>
+  postingDetail({
+    source: 'manual',
+    file: null,
+    products: postingDetail().products.map((product) => ({ ...product, code: null, unit_price: null, revenue: null })),
   }),
 )
 

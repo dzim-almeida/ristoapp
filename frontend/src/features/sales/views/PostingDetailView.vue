@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { ArrowLeft, Info } from '@lucide/vue'
 import { computed, ref } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { useMediaQuery } from '@vueuse/core'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseEmptyState, BaseSegmentedControl, BaseSkeleton } from '@/shared/components'
 import { formatMoney } from '@/shared/utils/decimal'
 
 import ConsumptionTable from '../components/ConsumptionTable.vue'
@@ -12,12 +13,13 @@ import PendingOverlaps from '../components/PendingOverlaps.vue'
 import PostingHeader from '../components/PostingHeader.vue'
 import PostingResultCards from '../components/PostingResultCards.vue'
 import ReversePostingDialog from '../components/ReversePostingDialog.vue'
+import SoldProductsTable from '../components/SoldProductsTable.vue'
 import { useConfirmOverlap } from '../composables/useConfirmOverlap'
 import { useConfirmValue } from '../composables/useConfirmValue'
 import { usePosting } from '../composables/usePosting'
-import { POSTING_FAILED, POSTING_GONE, SALES_ROUTE_NAME } from '../constants'
+import { POSTING_FAILED, POSTING_GONE, SALES_ROUTE_NAME, TAB_QUERY } from '../constants'
 import type { Overlap } from '../types'
-import { formatDateAt, formatShortPeriod, toConsumptionRows } from '../utils'
+import { formatDateAt, toConsumptionRows } from '../utils'
 
 const route = useRoute()
 const postingId = computed(() => String(route.params.postingId ?? ''))
@@ -29,6 +31,21 @@ const errorText = computed(() => {
   return toApiError(query.error.value).code === 'POSTING_NOT_FOUND' ? POSTING_GONE : POSTING_FAILED
 })
 const notFound = computed(() => errorText.value === POSTING_GONE)
+
+// --- tabs (Sales 42 §5) ------------------------------------------------------------------------------
+const router = useRouter()
+const phone = useMediaQuery('(max-width: 639px)')
+const tab = computed({
+  get: () => (route.query[TAB_QUERY] === 'consumo' ? 'consumo' : 'produtos'),
+  set: (next: string) => {
+    const { [TAB_QUERY]: _tab, ...rest } = route.query
+    void router.replace({ query: next === 'consumo' ? { ...rest, [TAB_QUERY]: next } : rest })
+  },
+})
+const tabs = computed(() => [
+  { value: 'produtos', label: `Produtos vendidos (${posting.value?.products.length ?? 0})` },
+  { value: 'consumo', label: `Consumo esperado (${posting.value?.items.length ?? 0})` },
+])
 
 // --- cancellation (Sales 21) ------------------------------------------------------------------------
 const cancelling = ref(false)
@@ -135,10 +152,8 @@ const reversalText = computed(() => {
         {{ notice.text }}
       </BaseAlert>
       <BaseAlert v-if="reversalText" tone="neutral" data-part="reversed">{{ reversalText }}</BaseAlert>
-      <!-- The frame K03: the sales only compare (Sales 21) -->
       <BaseAlert v-else tone="neutral" :icon="Info" data-part="no-write-off">
-        Este lançamento não baixou nada do estoque. Ele entra na comparação das contagens que cobrem
-        {{ formatShortPeriod(posting.period_start, posting.period_end) }}, como consumo esperado.
+        Este lançamento não mudou o estoque. O consumo esperado é o que as fichas do dia pedem para esses produtos.
       </BaseAlert>
       <template v-if="posting.status === 'confirmed'">
         <PendingOverlaps :posting="posting" :busy="pairs.confirming.value" @confirm="declare" />
@@ -151,19 +166,30 @@ const reversalText = computed(() => {
           </template>
         </BaseAlert>
         <BaseAlert v-if="posting.coverage.revenue.percent === null" tone="neutral" :icon="Info" live data-part="no-value">
-          Este lançamento não tem valor de venda, e por isso o CMV % das contagens desses dias não aparece. Para incluir o valor,
-          cancele e lance de novo.
+          Este lançamento não tem faturamento. Para incluir, cancele e lance de novo com o valor.
         </BaseAlert>
       </template>
       <p v-if="confirmedText" data-part="value-confirmed" class="text-sm text-text-muted">{{ confirmedText }}</p>
       <PostingResultCards :posting="posting" />
-      <ConsumptionTable :rows="consumption" />
+      <div data-part="content-tabs">
+        <BaseSegmentedControl v-model="tab" :options="tabs" legend="Conteúdo do lançamento" tone="brand" wrap :block="phone" />
+      </div>
+      <SoldProductsTable
+        v-if="tab === 'produtos'"
+        :products="posting.products"
+        :items="posting.items"
+        :manual="posting.source === 'manual'"
+      />
+      <ConsumptionTable v-else :rows="consumption" />
       <ReversePostingDialog v-if="cancelTarget" v-model:open="cancelling" :posting="cancelTarget" @reversed="onReversed" @gone="onGone" />
     </template>
 
     <div v-else role="status" aria-label="Carregando o lançamento" class="flex flex-col gap-4">
       <BaseSkeleton width="w-80" height="h-9" />
-      <BaseSkeleton width="w-full" height="h-28" />
+      <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div v-for="card in 4" :key="card" data-part="loading-card"><BaseSkeleton width="w-full" height="h-24" /></div>
+      </div>
+      <div data-part="loading-table"><BaseSkeleton width="w-full" height="h-64" /></div>
     </div>
   </section>
 </template>

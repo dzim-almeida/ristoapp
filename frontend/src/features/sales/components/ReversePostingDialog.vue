@@ -3,7 +3,7 @@ import { CircleX, Info } from '@lucide/vue'
 import { useForm } from '@tanstack/vue-form'
 import { computed, ref, watch } from 'vue'
 
-import { BaseAlert, BaseButton, BaseDialog, BaseField, BaseInput } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseDialog, BaseField, BaseTextarea } from '@/shared/components'
 
 import { useReversePosting, type ReverseFeedback } from '../composables/useReversePosting'
 import { REVERSAL_REASON_MAX, reversalDefaults, reversalSchema, type ReversalFormValues } from '../schemas/reversal.schema'
@@ -100,14 +100,15 @@ watch(open, (isOpen) => {
       <BaseAlert v-if="feedback?.alert" tone="danger" live data-part="reverse-error">{{ feedback.alert }}</BaseAlert>
 
       <BaseAlert tone="neutral" :icon="Info" data-part="effect">
-        O estoque não muda. O lançamento sai da comparação das contagens, inclusive das já validadas, e fica no histórico como
-        "Cancelado".
+        O estoque não muda. O lançamento sai do faturamento e do consumo esperado, e fica no histórico como “Cancelado”.
       </BaseAlert>
 
-      <BaseField label="Justificativa" hint="Obrigatória, de 10 a 400 caracteres." :error="errorOf('reason')" required>
-        <BaseInput
+      <BaseField label="Justificativa" hint="De 10 a 400 caracteres." :error="errorOf('reason')" required>
+        <BaseTextarea
           :model-value="values.reason"
           name="reason"
+          :rows="3"
+          counter
           :maxlength="REVERSAL_REASON_MAX"
           @update:model-value="(value) => edit(String(value ?? ''))"
         />

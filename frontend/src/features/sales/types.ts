@@ -221,6 +221,7 @@ export type ReviewSummary = Preview['summary']
 export type MissingValue = z.infer<typeof missingValueSchema>
 export type Posting = z.infer<typeof postingSchema>
 export type PostingDetail = z.infer<typeof postingDetailSchema>
+export type PostingProduct = PostingDetail['products'][number]
 export type PostingItem = z.infer<typeof postingItemSchema>
 export type StockUnit = z.infer<typeof unitSchema>
 /** The kind of item the review filters by (Sales 21 K02). */

@@ -17,6 +17,7 @@ import type {
   PostingItem,
   PostingListEntry,
   PostingPeriod,
+  PostingProduct,
   PostingRequest,
   PreviewItem,
   ProductRowInput,
@@ -48,13 +49,6 @@ export function formatPeriod(start: string, end: string): string {
   const last = dayParts(end)
   const head = first.year === last.year ? `${first.date}/${first.month}` : formatDay(start)
   return `${head} a ${formatDay(end)}`
-}
-
-/** "03/11 a 09/11": the period of a card, without the year. */
-export function formatShortPeriod(start: string, end: string): string {
-  const first = dayParts(start)
-  const last = dayParts(end)
-  return `${first.date}/${first.month} a ${last.date}/${last.month}`
 }
 
 const pad = (value: number) => String(value).padStart(2, '0')
@@ -435,6 +429,59 @@ export function shareOfTotal(value: string, total: string): string {
 }
 
 export const sumValues = (rows: ConsumptionRow[]) => sumOf(rows.map((row) => row.value), 2)
+
+/** The revenue of the products that have one. */
+export const sumRevenues = (products: { revenue: string | null }[]) =>
+  sumOf(products.flatMap((product) => (product.revenue === null ? [] : [product.revenue])), 2)
+
+// --- sold products of a posting (Sales 42 §7.2) ------------------------------------------------------
+
+/** "313.89" as whole cents, "6.500" as whole thousandths: exact, without float. */
+function scaled(value: string, places: number): bigint {
+  const [integer, fraction = ''] = value.split('.')
+  return BigInt(integer + fraction.padEnd(places, '0').slice(0, places))
+}
+
+/** What one unit brought in, discounts included: revenue ÷ quantity, half up to cents (D2). The API
+ *  sends a quantity above zero, with up to 3 places. */
+export function averagePrice(revenue: string, quantity: string): string {
+  const thousandths = scaled(quantity, 3)
+  const two = BigInt(2)
+  const cents = (scaled(revenue, 2) * BigInt(1000) * two + thousandths) / (thousandths * two)
+  const text = cents.toString().padStart(3, '0')
+  return `${text.slice(0, -2)}.${text.slice(-2)}`
+}
+
+/** The best sellers first; without value, at the end by quantity. */
+export function sortSold<T extends Pick<PostingProduct, 'revenue' | 'quantity' | 'name'>>(products: T[]): T[] {
+  return [...products].sort((a, b) => {
+    if (a.revenue !== null && b.revenue !== null) return compareDecimal(b.revenue, a.revenue) || a.name.localeCompare(b.name, 'pt-BR')
+    if (a.revenue !== b.revenue) return a.revenue === null ? 1 : -1
+    return compareDecimal(b.quantity, a.quantity) || a.name.localeCompare(b.name, 'pt-BR')
+  })
+}
+
+/** "Ficha · Pizza de Calabresa G · REC-014", "Revenda · Chopp 350 ml" or "Ignorado": the names of the
+ *  day of the posting. A resale item that rounded to zero is not among the lines: no name (§6). */
+export function soldDestination(product: PostingProduct, itemNames: ReadonlyMap<string, string>): string {
+  if (product.target_kind === 'ignore') return 'Ignorado'
+  if (product.target_kind === 'resale_item') {
+    const name = product.item_id ? itemNames.get(product.item_id) : undefined
+    return name ? `Revenda · ${name}` : 'Item de revenda'
+  }
+  return `Ficha · ${product.recipe_name} · ${product.recipe_code}`
+}
+
+/** By name or code, without accents or case. */
+export function matchesSold(product: Pick<PostingProduct, 'name' | 'code'>, term: string): boolean {
+  const wanted = plain(term)
+  return !wanted || plain(product.name).includes(wanted) || plain(product.code ?? '').includes(wanted)
+}
+
+/** "5% do total", one place only when it says something: "4,9% do total". */
+export function shortShare(value: string, total: string): string {
+  return shareOfTotal(value, total).replace(',0%', '%')
+}
 
 // --- batches of the pairing --------------------------------------------------------------------------
 

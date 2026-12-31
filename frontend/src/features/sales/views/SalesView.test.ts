@@ -122,7 +122,7 @@ describe('SalesView', () => {
     const dialog = document.querySelector('[role="dialog"]')!
     expect(dialog.textContent).toContain('Cancelar o lançamento VD-2026-007?')
     expect(dialog.textContent).toContain('Vendas de 03/11 a 09/11/2026 · 48 insumos')
-    const reason = dialog.querySelector<HTMLInputElement>('input[name="reason"]')!
+    const reason = dialog.querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!
     reason.value = 'Arquivo do caixa de outra semana'
     reason.dispatchEvent(new Event('input'))
     await flushPromises()

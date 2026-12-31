@@ -16,9 +16,9 @@ const confirmed = computed(() => posting.status === 'confirmed')
 const subtitle = computed(() => {
   const period = formatPeriod(posting.period_start, posting.period_end)
   const when = formatDateAt(posting.confirmed_at)
-  return posting.source === 'file'
-    ? `Vendas de ${period} · enviado em ${when} por ${posting.created_by_name}`
-    : `Registro manual de ${period} · lançado em ${when} por ${posting.created_by_name}`
+  if (posting.source === 'manual') return `Registro manual de ${period} · lançado em ${when} por ${posting.created_by_name}`
+  const file = posting.file ? ` · ${posting.file.name}` : ''
+  return `Vendas de ${period} · lançado em ${when} por ${posting.created_by_name}${file}`
 })
 </script>
 
@@ -29,7 +29,7 @@ const subtitle = computed(() => {
         <h1 id="posting-title" class="text-3xl font-bold tracking-tight text-text">Lançamento {{ posting.code }}</h1>
         <PostingStatusBadge :status="posting.status" />
       </div>
-      <p data-part="subtitle" class="mt-1 text-sm text-text-muted">{{ subtitle }}</p>
+      <p data-part="subtitle" class="mt-1 text-sm break-words text-text-muted">{{ subtitle }}</p>
     </div>
     <!-- The frame K03: the only action, in sight (Sales 21 D2) -->
     <BaseButton v-if="confirmed" variant="secondary" :leading-icon="CircleX" class="self-start" data-part="cancel" @click="emit('cancel')">

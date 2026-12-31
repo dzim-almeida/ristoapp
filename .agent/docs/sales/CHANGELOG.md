@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-12-13: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Sales 42: detalhe com os produtos vendidos e cancelamento (frontend)
+**Módulos afetados:** sales (frontend). Sem frame no Figma. Verificação no navegador pendente.
+### Adicionado
+- Aba "Produtos vendidos" (padrão; `?aba=consumo`), com quantidade, preço médio, faturamento, "% do total" e a que cada produto foi ligado, em cartões no celular.
+### Alterado
+- Cartões: Faturamento, Consumo esperado, Produtos vendidos e Período; o registro manual não mostra cobertura. Justificativa do cancelamento em campo de 3 linhas com contador. O subtítulo mostra o arquivo, e os textos não falam mais da comparação com a contagem.
+
 ## 2026-12-31 — Sales 41: histórico pelo faturamento do período, com os dias que faltam (frontend)
 **Módulos afetados:** sales (frontend). Sem frame no Figma. Verificação no navegador pendente.
 ### Adicionado

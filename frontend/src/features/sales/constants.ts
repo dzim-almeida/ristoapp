@@ -126,7 +126,16 @@ export const ITEM_GONE = 'Este insumo não existe mais.'
 // --- review and result (Sales 14) --------------------------------------------------------------------
 
 export const CONSUMPTION_PAGE_SIZE = 20
-export const COVERAGE_HINT = 'Produtos em Ignorar, como contadores e marcadores, ficam fora do consumo esperado e do faturamento com ficha ou revenda.'
+export const SOLD_PAGE_SIZE = 20
+/** The destination filter of the sold products (Sales 42 §7.2). */
+export const DESTINATION_OPTIONS: SelectOption[] = [
+  { value: null, label: 'Todos os destinos' },
+  { value: 'recipe', label: 'Com ficha' },
+  { value: 'resale_item', label: 'Revenda' },
+  { value: 'ignore', label: 'Ignorados' },
+]
+/** `?aba=consumo` of the posting (Sales 42 §5). */
+export const TAB_QUERY = 'aba'
 export const PREVIEW_FAILED = 'Não foi possível calcular o consumo esperado. Nada foi gravado.'
 /** The one-page posting (Sales 37 §9). */
 export const CONFIRM_NO_ANSWER =

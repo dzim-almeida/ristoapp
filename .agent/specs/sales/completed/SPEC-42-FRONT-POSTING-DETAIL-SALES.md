@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Sales 36](./completed/SPEC-36-FRONT-PRODUCTS-CONSUMPTION-TABLES-SALES.md) |
+| Dependências | [Sales 36](./SPEC-36-FRONT-PRODUCTS-CONSUMPTION-TABLES-SALES.md) |
 | Bloqueia     | — |
-| Referência   | [Acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **254, 256 a 260**; fato F9. Sem frame no Figma |
+| Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **254, 256 a 260**; fato F9. Sem frame no Figma |
+
+> **Revisão 1 (2026-12-31), implementação.** (1) "% do total" tem uma casa só quando não é inteira ("5%", "4,9%", "0,3%"), para não mostrar "0%" em quem vendeu pouco. (2) Sem o insumo nas linhas, "Ligado a" mostra só "Item de revenda". (3) A legenda do cartão Faturamento é uma das três da §7.1: com faturamento a confirmar, só "A confirmar". A dica da cobertura saiu com o cartão dela. (4) "A cobertura não aparece em lugar nenhum" (§7.1) foi aplicada ao detalhe; a tabela do histórico (Sales 41) segue mostrando "100% com ficha ou revenda" no registro manual. (5) Larguras (1280, 768 e 390 px) e axe conferidos nas stories com Playwright, com 169 produtos e um registro manual: sem rolagem em 1280 e 768. O diálogo com o teclado aberto e o navegador (V12) ficam para a sessão corretiva de UX; suíte completa no fim do grupo C ([roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md) §4).
 
 ---
 
@@ -105,9 +107,9 @@ Sem mudança: `POSTING_NOT_FOUND`, `POSTING_ALREADY_REVERSED`, erro no campo da 
 
 ## 11. Critérios de aceite
 
-- [ ] A soma da coluna Faturamento é o cartão Faturamento.
-- [ ] Lançamento de 169 produtos sem travar a troca de aba nem a busca.
-- [ ] Lançamentos antigos, cancelados e manuais abrem.
+- [x] A soma da coluna Faturamento é o cartão Faturamento.
+- [x] Lançamento de 169 produtos sem travar a troca de aba nem a busca.
+- [x] Lançamentos antigos, cancelados e manuais abrem.
 - [ ] axe sem violações; `test`, `lint` e `vue-tsc` verdes.
 
 ## 12. Casos de teste

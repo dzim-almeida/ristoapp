@@ -18,9 +18,9 @@ import {
   formatDay,
   formatPercent,
   formatPeriod,
-  formatShortPeriod,
   originLabel,
   rangeTitle,
+  averagePrice,
   salesRange,
   isAdded,
   optionSubtitle,
@@ -54,7 +54,6 @@ describe('sales utils', () => {
     expect(formatPeriod('2025-12-29', '2026-01-04')).toBe('29/12/2025 a 04/01/2026')
     // One day is written once (Sales 37 §8.7)
     expect(formatPeriod('2026-12-30', '2026-12-30')).toBe('30/12/2026')
-    expect(formatShortPeriod('2026-11-03', '2026-11-09')).toBe('03/11 a 09/11')
     expect(formatDay('2026-11-09')).toBe('09/11/2026')
     expect(formatDateTime('2026-11-10T12:12:00Z')).toMatch(/^10\/11\/2026 · \d{2}:12$/)
   })
@@ -466,5 +465,13 @@ describe('the action bar of the posting (Sales 37 §8.7)', () => {
     // Sales 37 · case 03
     expect(barPeriod({ start: '2026-12-30', end: '2026-12-30' })).toBe('30/12')
     expect(barPeriod({ start: '2026-12-29', end: '2027-01-04' })).toBe('29/12/2026 a 04/01/2027')
+  })
+
+  it('divides the revenue by the quantity, half up to cents', () => {
+    // Sales 42 · case 01
+    expect(averagePrice('313.89', '6.500')).toBe('48.29')
+    expect(averagePrice('10.00', '3.000')).toBe('3.33')
+    expect(averagePrice('0.05', '2.000')).toBe('0.03')
+    expect(averagePrice('1234567.89', '1.000')).toBe('1234567.89')
   })
 })

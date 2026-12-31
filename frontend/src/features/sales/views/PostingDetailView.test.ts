@@ -11,6 +11,7 @@ import { BaseTooltipProvider } from '@/shared/components'
 import { POSTING_ROUTE_NAME, SALES_ROUTE_NAME } from '../constants'
 import { OVERLAP, postingDetail } from '../fixtures'
 import { salesService } from '../service'
+import { formatDateAt } from '../utils'
 import PostingDetailView from './PostingDetailView.vue'
 
 let router: Router
@@ -18,13 +19,13 @@ let queryClient: QueryClient
 let wrapper: VueWrapper | undefined
 const stub = { render: () => null }
 
-async function mountView() {
+async function mountView(query: Record<string, string> = {}) {
   const routes: RouteRecordRaw[] = [
     { path: '/vendas', name: SALES_ROUTE_NAME, component: stub },
     { path: '/vendas/:postingId', name: POSTING_ROUTE_NAME, component: PostingDetailView },
   ]
   router = createRouter({ history: createMemoryHistory(), routes })
-  await router.push({ name: POSTING_ROUTE_NAME, params: { postingId: postingDetail().id } })
+  await router.push({ name: POSTING_ROUTE_NAME, params: { postingId: postingDetail().id }, query })
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   wrapper = mount(
     { render: () => h(BaseTooltipProvider, () => h(PostingDetailView)) },
@@ -50,8 +51,40 @@ afterEach(() => {
 })
 
 const cancelButton = () => wrapper!.get('[data-part="cancel"]')
+const tabs = () => wrapper!.findAll('[role="radio"]')
 
 describe('PostingDetailView', () => {
+  it('opens on the sold products and keeps the chosen tab in the URL', async () => {
+    // Sales 42 · case 05
+    await mountView()
+    expect(wrapper!.get('[role="radiogroup"]').attributes('aria-label')).toBe('Conteúdo do lançamento')
+    expect(tabs().map((tab) => tab.text())).toEqual(['Produtos vendidos (3)', 'Consumo esperado (7)'])
+    expect(wrapper!.get('caption').text()).toBe('Produtos vendidos')
+
+    await tabs()[1]!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ aba: 'consumo' })
+    expect(wrapper!.get('caption').text()).toBe('Consumo esperado por insumo')
+
+    await tabs()[0]!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({})
+    wrapper!.unmount()
+
+    await mountView({ aba: 'consumo' })
+    expect(wrapper!.get('caption').text()).toBe('Consumo esperado por insumo')
+  })
+
+  it('shows skeletons for the cards and the table while loading', async () => {
+    // Sales 42 · case 05
+    vi.mocked(salesService.getPosting).mockReturnValue(new Promise(() => {}))
+    await mountView()
+
+    const loading = wrapper!.get('[role="status"]')
+    expect(loading.findAll('[data-part="loading-card"]')).toHaveLength(4)
+    expect(loading.find('[data-part="loading-table"]').exists()).toBe(true)
+  })
+
   it('shows the result of the frame K03: nothing left the stock, expected consumption only', async () => {
     // Sales 21 · case 18
     await mountView()
@@ -60,17 +93,21 @@ describe('PostingDetailView', () => {
     expect(wrapper!.get('[data-part="status"]').text()).toBe('Confirmado')
     expect(cancelButton().text()).toBe('Cancelar lançamento')
     expect(wrapper!.get('[data-part="no-write-off"]').text()).toBe(
-      'Este lançamento não baixou nada do estoque. Ele entra na comparação das contagens que cobrem 03/11 a 09/11, como consumo esperado.',
+      'Este lançamento não mudou o estoque. O consumo esperado é o que as fichas do dia pedem para esses produtos.',
+    )
+    expect(wrapper!.get('[data-part="subtitle"]').text()).toBe(
+      `Vendas de 03/11 a 09/11/2026 · lançado em ${formatDateAt(postingDetail().confirmed_at)} por Carlos André · curva_abc_de_vendas_09_11_2026.xlsx`,
     )
     const cards = wrapper!.findAllComponents({ name: 'BaseStatCard' }).map((card) => [card.props('label'), card.props('value'), card.props('caption')])
     expect(cards).toEqual([
-      ['Faturamento', 'R$ 18.478,00', undefined],
+      ['Faturamento', 'R$ 18.478,00', '92% com ficha ou revenda'],
       ['Consumo esperado', 'R$ 18.432,50', '7 insumos'],
-      ['Faturamento com ficha ou revenda', '92%', '88% das unidades'],
+      ['Produtos vendidos', 3, '1 ignorado'],
       ['Período', '7 dias', '03/11 a 09/11/2026'],
-      ['Produtos do caixa', 3, '1 ignorado'],
     ])
-    expect(wrapper!.findAll('thead th').map((header) => header.text())).toEqual(['Insumo', 'Esperado', 'Valor'])
+    expect(wrapper!.findAll('thead th').map((header) => header.text())).toEqual([
+      'Produto', 'Quantidade', 'Preço médio', 'Faturamento', 'Ligado a',
+    ])
     expect(wrapper!.text()).not.toMatch(/divergência|Abaixo do mínimo|Saldo/)
   })
 
@@ -144,7 +181,7 @@ describe('PostingDetailView', () => {
     async function cancelWith(reason = 'Arquivo do caixa de outra semana, enviado por engano') {
       await cancelButton().trigger('click')
       await flushPromises()
-      const field = dialog().querySelector<HTMLInputElement>('input[name="reason"]')!
+      const field = dialog().querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!
       field.value = reason
       field.dispatchEvent(new Event('input'))
       await flushPromises()
@@ -164,7 +201,7 @@ describe('PostingDetailView', () => {
       await flushPromises()
       expect(dialog().textContent).toContain('Vendas de 03/11 a 09/11/2026 · 7 insumos')
       vi.mocked(salesService.getPosting).mockResolvedValue(cancelled)
-      const field = dialog().querySelector<HTMLInputElement>('input[name="reason"]')!
+      const field = dialog().querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!
       field.value = 'Arquivo do caixa de outra semana'
       field.dispatchEvent(new Event('input'))
       await flushPromises()
@@ -212,7 +249,7 @@ describe('PostingDetailView', () => {
       expect(alert().text()).toContain(
         '3 produtos deste lançamento estão sem valor de venda. O faturamento de R$ 18.478,00 não inclui esses produtos.',
       )
-      expect(wrapper!.get('[data-part="result-cards"]').text()).toContain('A confirmar: 3 produtos sem valor')
+      expect(wrapper!.get('[data-part="result-cards"]').text()).toContain('A confirmar')
 
       await alert().get('button').trigger('click')
       await flushPromises()
@@ -304,7 +341,7 @@ describe('PostingDetailView', () => {
     )
     await mountView()
     expect(wrapper!.get('[data-part="no-value"]').text()).toBe(
-      'Este lançamento não tem valor de venda, e por isso o CMV % das contagens desses dias não aparece. Para incluir o valor, cancele e lance de novo.',
+      'Este lançamento não tem faturamento. Para incluir, cancele e lance de novo com o valor.',
     )
   })
 
