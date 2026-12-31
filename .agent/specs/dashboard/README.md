@@ -22,7 +22,7 @@ A volta das vendas ([Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARI
 | 10 | [Dashboard 03](./completed/SPEC-03-ITEMS-LIST-DASHBOARD.md) | Os insumos de cada grupo e a página "Ver todos" | Concluída (2026-12-31) | 9 |
 | 11 | [Dashboard 04](./completed/SPEC-04-DISHES-DASHBOARD.md) | O gráfico e a lista de pratos | Concluída (2026-12-31) | 6, 7, 8 |
 | 12 | [Dashboard 05](./completed/SPEC-05-PURCHASES-DASHBOARD.md) | O que encareceu, de quem se comprou mais e onde se pagou mais caro | Concluída (2026-12-31) | 5, 8 |
-| 13 | [Dashboard 06](./SPEC-06-FULL-EXAMPLE-DASHBOARD.md) | O novembro do exemplo conferido número a número, com e sem vendas | Backlog | 1 a 12 |
+| 13 | [Dashboard 06](./completed/SPEC-06-FULL-EXAMPLE-DASHBOARD.md) | O novembro do exemplo conferido número a número, com e sem vendas | Concluída (2026-12-31) | 1 a 12 |
 | 14 | [Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | As vendas voltam ao CMV: CMV %, "Vendas" e gasto acima do previsto. Commit próprio, fácil de desfazer; a suíte do backend uma vez | Backlog, liberada | todas |
 
 Um commit por spec, na `feat/dashboard`. Por spec, só os testes dos arquivos dela; a suíte do backend roda uma vez, na 14, com as vendas ligadas ([plano](../../docs/dashboard/PLANO-DOS-LOTES.md) §2). O Painel funciona com a chave ligada ou desligada: ela é o caminho de volta.

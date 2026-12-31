@@ -23,8 +23,8 @@ flowchart LR
   D --> SC["stock_count"]
   D --> I["inventory"]
   D --> R["recipes"]
-  D --> P["production"]
-  D -.->|futuro| S["sales"]
+  SC --> P["production"]
+  D --> S["sales"]
 ```
 
 1. **Só pelo `public.py`** do outro módulo, com funções de leitura que devolvem DTOs (`@/rules/backend-architecture.md` §4).
@@ -37,13 +37,13 @@ flowchart LR
 
 | Módulo | O que o Painel lê | Situação | Bloco da tela |
 |--------|-------------------|----------|---------------|
-| `stock_count` | Ciclos, partes do CMV, estoque contado, grupo gravado em cada contagem completa, ciclo em aberto | Specs escritas: Stock-Count 70 e 71 | Período, números, estoque, caminho, grupos, resultado por ciclo |
-| `inventory` | Compras por insumo e fornecedor, preço anterior | Pronto (Inventory 67) | Preço dos insumos, Fornecedores |
+| `stock_count` | Ciclos, partes do CMV, estoque contado, grupo gravado em cada contagem completa, ciclo em aberto | Pronto (Stock-Count 70 a 72) | Período, números, estoque, caminho, grupos, resultado por ciclo |
+| `inventory` | Compras por insumo e fornecedor, preço anterior | Pronto (Inventory 67 e 72) | Preço dos insumos, Fornecedores |
 | `inventory` | Cor fixa do grupo | Pronto (Inventory 66) | Estoque contado |
-| `inventory` | Perdas por causa | Spec escrita: Inventory 71 | Perdas por causa |
-| `recipes` | Custo, preço e CMV % dos pratos ativos | Pronto (Tech-spec 24) | Pratos |
-| `production` | Valor dos preparos usados em outros preparos | Pronto (Production 27) | Caminho do CMV |
-| `sales` | Vendas do período, faturamento, dias que faltam e custo do prato gravado na venda | `get_sales_summaries` pronta (Sales 28); custo gravado (Sales 23) e uma porção por venda (Sales 24). Leitura por prato: spec escrita, Sales 44 | Pratos vendidos, Vendas, CMV %, previsto |
+| `inventory` | Perdas por causa | Pronto (Inventory 71) | Perdas por causa |
+| `recipes` | Custo, preço e CMV % dos pratos ativos | Pronto (Tech-spec 24 e 39) | Pratos |
+| `production` | Valor dos preparos usados em outros preparos, já descontado pelo `stock_count` | Pronto (Production 27, Stock-Count 72) | Caminho do CMV |
+| `sales` | Vendas do período, faturamento, dias que faltam e custo do prato gravado na venda | Pronto (Sales 23, 24, 28 e 44) | Pratos vendidos, Vendas, CMV %, previsto |
 
 ## 3. Backend (`backend/src/modules/dashboard/`)
 

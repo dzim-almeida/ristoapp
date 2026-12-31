@@ -1,5 +1,10 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-31 — Dashboard 06: o exemplo completo (testes)
+**Módulos afetados:** dashboard (testes e documentos).
+### Adicionado
+- Um restaurante de teste com o novembro da especificação §10. As respostas da API batem com a tabela aprovada, com e sem vendas.
+
 ## 2026-12-31 — Dashboard 05: `GET /dashboard/purchases`, `/prices` e `/suppliers` (backend)
 **Módulos afetados:** dashboard (backend). Sem migração.
 ### Adicionado

@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Backend (só testes e documentos) |
-| Dependências | Dashboard [01](./completed/SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md), [02](./completed/SPEC-02-CMV-DASHBOARD.md), [03](./completed/SPEC-03-ITEMS-LIST-DASHBOARD.md), [04](./completed/SPEC-04-DISHES-DASHBOARD.md) e [05](./completed/SPEC-05-PURCHASES-DASHBOARD.md) |
-| Bloqueia     | [Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md), que fecha o lote |
-| Referência   | [Especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §10; Figma telas 1, 2 e 5 |
+| Dependências | Dashboard [01](./SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md), [02](./SPEC-02-CMV-DASHBOARD.md), [03](./SPEC-03-ITEMS-LIST-DASHBOARD.md), [04](./SPEC-04-DISHES-DASHBOARD.md) e [05](./SPEC-05-PURCHASES-DASHBOARD.md) |
+| Bloqueia     | [Stock-Count 62](../../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md), que fecha o lote |
+| Referência   | [Especificação](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §10; Figma telas 1, 2 e 5 |
 
 ---
 
@@ -98,10 +98,10 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] Todos os números da especificação §10 iguais aos das respostas, com 1 casa nos percentuais.
-- [ ] Os casos com e sem vendas fixam a chave (Stock-Count 70 §6.4).
-- [ ] Só este arquivo de teste roda aqui; a suíte completa é da Stock-Count 62.
-- [ ] `python3 .agent/tools/check_harness.py` sem achados.
+- [x] Todos os números da especificação §10 iguais aos das respostas, com 1 casa nos percentuais.
+- [x] Os casos com e sem vendas fixam a chave (Stock-Count 70 §6.4).
+- [x] Só este arquivo de teste roda aqui; a suíte completa é da Stock-Count 62.
+- [x] `python3 .agent/tools/check_harness.py` sem achados.
 
 ## 10. Casos de teste
 
