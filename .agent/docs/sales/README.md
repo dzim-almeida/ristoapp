@@ -1,6 +1,6 @@
 # `sales` — Vendas (só análise)
 
-> Atualizado em 2026-12-31, com o aval do usuário. O módulo está implementado. A remodelagem das telas em uma página está planejada ([acordo](./ACORDO-REMODELAGEM-VENDAS.md), [roteiro](../../specs/sales/ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md)). O que está pronto: [SUMMARY](./SUMMARY.md).
+> Atualizado em 2026-12-31, com o aval do usuário. O módulo está implementado. A remodelagem das telas, com o lançamento em uma página, está implementada ([acordo](./ACORDO-REMODELAGEM-VENDAS.md), [roteiro](../../specs/sales/ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md)). O que está pronto: [SUMMARY](./SUMMARY.md).
 
 ## 1. O problema
 

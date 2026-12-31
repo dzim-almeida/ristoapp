@@ -42,7 +42,6 @@ Mudanças em outros módulos que a série pede estão nas specs deles (`inventor
 ## Pendências conhecidas
 
 - **Religar as vendas** ([Stock-Count 62](../../specs/stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md)): espera a Sales 24 do Painel chegar à `develop`. O grupo A da remodelagem de vendas, outra dependência dela, está implementado.
-- **Seeds de verificação desatualizados:** `seed_count_and_label.py` para nas fichas (a categoria pede `group`). Ver o [aprendizado](./learn/2026-12-30-closed-cycles-for-browser-checks.md).
 
 Vêm do [CHANGELOG](./CHANGELOG.md) (entradas de 2026-12-07) e das revisões das specs. Nada aqui bloqueia o uso.
 

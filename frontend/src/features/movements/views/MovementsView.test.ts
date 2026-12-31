@@ -322,6 +322,9 @@ describe('MovementsView', () => {
       const list = vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
       await mountMovementsView()
 
+      // Sales 43 (decision 267): the sales stopped writing off; only old records have this origin
+      expect(filterSelect('Filtrar por origem').props('options')).toContainEqual({ value: 'sales', label: 'Vendas (antigas)' })
+
       filterSelect('Filtrar por origem').vm.$emit('update:modelValue', 'sales')
       await flushPromises()
 

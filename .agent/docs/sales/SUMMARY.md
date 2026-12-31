@@ -8,7 +8,7 @@ _Última atualização: 2026-12-31 (grupos A e B da remodelagem: Sales 30 a 38 e
 | Backend | Estorno do lançamento inteiro e média refeita no livro-razão; `is_resale` no insumo | Transactions 18, Inventory 24 |
 | Backend | Fundação (models, contador `VD`, `public.py`), importação de CSV e `.xlsx` com perfil de colunas e hash, pareamento com sugestões e cobertura, registro manual e regras do período | Sales 01–04 |
 | Backend | Conferência sem gravar, confirmação tudo ou nada, divergências e resolução do mais antigo para o mais novo, estorno com senha e histórico, estado das vendas e ritmo | Sales 05–09 |
-| Frontend | Movimentações com "Consumo por venda", origem "Vendas" e o código do lançamento | Transactions 17 |
+| Frontend | Movimentações com "Consumo por venda", origem "Vendas (antigas)" e o código do lançamento | Transactions 17 |
 | Frontend | "Item de revenda" no cadastro, no detalhe, no selo e no filtro do estoque | Inventory 25 |
 | Frontend | Menu "Vendas", histórico com cartões, filtros na URL, lembrete e ritmo | Sales 10 |
 | Frontend | Novo lançamento: envio do arquivo (multipart), colunas, período sugerido e sobreposição | Sales 11 |
@@ -16,7 +16,6 @@ _Última atualização: 2026-12-31 (grupos A e B da remodelagem: Sales 30 a 38 e
 | Frontend | Registro manual: busca em três grupos, marcação na hora, quantidades | Sales 13 |
 | Frontend | Conferência (cartões, avisos, problemas primeiro, lote) e resultado do lançamento | Sales 14 |
 | Frontend | Divergências por insumo com o diálogo de resolução; estorno do lançamento com justificativa e senha | Sales 15 |
-| Frontend | Aviso de saldo desatualizado em `shared/components`. **Sem uso desde 2026-12-03** (Inventory 26, Revisão 2): o lembrete de atraso só existe em Vendas | UI-14, Inventory 26 |
 | Backend | `POST /links/ignore`: ignorar vários produtos, tudo ou nada | Sales 16 |
 | Frontend | Pareamento: seleção, "Ignorar selecionados" e "Ignorar restantes", botão "Ignorar" por linha, grupo "Com sugestão" no topo, etiquetas e coluna de ações, sugestão de volta ao desfazer | Sales 17 |
 | Backend | `POST /links/undo`: desfazer vários vínculos, tudo ou nada, com as sugestões de volta | Sales 18 |
@@ -34,7 +33,6 @@ _Última atualização: 2026-12-31 (grupos A e B da remodelagem: Sales 30 a 38 e
 ## Arquivos principais
 - `backend/src/modules/sales/` — `router.py`, `services/` (importação, pareamento, conferência, confirmação, cancelamento, estado), `schemas/`, `database/`
 - `frontend/src/features/sales/` — views `SalesView`, `NewPostingView` (lançar em uma página) e `PostingDetailView`; `store.ts` com o rascunho do lançamento (só memória, ADR-002)
-- `frontend/src/shared/components/StaleBalance/` — marcador, legenda e lembrete, sem uso (remoção aprovada, na [Sales 43](../../specs/sales/SPEC-43-CLEANUP-SALES.md))
 
 ## Como usar / integrar
 - Rotas por nome, escritas como texto nas outras features: `vendas-novo`, `vendas-lancamento` (`params.postingId`), `vendas-divergencias`.

@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-11-20: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Sales 43: fim do aviso de saldo desatualizado
+**Módulos afetados:** components (`shared/components`).
+### Removido
+- `StaleBalanceMarker`, `StaleBalanceCaption`, `StaleBalanceReminder` e `describeStaleBalance`: sem uso desde 2026-12-03, e a venda não muda mais o saldo.
+
 ## 2026-12-31 — UI 21: envio de arquivo com o que foi lido, lista de erros e ação
 **Módulos afetados:** components (`ImportFileUpload`), usado por insumos, movimentações e, a partir da Sales 37, vendas.
 ### Adicionado

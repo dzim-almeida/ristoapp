@@ -92,7 +92,7 @@ Acordo: [remodelagem das telas de vendas](../../docs/sales/ACORDO-REMODELAGEM-VE
 | C2 | [Sales 40](./completed/SPEC-40-MISSING-DAYS-SALES.md) | Backend | Concluída (2026-12-31) | Dias faltantes; atraso que desconta os dias sem vendas |
 | C3 | [Sales 41](./completed/SPEC-41-FRONT-HISTORY-SALES.md) | Frontend | Concluída (2026-12-31) | Histórico |
 | C4 | [Sales 42](./completed/SPEC-42-FRONT-POSTING-DETAIL-SALES.md) | Frontend | Concluída (2026-12-31) | Detalhe com os produtos vendidos |
-| C5 | [Sales 43](./SPEC-43-CLEANUP-SALES.md) | Frontend, script e docs | Backlog | Restos da baixa de estoque |
+| C5 | [Sales 43](./completed/SPEC-43-CLEANUP-SALES.md) | Frontend, script e docs | Concluída (2026-12-31) | Restos da baixa de estoque |
 
 ### Série da troca de unidade
 

@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-12-13: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Sales 43: restos da baixa de estoque (frontend, script e docs)
+**Módulos afetados:** sales, components, transactions e stock-count (entradas próprias nos três).
+### Removido
+- Os componentes `StaleBalance*`, sem uso.
+### Alterado
+- Em Movimentações, a origem "Vendas" passa a "Vendas (antigas)".
+
 ## 2026-12-31 — Sales 42: detalhe com os produtos vendidos e cancelamento (frontend)
 **Módulos afetados:** sales (frontend). Sem frame no Figma. Verificação no navegador pendente.
 ### Adicionado

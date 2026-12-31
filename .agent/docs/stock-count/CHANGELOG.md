@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-21: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Sales 43: seeds de verificação voltam a rodar
+**Módulos afetados:** stock-count (`backend/scripts`, só dados de teste).
+### Corrigido
+- `seed_count_and_label.py` e `seed_cmv_cycles.py` voltam a terminar num banco limpo: grupos das categorias de ficha, grupos de insumo no lugar dos de contagem, nome e envio por cartão, leitura por QR da estoquista e perda declarada num aparelho da cozinha.
+
 ## 2026-12-31 — Stock-Count 64: faturamento a confirmar e nome da cobertura (frontend)
 **Módulos afetados:** stock-count (frontend). Só aparece com a leitura das vendas ligada.
 ### Alterado

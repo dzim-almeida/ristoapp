@@ -43,7 +43,7 @@ Este roteiro fixa a ordem, os cuidados e a verificação. A regra está na spec.
 | C2 | [Sales 40 — Dias faltantes](./completed/SPEC-40-MISSING-DAYS-SALES.md) | Backend | B1 | Pequeno | `tdd` |
 | C3 | [Sales 41 — Histórico](./completed/SPEC-41-FRONT-HISTORY-SALES.md) | Frontend | B6, C1, C2 | Médio | `tdd`, `design` |
 | C4 | [Sales 42 — Detalhe](./completed/SPEC-42-FRONT-POSTING-DETAIL-SALES.md) | Frontend | B5 | Médio | `tdd`, `design`, `verify` |
-| C5 | [Sales 43 — Restos da baixa](./SPEC-43-CLEANUP-SALES.md) | Frontend, script, docs | — | Pequeno | `tdd` |
+| C5 | [Sales 43 — Restos da baixa](./completed/SPEC-43-CLEANUP-SALES.md) | Frontend, script, docs | — | Pequeno | `tdd` |
 
 ```mermaid
 flowchart LR

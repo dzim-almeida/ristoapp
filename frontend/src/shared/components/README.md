@@ -26,7 +26,6 @@ As telas importam daqui pelo barrel: `import { BaseButton } from '@/shared/compo
 | `BrandLogo` | Marca |
 | `OperatorGrid`, `OperatorStrip`, `PinInput`, `PinPad` | Aparelho compartilhado: escolha do operador (ordem LIFO) e PIN |
 | `OperatorStep` | O passo "Responsável e PIN" do aparelho, com as recusas do PIN (movido da `production`, Operational 10 D2) |
-| `StaleBalance/` | Aviso de saldo desatualizado (UI 14): `StaleBalanceMarker`, `StaleBalanceCaption`, `StaleBalanceReminder` e `describeStaleBalance`; o estado vem por props |
 
 ## Dependências
 
