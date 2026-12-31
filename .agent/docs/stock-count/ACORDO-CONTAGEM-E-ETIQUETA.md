@@ -406,3 +406,4 @@ Origem `[U]`: aprovações do usuário em 2026-12-06 sobre a Revisão 9 e as rod
 | Nº | Decisão | Origem |
 |----|---------|--------|
 | 205 | O pote (lote inteiro) não encontrado aceita "Descartada", como a porção: sai como perda (`waste`), pelo saldo do lote no momento da validação, e não como consumo. Revoga "Pote não encontrado nunca é 'Descartada'" (Stock-Count 31, Revisão 2; Stock-Count 16, Revisão 12). Implementada na [Stock-Count 63](../../specs/stock-count/completed/SPEC-63-POT-DISCARD-STOCK-COUNT.md) | [U] 2026-12-31 |
+| 206 | As decisões da Conferência são salvas como rascunho no servidor, um por contagem, com versão; o rascunho não grava nada no estoque e o `validate` recalcula tudo. Reabre a opção B recusada na Stock-Count 16, Revisão 12 ([Stock-Count 64](../../specs/stock-count/completed/SPEC-64-REVIEW-DRAFT-STOCK-COUNT.md) e 65) | [U] 2026-12-31 |

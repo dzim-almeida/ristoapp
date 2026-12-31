@@ -328,3 +328,5 @@ Resumo dos objetivos de cada spec, em uma página: [RESUMO-OBJETIVOS](./RESUMO-O
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
 | [Stock-Count 63](./completed/SPEC-63-POT-DISCARD-STOCK-COUNT.md) | Backend e frontend | Concluída (2026-12-31) | Pote não encontrado pode ser descartado |
+| [Stock-Count 64](./completed/SPEC-64-REVIEW-DRAFT-STOCK-COUNT.md) | Backend + migração | Concluída (2026-12-31) | Rascunho das decisões da conferência |
+| [Stock-Count 65](./completed/SPEC-65-FRONT-REVIEW-DRAFT-STOCK-COUNT.md) | Frontend | Em andamento | A conferência salva sozinha e restaura |

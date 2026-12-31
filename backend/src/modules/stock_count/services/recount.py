@@ -27,6 +27,7 @@ from src.modules.stock_count.database.model import (
 from src.modules.stock_count.schemas.items import ItemOut
 from src.modules.stock_count.schemas.results import BatchRecountRequest, RecountRequest
 from src.modules.stock_count.services import cards as cards_service
+from src.modules.stock_count.services import review_draft
 from src.modules.stock_count.services.events import record_event
 from src.modules.stock_count.services.executions import get_or_404, reassign
 from src.modules.stock_count.services.measurements import item_outs
@@ -129,6 +130,7 @@ async def request_recount_batch(
     for item, _ in items:
         await _start_round(session, ctx, execution, item, rounds[item.id], reason=body.reason, responsible=who[item.id])
     execution.status = ExecutionStatus.IN_PROGRESS.value  # submitted_at stays: in_progress accepts it
+    await review_draft.drop_items(session, ctx, execution.id, [item.id for item, _ in items], new_version=True)
     await session.commit()
     logger.info(
         "stock_count_recount_batch_requested",
@@ -160,6 +162,7 @@ async def request_recount(
     who = await _reassign_and_reopen(session, ctx, execution, [item], body.responsible_id)
     await _start_round(session, ctx, execution, item, live, reason=body.reason, responsible=who[item.id])
     execution.status = ExecutionStatus.IN_PROGRESS.value  # submitted_at stays: in_progress accepts it
+    await review_draft.drop_items(session, ctx, execution.id, [item.id], new_version=True)
     await session.commit()
     logger.info(
         "stock_count_recount_requested",

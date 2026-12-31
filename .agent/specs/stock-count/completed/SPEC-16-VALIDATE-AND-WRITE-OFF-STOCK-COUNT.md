@@ -42,6 +42,8 @@
 
 > **Revisão (2026-12-31):** o pote não encontrado entra em `discards` e sai como `waste` pelo saldo do lote ([Stock-Count 63](./SPEC-63-POT-DISCARD-STOCK-COUNT.md)). Revoga, na Revisão 12, que o pote nunca é "Descartada".
 
+> **Revisão (2026-12-31):** reabre a "opção B" da Revisão 12: as decisões da conferência passam a ter rascunho no servidor ([Stock-Count 64](./SPEC-64-REVIEW-DRAFT-STOCK-COUNT.md)). `POST /validate` não muda.
+
 ## 1. Objetivo
 
 A validação passa a **baixar**: grava no livro-razão, tudo ou nada, a diferença de cada insumo contado (bruto contra a referência da 109; semi por "Sem lote", potes e etiquetas). Antes de gravar, o admin resolve as **pendências** obrigatórias e lê os **avisos**, numa rota própria. A contagem ganha o **corte** (primeiro envio, 119) e diz se foi **completa** (115).

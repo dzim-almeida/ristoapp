@@ -53,6 +53,7 @@ from src.modules.stock_count.schemas.items import (
     PackageOut,
     SaveMeasurementsRequest,
 )
+from src.modules.stock_count.services import review_draft
 from src.modules.stock_count.services import access, cards, markers, movement_check
 from src.modules.stock_count.services.events import record_event
 from src.modules.stock_count.services.executions import execution_out, get_or_404
@@ -341,6 +342,7 @@ async def exclude_item(
         session, ctx, execution_id=execution.id, event_type=EventType.ITEM_EXCLUDED, count_item_id=item.id,
         reason=body.reason, details={"name": item.item_name},
     )  # fmt: skip
+    await review_draft.drop_items(session, ctx, execution.id, [item.id], new_version=False)
     await session.commit()
     _log("stock_count_item_excluded", ctx, execution_id=str(execution.id), item_id=str(item.id))
     return (await item_outs(session, ctx, execution, [item]))[0]

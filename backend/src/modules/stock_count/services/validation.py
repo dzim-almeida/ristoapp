@@ -358,6 +358,7 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
             "completeness": plan.completeness.value, **totals,
         },
     )  # fmt: skip
+    await repository.delete_review_draft(session, company_id=ctx.company_id, execution_id=execution.id)
     await session.commit()
     _log("stock_count_execution_validated", ctx, execution_id=str(execution.id), lines=len(posting.lines))
     return await execution_out(session, ctx, execution)

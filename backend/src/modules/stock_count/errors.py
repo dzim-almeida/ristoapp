@@ -111,6 +111,13 @@ def item_version_conflict() -> AppError:
     )
 
 
+def review_draft_version_conflict() -> AppError:
+    return ConflictError(
+        code="REVIEW_DRAFT_VERSION_CONFLICT",
+        message="As decisões desta conferência foram alteradas em outra tela. Recarregue para continuar.",
+    )
+
+
 def item_excluded() -> AppError:
     return ConflictError(code="ITEM_EXCLUDED", message="Este item foi excluído da contagem.")
 
