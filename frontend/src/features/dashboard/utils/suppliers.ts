@@ -1,0 +1,18 @@
+// Who charged more than another supplier, in words (Dashboard 13 §5.3). No article before a name: its gender is unknown (D2)
+import { UNIT_LABELS } from '../constants'
+import type { Purchases } from '../types'
+import { shortDate } from './format'
+import { comparedPrices } from './prices'
+
+export type Suppliers = NonNullable<Purchases['suppliers']>
+
+export function overpaidText({ overpaid_items_total: items, top_overpaid: top }: Suppliers): string {
+  if (items !== 1 || !top) return `${items} insumos custaram mais que em outro fornecedor.`
+  const { supplier, reference_supplier: other, item, purchases } = top
+  if (purchases > 1) return `${supplier.name} cobrou mais que ${other.name} em ${item.name}, em ${purchases} compras.`
+
+  const unit = UNIT_LABELS[top.unit]
+  const [price, reference] = comparedPrices(top.price, top.reference_price)
+  const date = top.reference_date ? ` em ${shortDate(top.reference_date)}` : ''
+  return `${supplier.name} cobrou ${price}/${unit} em ${item.name}. ${other.name}, ${reference}/${unit}${date}.`
+}

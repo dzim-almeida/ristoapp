@@ -565,6 +565,17 @@ export const NOVEMBER_PURCHASES: Purchases = {
   },
 }
 
+/** The five prices of frame 1: the three of the example, and two more. */
+export const FIVE_PRICES: NonNullable<Purchases['prices']> = {
+  ...NOVEMBER_PURCHASES.prices!,
+  rows: [
+    ...NOVEMBER_PURCHASES.prices!.rows,
+    { item: { id: id(31), name: 'Camarão médio' }, unit: 'kg', previous_price: '78.0000', price: '82.0000', change_percent: '5.1', quantity: '36.000', difference: '144.00', previous_date: null },
+    { item: { id: id(32), name: 'Batata' }, unit: 'kg', previous_price: '4.8000', price: '5.6000', change_percent: '16.7', quantity: '110.000', difference: '88.00', previous_date: null },
+  ],
+  total_items: 24,
+}
+
 /** The items of "Carnes". */
 export const MEAT_ITEMS: Paginated<ItemRow> = {
   data: [

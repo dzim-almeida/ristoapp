@@ -1,5 +1,12 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-31 — Dashboard 13: Por que encareceu (frontend)
+**Módulos afetados:** dashboard (frontend).
+### Adicionado
+- "Preço dos insumos": as cinco mudanças que mais custaram ou economizaram, com o preço de antes e o de agora e com o que se compara ("Comparado com outubro").
+- "Fornecedores": o anel e a lista dos cinco maiores, "Outros" e "Sem fornecedor", com o link de cada um.
+- "Pago acima do menor preço": quanto, quem cobrou mais e quanto o outro cobrou, só quando houve.
+
 ## 2026-12-31 — Dashboard 12: Gráfico de pratos (frontend)
 **Módulos afetados:** dashboard (frontend).
 ### Adicionado

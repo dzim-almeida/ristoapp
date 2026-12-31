@@ -12,17 +12,21 @@ import GroupsBlock from '../components/GroupsBlock.vue'
 import LossesBlock from '../components/LossesBlock.vue'
 import PathBlock from '../components/PathBlock.vue'
 import PeriodAlerts from '../components/PeriodAlerts.vue'
+import PricesBlock from '../components/PricesBlock.vue'
 import SectionTitle from '../components/SectionTitle.vue'
 import StockBlock from '../components/StockBlock.vue'
 import SummaryNumbers from '../components/SummaryNumbers.vue'
+import SuppliersBlock from '../components/SuppliersBlock.vue'
 import { useCmv } from '../composables/useCmv'
 import { usePeriod } from '../composables/usePeriod'
 import { usePeriods } from '../composables/usePeriods'
+import { usePurchases } from '../composables/usePurchases'
 import { periodInSentence } from '../utils'
 
 const { period, select, dropRefused } = usePeriod()
 const periods = usePeriods(period)
 const cmv = useCmv(period)
+const purchases = usePurchases(period)
 
 // Both routes refuse the same period; the first one to answer drops it
 watch([periods.error, cmv.error], (errors) => errors.forEach((error) => error && dropRefused(error)))
@@ -38,6 +42,7 @@ const loading = computed(() => periods.isPending.value || cmv.isPending.value)
 function retryAll(): void {
   void periods.refetch()
   void cmv.refetch()
+  void purchases.refetch()
 }
 </script>
 
@@ -80,6 +85,15 @@ function retryAll(): void {
           <SectionTitle v-else title="Pratos" description="O custo de cada prato e quanto ele pesa no preço" />
           <GroupsBlock v-if="closed && !cmvFailed && cmv.data.value?.groups !== null" :groups="cmv.data.value?.groups" :period="period" />
           <DishesBlock :period="period" />
+        </section>
+
+        <section class="flex flex-col gap-3.5">
+          <SectionTitle title="Por que encareceu" description="Os insumos que mudaram de preço e de quem o restaurante mais comprou" />
+          <BlockError v-if="purchases.isError.value && !purchases.data.value" :retrying="purchases.isFetching.value" @retry="purchases.refetch()" />
+          <div v-else class="grid grid-cols-1 gap-3.5 lg:grid-cols-2 lg:gap-4">
+            <PricesBlock v-if="purchases.data.value?.prices !== null" :prices="purchases.data.value?.prices" :period="period" />
+            <SuppliersBlock v-if="purchases.data.value?.suppliers !== null" :suppliers="purchases.data.value?.suppliers" :period="period" />
+          </div>
         </section>
       </template>
     </div>

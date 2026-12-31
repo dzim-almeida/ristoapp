@@ -6,8 +6,11 @@ import { BaseTooltipProvider } from '@/shared/components'
 
 import { ROUTES } from '../constants'
 import { dashboardService } from '../service'
-import { EMPTY_CMV, EMPTY_PERIODS, MEAT_ITEMS, NOVEMBER_CHART, NOVEMBER_CMV, NOVEMBER_CMV_WITHOUT_SALES, NOVEMBER_PERIODS, OPEN_CMV, OPEN_PERIODS } from '../test-support/fixtures'
-import type { Cmv, DishChart, DishRow, GroupRef, ItemRow, Paginated, Periods } from '../types'
+import {
+  EMPTY_CMV, EMPTY_PERIODS, EMPTY_PURCHASES, FIVE_PRICES, MEAT_ITEMS, NOVEMBER_CHART, NOVEMBER_CMV, NOVEMBER_CMV_WITHOUT_SALES, NOVEMBER_PERIODS,
+  NOVEMBER_PURCHASES, OPEN_CMV, OPEN_PERIODS,
+} from '../test-support/fixtures' // prettier-ignore
+import type { Cmv, DishChart, DishRow, GroupRef, ItemRow, Paginated, Periods, PriceRow, Purchases } from '../types'
 import DashboardView from './DashboardView.vue'
 
 const meta = {
@@ -30,6 +33,7 @@ interface Answers {
   cmv?: Cmv | 'loading' | 'error'
   items?: Paginated<ItemRow> | 'loading' | 'error'
   dishes?: DishChart | 'loading' | 'error'
+  purchases?: Purchases | 'loading' | 'error'
 }
 
 type Dish = [name: string, cost: string, cmv_percent: string, sold: number]
@@ -55,8 +59,10 @@ const DISHES: Dish[] = [
 ] // prettier-ignore
 const CHART: DishChart = { ...NOVEMBER_CHART, dishes: DISHES.map(dishRow), dishes_total: DISHES.length, out_of_chart: 3 }
 
+const PURCHASES: Purchases = { ...NOVEMBER_PURCHASES, prices: FIVE_PRICES }
+
 /** The page over answers of its own: no story reaches an API. */
-function screen({ periods = NOVEMBER_PERIODS, cmv = NOVEMBER_CMV, items = MEAT_ITEMS, dishes = CHART }: Answers = {}): Story {
+function screen({ periods = NOVEMBER_PERIODS, cmv = NOVEMBER_CMV, items = MEAT_ITEMS, dishes = CHART, purchases = PURCHASES }: Answers = {}): Story {
   return {
     decorators: [
       () => ({
@@ -66,7 +72,7 @@ function screen({ periods = NOVEMBER_PERIODS, cmv = NOVEMBER_CMV, items = MEAT_I
           for (const name of Object.values(ROUTES)) {
             if (!router.hasRoute(name)) router.addRoute({ path: `/story/${name}/:id*`, name, component: { render: () => null } })
           }
-          Object.assign(dashboardService, { getPeriods: answer(periods), getCmv: answer(cmv), getItems: answer(items), getDishChart: answer(dishes) })
+          Object.assign(dashboardService, { getPeriods: answer(periods), getCmv: answer(cmv), getItems: answer(items), getDishChart: answer(dishes), getPurchases: answer(purchases) })
         },
         provide: { [VUE_QUERY_CLIENT]: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
         template: '<BaseTooltipProvider><div class="min-h-screen bg-app-background p-4 sm:p-6 lg:p-8"><story /></div></BaseTooltipProvider>',
@@ -109,9 +115,34 @@ const MANY_DISHES: Dish[] = [
   ['Lagosta ao termidor com arroz de açafrão e legumes', '112.00', '58.0', 4], ['Bacalhau à lagareiro', '94.00', '62.5', 6], ['Polvo grelhado', '55.00', '51.2', 9], ['Porção de camarão', '12.00', '71.0', 160],
   ...Array.from({ length: 72 }, (_, index): Dish => [`Prato ${index + 9}`, (3 + ((index * 37) % 41)).toFixed(2), (11 + ((index * 53) % 330) / 10).toFixed(1), (index * 71) % 190]),
 ] // prettier-ignore
+const MEAT = FIVE_PRICES.rows[0]!
+const price = (index: number, name: string, previous_price: string, now: string, change_percent: string, difference: string, previous_date: string | null = null): PriceRow => ({
+  ...MEAT, item: { id: `00000000-0000-4000-8000-0000000004${String(index).padStart(2, '0')}`, name }, previous_price, price: now, change_percent, difference, previous_date,
+}) // prettier-ignore
 /** Frame 4: eleven groups with long names. */
 export const ManyGroups = screen({
   dishes: { ...CHART, dishes: MANY_DISHES.map(dishRow), dishes_total: 80, out_of_chart: 14 },
+  purchases: {
+    prices: {
+      comparison: { ...FIVE_PRICES.comparison, first_month: null, last_month: null, year: 2025 },
+      total_items: 64,
+      rows: [
+        price(1, 'Filé mignon bovino resfriado sem cordão, em peças a vácuo', '61.0000', '68.4000', '12.1', '4580.00'), price(2, 'Camarão rosa médio limpo e congelado', '72.0000', '83.0000', '15.3', '2640.00'),
+        price(3, 'Muçarela em barra', '33.2000', '38.0000', '14.5', '1960.00'), price(4, 'Tomate italiano extra selecionado', '5.8000', '8.1000', '39.7', '1580.00'), price(5, 'Azeite de oliva extravirgem português', '38.0000', '47.5000', '25.0', '1250.00'),
+      ],
+    },
+    suppliers: {
+      ...NOVEMBER_PURCHASES.suppliers!,
+      total: '216200.00',
+      rows: [['Frigorífico Boi Bom do Vale', '48200.00', '22.3'], ['Distribuidora Norte', '31700.00', '14.7'], ['Pescados do Litoral Sul', '26900.00', '12.4'], ['Hortifrúti Serra', '19400.00', '9.0'], ['Laticínios Vale', '15800.00', '7.3']].map(
+        ([name, purchases_value, percent], index) => ({ ...NOVEMBER_PURCHASES.suppliers!.rows[index]!, supplier: { id: `00000000-0000-4000-8000-00000000050${index}`, name: name! }, purchases_value: purchases_value!, percent: percent! }),
+      ),
+      others: { suppliers: 37, purchases_value: '63900.00', percent: '29.6' },
+      without_supplier: { suppliers: 0, purchases_value: '10300.00', percent: '4.8' },
+      overpaid_value: '1840.00',
+      overpaid_items_total: 14,
+    },
+  }, // prettier-ignore
   cmv: {
     ...NOVEMBER_CMV,
     path: { sales: '148900.00', production: '41500.00', losses: '7600.00', adjustments: '4200.00', unexplained: '14300.00', total: '216500.00' },
@@ -167,6 +198,19 @@ export const NegativeGroup = screen({
     meta: { page: 1, page_size: 5, total_items: 18, total_pages: 4 },
   },
 })
+/** Frame 14: prices that went down, and one compared with the last purchase. */
+export const PricesDown = screen({
+  purchases: {
+    ...PURCHASES,
+    prices: {
+      ...FIVE_PRICES,
+      rows: [
+        MEAT, price(1, 'Azeite extravirgem', '52.0000', '47.0000', '-9.6', '-210.00'), price(2, 'Farinha de trigo', '5.9000', '6.7000', '13.6', '96.00', '2026-09-12'),
+        price(3, 'Batata', '5.6000', '4.8000', '-14.3', '-88.00'), price(4, 'Arroz agulhinha', '6.4000', '6.1000', '-4.7', '-27.00'),
+      ],
+    },
+  },
+}) // prettier-ignore
 /** Frame 6-1. */
 export const WithoutSales = screen({ dishes: RECIPES, cmv: { ...NOVEMBER_CMV_WITHOUT_SALES, sales: { ...NOVEMBER_CMV_WITHOUT_SALES.sales!, status: 'never_posted' } } })
 
@@ -184,14 +228,19 @@ export const Alerts = screen({
 
 /** Frame 7. */
 export const OpenCycle = screen({ periods: OPEN_PERIODS, cmv: OPEN_CMV, dishes: { ...CHART, cycles: 1, cycles_with_sales: 1 } })
+const NO_PURCHASES: Purchases = {
+  prices: { ...FIVE_PRICES, comparison: { ...FIVE_PRICES.comparison, kind: 'previous_purchase', first_month: null, last_month: null }, rows: [], total_items: 0 },
+  suppliers: { total: '0.00', rows: [], others: null, without_supplier: null, overpaid_value: null, overpaid_items_total: 0, top_overpaid: null },
+}
 /** Frame 9. */
 export const NoCount = screen({
   periods: { ...OPEN_PERIODS, selected: { ...OPEN_PERIODS.selected, stage: 'no_count', start_day: null, first_count: null, last_count: null } },
   cmv: { ...OPEN_CMV, summary: { ...OPEN_CMV.summary, stock_value: null }, stock: null },
   dishes: { ...CHART, dishes: [], dishes_total: 0, out_of_chart: 1 },
+  purchases: NO_PURCHASES,
 })
-export const EmptyMonth = screen({ periods: EMPTY_PERIODS, cmv: EMPTY_CMV })
+export const EmptyMonth = screen({ periods: EMPTY_PERIODS, cmv: EMPTY_CMV, purchases: EMPTY_PURCHASES })
 /** Frame 14. */
-export const Loading = screen({ periods: 'loading', cmv: 'loading', dishes: 'loading' })
+export const Loading = screen({ periods: 'loading', cmv: 'loading', dishes: 'loading', purchases: 'loading' })
 export const PageError = screen({ periods: 'error' })
-export const BlockErrors = screen({ cmv: 'error', dishes: 'error' })
+export const BlockErrors = screen({ cmv: 'error', dishes: 'error', purchases: 'error' })

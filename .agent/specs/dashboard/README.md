@@ -48,7 +48,7 @@ Um commit por spec, na `feat/dashboard`. Por spec, só os testes dos arquivos de
 | 6 | [Dashboard 10](./completed/SPEC-10-FRONT-PATH-LOSSES-DASHBOARD.md) | Onde foi gasto: CMV por caminho e perdas por causa | Concluída (2026-12-31) | 5 |
 | 7 | [Dashboard 11](./completed/SPEC-11-FRONT-GROUPS-DASHBOARD.md) | Grupos e insumos, com a conta de cada um | Concluída (2026-12-31) | 5 |
 | 8 | [Dashboard 12](./completed/SPEC-12-FRONT-DISHES-CHART-DASHBOARD.md) | O gráfico de pratos | Concluída (2026-12-31) | 5 |
-| 9 | [Dashboard 13](./SPEC-13-FRONT-PRICES-SUPPLIERS-DASHBOARD.md) | O que encareceu e de quem se comprou | Backlog | 5 |
+| 9 | [Dashboard 13](./completed/SPEC-13-FRONT-PRICES-SUPPLIERS-DASHBOARD.md) | O que encareceu e de quem se comprou | Concluída (2026-12-31) | 5 |
 | 10 | [Dashboard 14](./SPEC-14-FRONT-CYCLE-RESULTS-DASHBOARD.md) | O resultado de cada ciclo | Backlog | 5, 8 |
 | 11 | [Dashboard 15](./SPEC-15-FRONT-LIST-PAGES-DASHBOARD.md) | As quatro páginas "Ver todos" e a conferência do lote | Backlog | 3 a 10 |
 
