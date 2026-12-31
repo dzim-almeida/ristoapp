@@ -3,7 +3,7 @@
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 import { executionSchema } from '@/features/stock-count/schemas/execution-detail.schema'
-import { countLabelReadSchema, countLabelSchema, executionItemSchema } from '@/features/stock-count/schemas/item.schema'
+import { countLabelReadSchema, countLabelSchema, executionItemSchema, labelOwnerSchema } from '@/features/stock-count/schemas/item.schema'
 import type { MeasurementsBody } from '@/features/stock-count/schemas/measurement-form.schema'
 import type {
   CountLabel,
@@ -19,6 +19,7 @@ const executionEnvelope = successEnvelope(executionSchema)
 const itemsEnvelope = paginatedEnvelope(executionItemSchema)
 const itemEnvelope = successEnvelope(executionItemSchema)
 const countLabelReadEnvelope = successEnvelope(countLabelReadSchema)
+const labelOwnerEnvelope = successEnvelope(labelOwnerSchema)
 const countLabelsEnvelope = successEnvelope(countLabelSchema.array())
 
 export const itemsService = {
@@ -56,6 +57,14 @@ export const itemsService = {
   async readCountLabel(id: string, body: CountLabelBody): Promise<CountLabelRead> {
     const { data } = await http.post<unknown>(`/stock-count/executions/${id}/labels`, body)
     return countLabelReadEnvelope.parse(data).data
+  },
+
+  /** The item and the lot of a label, before it is read: the pot whose weight is asked. Writes nothing. */
+  async getLabelOwner(body: CountLabelBody): Promise<{ itemName: string; lotCode: string }> {
+    const params = 'code' in body ? { code: body.code } : { lot_id: body.lot_id, portion_number: body.portion_number }
+    const { data } = await http.get<unknown>('/inventory/labels/by-code', { params })
+    const { lot } = labelOwnerEnvelope.parse(data).data
+    return { itemName: lot.item_name, lotCode: lot.code }
   },
 
   /** The labels of an item: the read ones and, in the open count, the expected ones not read. */

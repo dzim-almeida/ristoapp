@@ -5,7 +5,7 @@ import { BaseDecimalInput } from '@/shared/components'
 
 import CountPotWeightPanel from './CountPotWeightPanel.vue'
 
-const mountPanel = (keypad: boolean) => mount(CountPotWeightPanel, { props: { title: 'L-0240', keypad } })
+const mountPanel = (keypad: boolean) => mount(CountPotWeightPanel, { props: { itemName: 'Creme de Confeiteiro', code: 'L-0240', keypad } })
 const tap = (wrapper: ReturnType<typeof mountPanel>, text: string) => wrapper.findAll('button').find((node) => node.text() === text)!.trigger('click')
 
 describe('CountPotWeightPanel', () => {
@@ -13,6 +13,9 @@ describe('CountPotWeightPanel', () => {
     // Stock-Count 70 · case 16
     const wrapper = mountPanel(true)
     expect(wrapper.find('input').exists()).toBe(false)
+    // Revisão 4: which pot to weigh
+    expect(wrapper.get('[data-part="pot-item"]').text()).toBe('Creme de Confeiteiro')
+    expect(wrapper.text()).toContain('Lote inteiro · L-0240')
     await tap(wrapper, 'Salvar peso')
     expect(wrapper.get('[role="alert"]').text()).toBe('Informe o peso do conteúdo.')
 

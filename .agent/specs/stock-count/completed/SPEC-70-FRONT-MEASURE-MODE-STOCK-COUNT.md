@@ -25,6 +25,8 @@ No celular, o teclado do sistema sobe e cobre a lista de medição. O modo medi�
 
 > **Revisão 3 (2026-12-31), pedido do usuário:** o botão "Mais" e a lista dele saem. Todas as unidades e fardos ficam numa linha que desliza para o lado; a borda com opções fora da vista fica esmaecida e a opção escolhida vai para o meio.
 
+> **Revisão 4 (2026-12-31), pedido do usuário, textos da leitura de etiquetas (também fora do modo):** o peso do pote mostra o nome do insumo e "Lote inteiro · {lote}", lidos de `GET /inventory/labels/by-code`, que já existia; sem resposta, o peso é pedido do mesmo jeito. "Aponte a câmera..." aparece uma vez só, sobre a imagem. O pote lido mostra o peso com a unidade digitada ("Lote inteiro · 2,5 kg").
+
 ## 2. Escopo
 
 **Dentro:** `MeasureView` (admin e estoquista) e `CookCardView` (cozinheiro); insumo bruto, revenda e semi-preparado; fim do grupo, envio e próximo grupo; correção do "Medir de novo" do insumo que não é semi-preparado (§6.6).

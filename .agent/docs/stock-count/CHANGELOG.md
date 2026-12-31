@@ -8,6 +8,7 @@
 - "Medir um por vez", só no celular e com o grupo editável (estoquista, administrador e cozinheiro): um insumo por vez, teclado numérico na tela, ajuste rápido, unidades e fardos em um toque, soma de quantidades, "Pular" e "Próximo item". No fim: medir os pulados, enviar o grupo, ir ao próximo ou sair. O endereço guarda o modo (`?modo=medicao`).
 ### Corrigido
 - "Medir de novo" do insumo que não é semi-preparado, depois de "O estoque deste insumo mudou durante a medição", falhava sempre. Agora a próxima medição reinicia o insumo.
+- Leitura de etiquetas: o peso do pote diz o insumo e o lote (antes, "Porção 1"), o pote lido mostra a unidade do peso, e a instrução da câmera aparece uma vez só (Revisão 4).
 ### Decisões
 - Unidades e fardos ficam todos numa linha que desliza para o lado, sem "Mais" (Revisão 3).
 - O botão de entrada fica logo abaixo do título, e "Ler etiquetas" é secundário enquanto ele aparece (Revisão 2).

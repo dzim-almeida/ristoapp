@@ -12,9 +12,11 @@ import type { Unit } from '../types'
 import { formatTyped, type KeypadKey, keypadKeyOf, pressKey, takesDecimals, toQuantity } from '../utils'
 import MeasureKeypad from './MeasureKeypad.vue'
 
-const { title, disabled = false, keypad = false } = defineProps<{
-  /** What was read: the typed code or the portion of the QR. */
-  title: string
+const { itemName = null, code = null, disabled = false, keypad = false } = defineProps<{
+  /** The item of the pot, once the API says it. */
+  itemName?: string | null
+  /** The code of the lot, or the one typed. */
+  code?: string | null
   disabled?: boolean
   /** The pad on the screen in the place of the field, so the keyboard of the phone does not open (Stock-Count 70). */
   keypad?: boolean
@@ -60,7 +62,11 @@ function save(): void {
       <BaseIconTile :icon="Scale" tone="brand" />
       <div class="min-w-0">
         <h3 id="pot-weight-title" class="text-base font-semibold text-text">Pote lido: informe o peso</h3>
-        <p class="text-sm text-text-muted">{{ keypad ? `${title} · Desconte o peso do pote vazio.` : `Etiqueta do lote inteiro · ${title}` }}</p>
+        <div aria-live="polite">
+          <p v-if="itemName" data-part="pot-item" class="text-sm font-semibold text-text">{{ itemName }}</p>
+          <p class="text-sm text-text-muted">{{ code ? `Lote inteiro · ${code}` : 'Lote inteiro' }}</p>
+        </div>
+        <p v-if="keypad" class="text-sm text-text-muted">Desconte o peso do pote vazio.</p>
       </div>
     </header>
 
