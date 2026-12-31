@@ -6,7 +6,7 @@ import { h } from 'vue'
 import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router'
 
 import { ApiError } from '@/shared/api/errors'
-import { BaseDecimalInput, BaseTooltipProvider } from '@/shared/components'
+import { BaseDecimalInput, BaseSegmentedControl, BaseTooltipProvider } from '@/shared/components'
 
 import { COOK_CARD_ROUTE_NAME, MY_COUNTS_ROUTE_NAME } from '../constants'
 import { stockCountService } from '../service'
@@ -58,7 +58,7 @@ async function mountView(execution: CookExecution | Error, items: ExecutionItem[
   await router.push(`/contagem/minhas/${ID}/cartoes/${cardId}`)
   wrapper = mount(
     { render: () => h(BaseTooltipProvider, () => h(RouterView)) },
-    { attachTo: document.body, global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }]] } },
+    { attachTo: document.body, global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } }) }]] } },
   )
   await flushPromises()
 }
@@ -83,6 +83,38 @@ describe('CookCardView', () => {
     expect(button('Enviar cartão')).toBeDefined()
     expect(wrapper!.findAll('[data-part="measure-item"]')).toHaveLength(2)
     expect(vi.mocked(stockCountService.listExecutionItems).mock.calls.at(-1)![1]).toMatchObject({ groupId: CARD.id })
+  })
+
+  it('drops a measured item from "Pendentes" on the way back, with a skeleton while the other tab loads (Stock-Count 57, Revisão 3)', async () => {
+    let items: ExecutionItem[] = [pendingItem]
+    await mountView(cookExecution())
+    const list = vi.mocked(stockCountService.listExecutionItems)
+    list.mockImplementation(async (_id, query) => page(items.filter((item) => !query.status || item.status === query.status)))
+    vi.spyOn(stockCountService, 'saveMeasurements').mockImplementation(async () => {
+      const saved: ExecutionItem = { ...pendingItem, status: 'counted', total: '2.000', version: 2 }
+      items = [saved]
+      return saved
+    })
+    const openTab = async (tab: string) => {
+      wrapper!.getComponent(BaseSegmentedControl).vm.$emit('update:modelValue', tab)
+      await flushPromises()
+    }
+    const cards = () => wrapper!.findAll('[data-part="measure-item"]')
+
+    await openTab('pending')
+    inputs()[0]!.vm.$emit('update:modelValue', '2')
+    await vi.advanceTimersByTimeAsync(600)
+    await flushPromises()
+    expect(cards()).toHaveLength(1)
+
+    await openTab('all')
+    await openTab('pending')
+    expect(cards()).toHaveLength(0)
+
+    // A tab never read shows no list of the other one while it loads
+    list.mockImplementation(() => new Promise(() => {}))
+    await openTab('counted')
+    expect(cards()).toHaveLength(0)
   })
 
   it('shows the instructions of the count', async () => {

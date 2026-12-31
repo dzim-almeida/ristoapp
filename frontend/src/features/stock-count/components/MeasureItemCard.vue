@@ -20,14 +20,19 @@ const props = defineProps<{
   item: ExecutionItem
   /** Only the responsible measures, while the execution is in progress (decision 12). */
   editable: boolean
+  /**
+   * The saved item goes to the cache of the screen. A function, not an emit: the send of a card that
+   * leaves the screen is answered after it is gone, and Vue drops the events of an unmounted component.
+   */
+  onSaved?: (item: ExecutionItem) => void
 }>()
 
-const emit = defineEmits<{ saved: [item: ExecutionItem]; executionChanged: [] }>()
+const emit = defineEmits<{ executionChanged: [] }>()
 
 const autosave = useMeasurementAutosave(
   toRef(() => props.executionId),
   toRef(() => props.item),
-  { onSaved: (item) => emit('saved', item), onExecutionChanged: () => emit('executionChanged'), tracker: injectSaveTracker() },
+  { onSaved: (item) => props.onSaved?.(item), onExecutionChanged: () => emit('executionChanged'), tracker: injectSaveTracker() },
 )
 const { rows, state, rowErrors, message, savedAt, moved } = autosave
 

@@ -273,7 +273,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
                 :execution-id="executionId"
                 :item="item"
                 :editable="editable"
-                @saved="replaceItem"
+                :on-saved="replaceItem"
                 @execution-changed="detail.refetch()"
               />
             </div>

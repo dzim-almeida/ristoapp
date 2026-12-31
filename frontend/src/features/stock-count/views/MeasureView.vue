@@ -369,7 +369,7 @@ const progressRoute = computed<RouteLocationRaw>(() =>
                 :execution-id="executionId"
                 :item="item"
                 :editable="editable"
-                @saved="replaceItem"
+                :on-saved="replaceItem"
                 @execution-changed="detail.refetch()"
               />
             </div>

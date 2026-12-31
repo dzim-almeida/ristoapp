@@ -16,6 +16,8 @@
 > - O `CookCardView` guarda a saída com medição não salva (o mesmo aviso da medição dos outros papéis) e só oferece as abas "Todos" e "Pendentes".
 > - As stories `CookCountsView.stories.ts` e `CookCardView.stories.ts` foram criadas como a tabela pede.
 
+> **Revisão 3 (2026-12-31):** o cartão do cozinheiro segue a [Stock-Count 10](./SPEC-10-FRONT-PROGRESS-MEASUREMENT-STOCK-COUNT.md) Revisão 9: "Pendentes" sem o item já medido ao voltar, esqueleto na troca de aba e salvamento aplicado mesmo depois que o cartão sai da tela.
+
 ---
 
 ## 1. Objetivo

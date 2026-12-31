@@ -14,6 +14,7 @@ import { stockCountService } from '../service'
 import { mockScreenWidth } from '../test-support/test-screen'
 import { signIn } from '../test-support/test-utils'
 import type { Execution, ExecutionItem } from '../types'
+import MeasureItemCard from '../components/MeasureItemCard.vue'
 import MeasureView from './MeasureView.vue'
 
 const SELF = { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza' }
@@ -44,10 +45,11 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function mountView(execution: Execution, items: ExecutionItem[] = [executionItem(), PENDING_ITEM], role: Role = 'stockist', query = '', wholeCount: ExecutionItem[] = items) {
+async function mountView(execution: Execution, items: ExecutionItem[] | null = [executionItem(), PENDING_ITEM], role: Role = 'stockist', query = '', wholeCount: ExecutionItem[] = items ?? []) {
   signIn(role)
   vi.spyOn(stockCountService, 'getExecution').mockResolvedValue(execution)
-  vi.spyOn(stockCountService, 'listExecutionItems').mockResolvedValue(page(items))
+  // null: the test brings its own server()
+  if (items) vi.spyOn(stockCountService, 'listExecutionItems').mockResolvedValue(page(items))
   vi.spyOn(stockCountService, 'listAllExecutionItems').mockResolvedValue(wholeCount)
   router = createRouter({
     history: createMemoryHistory(),
@@ -62,7 +64,8 @@ async function mountView(execution: Execution, items: ExecutionItem[] = [executi
     { render: () => h(BaseTooltipProvider, () => h(RouterView)) },
     {
       attachTo: document.body,
-      global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }]] },
+      // The same staleTime of the app: a list already read is not asked again for 30 s
+      global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } }) }]] },
     },
   )
   await flushPromises()
@@ -70,6 +73,32 @@ async function mountView(execution: Execution, items: ExecutionItem[] = [executi
 
 const lastQuery = () => vi.mocked(stockCountService.listExecutionItems).mock.lastCall![1]
 const inputs = () => wrapper!.findAllComponents(BaseDecimalInput)
+
+/** A small server: each tab answers with what is saved at the moment it is asked. */
+function server() {
+  let items = [executionItem(), PENDING_ITEM]
+  vi.spyOn(stockCountService, 'listExecutionItems').mockImplementation(async (_id, query) => page(items.filter((item) => !query.status || item.status === query.status)))
+  vi.spyOn(stockCountService, 'saveMeasurements').mockImplementation(async (_id, itemId, body) => {
+    const saved: ExecutionItem = { ...items.find((item) => item.id === itemId)!, status: 'counted', total: '2.000', version: body.version + 1 }
+    items = items.map((item) => (item.id === itemId ? saved : item))
+    return saved
+  })
+}
+const names = () => wrapper!.findAll('[data-part="measure-item"]').map((node) => node.attributes('aria-label'))
+async function openTab(tab: string) {
+  wrapper!.getComponent(BaseSegmentedControl).vm.$emit('update:modelValue', tab)
+  await flushPromises()
+}
+async function measure(item: ExecutionItem) {
+  const card = wrapper!.findAllComponents(MeasureItemCard).find((node) => node.props('item').id === item.id)!
+  card.findAllComponents(BaseDecimalInput)[0]!.vm.$emit('update:modelValue', '2')
+  await flushPromises()
+}
+async function saveNow() {
+  await vi.advanceTimersByTimeAsync(600)
+  await flushPromises()
+}
+const FLOUR = PENDING_ITEM.item.name
 
 describe('MeasureView', () => {
   it('reads the tab and the search from the URL, with the totals of the group in the tabs', async () => {
@@ -504,5 +533,72 @@ describe('MeasureView · the foot of the group (Stock-Count 41)', () => {
 
     expect(router.currentRoute.value.params.groupId).toBe(execution.groups[1]!.id)
     expect(document.body.textContent).toContain('Há medições que ainda não foram salvas')
+  })
+})
+
+// Stock-Count 10, Revisão 9: the tabs follow what was saved
+describe('MeasureView · the status tabs', () => {
+  it('keeps the measured item while the person types, and drops it on the way back to "Pendentes"', async () => {
+    server()
+    await mountView(MINE, null, 'stockist', '?aba=pendentes')
+
+    await measure(PENDING_ITEM)
+    const reads = vi.mocked(stockCountService.listExecutionItems).mock.calls.length
+    await saveNow()
+    expect(names()).toEqual([FLOUR])
+    expect(vi.mocked(stockCountService.listExecutionItems).mock.calls).toHaveLength(reads)
+
+    await openTab('all')
+    await openTab('pending')
+    expect(names()).toEqual([])
+  })
+
+  it('shows the item just counted in a "Contados" already read', async () => {
+    server()
+    await mountView(MINE, null, 'stockist', '?aba=contados')
+    await openTab('pending')
+
+    await measure(PENDING_ITEM)
+    await saveNow()
+    await openTab('counted')
+    expect(names()).toContain(FLOUR)
+  })
+
+  it('shows a skeleton, not the list of the other tab, while a tab loads', async () => {
+    server()
+    await mountView(MINE, null, 'stockist', '?aba=pendentes')
+    vi.mocked(stockCountService.listExecutionItems).mockImplementation(() => new Promise(() => {}))
+
+    await openTab('counted')
+    expect(names()).toEqual([])
+    expect(wrapper!.get('[data-part="items-card"]').find('[aria-busy="true"]').exists()).toBe(true)
+  })
+
+  it('brings the list and the counters up to date after a save of a card already gone', async () => {
+    server()
+    await mountView(MINE, null, 'stockist', '?aba=pendentes')
+    const detail = vi.mocked(stockCountService.getExecution).mock.calls.length
+
+    // The tab changes before the 600 ms: the card goes and sends on its way out
+    await measure(PENDING_ITEM)
+    await openTab('counted')
+    await saveNow()
+
+    expect(stockCountService.saveMeasurements).toHaveBeenCalledTimes(1)
+    expect(names()).toContain(FLOUR)
+    expect(vi.mocked(stockCountService.getExecution).mock.calls.length).toBeGreaterThan(detail)
+  })
+
+  it('does not bring the old list back after leaving the screen with a measured item on it', async () => {
+    server()
+    await mountView(MINE, null, 'stockist', '?aba=pendentes')
+    await measure(PENDING_ITEM)
+    await saveNow()
+
+    await router.push({ name: EXECUTION_ROUTE_NAME, params: { executionId: MINE.id } })
+    await flushPromises()
+    await router.push(`/contagem/execucoes/${MINE.id}/grupos/${GROUP.id}?aba=pendentes`)
+    await flushPromises()
+    expect(names()).toEqual([])
   })
 })
