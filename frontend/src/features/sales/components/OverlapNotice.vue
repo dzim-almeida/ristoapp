@@ -24,10 +24,11 @@ const {
 const sameSales = defineModel<boolean>('sameSales', { default: false })
 
 const lines = computed(() =>
-  overlaps.map(
-    (overlap) =>
-      `${overlapDays(period, overlap)} já ${overlapDays(period, overlap).includes(' ') ? 'estão' : 'está'} no lançamento ${overlap.code} (${formatPeriod(overlap.period_start, overlap.period_end)}).`,
-  ),
+  overlaps.map((overlap) => {
+    const days = overlapDays(period, overlap)
+    // "de 10/12 a 13/12" opens the sentence
+    return `${days.charAt(0).toUpperCase()}${days.slice(1)} já ${days.includes(' ') ? 'estão' : 'está'} no lançamento ${overlap.code} (${formatPeriod(overlap.period_start, overlap.period_end)}).`
+  }),
 )
 const others = computed(() => Math.max(total - overlaps.length, 0))
 </script>
@@ -54,7 +55,7 @@ const others = computed(() => Math.max(total - overlaps.length, 0))
       Você pode lançar mesmo assim. Se os dois tiverem as mesmas vendas, o faturamento desses dias conta em dobro: cancele um deles.
       Se forem vendas diferentes, marque abaixo.
     </p>
-    <BaseCheckbox v-model="sameSales" hint="Marque se os lançamentos acima não repetem as mesmas vendas (salão e delivery, por exemplo).">
+    <BaseCheckbox v-model="sameSales" hint="Por exemplo, um relatório do salão e outro do delivery.">
       São vendas diferentes
     </BaseCheckbox>
   </BaseAlert>

@@ -81,4 +81,17 @@ describe('MissingValueNotice', () => {
     await nextTick()
     expect(confirmed.value).toBe(false)
   })
+
+  it('says what the file had in a value that was not read, and how to fix it', () => {
+    const unread = { ...MISSING_VALUE.products[1]!, code: '7' }
+    const wrapper = mount(MissingValueNotice, {
+      props: { missing: { count: 1, accepted: 0, products: [unread] }, revenue: '6265.09', unreadValues: { '7': '1.327' } },
+    })
+
+    expect(items(wrapper)).toEqual(['FETTUCCINE RODIZIO · 6 un · valor não lido no arquivo: “1.327”'])
+    expect(wrapper.text()).toContain('Corrija o valor no arquivo e envie de novo, ou confirme abaixo.')
+    expect(wrapper.text()).toContain('O faturamento está certo sem ele')
+    // Nothing blank to remember: an unread value always asks again
+    expect(wrapper.text()).not.toContain('não serão perguntados de novo')
+  })
 })

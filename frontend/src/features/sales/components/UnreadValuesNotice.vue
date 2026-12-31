@@ -25,9 +25,9 @@ const listed = computed(() => (all.value ? unread.value : unread.value.slice(0, 
     <ul class="list-disc pl-5">
       <li v-for="row in listed" :key="row.line">{{ row.name }}: “{{ row.unread_value }}”</li>
     </ul>
-    <BaseButton v-if="!all && unread.length > SHOWN" variant="ghost" size="sm" class="mt-1" @click="all = true">
+    <BaseButton v-if="!all && unread.length > SHOWN" variant="ghost" size="sm" class="mt-1 -ml-3" @click="all = true">
       Ver todos ({{ unread.length }})
     </BaseButton>
-    <p class="mt-2 text-xs">Corrija no arquivo e envie de novo, ou confirme o faturamento sem eles na conferência.</p>
+    <p class="mt-2 text-xs">Corrija no arquivo e envie de novo, ou confirme o faturamento sem {{ unread.length === 1 ? 'ele' : 'eles' }} na conferência.</p>
   </BaseAlert>
 </template>

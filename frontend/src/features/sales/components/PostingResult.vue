@@ -12,6 +12,7 @@ import { POSTING_ROUTE_NAME, STOCK_ITEM_ROUTE_NAME } from '../constants'
 import type { LaunchResult, Overlap } from '../types'
 import { barPeriod, joinNames, overlapDays } from '../utils'
 import SkippedRowsDialog from './SkippedRowsDialog.vue'
+import WholeText from './WholeText.vue'
 
 // What the page shows after "Lançar vendas" (Sales 38): what was posted, with the saved figures, and
 // what is left to solve. The figures come from the `201`; the pending points from the last review
@@ -141,7 +142,7 @@ onMounted(() => {
         <BaseIconTile :icon="CircleCheck" tone="success" look="soft" />
         <div class="min-w-0">
           <h2 ref="heading" tabindex="-1" class="font-heading text-lg font-bold text-text outline-none">{{ title }}</h2>
-          <p data-part="result-text" class="text-sm text-text-body">{{ summary }}</p>
+          <p data-part="result-text" class="text-sm text-text-body"><WholeText :text="summary" /></p>
         </div>
       </div>
       <!-- Reversed on a phone: "Ver lançamento" on top -->

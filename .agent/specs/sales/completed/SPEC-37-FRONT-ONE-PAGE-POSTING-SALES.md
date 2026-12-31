@@ -11,6 +11,8 @@
 > **Revisão 1 (2026-12-31), implementação.** (1) `ColumnsForm` mostra sempre os campos (o link da página é que abre), com o resumo das colunas salvas em cima; o "Ajustar" saiu. Na escolha de um arquivo recusado, coluna de valor deixada sem escolha não é enviada, para o servidor procurar de novo. (2) O arquivo recusado fica no rascunho (`RefusedUpload`), e não se perde ao sair da página. (3) O diálogo de lote virou `PairingBatchDialog`, e os textos dele dizem "fica fora do consumo esperado" no lugar de "não entra na comparação" (259). (4) `SkippedRowsDialog` virou aviso, e a ação dos avisos vai dentro do texto, para descer em 390 px (o espaço `actions` do `BaseAlert` não quebra a linha). (5) Saíram `localDay`, `countFilled`, `filledLabel`, `missingQuantity` e o que sobrou deles em `useManualLines`, sem uso. (6) "Cobertura da receita" do histórico e do detalhe virou "Faturamento com ficha ou revenda", para o critério do `grep`; os textos que ainda falam em comparação nessas duas telas são das Sales 41 e 42. (7) Depois de um `NOTHING_TO_POST`, a barra volta ao normal assim que o admin muda alguma coisa. (8) Navegador (V1 a V9) na sessão corretiva de UX; axe e larguras conferidos nas stories com Playwright. Só os testes de vendas foram rodados.
 >
 > **Onde ficaram os casos das telas que saíram.** `ReviewView`: conferência, cartões e clique duplo nos casos 05, 09 e 16; avisos em `PostingNotices`; caixas, sobreposição e `value_confirmed` no caso 14; erros no 15 e no 10; revenda no manual no 12; releituras depois de lançar em "reads the stock and the counts again". `PairingView`: leitura única das ligações no 05 e 09; recusa de destino, desfazer com a sugestão, "Aceitar todas", falha da leitura e os lotes em "the products (moved from the pairing screen)" e em `PairingBatchDialog`; marcar como revenda em `TargetPicker` e `usePairing`. `FileDropzone`: PDF no caso 08, o resto em `ImportFileUpload` e `utils`. Deixaram de existir: voltar ao envio depois de recarregar (`usePostingDraftGuard`), a barra de etapas, o "Voltar" entre telas e o botão "Limpar".
+>
+> **Revisão 2 (2026-12-31), sessão de UX no navegador.** (1) O foco vai para "Confira" quando os produtos chegam (antes parava no envio), para o erro do arquivo recusado e para a conferência depois de "Ler o relatório". (2) Arquivo recusado por colunas: a barra diz "Diga quais são as colunas do relatório.", e o campo sem escolha mostra "Escolha a coluna". (3) A dica do período só aparece quando vale para o período do campo. (4) Registro manual: sem cartões nem o aviso de faturamento antes do primeiro item; títulos "1. Período das vendas" e "2. Informe o que foi vendido"; subtítulo e apoio próprios; o campo do faturamento perdeu o título repetido. (5) Aba de consumo sem nenhum produto pronto: "Ligue os produtos para ver o consumo esperado.", sem tabela vazia. (6) "Ver colunas usadas" alinhado ao texto; "De 10/12 a 13/12 já estão..." com maiúscula. (7) Rotina medida com cliques reais: "Escolher arquivo" e "Lançar vendas".
 
 ---
 
@@ -233,14 +235,14 @@ A página nunca rola para o lado. Um `h1`; seções com título; foco: arquivo l
 
 ## 12. Critérios de aceite
 
-- [x] Relatório com tudo ligado: escolher o arquivo e clicar em "Lançar vendas" são os **dois únicos** cliques, com o período sugerido. _Por teste; no navegador, pendente._
+- [x] Relatório com tudo ligado: escolher o arquivo e clicar em "Lançar vendas" são os **dois únicos** cliques, com o período sugerido. _Por teste e no navegador._
 - [x] Trocar de modo ida e volta não perde nada.
 - [x] Os números da barra, dos cartões e do lançamento gravado são iguais.
 - [x] Contra a API do grupo A (sem a Sales 33 e a 35), a página lança; só o consumo com pendências e as colunas pré-preenchidas faltam. _Por teste (`409` na conferência parcial; campos novos com padrão), não contra um servidor antigo._
 - [x] `grep -rnE "receita|vínculo|pareamento|efeito no estoque|baixado|\(ns\)" frontend/src/features/sales --include=*.vue` não acha texto de tela.
 - [x] Nenhum texto promete comparação com a contagem.
 - [x] axe sem violações nas stories; `test`, `lint` e `vue-tsc` verdes. _axe ok nas stories._ Suíte completa verde em 2026-12-31, no fim do grupo C: backend 4588, frontend 4167, `vue-tsc`, lint, build e `alembic check`.
-- [ ] No navegador (skill `verify`): V1 a V9 do [roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md), em 1280 e 390 px. _Pendente: sessão de UX._
+- [x] No navegador (skill `verify`): V1 a V9 do [roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md), em 1280 e 390 px. _Feito em 2026-12-31, com o backend; a conta do consumo por porção (Sales 24) não está nesta branch._
 
 ## 13. Casos de teste
 

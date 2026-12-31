@@ -9,6 +9,8 @@
 | Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **244, 252 a 254, 256, 258**; fato F10; [aprendizado da coluna larga](../../../docs/sales/learn/2026-11-21-wide-table-hides-actions-column.md). Sem frame no Figma |
 
 > **Revisão 1 (2026-12-31), implementação.** (1) "Aceitar todas" e "Ignorar restantes" aparecem em "A ligar" e em "Todas as situações", havendo produto a ligar. (2) Os textos do diálogo de lote da tela de pareamento ganharam os nomes novos, e o aviso conta as sugestões de ficha e de item de revenda ("sugestão de ligação"). (3) `TargetPicker` não mudou. (4) `ReviewItemsTable` e `PostingItemsTable` e os testes saíram (confirmado pela coordenação); os casos da primeira viraram os 08 a 10 e o da segunda os 09 a 11 (seis linhas por página viraram vinte). (5) Larguras e axe conferidos nas stories com Playwright (cartão de 958 px em 1280, 768 e 390 px). (6) Só os testes de vendas foram rodados; `vue-tsc` e lint no fim do grupo B.
+>
+> **Revisão 2 (2026-12-31), sessão de UX no navegador.** (1) O filtro de situação mostrava a contagem antiga ("A ligar (169)") depois de ligar: corrigido no `BaseSelect`. (2) "Escolher" leva o foco à busca, e "Cancelar" o devolve; depois de um lote ou de "Ver todos", o foco vai para o filtro. (3) Fora de "A ligar", a ordem é a do detalhe: maior faturamento primeiro, sem valor no fim (vinham primeiro os itens de rodízio). (4) De 640 a 1279 px, "Aceitar" fica sobre "Escolher" e "Ignorar", para a coluna "Ligado a" caber em 768 px, e "Selecionar grupo" vem logo depois do título do grupo. (5) O botão mostra "Aceitar todas (n)"; o leitor de tela segue ouvindo "as sugestões". A barra de filtros cabe numa linha em 1280 px. (6) O código da ficha não quebra no hífen.
 
 ---
 

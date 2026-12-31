@@ -7,6 +7,7 @@ import { BaseBadge, type BadgeTone } from '@/shared/components'
 
 import { RECIPE_ROUTE_NAME } from '../constants'
 import type { PairingProduct } from '../types'
+import WholeText from './WholeText.vue'
 
 // The "Sugestão do sistema" column (Sales 19): where it points, how sure and why. "Aceitar" is
 // the primary action of the row, in the actions column
@@ -54,7 +55,7 @@ const view = computed<{ target: string; ignore: boolean; badge: string; tone: Ba
   <div class="flex flex-col items-start gap-1">
     <div v-if="view" data-part="suggestion" class="flex flex-col items-start gap-1">
       <span data-part="suggestion-target" class="flex items-center gap-1.5 text-sm font-medium text-text">
-        <Ban v-if="view.ignore" class="size-3.5 shrink-0 text-text-body" aria-hidden="true" />{{ view.target }}
+        <Ban v-if="view.ignore" class="size-3.5 shrink-0 text-text-body" aria-hidden="true" /><WholeText :text="view.target" />
       </span>
       <BaseBadge data-part="suggestion-confidence" :tone="view.tone" shape="pill" size="sm" uppercase dot>{{ view.badge }}</BaseBadge>
       <span data-part="suggestion-reason" class="text-xs text-text-muted">{{ view.reason }}</span>

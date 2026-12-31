@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Concluída (2026-12-31); navegador e axe pendentes |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Sales 30](./SPEC-30-NUMBERS-VALUE-QUESTION-SALES.md), [Sales 31](./SPEC-31-INCOMPLETE-REVENUE-SALES.md) |
 | Bloqueia     | [Sales 34](./SPEC-34-RESALE-SUGGESTIONS-SALES.md) (no ar), Sales 36 e 37, [Stock-Count 62](../../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **229 a 238**. **Sem frame no Figma** (decisão do usuário nesta série) |
 
 > **Revisão 1 (2026-12-31), implementação.** (1) `value` da linha não lida é `.nullable().optional()`, e não `.default(null)` (§6): ausente é a API antiga, que mostra "Quantidade inválida"; `null` é célula vazia. (2) A regra de quando mandar `value_confirmed` num reenvio de colunas está no `ColumnsForm`, que sabe qual campo mudou; o `resend` só repassa. (3) Componente a mais: `UnreadValuesNotice.vue`, os valores não lidos da §8.2, para a página da Sales 37 reaproveitar. (4) `PAIR_CHANGED` e `PAIR_FAILED` viraram `POSTING_CHANGED` e `CONFIRMATION_FAILED`, usadas também aqui. (5) O cartão "Cobertura da receita" mantém o nome: os nomes novos das partes sem texto nesta spec são da remodelagem seguinte (258). (6) Suíte completa no fim do grupo C; navegador (V1 a V4), axe e larguras na sessão corretiva de UX ([roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md) §4).
+>
+> **Revisão 2 (2026-12-31), sessão de UX no navegador.** (1) Com a conferência pronta, os valores não lidos aparecem só no aviso dos produtos sem valor, com o texto da célula ("valor não lido no arquivo: “1.327”"): eram dois avisos para o mesmo produto. (2) Com um produto só, "O faturamento está certo sem ele"; sem produto em branco, sai a frase "não serão perguntados de novo", que não valia. (3) Abaixo de 640 px o botão do faturamento a confirmar desce, e "R$" não se separa do número (`WholeText`). (4) Pergunta aberta recebe o foco.
 
 ---
 
@@ -172,8 +174,8 @@ Na API antiga nenhum botão de confirmar aparece, porque `value_pending` é `fal
 - [x] O faturamento do envio, da conferência, do detalhe e do histórico é o mesmo texto.
 - [x] Nenhum lançamento é confirmado sem a caixa ou o botão.
 - [x] Contra a API anterior, envio, pareamento, conferência, lançamento, detalhe e histórico funcionam como hoje. (Por testes dos schemas com as respostas antigas; contra uma API antiga em execução não foi visto.)
-- [ ] axe sem violações nas stories novas; `test`, `lint` e `vue-tsc -p tsconfig.app.json` verdes. Suíte completa verde em 2026-12-31, no fim do grupo C: backend 4588, frontend 4167, `vue-tsc`, lint, build e `alembic check`. **Pendente:** axe, na sessão de UX.
-- [ ] **Pendente (sessão de UX):** no navegador (skill `verify`): V1 a V4 do [roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md).
+- [x] axe sem violações nas stories novas; `test`, `lint` e `vue-tsc -p tsconfig.app.json` verdes. Suíte completa verde em 2026-12-31, no fim do grupo C: backend 4588, frontend 4167, `vue-tsc`, lint, build e `alembic check`. axe sem violações nas telas, com o backend, em 2026-12-31.
+- [x] No navegador (skill `verify`), com o backend, em 2026-12-31: V1 a V4 do [roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md).
 
 ## 13. Casos de teste
 

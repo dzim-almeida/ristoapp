@@ -150,9 +150,9 @@ defineExpose({ openColumns })
         </ImportFileUpload>
       </div>
 
-      <div :class="!manual && 'flex flex-col gap-3 xl:w-96'">
+      <div :class="manual ? 'flex max-w-xl flex-col gap-3' : 'flex flex-col gap-3 xl:w-96'">
         <div>
-          <h2 :id="manual ? 'upload-title' : undefined" :tabindex="manual ? -1 : undefined" class="text-sm font-bold text-text outline-none">Período das vendas</h2>
+          <h2 :id="manual ? 'upload-title' : undefined" :tabindex="manual ? -1 : undefined" class="text-sm font-bold text-text outline-none">{{ manual ? '1. Período das vendas' : 'Período das vendas' }}</h2>
           <p class="mt-1 text-xs text-text-muted">
             {{ manual ? 'Informe o período que as quantidades cobrem.' : 'O relatório não traz as datas. Informe os dias que ele cobre.' }}
           </p>
@@ -179,9 +179,9 @@ defineExpose({ openColumns })
     </div>
 
     <template v-else-if="!manual && imported">
-      <ValueQuestion v-if="question" :question="question" :answering="answering" :error="answerError" @answer="emit('answer', $event)" />
+      <ValueQuestion v-if="question" data-part="value-question" tabindex="-1" class="outline-none" :question="question" :answering="answering" :error="answerError" @answer="emit('answer', $event)" />
       <div v-if="!showColumns">
-        <BaseButton variant="ghost" size="sm" :aria-expanded="false" @click="openColumns">
+        <BaseButton variant="ghost" size="sm" class="-ml-3" :aria-expanded="false" @click="openColumns">
           {{ question ? 'Escolher outra coluna' : 'Ver colunas usadas' }}
         </BaseButton>
       </div>
@@ -193,7 +193,7 @@ defineExpose({ openColumns })
           @change="emit('resend', $event)"
         />
         <div>
-          <BaseButton variant="ghost" size="sm" :aria-expanded="true" @click="showColumns = false">Esconder colunas</BaseButton>
+          <BaseButton variant="ghost" size="sm" class="-ml-3" :aria-expanded="true" @click="showColumns = false">Esconder colunas</BaseButton>
         </div>
       </div>
     </template>

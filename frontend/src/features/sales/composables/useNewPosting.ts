@@ -194,6 +194,7 @@ export function useNewPosting() {
     return postingBarStatus({
       manual: manual.value,
       hasContent: hasContent.value,
+      choosingColumns: !manual.value && draft.refused !== null,
       question: question.value?.column ?? null,
       period: check.valid.value && !serverPeriodError.value ? draft.period : null,
       allIgnored: allIgnored.value || nothing,

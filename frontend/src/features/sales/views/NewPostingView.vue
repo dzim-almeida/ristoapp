@@ -16,9 +16,10 @@ import PostingResult from '../components/PostingResult.vue'
 import PostingSummaryCards from '../components/PostingSummaryCards.vue'
 import PostingUploadCard from '../components/PostingUploadCard.vue'
 import ProductsTable from '../components/ProductsTable.vue'
+import WholeText from '../components/WholeText.vue'
 import { useNewPosting } from '../composables/useNewPosting'
 import { MODE_OPTIONS, POSTING_ROUTE_NAME, SALES_HISTORY_ROUTE_NAME, SALES_ROUTE_NAME } from '../constants'
-import type { PairingProduct } from '../types'
+import type { ColumnMapping, PairingProduct } from '../types'
 import { ignoredShare } from '../utils'
 
 const router = useRouter()
@@ -37,7 +38,8 @@ const hasContent = computed(() => draft.hasContent)
 
 // --- what is on the screen ------------------------------------------------------------------------------
 const showReview = computed(() => manual.value || (draft.imported !== null && !question.value && draft.pairing !== null))
-const showCards = showReview
+// The manual entry without anything yet has nothing to sum up
+const showCards = computed(() => showReview.value && (!manual.value || draft.manualLines.length > 0 || revenue.value !== null))
 const missingProducts = computed(() =>
   valueConfirmed.value ? 0 : (preview.value?.missing_value.count ?? 0),
 )
@@ -69,6 +71,7 @@ const consumptionNotice = computed(() => {
   if (manual.value && missingQuantities.value > 0) return 'Informe as quantidades para ver o consumo esperado.'
   // An API before Sales 35 refuses a partial review (Sales 37 §7.2)
   if (review.error.value?.code === 'PRODUCT_NOT_LINKED') return 'Ligue todos os produtos para ver o consumo esperado.'
+  if (partial.value && preview.value?.items.length === 0) return 'Ligue os produtos para ver o consumo esperado.'
   return null
 })
 const pendingText = computed(() => {
@@ -78,10 +81,25 @@ const pendingText = computed(() => {
     : `Faltam ${pending.value} produtos a ligar: o consumo deles ainda não entra.`
 })
 
+/** Said only while it is true of the field: not over another period, typed or from the missing days. */
+const periodHint = computed(() => {
+  const suggested = periodSuggestion.suggestion.value
+  const chosen = draft.period
+  return !chosen || (chosen.start === suggested?.start && chosen.end === suggested.end) ? periodSuggestion.hint.value : null
+})
+
+const subtitle = computed(() => {
+  if (result.value) return 'Vendas lançadas.'
+  return manual.value
+    ? 'Digite o que foi vendido no período e lance. O estoque não muda.'
+    : 'Envie o relatório do caixa, confira o faturamento e lance. O estoque não muda.'
+})
+
 // --- focus and position (§10) ---------------------------------------------------------------------------
 const HEADER_PX = 64
 function goTo(target: HTMLElement | null | undefined): void {
   if (!target) return
+  if (target.tabIndex < 0) target.setAttribute('tabindex', '-1')
   target.focus({ preventScroll: true })
   const { top, bottom } = target.getBoundingClientRect()
   const bar = page.value?.querySelector('[data-part="posting-bar"]')?.getBoundingClientRect().top ?? window.innerHeight
@@ -93,11 +111,29 @@ async function onChoose(file: File): Promise<void> {
   if (await importing.upload(file)) {
     await nextTick()
     // With the question open there is no review yet: the focus goes to it
-    goTo(find('#review-title') ?? find('#upload-title'))
+    if (question.value) return goTo(find('[data-part="value-question"]'))
+    // The review waits for the products: with many of them, longer than the upload
+    await waitFor(() => showReview.value || pairing.loadError.value !== null)
+    if (manual.value) return // switched meanwhile: the focus is of what he is doing now
+    goTo(find('#review-title') ?? find('[data-part="pairing-error"]'))
   } else if (importing.feedback.value) {
     await nextTick()
     goTo(find('[data-part="upload"] [role="alert"]') ?? find('#upload-title'))
   }
+}
+
+/** The same file with other columns: its fields close with the new reading, which changes the revenue. */
+async function onResend(mapping: ColumnMapping): Promise<void> {
+  const refused = draft.refused !== null
+  if (await importing.resend(mapping)) {
+    await nextTick()
+    if (question.value) return goTo(find('[data-part="value-question"]'))
+    await waitFor(() => showCards.value || pairing.loadError.value !== null)
+    goTo(find(refused ? '#review-title' : '[data-card="revenue"]') ?? find('[data-part="pairing-error"]'))
+    return
+  }
+  await nextTick()
+  goTo(find('[data-part="columns"] [aria-invalid="true"]') ?? find('[data-part="upload"] [role="alert"]') ?? find('[data-part="columns"] [role="combobox"]'))
 }
 
 async function onAnswer(meaning: 'unit' | 'total'): Promise<void> {
@@ -133,9 +169,15 @@ async function seeConsumption(): Promise<void> {
 
 // --- batches of the pairing -----------------------------------------------------------------------------
 const batch = useTemplateRef<InstanceType<typeof PairingBatchDialog>>('batch')
+const table = useTemplateRef<InstanceType<typeof ProductsTable>>('table')
 async function confirmBatch(chosen: PairingProduct[], kind: 'ignore' | 'rest' | 'undo'): Promise<void> {
   await (kind === 'undo' ? pairing.undoMany(chosen) : pairing.ignoreMany(chosen))
   batch.value?.close()
+  table.value?.focusFilter()
+}
+async function onAcceptAll(): Promise<void> {
+  await pairing.acceptAll()
+  table.value?.focusFilter()
 }
 
 // --- lançar e cancelar ------------------------------------------------------------------------------------
@@ -166,7 +208,7 @@ function onCancel(): void {
         <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" :disabled="sending" @click="navigate">Voltar para Vendas</BaseButton>
       </RouterLink>
       <h1 id="new-posting-title" class="mt-6 text-3xl font-bold tracking-tight text-text">Lançar vendas</h1>
-      <p class="mt-1 text-sm text-text-muted">Envie o relatório do caixa, confira o faturamento e lance. O estoque não muda.</p>
+      <p class="mt-1 text-sm text-text-muted">{{ subtitle }}</p>
     </header>
 
     <PostingResult v-if="result" :result="result" @again="onAgain" />
@@ -196,12 +238,12 @@ function onCancel(): void {
         :column-errors="importing.columnErrors.value"
         :period="draft.period"
         :today="today"
-        :period-hint="periodSuggestion.hint.value"
+        :period-hint="periodHint"
         :period-error="periodProblem"
         :disabled="sending"
         :can-open-posting="canOpenPosting"
         @choose="onChoose"
-        @resend="importing.resend"
+        @resend="onResend"
         @answer="onAnswer"
         @update:period="draft.setPeriod"
       />
@@ -216,12 +258,12 @@ function onCancel(): void {
         :overlaps="overlaps"
         :overlaps-total="overlapsTotal"
         :revenue="revenue"
+        :has-items="draft.manualLines.length > 0"
         @inform-revenue="informRevenue"
         @choose-column="uploadCard?.openColumns()"
         @see-consumption="seeConsumption"
       />
 
-      <!-- The manual entry without anything yet has nothing to sum up -->
       <PostingSummaryCards
         v-if="showCards"
         :manual="manual"
@@ -242,16 +284,22 @@ function onCancel(): void {
         Carregando os produtos…
       </p>
       <BaseAlert v-if="!manual && pairing.loadError.value" tone="danger" live data-part="pairing-error">
-        {{ pairing.loadError.value }}
-        <template #actions>
-          <BaseButton variant="secondary" size="sm" @click="pairing.load">Tentar de novo</BaseButton>
-        </template>
+        <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p>{{ pairing.loadError.value }}</p>
+          <BaseButton variant="secondary" size="sm" class="shrink-0" @click="pairing.load">Tentar de novo</BaseButton>
+        </div>
       </BaseAlert>
 
       <section v-if="showReview" aria-labelledby="review-title" class="flex min-w-0 flex-col gap-4">
         <div>
-          <h2 id="review-title" tabindex="-1" class="text-sm font-bold text-text outline-none">2. Confira</h2>
-          <p class="mt-1 text-xs text-text-muted">O que você liga fica salvo na hora e vale para os próximos relatórios.</p>
+          <h2 id="review-title" tabindex="-1" class="text-sm font-bold text-text outline-none">{{ manual ? '2. Informe o que foi vendido' : '2. Confira' }}</h2>
+          <p class="mt-1 text-xs text-text-muted">
+            {{
+              manual
+                ? 'Busque os pratos e itens de revenda e digite a quantidade de cada um.'
+                : 'O que você liga fica salvo na hora e vale para os próximos relatórios.'
+            }}
+          </p>
         </div>
         <div data-part="review-tabs">
           <BaseSegmentedControl v-model="tab" :options="tabs" legend="O que conferir" tone="brand" wrap :block="phone" />
@@ -268,6 +316,7 @@ function onCancel(): void {
             <BaseAlert v-if="pairing.ignoreError.value" tone="danger" live>{{ pairing.ignoreError.value }}</BaseAlert>
             <BaseAlert v-if="pairing.undoError.value" tone="danger" live>{{ pairing.undoError.value }}</BaseAlert>
             <ProductsTable
+              ref="table"
               :key="draft.imported?.file.uploaded_at"
               :products="products"
               :unread-keys="unreadKeys"
@@ -279,7 +328,7 @@ function onCancel(): void {
               @link="pairing.link"
               @unlink="pairing.unlink"
               @accept="pairing.accept"
-              @accept-all="pairing.acceptAll"
+              @accept-all="onAcceptAll"
               @ignore="pairing.ignore"
               @ignore-many="(chosen, rest) => batch?.ask(chosen, rest ? 'rest' : 'ignore')"
               @undo-many="(chosen) => batch?.ask(chosen, 'undo')"
@@ -290,10 +339,10 @@ function onCancel(): void {
         <div v-else data-part="consumption" class="flex flex-col gap-3" :aria-busy="calculating || undefined">
           <p v-if="consumptionNotice" data-part="consumption-notice" class="text-sm text-text-muted">{{ consumptionNotice }}</p>
           <BaseAlert v-else-if="reviewFailed" tone="danger" live data-part="consumption-failed">
-            Não foi possível calcular o consumo esperado. Nada foi gravado.
-            <template #actions>
-              <BaseButton variant="secondary" size="sm" @click="recalculate">Tentar de novo</BaseButton>
-            </template>
+            <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p>Não foi possível calcular o consumo esperado. Nada foi gravado.</p>
+              <BaseButton variant="secondary" size="sm" class="shrink-0" @click="recalculate">Tentar de novo</BaseButton>
+            </div>
           </BaseAlert>
           <div v-else-if="!preview" role="status" aria-label="Calculando o consumo esperado" class="flex flex-col gap-3">
             <BaseSkeleton width="w-64" />
@@ -331,7 +380,7 @@ function onCancel(): void {
           <template #start>
             <BaseButton variant="secondary" :disabled="sending" @click="onCancel">Cancelar</BaseButton>
           </template>
-          <template #status>{{ bar.text }}</template>
+          <template #status><WholeText :text="bar.text" /></template>
           <template #end>
             <!-- The icon gives the spinner a place beside the text, which stays readable while it saves -->
             <BaseButton :disabled="!canLaunch || sending" :loading="sending" :leading-icon="sending ? LoaderCircle : undefined" @click="onLaunch">

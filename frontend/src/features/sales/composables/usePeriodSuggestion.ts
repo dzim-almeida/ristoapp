@@ -40,7 +40,7 @@ export function usePeriodSuggestion(today: Ref<string>) {
     if (!settled.value || !postedUntil.value) return null
     return suggestion.value
       ? 'Sugerido: do dia seguinte ao último lançamento até ontem.'
-      : `As vendas já estão lançadas até ${dayMonth(postedUntil.value)}. Informe o período deste relatório.`
+      : `As vendas já estão lançadas até ${dayMonth(postedUntil.value)}. Informe o período destas vendas.`
   })
 
   /** The marks are being read again: the suggestion may be of before. */

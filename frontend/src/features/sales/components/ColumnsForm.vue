@@ -98,6 +98,7 @@ function read(): void {
             :model-value="mapping[field.key] || null"
             :options="optionsOf(field.optional)"
             :disabled="disabled"
+            placeholder="Escolha a coluna"
             :invalid="Boolean(errors[field.key])"
             @update:model-value="choose(field.key, $event)"
           />

@@ -35,7 +35,7 @@ async function filterBy(view: VueWrapper, value: 'pending' | 'linked' | 'ignored
   await flushPromises()
 }
 
-const PICKER = { TargetPicker: { props: ['product'], template: '<div data-part="picker" />' } }
+const PICKER = { TargetPicker: { props: ['product'], template: '<div data-part="picker"><input /></div>' } }
 
 function mountTable(products: PairingProduct[], props: Record<string, unknown> = {}, router?: Router) {
   wrapper = mount(
@@ -238,6 +238,7 @@ describe('ProductsTable', () => {
 
   it('shows a resolved row as a tag with its actions apart', async () => {
     // Sales 17 · case 11; Sales 19: three action slots and "Trocar" opens the picker under the row
+    onDesktop()
     const view = mountTable(pairingProducts())
 
     await filterBy(view, 'linked')
@@ -280,6 +281,7 @@ describe('ProductsTable (Sales 19)', () => {
 
   it('keeps the three action slots: Aceitar first, only with a suggestion', () => {
     // Sales 19 · case 05 (D1, D2)
+    onDesktop()
     const view = mountTable(pairingProducts())
     const slots = (name: string) => rowOf(view, name).findAll('[data-part="row-actions"] > *').map((node) => node.text())
 
@@ -479,5 +481,25 @@ describe('ProductsTable (Sales 36)', () => {
     current.value = current.value.map((product) => ({ ...product, status: 'ignored' as const, link: linkOf(product, { target_kind: 'ignore' }) }))
     await flushPromises()
     expect(document.activeElement?.closest('[data-part="status-filter"]')).not.toBeNull()
+  })
+
+  it('puts the focus in the search that "Escolher" opens, and back on it when cancelled', async () => {
+    const view = mountTable([pairingProduct({ code: 'C1', key: 'C1', name: 'PRODUTO 1' })])
+    const pick = view.get('[data-action="pick"]')
+    await pick.trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(view.get('[data-part="picker"] input').element)
+
+    await view.findAll('button').find((node) => node.text() === 'Cancelar')!.trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(pick.element)
+  })
+
+  it('lists the best sellers first outside "A ligar", the ones without value at the end', () => {
+    const product = (code: string, revenue: string | null, quantity = '1.000') =>
+      pairingProduct({ code, key: code, name: code, status: 'ignored', revenue, no_value: revenue === null, quantity })
+    const view = mountTable([product('SEM 1', null), product('SEM 9', null, '9.000'), product('BARATO', '9.00'), product('CARO', '1100.00')])
+
+    expect(view.findAll('[data-part="product-name"]').map((name) => name.text())).toEqual(['CARO', 'BARATO', 'SEM 9', 'SEM 1'])
   })
 })

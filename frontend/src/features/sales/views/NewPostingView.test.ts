@@ -796,7 +796,7 @@ describe('NewPostingView: leaving, modes and addresses', () => {
     await mountView()
 
     expect(usePostingDraftStore().period).toBeNull()
-    expect(wrapper!.get('[data-part="suggestion"]').text()).toBe('As vendas já estão lançadas até 17/11. Informe o período deste relatório.')
+    expect(wrapper!.get('[data-part="suggestion"]').text()).toBe('As vendas já estão lançadas até 17/11. Informe o período destas vendas.')
   })
 })
 
@@ -809,8 +809,6 @@ describe('NewPostingView: manual entry', () => {
     await settle()
     const draft = usePostingDraftStore()
 
-    expect(wrapper!.findAll('[data-card]')).toHaveLength(3)
-    expect(wrapper!.text()).not.toContain('com ficha ou revenda')
     expect(wrapper!.text()).toContain('Faturamento do período (opcional)')
     expect(wrapper!.text()).toContain('O total do caixa nos dias informados. Sem ele, o lançamento fica sem faturamento.')
 
@@ -818,6 +816,8 @@ describe('NewPostingView: manual entry', () => {
     draft.addLine(manualLine({ kind: 'resale_item', id: 'i1', name: 'Coca-Cola Zero 1 L', quantity: null }))
     await settle()
     expect(barText()).toBe('10/11 a 17/11 · 1 item sem quantidade')
+    expect(wrapper!.findAll('[data-card]')).toHaveLength(3)
+    expect(wrapper!.text()).not.toContain('com ficha ou revenda')
     expect(card('lines')).toContain('1 sem quantidade')
     draft.setQuantity(draft.manualLines[1]!.key, null)
     await flushPromises()
@@ -999,5 +999,50 @@ describe('NewPostingView: the products (moved from the pairing screen)', () => {
 
     expect(call.mock.calls[0]![1]).toEqual(['001577'])
     expect(situations()).toContain('Ligados (0)')
+  })
+
+  it('goes to the review once the products arrive, however long they take', async () => {
+    let answer!: (value: ReturnType<typeof resolved>) => void
+    vi.mocked(salesService.resolveProducts).mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    await mountView()
+    await chooseFile()
+    expect(document.activeElement?.id).not.toBe('review-title')
+
+    answer(resolved(linkedProducts()))
+    await flushPromises()
+    expect(document.activeElement?.id).toBe('review-title')
+  })
+
+  it('gives the focus to the refusal of the file', async () => {
+    vi.mocked(salesService.importFile).mockRejectedValue(new ApiError(422, 'IMPORT_EMPTY', 'O arquivo não tem nenhuma venda para lançar.'))
+    await mountView()
+    await chooseFile()
+
+    expect(document.activeElement).toBe(wrapper!.get('[data-part="upload"] [role="alert"]').element)
+  })
+
+  it('gives the focus to the status filter after a batch', async () => {
+    vi.mocked(salesService.resolveProducts).mockResolvedValue(
+      resolved([pairingProduct({ status: 'suggested', suggestion: { kind: 'recipe', recipe: RECIPE_CALABRESA, item: null, confidence: 'high', reason: 'SAME_NAME' } as PairingProduct['suggestion'] })]),
+    )
+    vi.spyOn(salesService, 'acceptSuggestions').mockResolvedValue({ applied: 1, result: resolved(linkedProducts()) })
+    await mountView()
+    await chooseFile()
+    const accept = button('Aceitar todas as sugestões (1)')
+    ;(accept.element as HTMLElement).focus()
+    await accept.trigger('click')
+    await settle(700)
+
+    expect(document.activeElement).toBe(wrapper!.get('[data-part="status-filter"] button').element)
+  })
+
+  it('shows neither figures nor notices in a manual entry without items', async () => {
+    await mountView('/vendas/novo?modo=manual')
+    await settle()
+
+    expect(wrapper!.find('[data-part="summary-cards"]').exists()).toBe(false)
+    expect(wrapper!.find('[data-part="no-value"]').exists()).toBe(false)
+    expect(wrapper!.get('#review-title').text()).toBe('2. Informe o que foi vendido')
+    expect(wrapper!.text()).not.toContain('O que você liga fica salvo')
   })
 })

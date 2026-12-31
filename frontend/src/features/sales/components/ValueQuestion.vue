@@ -37,7 +37,7 @@ const answers = computed(() => [
     <p>Exemplo do arquivo: <strong>{{ question.name }}</strong>, {{ sold }}, com {{ value }} na coluna.</p>
     <ul class="mt-3 flex flex-col gap-3">
       <li v-for="answer in answers" :key="answer.meaning" class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <span>{{ answer.text }} o faturamento do arquivo é <strong>{{ formatMoney(answer.revenue) }}</strong>.</span>
+        <span>{{ answer.text }} o faturamento do arquivo é <strong class="whitespace-nowrap">{{ formatMoney(answer.revenue) }}</strong>.</span>
         <BaseButton
           variant="secondary"
           size="sm"

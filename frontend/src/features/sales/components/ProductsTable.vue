@@ -24,7 +24,8 @@ import { formatDecimal, formatMoney } from '@/shared/utils/decimal'
 import { PAIRING_PAGE_SIZE } from '../constants'
 import type { LinkTarget } from '../composables/usePairing'
 import type { PairingProduct, PairingStatusFilter } from '../types'
-import { groupProducts, matchesSearch, productGroup, type ProductGroup } from '../utils'
+import { focusWhenFree, groupProducts, matchesSearch, productGroup, sortSold, type ProductGroup } from '../utils'
+import WholeText from './WholeText.vue'
 import ProductActions from './ProductActions.vue'
 import SuggestionCell from './SuggestionCell.vue'
 import TargetPicker from './TargetPicker.vue'
@@ -111,10 +112,10 @@ const acceptable = computed(
   () => products.filter((product) => product.status === 'suggested' && product.suggestion?.confidence === 'high').length,
 )
 
-// The groups exist only among the pending ones; elsewhere the order of the backend holds
+// The groups exist only among the pending ones; elsewhere the best sellers come first, as in the posting
 const visible = computed(() => {
   const found = inFilter.value.filter((product) => matchesSearch(product, search.value))
-  return isPending.value ? groupProducts(found, { suggestedFirst: true }).map((item) => item.product) : found
+  return isPending.value ? groupProducts(found, { suggestedFirst: true }).map((item) => item.product) : sortSold(found)
 })
 // A row that left the filter leaves the page past the end: back to the last one with rows
 watch(
@@ -220,7 +221,7 @@ watch(
     await nextTick()
     const rows = [...(root.value?.querySelectorAll<HTMLElement>('[data-key]') ?? [])]
     const target = rows.find((row) => row.dataset.key === next)?.querySelector<HTMLElement>('[data-action]')
-    ;(target ?? root.value?.querySelector<HTMLElement>('[data-part="status-filter"] button'))?.focus()
+    ;(target ?? statusFilter())?.focus()
   },
 )
 
@@ -241,7 +242,29 @@ function choose(product: PairingProduct, target: LinkTarget): void {
   follow(product)
   emit('link', product, target)
 }
-const pick = (product: PairingProduct) => (picking.value = picking.value === product.key ? null : product.key)
+const pickButton = (key: string) =>
+  [...(root.value?.querySelectorAll<HTMLElement>('[data-action="pick"]') ?? [])].find((node) => node.closest<HTMLElement>('[data-key]')?.dataset.key === key)
+/** Opening it is to type: the focus goes to the search, and comes back when it is given up. */
+async function pick(product: PairingProduct): Promise<void> {
+  picking.value = picking.value === product.key ? null : product.key
+  if (!picking.value) return
+  await nextTick()
+  root.value?.querySelector<HTMLElement>('[data-part="target-search"] input, [data-part="card-picker"] input')?.focus()
+}
+async function closePicker(): Promise<void> {
+  const key = picking.value
+  picking.value = null
+  await nextTick()
+  if (key) pickButton(key)?.focus()
+}
+/** After a batch the button used may be gone: the filter, with the new counts, takes the focus. */
+const statusFilter = () => root.value?.querySelector<HTMLElement>('[data-part="status-filter"] button')
+const focusFilter = () => focusWhenFree(statusFilter)
+defineExpose({ focusFilter })
+function showAll(): void {
+  status.value = null
+  focusFilter()
+}
 
 // --- selection (Sales 19 D6) -----------------------------------------------------------------------
 
@@ -291,7 +314,7 @@ const emptyText = computed(() => {
             Ignorar restantes ({{ pendingProducts.length }})
           </BaseButton>
           <BaseButton v-if="acceptable > 0" :leading-icon="Sparkles" :loading="accepting" :disabled="ignoring" @click="emit('acceptAll')">
-            Aceitar todas as sugestões ({{ acceptable }})
+            <span>Aceitar todas<span class="sr-only">{{ ' as sugestões' }}</span> ({{ acceptable }})</span>
           </BaseButton>
         </div>
       </template>
@@ -363,9 +386,9 @@ const emptyText = computed(() => {
             <span data-part="group-count" class="rounded-full border border-border bg-surface px-2 text-2xs font-semibold text-text-body tabular-nums">
               {{ rowsOfGroup(group as ProductGroup).length }}
             </span>
-            <span class="text-xs text-text-body">{{ GROUPS[group as ProductGroup].text }}</span>
+            <span class="text-xs text-text-body max-xl:order-last">{{ GROUPS[group as ProductGroup].text }}</span>
             <BaseCheckbox
-              class="ml-auto"
+              class="xl:ml-auto"
               :model-value="allOn(rowsOfGroup(group as ProductGroup))"
               @update:model-value="setSelected(rowsOfGroup(group as ProductGroup).map((row) => row.key), $event)"
             >
@@ -394,7 +417,7 @@ const emptyText = computed(() => {
           </div>
         </template>
         <template #cell-target="{ row }">
-          <div class="flex max-w-72 min-w-40 flex-col gap-1">
+          <div class="flex max-w-72 min-w-32 flex-col gap-1 xl:min-w-40">
             <SuggestionCell v-if="STATE_OF[row.status] === 'pending'" :product="row" />
             <!-- The destination is a tag, never a control: the actions live in their own column -->
             <div v-else class="flex flex-wrap items-center gap-2">
@@ -403,7 +426,7 @@ const emptyText = computed(() => {
                 data-part="target"
                 class="inline-flex max-w-full rounded-lg border border-border bg-surface-muted px-2.5 py-1.5 text-sm font-medium text-text"
               >
-                {{ targetText(row) }}
+                <WholeText :text="targetText(row)" />
               </span>
               <span v-else data-part="target" class="inline-flex items-center gap-2 rounded-lg bg-surface-subtle px-2.5 py-1.5">
                 <Ban class="size-3.5 shrink-0 text-text-body" aria-hidden="true" />
@@ -418,6 +441,7 @@ const emptyText = computed(() => {
         <template #cell-actions="{ row }">
           <ProductActions
             :product="row"
+            :layout="wide ? 'row' : 'compact'"
             :busy="busyKeys.includes(row.key)"
             :picking="picking === row.key"
             @accept="accept(row)"
@@ -428,11 +452,11 @@ const emptyText = computed(() => {
         </template>
         <template #expanded="{ row }">
           <!-- "Escolher" opens the search under its row (UI 16), so the table stays short -->
-          <div class="flex max-w-xl flex-col gap-2 pl-12">
+          <div data-part="target-search" class="flex max-w-xl flex-col gap-2 pl-12">
             <p class="text-xs font-semibold text-text-body">Ligar {{ row.name }} a uma ficha ou item de revenda</p>
             <TargetPicker :product="row" :disabled="busyKeys.includes(row.key)" :invalid="Boolean(rowErrors[row.key])" @choose="choose(row, $event)" />
             <div class="flex justify-end">
-              <BaseButton variant="ghost" size="sm" @click="picking = null">Cancelar</BaseButton>
+              <BaseButton variant="ghost" size="sm" @click="closePicker">Cancelar</BaseButton>
             </div>
           </div>
         </template>
@@ -465,7 +489,7 @@ const emptyText = computed(() => {
             <p class="text-2xs font-semibold tracking-wider text-text-muted uppercase">Ligado a</p>
             <SuggestionCell v-if="STATE_OF[row.status] === 'pending'" :product="row" />
             <div v-else class="flex flex-wrap items-center gap-2">
-              <span data-part="target" class="text-sm font-medium break-words text-text">{{ row.status === 'linked' ? targetText(row) : 'Ignorado' }}</span>
+              <span data-part="target" class="text-sm font-medium break-words text-text"><WholeText :text="row.status === 'linked' ? targetText(row) : 'Ignorado'" /></span>
               <BaseBadge v-if="row.link?.warning" tone="amber" size="sm">{{ WARNINGS[row.link.warning] }}</BaseBadge>
             </div>
             <p v-if="rowErrors[row.key]" data-part="row-error" role="alert" class="text-xs text-danger">{{ rowErrors[row.key] }}</p>
@@ -485,14 +509,14 @@ const emptyText = computed(() => {
           <div v-if="picking === row.key" data-part="card-picker" class="mt-3 flex flex-col gap-2 border-t border-divider pt-3">
             <p class="text-xs font-semibold text-text-body">Ligar {{ row.name }} a uma ficha ou item de revenda</p>
             <TargetPicker :product="row" :disabled="busyKeys.includes(row.key)" :invalid="Boolean(rowErrors[row.key])" @choose="choose(row, $event)" />
-            <BaseButton variant="ghost" size="sm" class="min-h-11 self-end" @click="picking = null">Cancelar</BaseButton>
+            <BaseButton variant="ghost" size="sm" class="min-h-11 self-end" @click="closePicker">Cancelar</BaseButton>
           </div>
         </template>
 
         <template #empty>
           <BaseEmptyState :title="emptyText" as="h3">
             <template v-if="!search && status === 'pending'" #actions>
-              <BaseButton variant="secondary" size="sm" @click="status = null">Ver todos</BaseButton>
+              <BaseButton variant="secondary" size="sm" @click="showAll">Ver todos</BaseButton>
             </template>
           </BaseEmptyState>
         </template>

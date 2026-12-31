@@ -57,7 +57,7 @@ const cards = computed<Card[]>(() => {
         key: 'revenue',
         label: 'Faturamento informado',
         value: revenue === null ? '—' : formatMoney(revenue),
-        caption: 'Opcional: digite o total do caixa',
+        caption: revenue === null ? 'Opcional: digite o total do caixa' : 'Confira com o total do caixa',
         icon: Banknote,
         tone: 'neutral',
       },
@@ -107,10 +107,10 @@ const cards = computed<Card[]>(() => {
     data-part="summary-cards"
     aria-label="Resumo do relatório"
     :aria-busy="calculating || undefined"
-    :class="['grid grid-cols-2 gap-3 transition-opacity motion-reduce:transition-none sm:gap-4', manual ? 'xl:grid-cols-3' : 'xl:grid-cols-4', calculating && 'opacity-60']"
+    :class="['grid grid-cols-2 gap-3 transition-opacity motion-reduce:transition-none sm:gap-4', manual ? 'sm:grid-cols-3 max-sm:*:last:col-span-2' : 'xl:grid-cols-4', calculating && 'opacity-60']"
   >
     <li v-for="card in cards" :key="card.key" :data-card="card.key" tabindex="-1" class="rounded-xl outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
-      <BaseStatCard :label="card.label" :value="card.value" :caption="card.caption" :icon="card.icon" :tone="card.tone" compact>
+      <BaseStatCard :label="card.label" :value="card.value" :caption="card.caption" :icon="card.icon" :tone="card.tone" compact fit>
         <!-- Whole, in as many lines as it takes: the share of the revenue does not fit in one -->
         <template #caption><p class="text-text-muted">{{ card.caption }}</p></template>
       </BaseStatCard>

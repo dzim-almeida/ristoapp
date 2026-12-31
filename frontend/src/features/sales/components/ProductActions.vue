@@ -18,7 +18,8 @@ const {
   busy?: boolean
   /** Its search is open ("Escolher" or "Trocar"). */
   picking?: boolean
-  layout?: 'row' | 'card'
+  /** compact: in the table of a tablet, "Aceitar" on top of the other two. */
+  layout?: 'row' | 'compact' | 'card'
 }>()
 
 const emit = defineEmits<{ accept: []; pick: []; ignore: []; unlink: [] }>()
@@ -27,14 +28,15 @@ const pending = computed(() => product.status === 'pending' || product.status ==
 const linked = computed(() => product.status === 'linked')
 const acceptable = computed(() => pending.value && product.suggestion !== null)
 const card = computed(() => layout === 'card')
+const compact = computed(() => layout === 'compact')
 </script>
 
 <template>
-  <div data-part="row-actions" :class="card ? 'flex flex-wrap gap-2' : 'inline-grid grid-cols-[6.25rem_6.25rem_6.25rem] gap-1.5'">
+  <div data-part="row-actions" :class="card ? 'flex flex-wrap gap-2' : ['inline-grid gap-1.5', compact ? 'grid-cols-[6.25rem_6.25rem]' : 'grid-cols-[6.25rem_6.25rem_6.25rem]']">
     <BaseButton
       v-if="acceptable"
       size="sm"
-      :class="card && 'min-h-11 w-full'"
+      :class="[card && 'min-h-11 w-full', compact && 'col-span-2']"
       :leading-icon="Check"
       :disabled="busy"
       data-action="accept"
@@ -43,7 +45,7 @@ const card = computed(() => layout === 'card')
     >
       Aceitar
     </BaseButton>
-    <span v-else-if="!card" aria-hidden="true" />
+    <span v-else-if="layout === 'row'" aria-hidden="true" />
     <BaseButton
       variant="secondary"
       size="sm"

@@ -97,3 +97,5 @@ Os mesmos códigos e textos da Sales 32 §9 e da Sales 29 §9, no ponto da lista
 > 4. A sugestão de período espera a nova leitura dos dias (o último lançamento mudou).
 > 5. A 768 px os dois botões do cartão ficam empilhados à direita, "Ver lançamento" em cima; lado a lado a partir de 1024 px.
 > 6. O cabeçalho "Lançar vendas" continua sobre o resultado. `SkippedRowsDialog` ganhou `inline` (só o botão "Ver linhas").
+>
+> **Revisão 2 (2026-12-31), sessão de UX no navegador.** Com o resultado à vista, o subtítulo da página é "Vendas lançadas.", como na importação de fichas (muda o item 6 acima). Valores e códigos do texto não quebram em duas linhas.
