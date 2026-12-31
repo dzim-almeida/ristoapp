@@ -11,7 +11,7 @@ A volta das vendas ([Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARI
 | Ordem | Spec | O que entrega, em uma linha | Situação | Depende de |
 |-------|------|-----------------------------|----------|------------|
 | 1 | [Stock-Count 70](../stock-count/completed/SPEC-70-CLOSINGS-READ-STOCK-COUNT.md) | Quais contagens completas existem, quais ficaram com insumo sem contar e em que grupo cada insumo estava | Concluída (2026-12-31) | — |
-| 2 | [Stock-Count 71](../stock-count/SPEC-71-CMV-READING-STOCK-COUNT.md) | Quanto cada ciclo gastou, por insumo e por caminho, e o que as fichas previam | Backlog | 1 |
+| 2 | [Stock-Count 71](../stock-count/completed/SPEC-71-CMV-READING-STOCK-COUNT.md) | Quanto cada ciclo gastou, por insumo e por caminho, e o que as fichas previam | Concluída (2026-12-31) | 1 |
 | 3 | [Stock-Count 72](../stock-count/SPEC-72-NESTED-PRODUCTION-STOCK-COUNT.md) | "Produção" com o mesmo valor na Contagem e no Painel (decisão A) | Backlog | 2 |
 | 4 | [Inventory 71](../inventory/SPEC-71-LOSSES-BY-CAUSE-INVENTORY.md) | Quanto se perdeu por causa: estragou, caiu, venceu | Backlog | — |
 | 5 | [Inventory 72](../inventory/SPEC-72-DASHBOARD-READS-INVENTORY.md) | Se o grupo conta no CMV, em quantas compras se pagou mais e a compra anterior de cada insumo | Backlog | — |

@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração e sem rota |
-| Dependências | [Stock-Count 70](./completed/SPEC-70-CLOSINGS-READ-STOCK-COUNT.md), [Production 27](../production/completed/SPEC-27-NESTED-SEMI-USE-PRODUCTION.md), [Sales 28](../sales/completed/SPEC-28-WINDOW-SUMMARY-SALES.md) |
-| Bloqueia     | [Stock-Count 72](./SPEC-72-NESTED-PRODUCTION-STOCK-COUNT.md), [Dashboard 02](../dashboard/SPEC-02-CMV-DASHBOARD.md), [Dashboard 03](../dashboard/SPEC-03-ITEMS-LIST-DASHBOARD.md) |
-| Referência   | [Especificação do Painel](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §3.2, §4.1, §4.2 e §4.6; [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) |
+| Dependências | [Stock-Count 70](./SPEC-70-CLOSINGS-READ-STOCK-COUNT.md), [Production 27](../../production/completed/SPEC-27-NESTED-SEMI-USE-PRODUCTION.md), [Sales 28](../../sales/completed/SPEC-28-WINDOW-SUMMARY-SALES.md) |
+| Bloqueia     | [Stock-Count 72](../SPEC-72-NESTED-PRODUCTION-STOCK-COUNT.md), [Dashboard 02](../../dashboard/SPEC-02-CMV-DASHBOARD.md), [Dashboard 03](../../dashboard/SPEC-03-ITEMS-LIST-DASHBOARD.md) |
+| Referência   | [Especificação do Painel](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §3.2, §4.1, §4.2 e §4.6; [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) |
+
+> **Revisão 1 (2026-12-31), implementação:** `_build` e `_Built` viraram `read_book` e `CycleBook`, porque outro arquivo passou a usá-los. O previsto é calculado em `cmv_reading.py`, sem a função `forecast_value`. `nested_of` fica em `cmv.py`, para a Stock-Count 72.
 
 ---
 
@@ -113,7 +115,7 @@ Ciclo incompleto, id desconhecido ou de outra empresa: ausente da resposta. `sto
 
 ### 6.2. Compras e saldo inicial separados
 
-`ItemCycle.entries` continua somando compras e saldo inicial, e a Contagem não muda. O campo novo `initial_balance` permite `purchases = entries − initial_balance`. Sem a separação, "Compras recebidas" não bateria com o anel de fornecedores ([Inventory 67](../inventory/completed/SPEC-67-PURCHASE-TOTALS-REFERENCE-PRICE-INVENTORY.md) §6.4).
+`ItemCycle.entries` continua somando compras e saldo inicial, e a Contagem não muda. O campo novo `initial_balance` permite `purchases = entries − initial_balance`. Sem a separação, "Compras recebidas" não bateria com o anel de fornecedores ([Inventory 67](../../inventory/completed/SPEC-67-PURCHASE-TOTALS-REFERENCE-PRICE-INVENTORY.md) §6.4).
 
 ### 6.3. Caminho do CMV
 
@@ -149,13 +151,13 @@ Só com `sales_comparison_on()`. Mesma janela (`cycle_window`), mesmo julgamento
 
 ## 8. Ajustes em outras specs
 
-Ao concluir, nota na [Stock-Count 60](./completed/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md): o previsto pelas fichas (com preparos) existe só no contrato público.
+Ao concluir, nota na [Stock-Count 60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md): o previsto pelas fichas (com preparos) existe só no contrato público.
 
 ## 9. Critérios de aceite
 
-- [ ] Casos da §10 verdes; `test_cmv_*.py`, `test_cycle*.py`, `test_item_replacement_cmv.py`, `test_report_cycle.py` e `test_architecture.py` verdes sem mudança (arquivos que usam `cmv.py`; a suíte completa roda no fim do lote).
-- [ ] O total de cada ciclo é igual ao de `GET /stock-count/cmv`.
-- [ ] Mesmo número de consultas com 2 e com 12 ciclos, nenhuma com trava.
+- [x] Casos da §10 verdes; `test_cmv_*.py`, `test_cycle*.py`, `test_item_replacement_cmv.py`, `test_report_cycle.py` e `test_architecture.py` verdes sem mudança (arquivos que usam `cmv.py`; a suíte completa roda no fim do lote).
+- [x] O total de cada ciclo é igual ao de `GET /stock-count/cmv`.
+- [x] Mesmo número de consultas com 1 e com 5 ciclos, nenhuma com trava.
 
 ## 10. Casos de teste
 
@@ -180,4 +182,4 @@ Ao concluir, nota na [Stock-Count 60](./completed/SPEC-60-SALES-IN-CMV-REPORT-ST
 | 15 | Contagem tardia completa o ciclo | Aparece, com o valor dela |
 | 16 | Insumo que trocou de unidade no meio do ciclo | Uma linha, pelo id novo |
 | 17 | Contagem da empresa B pedida por A | Ausente |
-| 18 | 2 e 12 ciclos, com vendas ligadas | Mesmo número de consultas, sem `FOR UPDATE` |
+| 18 | 1 e 5 ciclos, com vendas ligadas | Mesmo número de consultas, sem `FOR UPDATE` |

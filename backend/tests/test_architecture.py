@@ -551,6 +551,19 @@ STOCK_COUNT_PUBLIC_API = {
     "operational_day",
     "sales_comparison_on",
     "sales_window",
+    # The CMV of the closed cycles, for the dashboard (Stock-Count 71)
+    "CmvPath",
+    "CmvReading",
+    "CodeRefOut",
+    "CycleReading",
+    "CycleSalesOut",
+    "CycleSalesReading",
+    "DayRangeOut",
+    "ItemFigures",
+    "SalesOverlapOut",
+    "SalesPostingOut",
+    "SalesReason",
+    "get_cmv_reading",
 }
 
 

@@ -12,6 +12,8 @@
 
 > **Revisão 1 (2026-12-30) — CMV % do período (decisão do usuário, 222 corrigida):** o período passa a usar só os ciclos de faturamento confiável, os mesmos nas duas somas, em vez de sumir quando falta um. `PeriodSalesOut` troca `cycles_without_revenue` por `cycles_used` e ganha `cmv`. Mudam a §5, a §6.2, a §9 e os casos 04 e 23.
 
+> **Revisão (2026-12-31), Stock-Count 71:** o previsto pelas fichas, com os preparos, existe só no contrato público lido pelo Painel. As respostas da Contagem não mudaram.
+
 ---
 
 > **Revisão 2 (2026-12-30), implementação (só detalhes internos; o contrato é o da §4 e §5):** (1) `SalesReason` mora em `schemas/cmv.py`, e não em `cycle_sales.py`: o schema não importa de `services/`. (2) `period_sales` recebe os resultados de `cycle_sales` (`CycleSales`, com o CMV, o faturamento e o coberto em R$), e não os `CycleOut`: a parte coberta do período é ponderada em R$, o que o percentual já arredondado não permite. (3) `_build` passa a ler todos os insumos exigidos (não só os com linha no livro), para saber o tipo de cada um (D6). (4) Os testes do relatório foram escritos depois do código; a prova de que pegam o erro foi feita trocando `_sales_day` e `_expected` pela regra antiga (9 de 10 falham; o outro é de permissão).

@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-12-21: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Stock-Count 71: CMV dos ciclos no contrato público (backend)
+**Módulos afetados:** stock-count (backend). Sem rota, sem migração. As telas da Contagem não mudam.
+### Adicionado
+- `get_cmv_reading`: de cada ciclo completo, os insumos (compras separadas do saldo inicial), o caminho do CMV, o faturamento, as vendas esperadas e o previsto pelas fichas; e o estoque em cada contagem completa. Uma leitura do livro, com o cálculo da tela da Contagem.
+### Decisões
+- O preparo vendido num prato entra no previsto mesmo com o grupo Preparos fora do CMV: o que ele levou de insumo comprado está no CMV.
+
 ## 2026-12-31 — Stock-Count 70: contagens completas no contrato público (backend)
 **Módulos afetados:** stock-count (backend). Sem rota, sem migração.
 ### Adicionado

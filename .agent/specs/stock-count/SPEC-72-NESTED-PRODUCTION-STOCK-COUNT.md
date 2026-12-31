@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Stock-Count 71](./SPEC-71-CMV-READING-STOCK-COUNT.md) |
+| Dependências | [Stock-Count 71](./completed/SPEC-71-CMV-READING-STOCK-COUNT.md) |
 | Bloqueia     | — |
 | Referência   | [Production 27](../production/completed/SPEC-27-NESTED-SEMI-USE-PRODUCTION.md) §6.4; [especificação do Painel](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.2; decisão A do lote 2 ([visão](../../docs/dashboard/VISAO-DE-NEGOCIO.md) 23) |
 
