@@ -433,6 +433,9 @@ RECIPES_PUBLIC_API = {
     "DishFinancials",
     "Health",
     "get_dish_financials",
+    # Tech-spec 39: the CMV % and the band of any cost and price, for the dashboard
+    "DishCmv",
+    "dish_cmv",
     # Tech-spec 15: the recipe reads of the operational device
     "ListRecipesQuery",
     "RecipeCategoryOptionOut",

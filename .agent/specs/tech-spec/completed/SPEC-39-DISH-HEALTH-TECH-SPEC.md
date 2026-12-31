@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração e sem rota |
-| Dependências | [Tech-spec 24](./completed/SPEC-24-DISH-FINANCIALS-CONTRACT-TECH-SPEC.md) |
-| Bloqueia     | [Dashboard 04](../dashboard/SPEC-04-DISHES-DASHBOARD.md) |
-| Referência   | [Especificação do Painel](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.3 |
+| Dependências | [Tech-spec 24](./SPEC-24-DISH-FINANCIALS-CONTRACT-TECH-SPEC.md) |
+| Bloqueia     | [Dashboard 04](../../dashboard/SPEC-04-DISHES-DASHBOARD.md) |
+| Referência   | [Especificação do Painel](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.3 |
 
 ---
 
@@ -61,7 +61,7 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] Casos da §10 e `test_architecture.py` verdes (só estes; a suíte completa roda no fim do lote).
+- [x] Casos da §10 e `test_architecture.py` verdes (só estes; a suíte completa roda no fim do lote).
 
 ## 10. Casos de teste
 

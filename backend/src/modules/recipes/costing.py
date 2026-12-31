@@ -102,6 +102,20 @@ def percent_of(part: Decimal, whole: Decimal) -> Decimal:
     return round_half_up(part / whole * _HUNDRED, PERCENT_PLACES)
 
 
+@dataclass(frozen=True, slots=True)
+class DishCmv:
+    percent: Decimal  # cost / price x 100, 1 place
+    health: Health
+
+
+def dish_cmv(cost: Decimal, price: Decimal) -> DishCmv:
+    """The CMV % and the band of any cost and price, as the recipe screen gives them (Tech-spec 39)."""
+    if price <= 0:
+        raise ValueError("a CMV needs a price above zero")
+    percent = percent_of(cost, price)
+    return DishCmv(percent, health_of(percent))
+
+
 def final_dish_financials(
     ingredients: Decimal,
     *,

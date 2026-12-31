@@ -172,4 +172,4 @@ Leituras que o [Painel](../dashboard/README.md) precisa. Escritas e aprovadas pe
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| Tech-spec 39 | [`SPEC-39-DISH-HEALTH-TECH-SPEC.md`](./SPEC-39-DISH-HEALTH-TECH-SPEC.md) | Backend | Backlog | `dish_cmv`: CMV % e selo de qualquer custo e preço, com a régua da ficha |
+| Tech-spec 39 | [`SPEC-39-DISH-HEALTH-TECH-SPEC.md`](./completed/SPEC-39-DISH-HEALTH-TECH-SPEC.md) | Backend | Concluída (2026-12-31) | `dish_cmv`: CMV % e selo de qualquer custo e preço, com a régua da ficha |

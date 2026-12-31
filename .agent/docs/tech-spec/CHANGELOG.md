@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-30: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Tech-spec 39: CMV % e selo do prato para o Painel (backend)
+**Módulos afetados:** tech-spec (backend, módulo `recipes`). Sem rota, sem migração.
+### Adicionado
+- `dish_cmv` no `public.py`: o CMV % e o selo de qualquer custo e preço, com o arredondamento e os limites da ficha.
+
 ## 2026-12-31 — Textos do prato com mais de 1 porção e custo incompleto no contrato (união com a `feat/dashboard`)
 **Módulos afetados:** tech-spec (backend e frontend, `recipes`)
 ### Alterado
