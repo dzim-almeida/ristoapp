@@ -438,6 +438,14 @@ async def lines_of_postings(
 # --- status and settings (Sales 09) -------------------------------------------------------------
 
 
+async def first_period_start(session: AsyncSession, *, company_id: uuid.UUID) -> date | None:
+    """The first day ever posted, among the confirmed postings (Sales 40)."""
+    stmt = select(func.min(SalePosting.period_start)).where(
+        SalePosting.company_id == company_id, SalePosting.status == "confirmed"
+    )
+    return await session.scalar(stmt)
+
+
 async def posting_status_figures(session: AsyncSession, *, company_id: uuid.UUID) -> tuple[date | None, datetime | None]:
     """The latest period end and confirmation among the confirmed postings (reversed ones are out)."""
     stmt = select(func.max(SalePosting.period_end), func.max(SalePosting.confirmed_at)).where(

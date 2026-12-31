@@ -24,7 +24,7 @@ from src.modules.sales.schemas.imports import ImportOut
 from src.modules.sales.schemas.links import AcceptedOut, LinkCodesIn, LinkIn, LinkOut, ProductRowsIn, ResolveOut
 from src.modules.sales.schemas.options import ItemOptionOut, ProductOptionsOut, ProductOptionsQuery
 from src.modules.sales.schemas.postings import PeriodCheckOut, PostingOut, PostingPeriodIn, PostingRequest, PreviewOut
-from src.modules.sales.schemas.status import SalesStatusOut, SettingsIn, SettingsOut
+from src.modules.sales.schemas.status import MissingDaysOut, SalesStatusOut, SettingsIn, SettingsOut
 from src.modules.sales.schemas.history import (
     OverlapConfirmationRequest,
     PostingDetailOut,
@@ -36,6 +36,7 @@ from src.modules.sales.schemas.history import (
 )
 from src.modules.sales.services import (
     closed_days,
+    coverage_days,
     confirming,
     history,
     importing,
@@ -204,6 +205,12 @@ async def check_period(
 
 
 # --- days without sales (Sales 26) ----------------------------------------------------------------
+
+
+@router.get("/missing-days", response_model=SuccessResponse[MissingDaysOut])
+async def list_missing_days(ctx: AdminContext, session: AsyncSession = Depends(get_db)) -> SuccessResponse[MissingDaysOut]:
+    """The days without sales nor mark inside what was posted (Sales 40; decision 265)."""
+    return SuccessResponse(data=await coverage_days.missing_days(session, ctx))
 
 
 @router.get("/closed-days", response_model=SuccessResponse[list[ClosedDayOut]])

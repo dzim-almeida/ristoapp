@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.context import TenantContext
 from src.modules.sales.database import repository
 from src.modules.sales.database.model import SalePosting
+from src.modules.sales.services.coverage_days import SalesWindow, runs
 
 _DAY = timedelta(days=1)
 
@@ -32,12 +33,6 @@ class SalesGap(StrEnum):
     CROSSING_POSTING = "crossing_posting"  # a posting starts or ends outside the window
     MISSING_DAYS = "missing_days"  # a day with no posting and not marked as without sales
     UNCONFIRMED_OVERLAP = "unconfirmed_overlap"  # two postings share a day and nobody said they are different sales
-
-
-@dataclass(frozen=True, slots=True)
-class SalesWindow:
-    start: date  # inclusive
-    end: date  # inclusive; before start = no day
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,16 +96,6 @@ def _overlapping_pairs(postings: Sequence[SalePosting]) -> list[tuple[SalePostin
     return pairs
 
 
-def _runs(days: Sequence[date]) -> tuple[SalesWindow, ...]:
-    runs: list[SalesWindow] = []
-    for day in days:
-        if runs and runs[-1].end + _DAY == day:
-            runs[-1] = SalesWindow(runs[-1].start, day)
-        else:
-            runs.append(SalesWindow(day, day))
-    return tuple(runs)
-
-
 def _judge(
     window: SalesWindow,
     postings: Sequence[SalePosting],
@@ -148,7 +133,7 @@ def _judge(
     return _Reading(
         gaps=tuple(gap for present, gap in found if present),
         whole=tuple(sorted(whole, key=_order)),
-        missing=_runs(missing),
+        missing=runs(missing),
         crossing=crossing,
         overlaps=overlaps,
     )

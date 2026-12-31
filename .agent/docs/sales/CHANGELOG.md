@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-12-13: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Sales 40: dias faltantes e atraso que desconta os dias sem vendas (backend)
+**Módulos afetados:** sales (backend). Sem migração.
+### Adicionado
+- `GET /missing-days` (só admin): os dias sem lançamento nem marcação, em intervalos, do primeiro lançamento ao último, nos últimos 90 dias.
+### Alterado
+- `days_behind` e `overdue` contam desde o último dia coberto: os dias marcados sem vendas logo depois do último lançamento não são atraso.
+
 ## 2026-12-31 — Sales 39: histórico pela data das vendas, cartões num recorte só e busca (backend)
 **Módulos afetados:** sales (backend). Sem migração.
 ### Adicionado

@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Sales 33](./completed/SPEC-33-OPERATIONAL-DAY-SALES.md), [Sales 26](./completed/SPEC-26-CLOSED-DAYS-SALES.md) |
-| Bloqueia     | [Sales 41](./SPEC-41-FRONT-HISTORY-SALES.md) |
-| Referência   | [Acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **264, 265**, 269; fato F6; decisões 212 e 227 |
+| Dependências | [Sales 33](./SPEC-33-OPERATIONAL-DAY-SALES.md), [Sales 26](./SPEC-26-CLOSED-DAYS-SALES.md) |
+| Bloqueia     | [Sales 41](../SPEC-41-FRONT-HISTORY-SALES.md) |
+| Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **264, 265**, 269; fato F6; decisões 212 e 227 |
+
+> **Revisão 1 (2026-12-31), implementação.** (1) `SalesWindow` também passou para `coverage_days`, junto de `runs` (a leitura do CMV o importa de lá; `public.py` não mudou). (2) `missing_days` responde vazio se os lançamentos forem todos cancelados entre a primeira consulta e a segunda. (3) O caso 13 ficou em `test_sales_missing_days_concurrency.py` (sessões reais); sem a trava dos dias ele falha. (4) A suíte completa fica para o fim do grupo C ([roteiro](../ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md) §4).
 
 ---
 
@@ -81,13 +83,13 @@ async def covered_until(session, ctx, posted_until: date) -> date: ...
 
 ## 8. Ajustes em outras specs
 
-Nota já aplicada na [Sales 09](./completed/SPEC-09-STATUS-RHYTHM-SALES.md) e na decisão 30 do acordo de vendas.
+Nota já aplicada na [Sales 09](./SPEC-09-STATUS-RHYTHM-SALES.md) e na decisão 30 do acordo de vendas.
 
 ## 9. Critérios de aceite
 
-- [ ] Cancelar um lançamento do meio faz o intervalo dele aparecer; marcar ou lançar faz sumir.
-- [ ] Três semanas marcadas depois do último lançamento não geram atraso.
-- [ ] No máximo quatro consultas, com qualquer número de lançamentos.
+- [x] Cancelar um lançamento do meio faz o intervalo dele aparecer; marcar ou lançar faz sumir.
+- [x] Três semanas marcadas depois do último lançamento não geram atraso.
+- [x] No máximo quatro consultas, com qualquer número de lançamentos.
 - [ ] Suíte inteira verde com `TEST_DB=local`.
 
 ## 10. Casos de teste

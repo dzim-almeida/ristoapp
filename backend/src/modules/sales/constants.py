@@ -70,6 +70,7 @@ CLOSED_DAYS_MARK_MAX = 31  # one request
 CLOSED_DAYS_BACK_MAX = 366  # also the longest list
 CLOSED_DAYS_CODES_SHOWN = 3  # posting codes named in the DAY_HAS_SALES message
 CLOSED_DAYS_DETAILS_SHOWN = 10
+MISSING_DAYS_BACK = 90  # days looked at for missing sales, today included (Sales 40; decision 265)
 # As the stock count (count decision 131). `sales` cannot import it: a test compares the two
 OPERATIONAL_DAY_START_HOUR = 4
 SALES_TIMEZONE = "America/Sao_Paulo"
