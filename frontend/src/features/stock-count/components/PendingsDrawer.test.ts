@@ -192,6 +192,18 @@ describe('PendingsDrawer', () => {
     expect(portionNode.textContent).toContain('Descartada')
   })
 
+  it('asks the recount of the marked items from its foot; without marks there is no button (Stock-Count 32 and 58)', async () => {
+    const base = { pendings: [], resultOf: () => undefined, resolutionOf: () => null, labelResolutionOf: () => null }
+    await open(base)
+    expect(buttonIn(root(), 'Pedir recontagem (0)')).toBeUndefined()
+    expect(root().textContent).not.toContain('Pedir recontagem')
+    wrapper!.unmount()
+    document.body.innerHTML = ''
+    await open({ ...base, recountCount: 2, onRequestRecount: () => events.push(['request']) })
+    buttonIn(root(), 'Pedir recontagem (2)').click()
+    expect(events).toEqual([['request']])
+  })
+
   it('a used label: "Estornar leitura" only when the reading is the way it left; otherwise only "Justificar" (F14n-A2)', async () => {
     // Stock-Count 32 §10.3 and D5
     await open({

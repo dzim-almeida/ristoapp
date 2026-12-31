@@ -17,7 +17,7 @@ import PendingSurplusCard from './PendingSurplusCard.vue'
 import PendingUnreadLabelCard from './PendingUnreadLabelCard.vue'
 import PendingUsedLabelCard from './PendingUsedLabelCard.vue'
 
-const { pendings, unreadLabels = [], discardedLabels = [], resultOf, resolutionOf, labelResolutionOf, recountMarked = () => false } = defineProps<{
+const { pendings, unreadLabels = [], discardedLabels = [], resultOf, resolutionOf, labelResolutionOf, recountMarked = () => false, recountCount = 0 } = defineProps<{
   pendings: Pending[]
   /** Labels not found, still in stock: each one is classified on its card (Q4C). */
   unreadLabels?: UnreadLabel[]
@@ -29,12 +29,15 @@ const { pendings, unreadLabels = [], discardedLabels = [], resultOf, resolutionO
   labelResolutionOf: (portionId: string) => LabelResolution | null
   /** The item is marked for the recount asked together at the end (pending item 16): its pendings count as resolved. */
   recountMarked?: (itemId: string) => boolean
+  /** How many items are marked: the foot asks their recount once, as the foot of the screen does. */
+  recountCount?: number
 }>()
 
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{
   recount: [pending: Pending]
   recountItem: [itemId: string]
+  requestRecount: []
   unmarkRecount: [itemId: string]
   entry: [pending: Pending, reason: string]
   kept: [pending: Pending]
@@ -235,9 +238,12 @@ const labelOf = (pending: Pending) => {
       </ul>
     </div>
     <template #footer>
-      <div class="flex w-full items-center justify-between gap-3">
+      <div class="flex w-full flex-wrap items-center justify-between gap-3">
         <p class="text-xs text-text-muted">Os lançamentos só são feitos ao validar a contagem.</p>
-        <BaseButton variant="secondary" @click="open = false">Fechar</BaseButton>
+        <div class="ml-auto flex shrink-0 gap-2">
+          <BaseButton v-if="recountCount > 0" data-part="request-recount" :leading-icon="RefreshCw" @click="emit('requestRecount')">Pedir recontagem ({{ recountCount }})</BaseButton>
+          <BaseButton variant="secondary" @click="open = false">Fechar</BaseButton>
+        </div>
       </div>
     </template>
   </BaseDrawer>

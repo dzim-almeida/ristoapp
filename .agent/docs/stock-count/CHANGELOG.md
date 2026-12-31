@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-21: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Contagem: melhorias de uso
+**Módulos afetados:** stock-count (backend e frontend)
+### Adicionado
+- Gaveta de pendências: "Pedir recontagem (N)" no rodapé, com o mesmo diálogo do pé da tela, quando há insumo marcado.
+
 ## 2026-12-31 — Correções da contagem: erros e visual
 **Módulos afetados:** stock-count (frontend)
 ### Corrigido

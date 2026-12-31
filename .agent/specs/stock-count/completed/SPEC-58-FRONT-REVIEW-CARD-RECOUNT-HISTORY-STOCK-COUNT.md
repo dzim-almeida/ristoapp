@@ -17,6 +17,8 @@
 > - O caso 04 (contagem antiga sem responsável) vale pelo `hasCards` (`utils/cards.test.ts`) e pelas telas: `ReviewView` e `ResultView` não montam o bloco e mantêm "Filtrar por grupo" (caso 20). O `CardsSummary` não decide se aparece.
 > - Verificação no navegador (§11): **não feita**. A spec a pede ao fim da série, com a skill `verify` (roteiro §6).
 
+> **Revisão (2026-12-31):** o pedido de recontagem em lote também sai do rodapé da gaveta de pendências ("Pedir recontagem (N)"); o diálogo e o corpo não mudam.
+
 ---
 
 ## 1. Objetivo

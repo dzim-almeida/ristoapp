@@ -425,6 +425,8 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         :recount-marked="state.recountMarked"
         @recount="recountPending"
         @recount-item="recountItem"
+        :recount-count="marked.length"
+        @request-recount="openRecountBatch"
         @unmark-recount="state.unmarkRecount"
         @entry="enterSurplus"
         @kept="keepSurplus"

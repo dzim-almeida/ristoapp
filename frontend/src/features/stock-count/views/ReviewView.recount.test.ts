@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/shared/api/errors'
 
 import { EXECUTION_ROUTE_NAME, REVIEW_ROUTE_NAME } from '../constants'
-import { executionInProgress, executionItem, executionWithCards, executionWithoutCards, RESULT_ITEMS } from '../test-support/fixtures'
+import { executionInProgress, executionItem, executionWithCards, executionWithoutCards, PENDINGS, RESULT_ITEMS } from '../test-support/fixtures'
 import { stockCountService } from '../service'
 import {
   SENT,
@@ -14,6 +14,7 @@ import {
   dialogButton,
   menuOf,
   mountView,
+  openPendings,
   router,
   setupReviewView,
   type,
@@ -67,6 +68,19 @@ describe('ReviewView', () => {
       reason: 'Diferença grande demais',
     })
     expect(router.currentRoute.value.name).toBe(EXECUTION_ROUTE_NAME)
+  })
+
+  it('asks the recount from the drawer of the pendings, with the dialog over it', async () => {
+    vi.spyOn(stockCountService, 'getPendings').mockResolvedValue(PENDINGS)
+    vi.spyOn(stockCountService, 'getExecutionItem').mockResolvedValue(executionItem())
+    await mountView()
+    await markItems(0, 1)
+    await openPendings()
+    dialogButton('Pedir recontagem (2)').click()
+    await flushPromises()
+    const dialogs = [...document.querySelectorAll('[role="dialog"]')]
+    expect(dialogs).toHaveLength(2)
+    expect(dialogs[1]!.textContent).toContain('Pedir recontagem de 2 itens')
   })
 
   it('reopens the cards of the items: a column for the card, each one keeps its responsible, the notice names them (Stock-Count 58)', async () => {
