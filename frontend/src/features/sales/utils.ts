@@ -1,8 +1,9 @@
 // Pure helpers of the sales screens: dates, percentages and the texts of a line (Sales 10 §9.2).
-import { addDecimal, formatDecimal, formatMoney } from '@/shared/utils/decimal'
+import { addDecimal, compareDecimal, formatDecimal, formatMoney } from '@/shared/utils/decimal'
 
 import { manualQuantitySchema } from './schemas/manual.schema'
 import type {
+  ConsumptionRow,
   Coverage,
   ImportResult,
   ItemKindFilter,
@@ -13,6 +14,7 @@ import type {
   PairingCounts,
   PairingProduct,
   PeriodPreset,
+  PostingItem,
   PostingListEntry,
   PostingPeriod,
   PostingRequest,
@@ -375,9 +377,52 @@ export function filterExpectedItems<T extends Pick<PreviewItem, 'name' | 'kind'>
 
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
-/** "R$ 25,00/kg"; "—" without a cost. */
+/** "R$ 25,00 / kg"; "—" without a cost. */
 export function formatUnitCost(cost: string | null, unit: StockUnit): string {
-  return cost === null ? '—' : `${formatMoney(cost)}/${UNIT_LABELS[unit]}`
+  return cost === null ? '—' : `${formatMoney(cost)} / ${UNIT_LABELS[unit]}`
+}
+
+// --- expected consumption (Sales 36 §7) ---------------------------------------------------------------
+
+/** The lines of the review or of the stored posting in one shape. The review has no resale flag: the
+ *  draft says what went to a resale item (`resaleIds`). */
+export function toConsumptionRows(items: (PreviewItem | PostingItem)[], resaleIds: ReadonlySet<string> = new Set()): ConsumptionRow[] {
+  return items.map((item) => ({
+    id: item.item_id,
+    name: item.name,
+    category: item.category,
+    kind: item.kind,
+    isResale: 'is_resale' in item ? item.is_resale : resaleIds.has(item.item_id),
+    unit: item.unit,
+    quantity: item.requested,
+    value: item.total_value,
+    ...('unit_cost' in item ? { unitCost: item.unit_cost } : {}),
+  }))
+}
+
+/** The most expensive first, then by name (decision 244). */
+export function sortByValue(rows: ConsumptionRow[]): ConsumptionRow[] {
+  return [...rows].sort((a, b) => compareDecimal(b.value, a.value) || a.name.localeCompare(b.name, 'pt-BR'))
+}
+
+/** Without a cost: said by the review, or a stored value of zero, the only sign the posting keeps (254). */
+export function hasNoCost(row: ConsumptionRow): boolean {
+  return row.unitCost === null || (row.unitCost === undefined && compareDecimal(row.value, '0') === 0)
+}
+
+/** "18,4% do total", over the sum of the list; "—" when it sums to zero (Sales 36 D4). */
+export function shareOfTotal(value: string, total: string): string {
+  const percent = shareOf(value, total).percent
+  return percent === null ? '—' : `${percent.replace('.', ',')}% do total`
+}
+
+export const sumValues = (rows: ConsumptionRow[]) => sumOf(rows.map((row) => row.value), 2)
+
+// --- batches of the pairing --------------------------------------------------------------------------
+
+/** How many rows have a suggestion to link (a dish or a resale item): ignoring them drops it. */
+export function countLinkSuggestions(products: PairingProduct[]): number {
+  return products.filter((product) => product.suggestion && product.suggestion.kind !== 'ignore').length
 }
 
 /** The items the review sells as resale: what the pairing or the manual entry sent to an item. */

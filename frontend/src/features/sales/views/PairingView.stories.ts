@@ -6,7 +6,7 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import PairingTable from '../components/PairingTable.vue'
+import ProductsTable from '../components/ProductsTable.vue'
 import { NEW_POSTING_ROUTE_NAME, salesKeys } from '../constants'
 import { importResult, linkOf, pairingProduct, pairingProducts, PRODUCT_OPTIONS } from '../fixtures'
 import { salesService } from '../service'
@@ -84,12 +84,12 @@ export const Pendentes = screen(pairingProducts)
 export const SemValorNoTopo = screen(withoutValueOnTop)
 /** Nothing pending: "Continuar" is on. */
 export const TudoPareado = screen(allPaired)
-/** The "Pareados" tab, with "Trocar" and "Desfazer". */
+/** The linked ones, with "Trocar" and "Desfazer". */
 export const Pareados: Story = {
   render: () => ({
-    components: { PairingTable, BaseTooltipProvider },
+    components: { ProductsTable, BaseTooltipProvider },
     setup: () => ({ products: allPaired() }),
-    template: '<BaseTooltipProvider><div class="mx-auto max-w-[1024px] bg-app-background p-8"><PairingTable :products="products" tab="paired" /></div></BaseTooltipProvider>',
+    template: '<BaseTooltipProvider><div class="mx-auto max-w-[1024px] bg-app-background p-8"><ProductsTable :products="products" initial-status="linked" /></div></BaseTooltipProvider>',
   }),
   decorators: [
     () => ({ provide: { [VUE_QUERY_CLIENT]: setup(allPaired()) }, template: '<story />' }),

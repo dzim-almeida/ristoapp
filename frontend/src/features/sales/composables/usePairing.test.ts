@@ -108,7 +108,7 @@ describe('usePairing', () => {
 
     expect(await pairing.undoMany([pizza, soda])).toBe(false)
 
-    expect(pairing.undoError.value).toBe('Nenhum vínculo foi desfeito. Erro interno.')
+    expect(pairing.undoError.value).toBe('Nenhuma ligação foi desfeita. Erro interno.')
     expect(usePostingDraftStore().pairing!.map((product) => product.status)).toEqual(['ignored', 'ignored'])
   })
 

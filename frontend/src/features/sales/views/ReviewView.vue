@@ -5,8 +5,8 @@ import { useRouter, type RouteLocationRaw } from 'vue-router'
 
 import { BaseAlert, BaseButton, BaseEmptyState, BaseLink } from '@/shared/components'
 
+import ConsumptionTable from '../components/ConsumptionTable.vue'
 import MissingValueNotice from '../components/MissingValueNotice.vue'
-import ReviewItemsTable from '../components/ReviewItemsTable.vue'
 import ReviewNotices from '../components/ReviewNotices.vue'
 import ReviewSummaryCards from '../components/ReviewSummaryCards.vue'
 import PostingStepper from '../components/PostingStepper.vue'
@@ -15,7 +15,7 @@ import { usePostingDraftGuard } from '../composables/usePostingDraftGuard'
 import { usePostingPreview, type PostingError } from '../composables/usePostingPreview'
 import { MODE_QUERY, NEW_POSTING_ROUTE_NAME, PAIRING_ROUTE_NAME, POSTING_ROUTE_NAME } from '../constants'
 import { usePostingDraftStore } from '../store'
-import { buildPostingRequest, resaleItemIds } from '../utils'
+import { buildPostingRequest, resaleItemIds, toConsumptionRows } from '../utils'
 
 const FILE_STEPS = ['Envio', 'Pareamento', 'Conferência', 'Confirmação']
 const MANUAL_STEPS = ['Registro', 'Conferência', 'Confirmação']
@@ -82,6 +82,7 @@ function retryPreview(): void {
 const preview = computed(() => review.preview.value)
 // The review item has no resale flag: what the pairing or the manual entry sent to an item is resale
 const resaleIds = computed(() => resaleItemIds(draft))
+const consumption = computed(() => (preview.value ? toConsumptionRows(preview.value.items, resaleIds.value) : []))
 // The same file posted in another tab: nothing more to confirm (§10)
 const alreadyPosted = computed(
   () => review.error.value?.code === 'FILE_ALREADY_POSTED' || confirmation.error.value?.code === 'FILE_ALREADY_POSTED',
@@ -141,7 +142,7 @@ function confirm(): void {
         :revenue="preview.coverage.revenue.total"
       />
       <ReviewNotices v-model:same-sales="sameSales" :preview="preview" :revenue-route="manual ? uploadRoute : null" />
-      <ReviewItemsTable :items="preview.items" :resale-ids="resaleIds" />
+      <ConsumptionTable :rows="consumption" />
     </template>
 
     <BaseAlert v-if="confirmError" tone="danger" live data-part="confirm-error">

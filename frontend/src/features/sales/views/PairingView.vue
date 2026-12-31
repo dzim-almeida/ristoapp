@@ -6,13 +6,14 @@ import { RouterLink, useRouter } from 'vue-router'
 import { BaseAlert, BaseButton, BaseConfirmDialog, BaseEmptyState } from '@/shared/components'
 
 import CoverageCard from '../components/CoverageCard.vue'
-import PairingTable from '../components/PairingTable.vue'
 import PostingStepper from '../components/PostingStepper.vue'
+import ProductsTable from '../components/ProductsTable.vue'
 import { usePairing } from '../composables/usePairing'
 import { usePostingDraftGuard } from '../composables/usePostingDraftGuard'
 import { NEW_POSTING_ROUTE_NAME, REVIEW_ROUTE_NAME } from '../constants'
+import { usePostingDraftStore } from '../store'
 import type { PairingProduct } from '../types'
-import { formatPercent } from '../utils'
+import { countLinkSuggestions, formatPercent } from '../utils'
 
 const STEPS = ['Envio', 'Pareamento', 'Conferência', 'Confirmação']
 
@@ -20,6 +21,9 @@ const router = useRouter()
 // After a reload the upload is gone: back to it with the notice (Sales 11 §9.9)
 const hasDraft = usePostingDraftGuard()
 const pairing = usePairing()
+const draft = usePostingDraftStore()
+// Only the file knows which values it has and could not read (Sales 36 §7)
+const unreadKeys = computed(() => (draft.imported?.rows ?? []).filter((row) => row.unread_value !== null).map((row) => row.key))
 
 // The links are saved on the server: coming back resolves again (§10)
 onMounted(() => {
@@ -47,17 +51,17 @@ const batchOpen = computed({
 const batchSize = computed(() => batch.value?.products.length ?? 0)
 const batchTitle = computed(() => {
   const size = batchSize.value
-  if (batch.value?.kind === 'undo') return size === 1 ? 'Desfazer 1 vínculo?' : `Desfazer ${size} vínculos?`
+  if (batch.value?.kind === 'undo') return size === 1 ? 'Desfazer 1 ligação?' : `Desfazer ${size} ligações?`
   if (batch.value?.kind === 'rest') return size === 1 ? 'Ignorar o produto restante?' : `Ignorar os ${size} produtos restantes?`
   return size === 1 ? 'Ignorar 1 produto?' : `Ignorar ${size} produtos?`
 })
 const CONFIRM_LABELS: Record<BatchKind, string> = { ignore: 'Ignorar selecionados', rest: 'Ignorar restantes', undo: 'Desfazer selecionados' }
-/** Rows whose recipe suggestion stops counting (Sales 17 D1). */
-const withRecipeSuggestion = computed(() => (batch.value?.products ?? []).filter((product) => product.suggestion?.kind === 'recipe').length)
+/** Rows whose suggestion of a dish or a resale item stops counting (Sales 17 D1; Sales 34). */
+const withSuggestion = computed(() => countLinkSuggestions(batch.value?.products ?? []))
 // Ignoring never changes the coverage: an ignored row is not covered, as a pending one
 const coverageText = computed(() => {
   const revenue = pairing.coverage.value.revenue.percent
-  return revenue === null ? null : `A cobertura da receita continua em ${formatPercent(revenue)}.`
+  return revenue === null ? null : `O faturamento com ficha ou revenda continua em ${formatPercent(revenue)}.`
 })
 
 function askIgnore(products: PairingProduct[], rest: boolean): void {
@@ -105,8 +109,9 @@ function next(): void {
       <BaseAlert v-if="pairing.acceptError.value" tone="danger" live>{{ pairing.acceptError.value }}</BaseAlert>
       <BaseAlert v-if="pairing.ignoreError.value" tone="danger" live>{{ pairing.ignoreError.value }}</BaseAlert>
       <BaseAlert v-if="pairing.undoError.value" tone="danger" live>{{ pairing.undoError.value }}</BaseAlert>
-      <PairingTable
+      <ProductsTable
         :products="pairing.products.value"
+        :unread-keys="unreadKeys"
         :busy-keys="pairing.busyKeys.value"
         :row-errors="pairing.rowErrors.value"
         :accepting="pairing.accepting.value"
@@ -121,7 +126,7 @@ function next(): void {
         @undo-many="askUndo"
       />
     </template>
-    <p v-else-if="pairing.loading.value" class="text-sm text-text-muted" role="status">Carregando o pareamento...</p>
+    <p v-else-if="pairing.loading.value" class="text-sm text-text-muted" role="status">Carregando os produtos...</p>
 
     <div class="flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
       <RouterLink v-slot="{ navigate }" :to="{ name: NEW_POSTING_ROUTE_NAME }" custom>
@@ -144,16 +149,16 @@ function next(): void {
       @confirm="confirmBatch"
     >
       <ul v-if="batch?.kind === 'undo'" data-part="batch-consequences" class="flex list-disc flex-col gap-1 pl-5">
-        <li>{{ batchSize === 1 ? 'O produto volta a Pendentes, com a sugestão do sistema.' : 'Os produtos voltam a Pendentes, com a sugestão do sistema.' }}</li>
-        <li>{{ batchSize === 1 ? 'Até ser ligado de novo, fica fora da cobertura.' : 'Até serem ligados de novo, ficam fora da cobertura.' }}</li>
+        <li>{{ batchSize === 1 ? 'O produto volta a “A ligar”, com a sugestão do sistema.' : 'Os produtos voltam a “A ligar”, com a sugestão do sistema.' }}</li>
+        <li>{{ batchSize === 1 ? 'Até ser ligado de novo, fica fora do consumo esperado.' : 'Até serem ligados de novo, ficam fora do consumo esperado.' }}</li>
       </ul>
       <ul v-else data-part="batch-consequences" class="flex list-disc flex-col gap-1 pl-5">
         <li>{{ batchSize === 1 ? 'Ele não entra na comparação' : 'Eles não entram na comparação' }}, neste e nos próximos lançamentos.</li>
-        <li v-if="withRecipeSuggestion > 0">
-          {{ withRecipeSuggestion === 1 ? '1 tem sugestão de ficha, que deixa de valer.' : `${withRecipeSuggestion} têm sugestão de ficha, que deixa de valer.` }}
+        <li v-if="withSuggestion > 0">
+          {{ withSuggestion === 1 ? '1 tem sugestão de ligação, que deixa de valer.' : `${withSuggestion} têm sugestão de ligação, que deixa de valer.` }}
         </li>
         <li v-if="coverageText">{{ coverageText }}</li>
-        <li>{{ batchSize === 1 ? 'Você pode desfazer na aba Ignorados.' : 'Você pode desfazer cada um na aba Ignorados.' }}</li>
+        <li>{{ batchSize === 1 ? 'Você pode desfazer em “Ignorados”.' : 'Você pode desfazer cada um em “Ignorados”.' }}</li>
       </ul>
     </BaseConfirmDialog>
   </section>

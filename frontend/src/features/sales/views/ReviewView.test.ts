@@ -91,7 +91,7 @@ describe('ReviewView', () => {
     expect(cards).not.toContain('Fichas inativas')
     expect(wrapper!.text()).toContain('Confira o consumo esperado pelas fichas antes de confirmar. Confirmar não muda o estoque.')
     expect(wrapper!.text()).toContain('Etapa 3 de 4')
-    expect(wrapper!.findAll('tbody tr')).toHaveLength(6)
+    expect(wrapper!.findAll('tbody tr')).toHaveLength(8)
     expect(wrapper!.get('[data-part="confirm-note"]').text()).toBe('Confirmar grava o consumo esperado. Nada muda no estoque.')
     expect(wrapper!.text()).not.toMatch(/divergência|Saldo/)
   })
@@ -243,7 +243,7 @@ describe('ReviewView', () => {
     expect(wrapper!.text()).toContain('Etapa 2 de 3')
     expect(wrapper!.text()).toContain('Voltar para o registro')
     expect(wrapper!.findAll('tbody tr')).toHaveLength(2)
-    expect(wrapper!.findAll('[data-part="subtitle"]').map((node) => node.text())).toEqual(['Bebidas · revenda', 'Secos · comprado'])
+    expect(wrapper!.findAll('[data-part="subtitle"]').map((node) => node.text())).toEqual(['Secos · comprado', 'Bebidas · revenda'])
   })
 
   it('asks for the period instead of a blank page', async () => {

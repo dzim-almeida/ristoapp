@@ -227,6 +227,7 @@ export function pairingProduct(overrides: Partial<PairingProduct> = {}): Pairing
     status: 'pending',
     link: null,
     suggestion: null,
+    inactive_recipe: null,
     ...overrides,
   }
 }

@@ -2,6 +2,16 @@
 
 > Entradas anteriores a 2026-12-13: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Sales 36: tabelas de produtos vendidos e de consumo esperado (frontend)
+**Módulos afetados:** sales (frontend). Sem frame no Figma.
+### Adicionado
+- `ProductsTable` (no lugar da `PairingTable`): filtro de situação, "Vendido" numa coluna só, ações ao lado do produto abaixo de 1280 px, cartões no celular, ficha inativa na sugestão e foco na próxima linha depois de ligar.
+- `ConsumptionTable` para a conferência e o detalhe: do insumo mais caro para o mais barato, % do total e "Sem custo"; vinte por página.
+### Alterado
+- Nomes da remodelagem (ligação, "A ligar", "Comprado") e preço por unidade como "R$ 25,00 / kg".
+### Removido
+- `ReviewItemsTable` e `PostingItemsTable`.
+
 ## 2026-12-31 — Sales 35: consumo com produtos a ligar e colunas reconhecidas no erro (backend)
 **Módulos afetados:** sales (backend). Sem migração.
 ### Adicionado

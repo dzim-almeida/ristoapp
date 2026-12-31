@@ -47,6 +47,8 @@ export const pairingProductSchema = z.object({
   status: z.enum(['linked', 'ignored', 'suggested', 'pending']),
   link: linkSchema.nullable(),
   suggestion: suggestionSchema.nullable(),
+  /** An inactive dish with this name (Sales 34); absent in an API before it. */
+  inactive_recipe: recipeTargetSchema.nullable().default(null),
 })
 
 const coverageShareSchema = z.object({

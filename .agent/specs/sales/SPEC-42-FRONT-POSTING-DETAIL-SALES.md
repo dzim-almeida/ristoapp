@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Sales 36](./SPEC-36-FRONT-PRODUCTS-CONSUMPTION-TABLES-SALES.md) |
+| Dependências | [Sales 36](./completed/SPEC-36-FRONT-PRODUCTS-CONSUMPTION-TABLES-SALES.md) |
 | Bloqueia     | — |
 | Referência   | [Acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **254, 256 a 260**; fato F9. Sem frame no Figma |
 

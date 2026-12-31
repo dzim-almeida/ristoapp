@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { importResult, MANUAL_OPTIONS, manualLine, pairingProduct, pairingProducts, POSTINGS, posting, previewItem, previewItems, RESALE_ITEM_ID } from './fixtures'
+import { importResult, MANUAL_OPTIONS, manualLine, pairingProduct, pairingProducts, posting, postingItem, POSTINGS, previewItem, previewItems, RESALE_ITEM_ID, RESALE_SUGGESTION } from './fixtures'
 import type { PairingProduct } from './types'
 import {
   addDays,
@@ -37,6 +37,11 @@ import {
   filterExpectedItems,
   formatQuantity,
   formatUnitCost,
+  countLinkSuggestions,
+  hasNoCost,
+  shareOfTotal,
+  sortByValue,
+  toConsumptionRows,
   itemKindOf,
   itemSubtitle,
   resaleItemIds,
@@ -283,8 +288,8 @@ describe('expected consumption utils (Sales 21)', () => {
 
   it('writes the average cost by unit, or "—"', () => {
     // Sales 21 §9
-    expect(formatUnitCost('25.0000', 'kg')).toBe('R$ 25,00/kg')
-    expect(formatUnitCost('32', 'l')).toBe('R$ 32,00/L')
+    expect(formatUnitCost('25.0000', 'kg')).toBe('R$ 25,00 / kg')
+    expect(formatUnitCost('32', 'l')).toBe('R$ 32,00 / L')
     expect(formatUnitCost(null, 'un')).toBe('—')
   })
 
@@ -345,5 +350,46 @@ describe('productRows (Sales 32 §7)', () => {
     expect(rows[0]).toHaveProperty('value_unread', true)
     expect(rows[1]).not.toHaveProperty('value_unread')
     expect(rows[2]).not.toHaveProperty('value_unread')
+  })
+})
+
+describe('toConsumptionRows', () => {
+  it('reads the review, with the resale deduced from the draft, and the stored posting', () => {
+    // Sales 36 · case 12
+    const [fromReview] = toConsumptionRows([previewItem({ item_id: 'x' })], new Set(['x']))
+    const [fromPosting] = toConsumptionRows([postingItem({ is_resale: true })])
+
+    expect(fromReview).toMatchObject({ id: 'x', isResale: true, quantity: '8.700', value: '217.50', unitCost: '25.0000' })
+    expect(fromPosting).toMatchObject({ isResale: true, quantity: '8.700', value: '217.50' })
+    expect('unitCost' in fromPosting!).toBe(false)
+  })
+
+  it('orders by value then name, and tells a line without cost', () => {
+    // Sales 36 · cases 08 and 09
+    const rows = toConsumptionRows([
+      previewItem({ name: 'B', total_value: '10.00' }),
+      previewItem({ name: 'A', total_value: '10.00' }),
+      previewItem({ name: 'C', total_value: '200.00' }),
+    ])
+
+    expect(sortByValue(rows).map((row) => row.name)).toEqual(['C', 'A', 'B'])
+    expect(shareOfTotal('10.00', '220.00')).toBe('4,5% do total')
+    expect(shareOfTotal('0.00', '0.00')).toBe('—')
+    expect(hasNoCost(toConsumptionRows([previewItem({ unit_cost: null })])[0]!)).toBe(true)
+    expect(hasNoCost(toConsumptionRows([previewItem({ total_value: '0.00' })])[0]!)).toBe(false)
+    expect(hasNoCost(toConsumptionRows([postingItem({ total_value: '0.00' })])[0]!)).toBe(true)
+  })
+})
+
+describe('countLinkSuggestions', () => {
+  it('counts the suggested dishes and resale items, not the ignores', () => {
+    // Sales 34: a resale item suggestion is dropped by ignoring as a dish one is
+    const products = [
+      pairingProduct({ suggestion: RESALE_SUGGESTION }),
+      pairingProduct({ suggestion: { ...RESALE_SUGGESTION, kind: 'ignore', item: null } }),
+      pairingProduct(),
+    ]
+
+    expect(countLinkSuggestions(products)).toBe(1)
   })
 })

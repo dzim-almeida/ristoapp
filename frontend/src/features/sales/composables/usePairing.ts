@@ -15,9 +15,9 @@ export type LinkTarget =
   | { target_kind: 'resale_item'; item_id: string; mark_as_resale?: boolean }
   | { target_kind: 'ignore' }
 
-const SAVE_FAILED = 'Não foi possível salvar o vínculo. Tente de novo.'
-const LINK_GONE = 'Este vínculo já não existe.'
-const LOAD_FAILED = 'Não foi possível carregar o pareamento.'
+const SAVE_FAILED = 'Não foi possível salvar a ligação. Tente de novo.'
+const LINK_GONE = 'Esta ligação já não existe.'
+const LOAD_FAILED = 'Não foi possível carregar os produtos.'
 
 /**
  * The pairing of the uploaded rows (Sales 12 §8): resolved once on entering, then each action
@@ -180,7 +180,7 @@ export function usePairing() {
 
   /** Many links undone at once (Sales 18): the rows come back with their suggestions. */
   function undoMany(chosen: PairingProduct[]): Promise<boolean> {
-    return batch(chosen, salesService.undoLinks, undoing, undoError, 'Nenhum vínculo foi desfeito.')
+    return batch(chosen, salesService.undoLinks, undoing, undoError, 'Nenhuma ligação foi desfeita.')
   }
 
   return {

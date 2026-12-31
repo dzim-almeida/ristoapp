@@ -7,9 +7,9 @@ import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/components'
 import { formatMoney } from '@/shared/utils/decimal'
 
+import ConsumptionTable from '../components/ConsumptionTable.vue'
 import PendingOverlaps from '../components/PendingOverlaps.vue'
 import PostingHeader from '../components/PostingHeader.vue'
-import PostingItemsTable from '../components/PostingItemsTable.vue'
 import PostingResultCards from '../components/PostingResultCards.vue'
 import ReversePostingDialog from '../components/ReversePostingDialog.vue'
 import { useConfirmOverlap } from '../composables/useConfirmOverlap'
@@ -17,7 +17,7 @@ import { useConfirmValue } from '../composables/useConfirmValue'
 import { usePosting } from '../composables/usePosting'
 import { POSTING_FAILED, POSTING_GONE, SALES_ROUTE_NAME } from '../constants'
 import type { Overlap } from '../types'
-import { formatDateAt, formatShortPeriod } from '../utils'
+import { formatDateAt, formatShortPeriod, toConsumptionRows } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -93,6 +93,7 @@ const pendingText = computed(() => {
     ? `1 produto deste lançamento está sem valor de venda. O faturamento de ${revenue} não inclui esse produto.`
     : `${current.missing_value_products} produtos deste lançamento estão sem valor de venda. O faturamento de ${revenue} não inclui esses produtos.`
 })
+const consumption = computed(() => (posting.value ? toConsumptionRows(posting.value.items) : []))
 const confirmedText = computed(() => {
   const current = posting.value
   if (!current?.value_confirmed_at) return null
@@ -166,7 +167,7 @@ const reversalText = computed(() => {
       </template>
       <p v-if="confirmedText" data-part="value-confirmed" class="text-sm text-text-muted">{{ confirmedText }}</p>
       <PostingResultCards :posting="posting" />
-      <PostingItemsTable :items="posting.items" />
+      <ConsumptionTable :rows="consumption" />
       <ReversePostingDialog v-if="cancelTarget" v-model:open="cancelling" :posting="cancelTarget" @reversed="onReversed" @gone="onGone" />
     </template>
 

@@ -6,7 +6,7 @@ import { h } from 'vue'
 import { createMemoryHistory, createRouter, type Router, type RouteRecordRaw } from 'vue-router'
 
 import { ApiError } from '@/shared/api/errors'
-import { BaseCombobox, BaseTooltipProvider } from '@/shared/components'
+import { BaseSelect, BaseCombobox, BaseTooltipProvider } from '@/shared/components'
 
 import { NEW_POSTING_ROUTE_NAME, PAIRING_ROUTE_NAME, REVIEW_ROUTE_NAME } from '../constants'
 import { importResult, ITEM_CHOPP, linkOf, pairingProduct, pairingProducts, PRODUCT_OPTIONS, RECIPE_CALABRESA } from '../fixtures'
@@ -51,6 +51,8 @@ function resolved(products: PairingProduct[]) {
 
 const rowOf = (name: string) => wrapper!.findAll('tbody tr').find((row) => row.text().includes(name))!
 const button = (text: string) => wrapper!.findAll('button').find((node) => node.text() === text)
+const situationSelect = () => wrapper!.findAllComponents(BaseSelect).find((select) => select.props('label') === 'Situação')!
+const situations = () => situationSelect().props('options').map((option: { label: string }) => option.label)
 
 beforeEach(() => {
   setActivePinia(createPinia())
@@ -88,7 +90,7 @@ describe('PairingView', () => {
     expect(wrapper!.get('[data-part="coverage-pending"]').text()).toBe('5')
   })
 
-  it('links a row on the spot: it moves to Pareados and the coverage goes up, without resolving again', async () => {
+  it('links a row on the spot: it moves to the linked ones and the coverage goes up, without resolving again', async () => {
     // Sales 12 · case 13
     const calabresa = pairingProducts()[3]!
     vi.spyOn(salesService, 'saveLink').mockResolvedValue(linkOf(calabresa, { recipe: RECIPE_CALABRESA }))
@@ -99,7 +101,7 @@ describe('PairingView', () => {
     await flushPromises()
 
     expect(salesService.saveLink).toHaveBeenLastCalledWith({ code: '774', name: 'CALABRESA G', target_kind: 'recipe', recipe_id: RECIPE_CALABRESA.id })
-    expect(wrapper!.text()).toContain('Pareados (2)')
+    expect(situations()).toContain('Ligados (2)')
     expect(wrapper!.get('[data-part="coverage-main"]').text()).toBe('93%')
     expect(salesService.resolveProducts).toHaveBeenCalledTimes(1)
   })
@@ -116,7 +118,7 @@ describe('PairingView', () => {
     await flushPromises()
 
     expect(rowOf('CHOPP BRAHMA').get('[data-part="row-error"]').text()).toBe('O item de revenda precisa estar em unidades (un).')
-    expect(wrapper!.text()).toContain('Pendentes (5)')
+    expect(situations()).toContain('A ligar (5)')
   })
 
   it('undoes a link back to the pending row with its suggestion', async () => {
@@ -127,14 +129,14 @@ describe('PairingView', () => {
     const remove = vi.spyOn(salesService, 'deleteLink').mockResolvedValue()
     await mountView()
 
-    wrapper!.findComponent({ name: 'BaseSegmentedControl' }).vm.$emit('update:modelValue', 'paired')
+    situationSelect().vm.$emit('update:modelValue', 'linked')
     await flushPromises()
     await rowOf('NHOQUE').findAll('button').find((node) => node.text() === 'Desfazer')!.trigger('click')
     await flushPromises()
 
     expect(remove).toHaveBeenCalledWith(nhoque.link.id)
     expect(usePostingDraftStore().pairing!.find((item) => item.key === nhoque.key)!.status).toBe('suggested')
-    expect(wrapper!.text()).toContain('Pendentes (5)')
+    expect(situations()).toContain('A ligar (5)')
   })
 
   it('continues only without pending products', async () => {
@@ -172,9 +174,9 @@ describe('PairingView', () => {
       item_id: ITEM_CHOPP.id,
       mark_as_resale: true,
     })
-    wrapper!.findComponent({ name: 'BaseSegmentedControl' }).vm.$emit('update:modelValue', 'paired')
+    situationSelect().vm.$emit('update:modelValue', 'linked')
     await flushPromises()
-    expect(rowOf('CHOPP BRAHMA').get('[data-part="target"]').text()).toBe('Revenda Chopp Brahma')
+    expect(rowOf('CHOPP BRAHMA').get('[data-part="target"]').text()).toBe('Revenda · Chopp Brahma')
   })
 
   it('applies every high-confidence suggestion at once', async () => {
@@ -185,7 +187,7 @@ describe('PairingView', () => {
     await button('Aceitar todas as sugestões (3)')!.trigger('click')
     await flushPromises()
 
-    expect(wrapper!.text()).toContain('Pendentes (2)')
+    expect(situations()).toContain('A ligar (2)')
     expect(button('Aceitar todas as sugestões (3)')).toBeUndefined()
   })
 
@@ -193,7 +195,7 @@ describe('PairingView', () => {
     vi.mocked(salesService.resolveProducts).mockRejectedValueOnce(new Error('rede')).mockResolvedValueOnce(resolved([pairingProduct()]))
     await mountView()
 
-    expect(wrapper!.text()).toContain('Não foi possível carregar o pareamento.')
+    expect(wrapper!.text()).toContain('Não foi possível carregar os produtos.')
     await button('Tentar novamente')!.trigger('click')
     await flushPromises()
     expect(wrapper!.findAll('tbody tr').length).toBeGreaterThan(0)
@@ -216,16 +218,16 @@ describe('PairingView', () => {
     const dialog = document.querySelector<HTMLElement>('[role="alertdialog"]')!
     expect(dialog.textContent).toContain('Ignorar 2 produtos?')
     expect(dialog.textContent).toContain('Eles não entram na comparação, neste e nos próximos lançamentos.')
-    expect(dialog.textContent).toContain('A cobertura da receita continua em')
-    expect(dialog.textContent).toContain('Você pode desfazer cada um na aba Ignorados.')
-    expect(dialog.textContent).not.toContain('sugestão de ficha')
+    expect(dialog.textContent).toContain('O faturamento com ficha ou revenda continua em')
+    expect(dialog.textContent).toContain('Você pode desfazer cada um em “Ignorados”.')
+    expect(dialog.textContent).not.toContain('sugestão de ligação')
     dialogButton('Ignorar selecionados').click()
     await flushPromises()
 
     expect(call).toHaveBeenCalledTimes(1)
     expect(call.mock.calls[0]![1].sort()).toEqual(['001038', '2093'])
-    expect(wrapper!.text()).toContain('Pendentes (3)')
-    expect(wrapper!.text()).toContain('Ignorados (3)')
+    expect(situations()).toContain('A ligar (3)')
+    expect(situations()).toContain('Ignorados (3)')
     expect(document.querySelector('[role="alertdialog"]')).toBeNull()
   })
 
@@ -241,7 +243,7 @@ describe('PairingView', () => {
     expect(dialog.textContent).toContain('Ignorar 1 produto?')
     // Sales 21 · case 19
     expect(dialog.textContent).toContain('Ele não entra na comparação, neste e nos próximos lançamentos.')
-    expect(dialog.textContent).toContain('Você pode desfazer na aba Ignorados.')
+    expect(dialog.textContent).toContain('Você pode desfazer em “Ignorados”.')
   })
 
   it('warns about the suggestions and keeps everything on a failed "Ignorar restantes"', async () => {
@@ -253,12 +255,12 @@ describe('PairingView', () => {
     await flushPromises()
     const dialog = document.querySelector<HTMLElement>('[role="alertdialog"]')!
     expect(dialog.textContent).toContain('Ignorar os 5 produtos restantes?')
-    expect(dialog.textContent).toContain('3 têm sugestão de ficha, que deixa de valer.')
+    expect(dialog.textContent).toContain('3 têm sugestão de ligação, que deixa de valer.')
     dialogButton('Ignorar restantes').click()
     await flushPromises()
 
     expect(wrapper!.text()).toContain('Nenhum produto foi ignorado. Tente de novo.')
-    expect(wrapper!.text()).toContain('Pendentes (5)')
+    expect(situations()).toContain('A ligar (5)')
   })
 
   it('brings the suggestion back when undoing a link the server sent without it', async () => {
@@ -275,11 +277,11 @@ describe('PairingView', () => {
     )
     await mountView({ draft: false })
 
-    wrapper!.findComponent({ name: 'BaseSegmentedControl' }).vm.$emit('update:modelValue', 'paired')
+    situationSelect().vm.$emit('update:modelValue', 'linked')
     await flushPromises()
     await rowOf('NHOQUE').findAll('button').find((node) => node.text() === 'Desfazer')!.trigger('click')
     await flushPromises()
-    wrapper!.findComponent({ name: 'BaseSegmentedControl' }).vm.$emit('update:modelValue', 'pending')
+    situationSelect().vm.$emit('update:modelValue', 'pending')
     await flushPromises()
 
     expect(rowOf('NHOQUE').get('[data-part="suggestion"]').text()).toContain('Ficha · Nhoque ao Molho Bolonhesa · REC-063')
@@ -292,23 +294,23 @@ describe('PairingView', () => {
     const after = products.map((product) => (product.key === '1577' ? { ...product, status: 'suggested' as const, link: null, suggestion: products[3]!.suggestion } : product))
     const call = vi.spyOn(salesService, 'undoLinks').mockResolvedValue({ applied: 1, result: resolved(after) })
     await mountView()
-    wrapper!.findComponent({ name: 'BaseSegmentedControl' }).vm.$emit('update:modelValue', 'paired')
+    situationSelect().vm.$emit('update:modelValue', 'linked')
     await flushPromises()
 
     await check(rowOf('PIZZA MARGHERITA'))
     await button('Desfazer selecionados')!.trigger('click')
     await flushPromises()
     const dialog = document.querySelector<HTMLElement>('[role="alertdialog"]')!
-    expect(dialog.textContent).toContain('Desfazer 1 vínculo?')
+    expect(dialog.textContent).toContain('Desfazer 1 ligação?')
     // One product: the singular, as the ignore batch (code review of Sales 17)
-    expect(dialog.textContent).toContain('O produto volta a Pendentes, com a sugestão do sistema.')
-    expect(dialog.textContent).toContain('Até ser ligado de novo, fica fora da cobertura.')
+    expect(dialog.textContent).toContain('O produto volta a “A ligar”, com a sugestão do sistema.')
+    expect(dialog.textContent).toContain('Até ser ligado de novo, fica fora do consumo esperado.')
     dialogButton('Desfazer selecionados').click()
     await flushPromises()
 
     expect(call).toHaveBeenCalledTimes(1)
     expect(call.mock.calls[0]![1]).toEqual(['1577'])
-    expect(wrapper!.text()).toContain('Pareados (0)')
+    expect(situations()).toContain('Ligados (0)')
     expect(document.querySelector('[role="alertdialog"]')).toBeNull()
   })
 
@@ -316,7 +318,7 @@ describe('PairingView', () => {
     // Sales 19 · case 10
     vi.spyOn(salesService, 'undoLinks').mockRejectedValue(new ApiError(500, 'INTERNAL_ERROR', 'Tente de novo.'))
     await mountView()
-    wrapper!.findComponent({ name: 'BaseSegmentedControl' }).vm.$emit('update:modelValue', 'ignored')
+    situationSelect().vm.$emit('update:modelValue', 'ignored')
     await flushPromises()
 
     await check(rowOf('RISOTTO'))
@@ -325,8 +327,8 @@ describe('PairingView', () => {
     dialogButton('Desfazer selecionados').click()
     await flushPromises()
 
-    expect(wrapper!.text()).toContain('Nenhum vínculo foi desfeito. Tente de novo.')
-    expect(wrapper!.text()).toContain('Ignorados (1)')
+    expect(wrapper!.text()).toContain('Nenhuma ligação foi desfeita. Tente de novo.')
+    expect(situations()).toContain('Ignorados (1)')
   })
 })
 

@@ -122,7 +122,22 @@ export type ResolveResult = z.infer<typeof resolveSchema>
 export type ProductOptions = z.infer<typeof productOptionsSchema>
 export type RecipeOption = z.infer<typeof recipeOptionSchema>
 export type ItemOption = z.infer<typeof itemOptionSchema>
-export type PairingTab = 'pending' | 'paired' | 'ignored'
+/** The situation filter of the products; 'pending' covers the suggested ones (Sales 36 §8.1). */
+export type PairingStatusFilter = 'pending' | 'linked' | 'ignored'
+
+/** A line of the expected consumption, from the review or from the stored posting (Sales 36 §7). */
+export interface ConsumptionRow {
+  id: string
+  name: string
+  category: string
+  kind: 'raw' | 'semi_prepared'
+  isResale: boolean
+  unit: StockUnit
+  quantity: string
+  value: string
+  /** undefined: the posting does not keep it, so there is no column. null: no cost. */
+  unitCost?: string | null
+}
 
 /** A row of the upload as POST /links/resolve takes it. */
 export interface ProductRowInput {

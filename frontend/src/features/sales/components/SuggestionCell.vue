@@ -1,14 +1,24 @@
 <script setup lang="ts">
-import { Ban } from '@lucide/vue'
-import { computed } from 'vue'
+import { Ban, ExternalLink } from '@lucide/vue'
+import { computed, inject } from 'vue'
+import { RouterLink, routerKey } from 'vue-router'
 
 import { BaseBadge, type BadgeTone } from '@/shared/components'
 
+import { RECIPE_ROUTE_NAME } from '../constants'
 import type { PairingProduct } from '../types'
 
 // The "Sugestão do sistema" column (Sales 19): where it points, how sure and why. "Aceitar" is
 // the primary action of the row, in the actions column
 const { product } = defineProps<{ product: PairingProduct }>()
+
+// The sheet opens in another tab, and only where its route exists (Sales 36 §5)
+const router = inject(routerKey, null)
+const recipeRoute = computed(() =>
+  product.inactive_recipe && router?.hasRoute(RECIPE_ROUTE_NAME)
+    ? { name: RECIPE_ROUTE_NAME, params: { recipeId: product.inactive_recipe.id } }
+    : null,
+)
 
 type Suggestion = NonNullable<PairingProduct['suggestion']>
 
@@ -41,12 +51,27 @@ const view = computed<{ target: string; ignore: boolean; badge: string; tone: Ba
 </script>
 
 <template>
-  <div v-if="view" data-part="suggestion" class="flex flex-col items-start gap-1">
-    <span data-part="suggestion-target" class="flex items-center gap-1.5 text-sm font-medium text-text">
-      <Ban v-if="view.ignore" class="size-3.5 shrink-0 text-text-body" aria-hidden="true" />{{ view.target }}
-    </span>
-    <BaseBadge data-part="suggestion-confidence" :tone="view.tone" shape="pill" size="sm" uppercase dot>{{ view.badge }}</BaseBadge>
-    <span data-part="suggestion-reason" class="text-xs text-text-muted">{{ view.reason }}</span>
+  <div class="flex flex-col items-start gap-1">
+    <div v-if="view" data-part="suggestion" class="flex flex-col items-start gap-1">
+      <span data-part="suggestion-target" class="flex items-center gap-1.5 text-sm font-medium text-text">
+        <Ban v-if="view.ignore" class="size-3.5 shrink-0 text-text-body" aria-hidden="true" />{{ view.target }}
+      </span>
+      <BaseBadge data-part="suggestion-confidence" :tone="view.tone" shape="pill" size="sm" uppercase dot>{{ view.badge }}</BaseBadge>
+      <span data-part="suggestion-reason" class="text-xs text-text-muted">{{ view.reason }}</span>
+    </div>
+    <span v-else-if="!product.inactive_recipe" class="text-xs text-text-muted">Sem sugestão</span>
+    <!-- Why there is no better suggestion (decision 253) -->
+    <p v-if="product.inactive_recipe" data-part="inactive-recipe" class="text-xs text-text-body">
+      A ficha {{ product.inactive_recipe.name }} está inativa.
+      <RouterLink
+        v-if="recipeRoute"
+        :to="recipeRoute"
+        target="_blank"
+        rel="noopener"
+        class="inline-flex items-center gap-1 rounded-sm font-semibold text-primary underline underline-offset-2 hover:text-primary-hover focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+      >
+        Abrir ficha<ExternalLink class="size-3 shrink-0" aria-hidden="true" /><span class="sr-only">(abre em nova aba)</span>
+      </RouterLink>
+    </p>
   </div>
-  <span v-else class="text-xs text-text-muted">Sem sugestão</span>
 </template>

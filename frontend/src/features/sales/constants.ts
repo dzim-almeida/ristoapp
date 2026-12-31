@@ -101,7 +101,7 @@ export const PERIOD_CHECK_DEBOUNCE_MS = 300
 
 // --- pairing (Sales 12) ------------------------------------------------------------------------------
 
-export const PAIRING_PAGE_SIZE = 10
+export const PAIRING_PAGE_SIZE = 20
 export const OPTIONS_STALE_MS = 30_000
 
 // --- manual entry (Sales 13) ---------------------------------------------------------------------
@@ -128,19 +128,20 @@ export const ITEM_GONE = 'Este insumo não existe mais.'
 
 // --- review and result (Sales 14) --------------------------------------------------------------------
 
-export const REVIEW_PAGE_SIZE = 6
-export const POSTING_ITEMS_PAGE_SIZE = 6
+export const CONSUMPTION_PAGE_SIZE = 20
 export const COVERAGE_HINT = 'Produtos em Ignorar, como contadores e marcadores, não entram na comparação e ficam fora da cobertura.'
 export const PREVIEW_FAILED = 'Não foi possível calcular a conferência.'
 export const CONFIRM_FAILED = 'Não foi possível confirmar o lançamento. Nada foi baixado.'
 export const POSTING_FAILED = 'Não foi possível carregar o lançamento.'
 export const POSTING_GONE = 'Lançamento não encontrado.'
+/** The recipe sheet: written as text, a feature never imports another (Sales 36 §5). */
+export const RECIPE_ROUTE_NAME = 'ficha-tecnica'
 /** The inventory item detail: written as text, a feature never imports another (D5). */
 export const STOCK_ITEM_ROUTE_NAME = 'estoque-insumo'
 /** The kind filter of the review and of the result (Sales 21 §9). */
 export const KIND_OPTIONS: SelectOption[] = [
   { value: null, label: 'Todos os tipos' },
-  { value: 'raw', label: 'Bruto' },
+  { value: 'raw', label: 'Comprado' },
   { value: 'semi_prepared', label: 'Produzido' },
   { value: 'resale', label: 'Revenda' },
 ]

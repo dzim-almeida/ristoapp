@@ -8,7 +8,7 @@
 | Bloqueia     | — |
 | Referência   | [Sales 12](./SPEC-12-FRONT-PAIRING-SALES.md); [Sales 16](./SPEC-16-IGNORE-PRODUCTS-SALES.md); relatório "Correções para Vendas" (2026-11-20) item 3; [mockup aprovado](https://claude.ai/artifact/U8kdhTeoLaUTTi4xAJP4sE) (conversa de 2026-11-20, "Aprovo tudo"); skill `design` |
 
-> **Revisão (2026-12-31) — planejada, ainda não implementada ([acordo da remodelagem](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md)):** a tabela é refeita, com as mesmas ações ([Sales 36](../SPEC-36-FRONT-PRODUCTS-CONSUMPTION-TABLES-SALES.md)).
+> **Revisão (2026-12-31) — planejada, ainda não implementada ([acordo da remodelagem](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md)):** a tabela é refeita, com as mesmas ações ([Sales 36](./SPEC-36-FRONT-PRODUCTS-CONSUMPTION-TABLES-SALES.md)).
 
 > **Revisão 1 (2026-11-21) — verificação visual (Storybook, 1400 px):** com a coluna de seleção e a de ações, a tabela media 1091 px num cartão de 958 px e a coluna de ações ficava fora da tela. (1) A coluna "Sugestão" saiu: a sugestão (selo, texto e "Aceitar") fica sob o campo "Ligar a"; a linha sem sugestão não mostra nada ali. A tabela passou a medir 958 px. (2) A barra de seleção aparece **abaixo** da barra de filtros, que continua visível (a nota 1 do mockup dizia "no lugar"). (3) "Selecionar grupo" marca todas as linhas do grupo na busca atual, em todas as páginas; "Selecionar todos" do cabeçalho marca as da página. (4) `ignoreMany` leva o indicador `rest` (true para "Ignorar restantes"). (5) **Fora da lista:** `components/SuggestionCell.vue` (sem o texto "Sem sugestão de ficha", em linha, com o próprio "Aceitar"); `fixtures.ts` não mudou. Capturas: pendentes com seleção, Pareados e o diálogo; 390 px sem rolagem horizontal.
 >
