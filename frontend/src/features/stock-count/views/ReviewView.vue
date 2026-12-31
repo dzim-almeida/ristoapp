@@ -167,6 +167,12 @@ const { reversalTarget, reversalOpen, justifyTarget, justifyOpen, openReversal, 
 function enterSurplus(pending: Pending, reason: string): void {
   state.resolveSurplusEntry(pending.item.id, reason)
 }
+function enterSurpluses(surpluses: Pending[], reason: string): void {
+  state.resolveSurplusEntries(
+    surpluses.map((pending) => pending.item.id),
+    reason,
+  )
+}
 function keepSurplus(pending: Pending): void {
   state.resolveSurplusKept(pending.item.id)
 }
@@ -429,6 +435,7 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         @request-recount="openRecountBatch"
         @unmark-recount="state.unmarkRecount"
         @entry="enterSurplus"
+        @entry-all="enterSurpluses"
         @kept="keepSurplus"
         @pot="openPot"
         @reverse="openReversal"

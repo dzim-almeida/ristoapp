@@ -6,11 +6,11 @@ import { ArrowRight, Check, CircleCheck, RefreshCw, Scale, Undo2 } from '@lucide
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { BaseButton, BaseDrawer, BaseProgress } from '@/shared/components'
+import { BaseButton, BaseDrawer, BaseField, BaseProgress, BaseTextarea } from '@/shared/components'
 
 import type { LabelResolution, Resolution } from '../composables/useReviewState'
-import { MOVEMENTS_ROUTE_NAME } from '../constants'
-import type { DiscardCause } from '../schemas/review-actions.schema'
+import { MOVEMENTS_ROUTE_NAME, REASON_MAX, REASON_MIN } from '../constants'
+import { reviewReasonSchema, type DiscardCause } from '../schemas/review-actions.schema'
 import type { Pending, ResultItem, UnreadLabel } from '../types'
 import { formatSigned, pendingReason, pendingTitle, quantityText } from '../utils'
 import PendingSurplusCard from './PendingSurplusCard.vue'
@@ -40,6 +40,7 @@ const emit = defineEmits<{
   requestRecount: []
   unmarkRecount: [itemId: string]
   entry: [pending: Pending, reason: string]
+  entryAll: [pendings: Pending[], reason: string]
   kept: [pending: Pending]
   pot: [pending: Pending]
   reverse: [pending: Pending]
@@ -76,6 +77,28 @@ function collapse(key: string): void {
 const labelKeyOf = (label: UnreadLabel) => `unread-${label.label.portion_id}`
 const canRecount = (itemId: string) => resultOf(itemId) !== undefined
 
+// One reason for every surplus still open and not marked for the recount; each card keeps its own "Desfazer"
+const openSurpluses = computed(() =>
+  pendings.filter((pending) => pending.kind === 'surplus_above_tolerance' && resolutionOf(pending) === null && !recountMarked(pending.item.id)),
+)
+const writingAll = ref(false)
+const allReason = ref('')
+const allError = ref<string | null>(null)
+function closeAll(): void {
+  writingAll.value = false
+  allReason.value = ''
+  allError.value = null
+}
+function confirmAll(): void {
+  const parsed = reviewReasonSchema.safeParse(allReason.value)
+  if (!parsed.success) {
+    allError.value = parsed.error.issues[0]!.message
+    return
+  }
+  emit('entryAll', openSurpluses.value, parsed.data)
+  closeAll()
+}
+
 const keyOf = (pending: Pending) => `${pending.kind}-${pending.label?.portion_id ?? pending.item.id}`
 const unitOf = (pending: Pending) => resultOf(pending.item.id)?.item.unit ?? null
 const movementsHref = (name: string) =>
@@ -97,6 +120,18 @@ const labelOf = (pending: Pending) => {
       <div class="flex items-center gap-3">
         <span data-part="pendings-resolved" class="text-xs font-semibold whitespace-nowrap text-text">{{ resolved }} de {{ total }} resolvidas</span>
         <BaseProgress :value="resolved" :max="Math.max(total, 1)" tone="success" size="sm" :label="`${resolved} de ${total} pendências resolvidas`" class="flex-1" />
+      </div>
+      <div v-if="openSurpluses.length > 1" data-part="surplus-all" class="flex flex-col gap-3 rounded-xl border border-border bg-surface-muted/40 p-4">
+        <BaseButton v-if="!writingAll" variant="secondary" :leading-icon="Check" @click="writingAll = true">Dar entrada em todas as sobras ({{ openSurpluses.length }})</BaseButton>
+        <template v-else>
+          <BaseField label="Motivo da entrada das sobras" :hint="`O mesmo motivo vale para as ${openSurpluses.length} sobras. Mínimo de ${REASON_MIN} caracteres.`" :error="allError ?? undefined">
+            <BaseTextarea v-model="allReason" :maxlength="REASON_MAX" :invalid="!!allError" @update:model-value="allError = null" />
+          </BaseField>
+          <div class="grid grid-cols-2 gap-2">
+            <BaseButton :leading-icon="Check" @click="confirmAll">Confirmar</BaseButton>
+            <BaseButton variant="secondary" @click="closeAll">Cancelar</BaseButton>
+          </div>
+        </template>
       </div>
       <ul class="flex flex-col gap-3">
         <li

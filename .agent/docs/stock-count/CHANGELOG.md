@@ -6,6 +6,7 @@
 **Módulos afetados:** stock-count (backend e frontend)
 ### Adicionado
 - Gaveta de pendências: "Pedir recontagem (N)" no rodapé, com o mesmo diálogo do pé da tela, quando há insumo marcado.
+- Gaveta de pendências: "Dar entrada em todas as sobras (N)" (2 ou mais), com um motivo só para as sobras ainda abertas e não marcadas para recontagem; cada uma continua podendo ser desfeita.
 
 ## 2026-12-31 — Correções da contagem: erros e visual
 **Módulos afetados:** stock-count (frontend)

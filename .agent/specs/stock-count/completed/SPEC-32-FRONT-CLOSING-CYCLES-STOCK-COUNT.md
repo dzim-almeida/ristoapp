@@ -66,6 +66,8 @@
 
 > **Revisão (2026-12-31):** o rodapé da gaveta de pendências ganha "Pedir recontagem (N)" quando há N insumos marcados; abre o mesmo `RecountBatchDialog`, por cima da gaveta.
 
+> **Revisão (2026-12-31):** D3: o motivo da entrada continua obrigatório, mas pode ser escrito uma vez. Com 2 ou mais sobras abertas (fora as marcadas para recontagem), a gaveta oferece "Dar entrada em todas as sobras (N)"; a API recebe o mesmo motivo repetido em cada item, sem mudança de contrato.
+
 ## 1. Objetivo
 
 1. **Fechamento e contagem tardia nas telas:** toda contagem que cobre todos os insumos ativos, em qualquer dia (Q1A), aparece com o chip **"Fecha o ciclo"**; a parcial com **"Parcial · não fecha"** (1A; R1); a tardia como **Tardia de CT-NNNN**. O fechamento validado com insumos sem medição mostra quantos faltam e o botão **"Contar os que faltaram"** (145).

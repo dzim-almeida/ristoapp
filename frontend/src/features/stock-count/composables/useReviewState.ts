@@ -53,6 +53,12 @@ export function useReviewState() {
     surpluses.value = put(surpluses.value, itemId, { kind: 'entry', reason })
     return true
   }
+  /** One reason written once for several surpluses: each item keeps its own decision, undone on its own. */
+  function resolveSurplusEntries(itemIds: string[], reason: string): boolean {
+    if (!reasonOk(reason)) return false
+    for (const itemId of itemIds) resolveSurplusEntry(itemId, reason)
+    return true
+  }
   function resolveSurplusKept(itemId: string): void {
     surpluses.value = put(surpluses.value, itemId, { kind: 'kept' })
   }
@@ -180,6 +186,7 @@ export function useReviewState() {
 
   return {
     resolveSurplusEntry,
+    resolveSurplusEntries,
     resolveSurplusKept,
     resolveDiscard,
     resolveUnread,

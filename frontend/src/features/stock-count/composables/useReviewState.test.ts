@@ -38,6 +38,19 @@ describe('useReviewState', () => {
     expect(state.body(true, [])).toMatchObject({ irregular_pots: [] })
   })
 
+  it('writes one reason for several surpluses, each one kept and undone on its own (Stock-Count 32 D3)', () => {
+    const state = useReviewState()
+    expect(state.resolveSurplusEntries(['a', 'b'], 'curto')).toBe(false)
+    expect(state.body(true).accepted_surpluses).toEqual([])
+    expect(state.resolveSurplusEntries(['a', 'b'], 'Compra sem nota lançada.')).toBe(true)
+    expect(state.body(true).accepted_surpluses).toEqual([
+      { item_id: 'a', reason: 'Compra sem nota lançada.' },
+      { item_id: 'b', reason: 'Compra sem nota lançada.' },
+    ])
+    state.undo({ ...surplus, item: { ...surplus.item, id: 'a' } })
+    expect(state.body(true).accepted_surpluses).toEqual([{ item_id: 'b', reason: 'Compra sem nota lançada.' }])
+  })
+
   it('drops an accepted pot whose pending left the answer', () => {
     const state = useReviewState()
     state.acceptPot(potPortion, 'Pote completado com molho do mesmo lote.', true)
