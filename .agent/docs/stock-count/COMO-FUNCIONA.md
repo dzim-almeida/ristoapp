@@ -215,6 +215,8 @@ Até a validação, quem declarou corrige. Depois, só o admin. Perda maior que 
 
 É o mesmo que estoque inicial + compras − estoque final.
 
+Na divisão do CMV, "Produção" é o preparo que saiu do estoque, **sem o que foi usado em outro preparo**: um caldo que virou molho conta uma vez, dentro do molho. O valor dele volta para "Não explicado", e o total não muda (Stock-Count 72).
+
 - **Ciclo** é o período entre dois fechamentos. Fechamento é qualquer contagem completa de todos os insumos ativos, em qualquer dia (decisões 142 e 144).
 - **Corte** é o primeiro envio da contagem de fechamento. O que acontece entre o envio e a validação entra no ciclo seguinte (decisão 144, que revisa a 119).
 - **Só ciclo fechado** aparece no relatório, como "CMV fechado" em R$. Não há CMV estimado, rateio por dia nem visão diária (decisões 146 e 147).

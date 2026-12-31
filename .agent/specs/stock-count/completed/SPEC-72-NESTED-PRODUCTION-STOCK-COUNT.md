@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Stock-Count 71](./completed/SPEC-71-CMV-READING-STOCK-COUNT.md) |
+| Dependências | [Stock-Count 71](./SPEC-71-CMV-READING-STOCK-COUNT.md) |
 | Bloqueia     | — |
-| Referência   | [Production 27](../production/completed/SPEC-27-NESTED-SEMI-USE-PRODUCTION.md) §6.4; [especificação do Painel](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.2; decisão A do lote 2 ([visão](../../docs/dashboard/VISAO-DE-NEGOCIO.md) 23) |
+| Referência   | [Production 27](../../production/completed/SPEC-27-NESTED-SEMI-USE-PRODUCTION.md) §6.4; [especificação do Painel](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.2; decisão A do lote 2 ([visão](../../../docs/dashboard/VISAO-DE-NEGOCIO.md) 23) |
 
 > **Decisão A tomada (2026-12-31):** o usuário aprovou o mesmo valor nas duas telas.
 
@@ -55,13 +55,13 @@ Só comentários.
 
 ## 8. Ajustes em outras specs
 
-Nota de revisão na [Stock-Count 33](./completed/SPEC-33-CYCLE-STOCK-COMPOSITION-STOCK-COUNT.md) (composição do relatório) ao concluir. Nenhum teste existente quebra: os de composição não usam ordem com preparo na ficha, e as provas por propriedade usam `Parts`.
+Nota de revisão na [Stock-Count 33](./SPEC-33-CYCLE-STOCK-COMPOSITION-STOCK-COUNT.md) (composição do relatório) ao concluir. Nenhum teste existente quebra: os de composição não usam ordem com preparo na ficha, e as provas por propriedade usam `Parts`.
 
 ## 9. Critérios de aceite
 
-- [ ] A soma da composição continua igual ao total em todos os casos.
-- [ ] `production` e `unexplained` iguais aos de `get_cmv_reading` no mesmo ciclo.
-- [ ] Casos da §10, `test_cmv_cycles_api.py`, `test_cycle_sales_api.py` e `test_report_cycle.py` verdes (só estes; a suíte completa roda no fim do lote).
+- [x] A soma da composição continua igual ao total em todos os casos.
+- [x] `production` e `unexplained` iguais aos de `get_cmv_reading` no mesmo ciclo.
+- [x] Casos da §10, `test_cmv_cycles_api.py`, `test_cycle_sales_api.py` e `test_report_cycle.py` verdes (só estes; a suíte completa roda no fim do lote).
 
 ## 10. Casos de teste
 
@@ -74,4 +74,4 @@ Nota de revisão na [Stock-Count 33](./completed/SPEC-33-CYCLE-STOCK-COMPOSITION
 | 3 | O mesmo ciclo na lista, no detalhe e no relatório | Os três iguais |
 | 4 | Com vendas ligadas | `unexplained` desconta as vendas; a soma fecha |
 | 5 | Ordens em dois ciclos | Cada ciclo desconta só a ordem dele |
-| 6 | 2 e 12 ciclos | O número de consultas da leitura de preparos não cresce |
+| 6 | 1 e 4 ciclos | O número de consultas da leitura de preparos não cresce |

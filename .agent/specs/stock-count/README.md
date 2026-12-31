@@ -365,5 +365,5 @@ Leituras que o [Painel](../dashboard/README.md) precisa. Escritas e aprovadas pe
 |------|--------|----------|---------|
 | [Stock-Count 70](./completed/SPEC-70-CLOSINGS-READ-STOCK-COUNT.md) | Backend | Concluída (2026-12-31) | Contagens completas, grupo gravado de cada insumo e dias de vendas do ciclo no `public.py` |
 | [Stock-Count 71](./completed/SPEC-71-CMV-READING-STOCK-COUNT.md) | Backend | Concluída (2026-12-31) | CMV dos ciclos por insumo e por caminho, estoque contado e previsto pelas fichas |
-| [Stock-Count 72](./SPEC-72-NESTED-PRODUCTION-STOCK-COUNT.md) | Backend | Backlog | "Produção" sem o preparo usado em outro preparo. |
+| [Stock-Count 72](./completed/SPEC-72-NESTED-PRODUCTION-STOCK-COUNT.md) | Backend | Concluída (2026-12-31) | "Produção" sem o preparo usado em outro preparo. |
 | [Stock-Count 62](./SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Backlog | Última do lote: religa as vendas |

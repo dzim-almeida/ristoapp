@@ -30,7 +30,7 @@ from src.modules.inventory.public import (
     get_lines_since,
     get_stock_items,
 )
-from src.modules.production.public import NestedSemiUse
+from src.modules.production.public import NestedSemiUse, get_nested_semi_use
 from src.modules.sales.public import SalesSummary, get_sales_summaries
 from src.modules.stock_count import errors
 from src.modules.stock_count.constants import (
@@ -285,10 +285,12 @@ def _parts_out(parts: Parts) -> CyclePartsOut:
     )  # fmt: skip
 
 
-def _composition_out(parts: Parts, sales: Decimal | None) -> CycleCompositionOut:
-    """What the sales expected leaves the unexplained part (decision 224), which may go below zero."""
+def _composition_out(parts: Parts, sales: Decimal | None, nested: Decimal) -> CycleCompositionOut:
+    """What the sales expected leaves the unexplained part (decision 224), which may go below zero. `nested`:
+    the semi used in another one goes from the production back to it (Stock-Count 72); the total is the same."""
     return CycleCompositionOut(
-        unexplained=parts.unexplained - (sales or _ZERO), sales=sales, production=parts.semi_out, adjustments=parts.adjustments,
+        unexplained=parts.unexplained + nested - (sales or _ZERO), sales=sales, production=parts.semi_out - nested,
+        adjustments=parts.adjustments,
         losses=parts.losses, others=parts.others, surpluses=parts.surpluses,
     )  # fmt: skip
 
@@ -461,6 +463,7 @@ async def _cycle_outs(
         for closing_id, markers in measured.items()
     }
     partials = await repository.partial_counts_between(session, company_id=ctx.company_id, after=first, until=last)
+    uses = await get_nested_semi_use(session, ctx, breaks=[closing.cut_at for closing in built.closings])
     summaries: dict[uuid.UUID, SalesSummary] = {}
     if SALES_COMPARISON_ENABLED:  # one reading of the sales for every cycle (decision 226)
         windows = {cycle.end.execution_id: window for cycle in cycles if (window := cycle_window(cycle)) is not None}
@@ -485,7 +488,9 @@ async def _cycle_outs(
                 opening_value=cycle.opening_value, entries_value=cycle.entries_value, closing_value=cycle.closing_value,
                 cost_adjustments_value=cycle.cost_adjustments_value, stock_value=stock_value,
                 stock_cmv_percent=stock_cmv_percent(cycle.total, stock_value),
-                composition=_composition_out(cycle.parts, sales_value(built, cycle, summary) if summary else None),
+                composition=_composition_out(
+                    cycle.parts, sales_value(built, cycle, summary) if summary else None, nested_of(built, cycle, uses)
+                ),
                 partial_counts=sum(1 for cut in partials if cycle.start.cut_at < cut <= cycle.end.cut_at),
                 revisions=revisions,
                 revenue=sales.revenue if sales else None,

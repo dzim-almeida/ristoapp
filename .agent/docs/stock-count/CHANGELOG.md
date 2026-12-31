@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-21: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Stock-Count 72: "Produção" sem o preparo usado em outro preparo (backend)
+**Módulos afetados:** stock-count (backend). Sem campo novo.
+### Alterado
+- No CMV por ciclo e no relatório da contagem, "Produção" não soma mais o preparo usado em outro preparo; o valor vai para "Não explicado". O total do CMV e os valores por insumo não mudam. É o mesmo número do Painel (decisão 23 do Painel, do usuário).
+
 ## 2026-12-31 — Stock-Count 71: CMV dos ciclos no contrato público (backend)
 **Módulos afetados:** stock-count (backend). Sem rota, sem migração. As telas da Contagem não mudam.
 ### Adicionado
