@@ -6,8 +6,8 @@ import { BaseTooltipProvider } from '@/shared/components'
 
 import { ROUTES } from '../constants'
 import { dashboardService } from '../service'
-import { EMPTY_CMV, EMPTY_PERIODS, MEAT_ITEMS, NOVEMBER_CMV, NOVEMBER_CMV_WITHOUT_SALES, NOVEMBER_PERIODS, OPEN_CMV, OPEN_PERIODS } from '../test-support/fixtures'
-import type { Cmv, GroupRef, ItemRow, Paginated, Periods } from '../types'
+import { EMPTY_CMV, EMPTY_PERIODS, MEAT_ITEMS, NOVEMBER_CHART, NOVEMBER_CMV, NOVEMBER_CMV_WITHOUT_SALES, NOVEMBER_PERIODS, OPEN_CMV, OPEN_PERIODS } from '../test-support/fixtures'
+import type { Cmv, DishChart, DishRow, GroupRef, ItemRow, Paginated, Periods } from '../types'
 import DashboardView from './DashboardView.vue'
 
 const meta = {
@@ -29,10 +29,34 @@ interface Answers {
   periods?: Periods | 'loading' | 'error'
   cmv?: Cmv | 'loading' | 'error'
   items?: Paginated<ItemRow> | 'loading' | 'error'
+  dishes?: DishChart | 'loading' | 'error'
 }
 
+type Dish = [name: string, cost: string, cmv_percent: string, sold: number]
+const dishRow = ([name, cost, cmv_percent, sold]: Dish, index: number): DishRow => ({
+  kind: 'dish',
+  id: `00000000-0000-4000-8000-0000000003${String(index).padStart(2, '0')}`,
+  name,
+  cost,
+  cmv_percent,
+  health: Number(cmv_percent) < 28 ? 'profitable' : Number(cmv_percent) > 35 ? 'alert' : 'balanced',
+  sold: `${sold}.000`,
+  estimated: false,
+  issue: null,
+})
+/** The dishes of the November of the frames: more than the ones recorded from the backend. */
+const DISHES: Dish[] = [
+  ['Filé à parmegiana', '21.50', '34.7', 312], ['Hambúrguer da casa', '11.20', '28.7', 286], ['Batata frita', '1.60', '26.7', 262],
+  ['Refrigerante', '2.90', '32.2', 240], ['Porção de mandioca', '5.40', '36.0', 208], ['Salada Caesar', '8.10', '23.8', 198],
+  ['Caldo verde', '4.60', '16.4', 165], ['Picanha na chapa', '38.00', '38.8', 148], ['Espaguete ao sugo', '12.40', '29.5', 141],
+  ['Frango grelhado', '10.30', '27.1', 140], ['Risoto de camarão', '27.40', '34.7', 121], ['Bruschetta', '7.90', '22.6', 118],
+  ['Pudim', '3.80', '20.0', 92], ['Lasanha', '16.80', '33.6', 85], ['Moqueca de peixe', '31.20', '36.7', 60], ['Nhoque', '18.60', '32.1', 74],
+  ['Camarão na moranga', '29.50', '39.9', 48], ['Lagosta grelhada', '44.00', '46.3', 12], ['Polenta', '5.90', '19.7', 88], ['Coxinha', '5.20', '18.6', 52],
+] // prettier-ignore
+const CHART: DishChart = { ...NOVEMBER_CHART, dishes: DISHES.map(dishRow), dishes_total: DISHES.length, out_of_chart: 3 }
+
 /** The page over answers of its own: no story reaches an API. */
-function screen({ periods = NOVEMBER_PERIODS, cmv = NOVEMBER_CMV, items = MEAT_ITEMS }: Answers = {}): Story {
+function screen({ periods = NOVEMBER_PERIODS, cmv = NOVEMBER_CMV, items = MEAT_ITEMS, dishes = CHART }: Answers = {}): Story {
   return {
     decorators: [
       () => ({
@@ -42,7 +66,7 @@ function screen({ periods = NOVEMBER_PERIODS, cmv = NOVEMBER_CMV, items = MEAT_I
           for (const name of Object.values(ROUTES)) {
             if (!router.hasRoute(name)) router.addRoute({ path: `/story/${name}/:id*`, name, component: { render: () => null } })
           }
-          Object.assign(dashboardService, { getPeriods: answer(periods), getCmv: answer(cmv), getItems: answer(items) })
+          Object.assign(dashboardService, { getPeriods: answer(periods), getCmv: answer(cmv), getItems: answer(items), getDishChart: answer(dishes) })
         },
         provide: { [VUE_QUERY_CLIENT]: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
         template: '<BaseTooltipProvider><div class="min-h-screen bg-app-background p-4 sm:p-6 lg:p-8"><story /></div></BaseTooltipProvider>',
@@ -79,8 +103,15 @@ const GROUP_FLOWS: [number, string, string, string, string, string][] = [
   [6, '5100.00', '22300.00', '5600.00', '21800.00', '10.1'],
   [5, '7400.00', '15200.00', '7900.00', '14700.00', '6.8'],
 ]
+/** Frame 4: eighty dishes, four of them at one point and some above 50%. */
+const MANY_DISHES: Dish[] = [
+  ['Bruschetta de tomate', '9.20', '22.0', 20], ['Caldo verde', '9.35', '22.1', 30], ['Pastel de queijo', '9.50', '22.2', 25], ['Bolinho de arroz', '9.65', '22.4', 10],
+  ['Lagosta ao termidor com arroz de açafrão e legumes', '112.00', '58.0', 4], ['Bacalhau à lagareiro', '94.00', '62.5', 6], ['Polvo grelhado', '55.00', '51.2', 9], ['Porção de camarão', '12.00', '71.0', 160],
+  ...Array.from({ length: 72 }, (_, index): Dish => [`Prato ${index + 9}`, (3 + ((index * 37) % 41)).toFixed(2), (11 + ((index * 53) % 330) / 10).toFixed(1), (index * 71) % 190]),
+] // prettier-ignore
 /** Frame 4: eleven groups with long names. */
 export const ManyGroups = screen({
+  dishes: { ...CHART, dishes: MANY_DISHES.map(dishRow), dishes_total: 80, out_of_chart: 14 },
   cmv: {
     ...NOVEMBER_CMV,
     path: { sales: '148900.00', production: '41500.00', losses: '7600.00', adjustments: '4200.00', unexplained: '14300.00', total: '216500.00' },
@@ -106,6 +137,7 @@ export const ManyGroups = screen({
   },
 })
 
+const RECIPES: DishChart = { ...CHART, source: 'recipes', cycles_with_sales: 0, dishes: CHART.dishes.map((dish) => ({ ...dish, sold: null })) }
 const COUNT = NOVEMBER_PERIODS.counts[1]!
 /** Frame 14: less went out than what was recorded. */
 export const NegativeRest = screen({
@@ -136,7 +168,7 @@ export const NegativeGroup = screen({
   },
 })
 /** Frame 6-1. */
-export const WithoutSales = screen({ cmv: { ...NOVEMBER_CMV_WITHOUT_SALES, sales: { ...NOVEMBER_CMV_WITHOUT_SALES.sales!, status: 'never_posted' } } })
+export const WithoutSales = screen({ dishes: RECIPES, cmv: { ...NOVEMBER_CMV_WITHOUT_SALES, sales: { ...NOVEMBER_CMV_WITHOUT_SALES.sales!, status: 'never_posted' } } })
 
 /** Frame 6 with the notice of frame 14: sales missing and cycles left out. */
 export const Alerts = screen({
@@ -151,14 +183,15 @@ export const Alerts = screen({
 })
 
 /** Frame 7. */
-export const OpenCycle = screen({ periods: OPEN_PERIODS, cmv: OPEN_CMV })
+export const OpenCycle = screen({ periods: OPEN_PERIODS, cmv: OPEN_CMV, dishes: { ...CHART, cycles: 1, cycles_with_sales: 1 } })
 /** Frame 9. */
 export const NoCount = screen({
   periods: { ...OPEN_PERIODS, selected: { ...OPEN_PERIODS.selected, stage: 'no_count', start_day: null, first_count: null, last_count: null } },
   cmv: { ...OPEN_CMV, summary: { ...OPEN_CMV.summary, stock_value: null }, stock: null },
+  dishes: { ...CHART, dishes: [], dishes_total: 0, out_of_chart: 1 },
 })
 export const EmptyMonth = screen({ periods: EMPTY_PERIODS, cmv: EMPTY_CMV })
 /** Frame 14. */
-export const Loading = screen({ periods: 'loading', cmv: 'loading' })
+export const Loading = screen({ periods: 'loading', cmv: 'loading', dishes: 'loading' })
 export const PageError = screen({ periods: 'error' })
-export const BlockErrors = screen({ cmv: 'error' })
+export const BlockErrors = screen({ cmv: 'error', dishes: 'error' })

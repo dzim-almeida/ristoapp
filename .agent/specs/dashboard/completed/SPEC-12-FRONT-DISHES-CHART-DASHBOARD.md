@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-31) |
+| Status       | Concluída (2026-12-31) |
 | Camada       | Frontend (`features/dashboard`) |
-| Dependências | [Dashboard 09](./completed/SPEC-09-FRONT-PAGE-NUMBERS-STOCK-DASHBOARD.md) |
+| Dependências | [Dashboard 09](./SPEC-09-FRONT-PAGE-NUMBERS-STOCK-DASHBOARD.md) |
 | Bloqueia     | — |
-| Referência   | [Especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.3; decisão B do [índice](./README.md) §3; Figma [14-1 · Mouse e toque](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-9275), 1, 4, 5 e 13 |
+| Referência   | [Especificação](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.3; decisão B do [índice](../README.md) §3; Figma [14-1 · Mouse e toque](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-9275), 1, 4, 5 e 13 |
+
+> **Revisão 1 (2026-12-31, implementação):** arquivos de apoio além dos da §3: `components/SizeLegend.vue`, `utils/dish.ts` (textos e destino de um prato) e `HEALTH_COLORS` em `constants.ts`. No celular, as bolinhas usam os tamanhos menores (5 e 15) e a marca de 40% some quando encosta na de 35%, como nos frames 13 e 14-1; com a faixa "+ de 50%", a marca de 50% dá lugar a ela, como no frame 4. Pelo teclado, cada prato aparece sozinho, mesmo em ponto com vários, para o `Enter` ter um destino só. `/cmv` com erro não esconde os pratos, que vêm de outra rota. "Ver todos os pratos" e "Ver quais" só aparecem quando a rota existir (Dashboard 15).
 
 ---
 
@@ -79,10 +81,10 @@ Sem nenhum prato com custo e preço: "Nenhum prato com custo e preço para mostr
 
 ## 7. Critérios de aceite
 
-- [ ] Os pratos do exemplo nas posições do frame 1 e os quatro casos do 14-1.
-- [ ] 80 pratos com alguns acima de 50% (frame 4).
-- [ ] Todo prato do gráfico pode ser alcançado e aberto pelo teclado.
-- [ ] Em 390 px, tocar mostra o prato embaixo, sem a dica cobrir o dedo.
+- [x] Os pratos do exemplo nas posições do frame 1 e os quatro casos do 14-1.
+- [x] 80 pratos com alguns acima de 50% (frame 4).
+- [x] Todo prato do gráfico pode ser alcançado e aberto pelo teclado.
+- [x] Em 390 px, tocar mostra o prato embaixo, sem a dica cobrir o dedo.
 
 ## 8. Casos de teste
 

@@ -1,5 +1,12 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-31 — Dashboard 12: Gráfico de pratos (frontend)
+**Módulos afetados:** dashboard (frontend).
+### Adicionado
+- O gráfico "Pratos": o CMV % na horizontal, o custo na vertical, a cor pela faixa da API e o tamanho pelo que foi vendido. Prato acima de 50% fica numa faixa própria.
+- Com o mouse, a dica do prato ou a lista dos que estão no mesmo ponto; no toque, o prato aparece embaixo do gráfico; pelo teclado, as setas andam pelos pratos. Abrir leva à ficha técnica ou ao insumo de revenda.
+- Quantos pratos ficaram fora do gráfico, por falta de custo ou de preço.
+
 ## 2026-12-31 — Dashboard 11: O que pesou, grupos e insumos (frontend)
 **Módulos afetados:** dashboard (frontend).
 ### Adicionado

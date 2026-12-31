@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada pelo usuário em 2026-12-31) |
 | Camada       | Frontend (`features/dashboard`) |
-| Dependências | [Dashboard 09](./completed/SPEC-09-FRONT-PAGE-NUMBERS-STOCK-DASHBOARD.md); [12](./SPEC-12-FRONT-DISHES-CHART-DASHBOARD.md) (`charts/scale.ts`) |
+| Dependências | [Dashboard 09](./completed/SPEC-09-FRONT-PAGE-NUMBERS-STOCK-DASHBOARD.md); [12](./completed/SPEC-12-FRONT-DISHES-CHART-DASHBOARD.md) (`charts/scale.ts`) |
 | Bloqueia     | — |
 | Referência   | [Especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §3.2 e §4.6; Figma 1, 3, 4, 5, [6](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-4603), 6-1, 13, 13-1 e [14](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-8538) (contagem incompleta) |
 

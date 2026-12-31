@@ -71,6 +71,9 @@ export const SUPPLIER_COLORS = {
   without: 'silver',
 } as const satisfies { positions: ChartColor[]; others: ChartColor; without: ChartColor }
 
+/** Fill of a dish by the `health` of the API, the same rule of the recipes (Dashboard 12 D1). */
+export const HEALTH_COLORS = { profitable: 'fill-chart-forest', balanced: 'fill-text-body', alert: 'fill-primary' } as const
+
 // --- Texts -----------------------------------------------------------------------------------------
 
 export const UNIT_LABELS: Record<Unit, string> = { kg: 'kg', g: 'g', l: 'L', ml: 'ml', un: 'un' }

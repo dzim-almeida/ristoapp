@@ -7,6 +7,7 @@ import { BaseButton, BaseEmptyState } from '@/shared/components'
 import BlockCard from '../components/BlockCard.vue'
 import BlockError from '../components/BlockError.vue'
 import DashboardHeader from '../components/DashboardHeader.vue'
+import DishesBlock from '../components/DishesBlock.vue'
 import GroupsBlock from '../components/GroupsBlock.vue'
 import LossesBlock from '../components/LossesBlock.vue'
 import PathBlock from '../components/PathBlock.vue'
@@ -57,24 +58,28 @@ function retryAll(): void {
         </BaseEmptyState>
       </BlockCard>
 
-      <!-- /cmv feeds several blocks: one error, in place of the first -->
-      <BlockError v-else-if="cmvFailed" :retrying="cmv.isFetching.value" @retry="cmv.refetch()" />
-
       <template v-else>
-        <SummaryNumbers :summary="cmv.data.value?.summary" />
+        <!-- /cmv feeds several blocks: one error, in place of the first -->
+        <BlockError v-if="cmvFailed" :retrying="cmv.isFetching.value" @retry="cmv.refetch()" />
+        <template v-else>
+          <SummaryNumbers :summary="cmv.data.value?.summary" />
+          <section class="flex flex-col gap-3.5">
+            <SectionTitle title="Estoque contado" description="Onde está o dinheiro parado, por grupo de insumos" />
+            <StockBlock :stock="cmv.data.value?.stock" />
+          </section>
+          <section class="flex flex-col gap-3.5">
+            <SectionTitle v-if="closed" title="Onde foi gasto" description="Por onde o CMV do período saiu do estoque, e quanto foi perda" />
+            <SectionTitle v-else title="Perdas" description="O que foi registrado como perda até agora" />
+            <PathBlock v-if="closed && cmv.data.value?.path !== null" :path="cmv.data.value?.path" :sales="cmv.data.value?.sales" />
+            <LossesBlock v-if="cmv.data.value?.losses !== null" :losses="cmv.data.value?.losses" :selected="selected" />
+          </section>
+        </template>
+
         <section class="flex flex-col gap-3.5">
-          <SectionTitle title="Estoque contado" description="Onde está o dinheiro parado, por grupo de insumos" />
-          <StockBlock :stock="cmv.data.value?.stock" />
-        </section>
-        <section class="flex flex-col gap-3.5">
-          <SectionTitle v-if="closed" title="Onde foi gasto" description="Por onde o CMV do período saiu do estoque, e quanto foi perda" />
-          <SectionTitle v-else title="Perdas" description="O que foi registrado como perda até agora" />
-          <PathBlock v-if="closed && cmv.data.value?.path !== null" :path="cmv.data.value?.path" :sales="cmv.data.value?.sales" />
-          <LossesBlock v-if="cmv.data.value?.losses !== null" :losses="cmv.data.value?.losses" :selected="selected" />
-        </section>
-        <section v-if="closed" class="flex flex-col gap-3.5">
-          <SectionTitle title="O que pesou" description="Os grupos que concentraram o CMV e o custo de cada prato" />
-          <GroupsBlock v-if="cmv.data.value?.groups !== null" :groups="cmv.data.value?.groups" :period="period" />
+          <SectionTitle v-if="closed" title="O que pesou" description="Os grupos que concentraram o CMV e o custo de cada prato" />
+          <SectionTitle v-else title="Pratos" description="O custo de cada prato e quanto ele pesa no preço" />
+          <GroupsBlock v-if="closed && !cmvFailed && cmv.data.value?.groups !== null" :groups="cmv.data.value?.groups" :period="period" />
+          <DishesBlock :period="period" />
         </section>
       </template>
     </div>

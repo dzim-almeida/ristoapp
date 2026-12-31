@@ -4,13 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ROUTES } from '../constants'
 import { dashboardService } from '../service'
-import { EMPTY_CMV, EMPTY_PERIODS, NOVEMBER_CMV, NOVEMBER_PERIODS, OPEN_CMV, OPEN_PERIODS } from '../test-support/fixtures'
+import { EMPTY_CMV, EMPTY_PERIODS, NOVEMBER_CHART, NOVEMBER_CMV, NOVEMBER_PERIODS, OPEN_CMV, OPEN_PERIODS } from '../test-support/fixtures'
 import { testRouter } from '../test-support/test-utils'
 import type { Cmv, Periods } from '../types'
 import DashboardView from './DashboardView.vue'
 
 const getPeriods = vi.spyOn(dashboardService, 'getPeriods')
 const getCmv = vi.spyOn(dashboardService, 'getCmv')
+const getDishChart = vi.spyOn(dashboardService, 'getDishChart')
 
 async function open({ periods = NOVEMBER_PERIODS, cmv = NOVEMBER_CMV, path = '/painel' }: { periods?: Periods; cmv?: Cmv; path?: string } = {}) {
   getPeriods.mockResolvedValue(periods)
@@ -37,6 +38,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-10T12:00:00-03:00') })
   getPeriods.mockReset()
   getCmv.mockReset()
+  getDishChart.mockReset().mockResolvedValue(NOVEMBER_CHART)
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -51,9 +53,9 @@ const CLOSED = ['summary', 'Estoque contado', 'Onde foi gasto', 'O que pesou']
 describe('DashboardView', () => {
   it.each([
     ['closed', NOVEMBER_PERIODS, NOVEMBER_CMV, CLOSED],
-    ['open', OPEN_PERIODS, OPEN_CMV, ['alert', 'summary', 'Estoque contado', 'Perdas']],
-    ['first_count', FIRST_COUNT, OPEN_CMV, ['alert', 'summary', 'Estoque contado', 'Perdas']],
-    ['no_count', NO_COUNT, NO_COUNT_CMV, ['summary', 'Estoque contado', 'Perdas']],
+    ['open', OPEN_PERIODS, OPEN_CMV, ['alert', 'summary', 'Estoque contado', 'Perdas', 'Pratos']],
+    ['first_count', FIRST_COUNT, OPEN_CMV, ['alert', 'summary', 'Estoque contado', 'Perdas', 'Pratos']],
+    ['no_count', NO_COUNT, NO_COUNT_CMV, ['summary', 'Estoque contado', 'Perdas', 'Pratos']],
     ['empty', EMPTY_PERIODS, EMPTY_CMV, ['empty']],
   ])('shows the sections of a period that is %s', async (_stage, periods, cmv, expected) => {
     // case 07
@@ -73,6 +75,7 @@ describe('DashboardView', () => {
   it('shows skeletons until the answers arrive', async () => {
     getPeriods.mockReturnValue(new Promise(() => {}))
     getCmv.mockReturnValue(new Promise(() => {}))
+    getDishChart.mockReturnValue(new Promise(() => {}))
     const { wrapper } = await mountView()
 
     expect(outline(wrapper)).toEqual(CLOSED)
@@ -104,6 +107,8 @@ describe('DashboardView', () => {
     expect(wrapper.findAll('[data-part="block-error"]')).toHaveLength(1)
     expect(wrapper.text()).toContain('Não foi possível carregar este bloco')
     expect(wrapper.text()).toContain('Novembro · 2 ciclos')
+    expect(outline(wrapper)).toEqual(['O que pesou'])
+    expect(wrapper.text()).toContain('Todos os pratos ativos')
 
     getCmv.mockResolvedValue(NOVEMBER_CMV)
     await button(wrapper, 'Tentar novamente')!.trigger('click')
