@@ -14,7 +14,11 @@ import { stockCountKeys } from '../constants'
 import { type ReadingRow, useCountLabelReading } from '../composables/useCountLabelReading'
 import CountPotWeightPanel from './CountPotWeightPanel.vue'
 
-const { executionId } = defineProps<{ executionId: string }>()
+const { executionId, keypad = false } = defineProps<{
+  executionId: string
+  /** The measure mode of the phone: the weight of a pot has the pad on the screen (Stock-Count 70). */
+  keypad?: boolean
+}>()
 
 const open = defineModel<boolean>('open', { default: false })
 
@@ -48,6 +52,8 @@ watch(open, (isOpen) => {
 })
 
 const activeMode = computed(() => (canType.value ? mode.value : 'qr'))
+/** The weight of a pot being typed on the pad of the measure mode. */
+const padOpen = computed(() => keypad && weightRequest.value !== null)
 const scanning = computed(() => open.value && activeMode.value === 'qr' && !weightRequest.value)
 
 function onDecode(text: string): void {
@@ -103,7 +109,7 @@ const ROW_ICONS = { ok: Check, used: TriangleAlert, refused: CircleX } as const
   <BaseDialog
     v-model:open="open"
     title="Ler etiquetas"
-    description="Leia em qualquer ordem. Cada etiqueta entra sozinha no insumo dela."
+    :description="padOpen ? undefined : 'Leia em qualquer ordem. Cada etiqueta entra sozinha no insumo dela.'"
     :icon="ScanLine"
     size="lg"
   >
@@ -112,6 +118,7 @@ const ROW_ICONS = { ok: Check, used: TriangleAlert, refused: CircleX } as const
         v-if="weightRequest"
         :title="weightRequest.title"
         :disabled="busy"
+        :keypad="keypad"
         @save="(weight, unit) => reading.saveWeight(weight, unit)"
         @skip="reading.skipWeight"
       />
@@ -160,7 +167,8 @@ const ROW_ICONS = { ok: Check, used: TriangleAlert, refused: CircleX } as const
       </section>
     </div>
 
-    <template #footer>
+    <!-- With the pad open the only way on is its own "Salvar": the room goes to the keys -->
+    <template v-if="!padOpen" #footer>
       <BaseButton v-if="readCount === 0" variant="secondary" @click="open = false">Fechar</BaseButton>
       <BaseButton v-else :leading-icon="Check" class="max-sm:flex-1" @click="open = false">{{ doneLabel }}</BaseButton>
     </template>

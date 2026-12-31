@@ -6,6 +6,7 @@ import { h } from 'vue'
 import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router'
 
 import type { Role } from '@/features/auth/types'
+import { ApiError } from '@/shared/api/errors'
 import { BaseDecimalInput, BaseIconButton, BaseInput, BaseProgress, BaseSegmentedControl, BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME } from '../constants'
@@ -39,6 +40,7 @@ beforeEach(() => {
 
 afterEach(() => {
   wrapper?.unmount()
+  vi.unstubAllGlobals()
   wrapper = undefined
   document.body.innerHTML = ''
   vi.useRealTimers()
@@ -605,5 +607,104 @@ describe('MeasureView · the status tabs', () => {
     await router.push(`/contagem/execucoes/${MINE.id}/grupos/${GROUP.id}?aba=pendentes`)
     await flushPromises()
     expect(names()).toEqual([])
+  })
+
+  describe('the measure mode of the phone (Stock-Count 70)', () => {
+    const text = (node: Element | null | undefined) => node?.textContent?.trim()
+    const modeButton = (label: string) => [...document.querySelectorAll<HTMLButtonElement>('body button')].filter((node) => text(node) === label || node.getAttribute('aria-label') === label).at(-1)!
+    const press = async (...labels: string[]) => {
+      for (const label of labels) {
+        modeButton(label).click()
+        await flushPromises()
+      }
+    }
+    const screen = () => document.querySelector('[data-part="measure-mode"]')
+    /** Two groups of this person with one item each; the server saves and sends. */
+    function phoneServer() {
+      let execution = executionInProgress({
+        responsible: SELF,
+        groups: MINE.groups.slice(0, 2).map((group) => ({ ...group, total: 1, counted: 0, excluded: 0 })),
+      })
+      let measured = { ...PENDING_ITEM }
+      const patch = (id: string, change: object) => (execution = { ...execution, groups: execution.groups.map((group) => (group.id === id ? { ...group, ...change } : group)) })
+      return {
+        execution,
+        install() {
+          vi.mocked(stockCountService.getExecution).mockImplementation(async () => execution)
+          vi.mocked(stockCountService.listAllExecutionItems).mockImplementation(async () => [measured])
+          vi.spyOn(stockCountService, 'saveMeasurements').mockImplementation(async (_id, _item, body) => {
+            measured = { ...measured, status: 'counted', total: '2.000', version: body.version + 1 }
+            patch(GROUP.id, { counted: 1 })
+            return measured
+          })
+          vi.spyOn(stockCountService, 'submitCard').mockImplementation(async (_id, cardId) => {
+            patch(cardId, { submitted_at: NOW.toISOString(), submitted_by_name: SELF.name })
+            return execution
+          })
+        },
+      }
+    }
+
+    it('offers it only on a phone and in a group to measure', async () => {
+      // Stock-Count 70 · case 14
+      await mountView(MINE)
+      expect(wrapper!.find('[data-part="measure-mode-entry"]').exists()).toBe(false)
+      wrapper!.unmount()
+      mockScreenWidth(390)
+      await mountView(MINE)
+      expect(wrapper!.find('[data-part="measure-mode-entry"]').exists()).toBe(true)
+      wrapper!.unmount()
+      await mountView(executionInProgress({ responsible: CARLA }))
+      expect(wrapper!.find('[data-part="measure-mode-entry"]').exists()).toBe(false)
+    })
+
+    it('measures the group, sends it without leaving the mode and goes on to the next group', async () => {
+      // Stock-Count 70 · case 14
+      mockScreenWidth(390)
+      const api = phoneServer()
+      await mountView(api.execution)
+      api.install()
+      await press('Medir um por vez')
+      expect(router.currentRoute.value.query).toEqual({ modo: 'medicao' })
+      expect(screen()!.querySelector('h1')!.textContent).toBe(GROUP.name)
+      expect(screen()!.querySelector('input, textarea, [contenteditable]')).toBeNull()
+
+      await press('2', 'Próximo item')
+      expect(stockCountService.saveMeasurements).toHaveBeenCalledWith(MINE.id, PENDING_ITEM.id, { version: 1, measurements: [{ quantity: '2', unit: 'kg' }] })
+      expect(text(screen()!.querySelector('h2'))).toBe('Grupo finalizado')
+
+      await press('Enviar grupo')
+      ;[...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((node) => text(node) === 'Enviar grupo')!.click()
+      await flushPromises()
+      expect(stockCountService.submitCard).toHaveBeenCalledWith(MINE.id, GROUP.id)
+      expect(router.currentRoute.value.name).toBe(MEASURE_ROUTE_NAME)
+      expect(text(screen()!.querySelector('h2'))).toBe('Grupo enviado')
+
+      await press('Próximo grupo')
+      expect(router.currentRoute.value.params.groupId).toBe(MINE.groups[0]!.id)
+      expect(router.currentRoute.value.query).toEqual({ modo: 'medicao' })
+      expect(screen()!.querySelector('h1')!.textContent).toBe(MINE.groups[0]!.name)
+    })
+
+    it('says who has the group now when it is given to someone else, and asks before losing a measurement', async () => {
+      // Stock-Count 70 · cases 13 and 14
+      mockScreenWidth(390)
+      await mountView(MINE, [PENDING_ITEM], 'stockist', '?modo=medicao')
+      vi.spyOn(stockCountService, 'saveMeasurements').mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'x'))
+      await press('2', 'Próximo item')
+      await press('Sair do modo medição')
+      expect(document.body.textContent).toContain('Há medições que ainda não foram salvas. Sair mesmo assim?')
+      await press('Continuar medindo')
+      expect(screen()).not.toBeNull()
+
+      vi.mocked(stockCountService.saveMeasurements).mockRejectedValue(new ApiError(403, 'CARD_NOT_YOURS', 'Este grupo é de outra pessoa.'))
+      vi.mocked(stockCountService.getExecution).mockResolvedValue({ ...MINE, groups: MINE.groups.map((group) => ({ ...group, responsible: CARLA })) })
+      await press('Ver o primeiro', 'Tentar de novo')
+      expect(text(screen()!.querySelector('h2'))).toBe('Este grupo não está mais com você')
+      expect(screen()!.textContent).toContain('Este grupo é de Carla Lima')
+      expect(text(screen()!.querySelector('[data-part="lost"]'))).toBe('1 medição não foi salva.')
+      await press('Sair do modo medição')
+      expect(screen()).toBeNull()
+    })
   })
 })

@@ -321,6 +321,11 @@ describe('stockCountService, executions (Stock-Count 09 and 54)', () => {
     mock.onGet(`/stock-count/executions/${id}/items`).replyOnce(200, { success: true, ...page([SEMI_ITEM], { page: 2, total_pages: 2 }) })
     const all = await stockCountService.listAllExecutionItems(id)
     expect(all).toHaveLength(2)
+    // Only one group, for the measure mode (Stock-Count 70)
+    mock.onGet(`/stock-count/executions/${id}/items`).replyOnce(200, { success: true, ...page([SEMI_ITEM]) })
+    await stockCountService.listAllExecutionItems(id, 'g1')
+    expect(mock.history.get.at(-1)!.params).toEqual({ group_id: 'g1', page: 1, page_size: 100 })
+    expect(mock.history.get.at(-2)!.params).toEqual({ page: 2, page_size: 100 })
     await stockCountService.saveMeasurements(id, SEMI_ITEM.id, { version: 2, measurements: [], restart: true })
 
     expect(read.item.status).toBe('counted')

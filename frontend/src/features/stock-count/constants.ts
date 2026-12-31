@@ -73,6 +73,9 @@ export const ITEMS_PAGE_SIZE = 50
 /** One page of the cook's counts, with no pagination on the screen (Stock-Count 57 D3). */
 export const COOK_LIST_PAGE_SIZE = 50
 export const AUTOSAVE_DEBOUNCE_MS = 600
+/** The measure mode of the phone (Stock-Count 70): its value in the URL (`?modo=`) and the wait for the saves on the way out. */
+export const MEASURE_MODE = 'medicao'
+export const SAVE_SETTLE_MS = 2500
 /** The decisions of the review go to the server this long after the last change (Stock-Count 65). */
 export const REVIEW_DRAFT_DEBOUNCE_MS = 800
 /** The `:groupId` of an execution without groups: every item, no group filter (D9). */
@@ -99,6 +102,7 @@ export const stockCountKeys = {
   execution: (id: string) => ['stock-count', 'executions', 'detail', id] as const,
   items: (id: string, query: ItemsQuery) => ['stock-count', 'executions', 'detail', id, 'items', query] as const,
   allItems: (id: string) => ['stock-count', 'executions', 'detail', id, 'all-items'] as const,
+  groupItems: (id: string, groupId: string) => ['stock-count', 'executions', 'detail', id, 'group-items', groupId] as const,
   pendingItems: (id: string) => ['stock-count', 'executions', 'detail', id, 'pending'] as const,
   result: (id: string, filters: ResultFilters) => ['stock-count', 'executions', 'detail', id, 'result', filters] as const,
   resultSummary: (id: string) => ['stock-count', 'executions', 'detail', id, 'summary'] as const,
@@ -177,6 +181,8 @@ export const MODALITY_LABELS: Record<Modality, string> = { blind: 'Cega', open: 
 export const UNITS_BY_BASE: Record<BaseUnit, Unit[]> = { g: ['kg', 'g'], ml: ['l', 'ml'], un: ['un'] }
 /** Base units per unit: kg and l are 1000 g and 1000 ml. */
 export const UNIT_FACTORS: Record<Unit, string> = { kg: '1000', g: '1', l: '1000', ml: '1', un: '1' }
+/** One tap of "−" or "+" in the measure mode (Stock-Count 70 §6.2). */
+export const QUICK_STEPS: Record<Unit, string> = { kg: '0.1', g: '50', l: '0.1', ml: '50', un: '1' }
 export const UNIT_LABELS: Record<Unit, string> = { kg: 'kg', g: 'g', l: 'L', ml: 'ml', un: 'un' }
 
 export const ITEM_STATUS_BADGES: Record<ItemBadge, { label: string; tone: BadgeTone }> = {

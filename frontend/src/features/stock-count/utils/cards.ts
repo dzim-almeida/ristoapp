@@ -90,3 +90,14 @@ export function recountNotice(cardNames: string[], responsibleName: string | nul
   if (names.length === 1) return `O grupo ${names[0]} voltou para ${responsibleName ?? 'o responsável'}.`
   return `Os grupos ${joinNames(names)} voltaram para ${responsibleName ?? 'os responsáveis'}.`
 }
+
+/**
+ * "Próximo grupo" of the measure mode (Stock-Count 70 §6.4): the next one in the frozen order, around the list, that
+ * the person measures, was not sent and still has something to count. Null: there is none.
+ */
+export function nextToMeasure<T extends Pick<Card, 'id' | 'position' | 'total' | 'counted' | 'excluded' | 'submitted_at'>>(cards: T[], currentId: string): T | null {
+  const ordered = [...cards].sort((a, b) => a.position - b.position)
+  const at = ordered.findIndex((card) => card.id === currentId)
+  const around = [...ordered.slice(at + 1), ...ordered.slice(0, Math.max(at, 0))]
+  return around.find((card) => card.submitted_at === null && cardMissing(card) > 0) ?? null
+}

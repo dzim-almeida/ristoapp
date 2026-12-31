@@ -3,7 +3,7 @@ import { effectScope, ref } from 'vue'
 
 import { ApiError } from '@/shared/api/errors'
 
-import { BOX_12, executionItem, PENDING_ITEM } from '../test-support/fixtures'
+import { BOX_12, executionItem, PENDING_ITEM, SEMI_ITEM } from '../test-support/fixtures'
 import { stockCountService } from '../service'
 import type { ExecutionItem } from '../types'
 import { useMeasurementAutosave } from './useMeasurementAutosave'
@@ -176,12 +176,13 @@ describe('useMeasurementAutosave', () => {
     expect(api.state.value).toBe('error')
   })
 
-  it('asks to measure again when the item moved while measuring; "Medir de novo" restarts it', async () => {
-    // Stock-Count 19 · case 10
+  it('asks to measure again when the item moved while measuring; the next measurement goes with the restart', async () => {
+    // Stock-Count 70 · case 04: the API refuses a restart with no part for an item that is not semi-prepared
     const save = vi
       .spyOn(stockCountService, 'saveMeasurements')
       .mockRejectedValueOnce(new ApiError(409, 'ITEM_MOVED_WHILE_MEASURING', 'x'))
-      .mockResolvedValueOnce(answer(4, { status: 'pending', measurements: [], total: null }))
+      .mockResolvedValueOnce(answer(4))
+      .mockResolvedValueOnce(answer(5))
     const { api } = setup()
 
     api.edit([row('40')])
@@ -190,10 +191,51 @@ describe('useMeasurementAutosave', () => {
     expect(api.state.value).toBe('idle')
 
     await api.restart()
-    expect(save).toHaveBeenLastCalledWith(EXECUTION_ID, executionItem().id, { version: 3, measurements: [], restart: true })
+    expect(save).toHaveBeenCalledTimes(1)
     expect(api.moved.value).toBe(false)
+    expect(api.restarting.value).toBe(true)
     expect(api.rows.value).toEqual([{ quantity: null, unit: 'un', packageId: null }])
-    expect(saved.at(-1)!.version).toBe(4)
+
+    api.edit([row('38')])
+    await vi.advanceTimersByTimeAsync(600)
+    expect(save).toHaveBeenLastCalledWith(EXECUTION_ID, executionItem().id, { version: 3, measurements: [{ quantity: '38', unit: 'un' }], restart: true })
+    expect(api.restarting.value).toBe(false)
+
+    api.edit([row('39')])
+    await vi.advanceTimersByTimeAsync(600)
+    expect(save).toHaveBeenLastCalledWith(EXECUTION_ID, executionItem().id, { version: 4, measurements: [{ quantity: '39', unit: 'un' }] })
+  })
+
+  it('restarts a semi-prepared item at once, with no part', async () => {
+    // Stock-Count 19 · case 10
+    const save = vi
+      .spyOn(stockCountService, 'saveMeasurements')
+      .mockRejectedValueOnce(new ApiError(409, 'ITEM_MOVED_WHILE_MEASURING', 'x'))
+      .mockResolvedValueOnce({ ...SEMI_ITEM, version: 3, labels_read: 0 })
+    const { api } = setup(SEMI_ITEM)
+
+    api.edit([{ quantity: '1', unit: 'kg', packageId: null }])
+    await vi.advanceTimersByTimeAsync(600)
+    await api.restart()
+    expect(save).toHaveBeenLastCalledWith(EXECUTION_ID, SEMI_ITEM.id, { version: 2, measurements: [], restart: true })
+    expect(api.moved.value).toBe(false)
+    expect(saved.at(-1)!.version).toBe(3)
+  })
+
+  it('goes back to the saved value when a restart is given up', async () => {
+    // Stock-Count 70 · case 04
+    vi.spyOn(stockCountService, 'saveMeasurements').mockRejectedValueOnce(new ApiError(409, 'ITEM_MOVED_WHILE_MEASURING', 'x'))
+    const { api, tracker } = setup()
+    const before = api.rows.value
+    api.edit([row('40')])
+    await vi.advanceTimersByTimeAsync(600)
+    await api.restart()
+    expect(tracker.pending.value).toBe(true)
+
+    api.acknowledge()
+    expect(api.rows.value).toEqual(before)
+    expect(api.restarting.value).toBe(false)
+    expect(tracker.pending.value).toBe(false)
   })
 
   it('"Não há etiquetas" saves no part for a semi-prepared item', async () => {

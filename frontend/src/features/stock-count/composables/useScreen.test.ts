@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { effectScope } from 'vue'
 
-import { COMPACT_QUERY, PHONE_QUERY, TABLET_QUERY, useCompact, usePhone, useTablet } from './useScreen'
+import { COMPACT_QUERY, HANDHELD_QUERY, PHONE_QUERY, TABLET_QUERY, useCompact, useHandheld, usePhone, useTablet } from './useScreen'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -27,6 +27,19 @@ describe('useScreen', () => {
     expect(reads(667)).toEqual({ compact: true, phone: false })
     expect(reads(768)).toEqual({ compact: false, phone: false })
     expect(COMPACT_QUERY).toBe('(max-width: 767.98px)')
+  })
+
+  it('tells a phone in the hand by its touch screen, upright or sideways', () => {
+    // Stock-Count 70 · case 05: a narrow window of a computer has a fine pointer
+    const queries = HANDHELD_QUERY.split(', ')
+    expect(queries).toHaveLength(2)
+    expect(queries.every((query) => query.startsWith('(pointer: coarse) and '))).toBe(true)
+    const matchMedia = vi.fn(() => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))
+    vi.stubGlobal('matchMedia', matchMedia)
+    const scope = effectScope()
+    expect(scope.run(() => useHandheld())!.value).toBe(true)
+    expect(matchMedia).toHaveBeenCalledWith(HANDHELD_QUERY)
+    scope.stop()
   })
 
   it('reads the query at creation and follows its change', () => {

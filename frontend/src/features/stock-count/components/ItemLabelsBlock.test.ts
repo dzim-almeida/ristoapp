@@ -86,4 +86,14 @@ describe('ItemLabelsBlock', () => {
     const none = await mountBlock({ ...open, labels_read: 0 } as ExecutionItem)
     expect(none.get('[data-part="labels-heading"]').text()).toBe(`Nenhuma das ${total} etiquetas lida · faltam ${total}`)
   })
+
+  it('has no field on the phone: the weight is text, and it changes by reading the label again', async () => {
+    // Stock-Count 70 · case 16
+    vi.spyOn(stockCountService, 'listItemLabels').mockResolvedValue([POT_LABEL])
+    const wrapper = await mountBlock({ ...SEMI_ITEM, labels_read: 1 })
+    await wrapper.setProps({ touch: true })
+    expect(wrapper.findComponent(BaseDecimalInput).exists()).toBe(false)
+    expect(wrapper.get('[data-part="pot-weight-text"]').text()).toMatch(/^[\d,]+ kg$/)
+    expect(wrapper.text()).toContain('leia a etiqueta dele de novo')
+  })
 })

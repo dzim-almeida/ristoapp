@@ -5,6 +5,7 @@ import { Check, Scale, Tag, TriangleAlert, X } from '@lucide/vue'
 import { computed, reactive, toRef } from 'vue'
 
 import { BaseDecimalInput, BaseSelect, type SelectOption } from '@/shared/components'
+import { formatDecimal } from '@/shared/utils/decimal'
 
 import { UNIT_LABELS, UNITS_BY_BASE } from '../constants'
 import { useItemLabels } from '../composables/useItemLabels'
@@ -15,6 +16,8 @@ const props = defineProps<{
   item: ExecutionItem
   /** Only the responsible removes a label or changes a weight. */
   editable: boolean
+  /** The measure mode of the phone: larger targets and no field, a weight changes by reading the label again (Stock-Count 70). */
+  touch?: boolean
 }>()
 
 // The open count lists the expected labels not read too; the blind one only the read ones
@@ -84,7 +87,8 @@ function commit(label: CountLabel): void {
           data-part="remove-label"
           :aria-label="`Remover ${label.label} ${label.lot_code}`"
           :disabled="busy"
-          class="-mr-1 inline-flex size-6 items-center justify-center rounded-md text-current hover:bg-surface/60 focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:outline-none disabled:opacity-50"
+          :class="touch ? '-my-1 -mr-2.5 size-11' : '-mr-1 size-6'"
+          class="inline-flex items-center justify-center rounded-md text-current hover:bg-surface/60 focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:outline-none disabled:opacity-50"
           @click="remove(label)"
         >
           <X class="size-3.5" aria-hidden="true" />
@@ -109,7 +113,10 @@ function commit(label: CountLabel): void {
           <p class="text-sm font-semibold text-text">{{ pot.read_at === null ? 'Pote não lido' : 'Pote lido e pesado' }}</p>
           <p class="font-mono text-xs font-semibold text-primary">{{ pot.lot_code }}</p>
         </div>
-        <template v-if="pot.read_at !== null">
+        <span v-if="pot.read_at !== null && touch" data-part="pot-weight-text" class="text-sm font-semibold text-text">
+          {{ formatDecimal(pot.weight) }} {{ UNIT_LABELS[item.item.unit] }}
+        </span>
+        <template v-else-if="pot.read_at !== null">
           <BaseDecimalInput
             :model-value="drafts.has(pot.portion_id) ? drafts.get(pot.portion_id)! : pot.weight"
             :places="3"
@@ -124,6 +131,7 @@ function commit(label: CountLabel): void {
           <BaseSelect :model-value="item.item.unit" :options="units" :label="`Unidade do peso de ${pot.lot_code}`" disabled class="w-24" />
         </template>
       </div>
+      <p v-if="touch && pots.some((pot) => pot.read_at !== null)" class="text-xs text-text-muted">Para mudar o peso de um pote, leia a etiqueta dele de novo.</p>
     </template>
 
     <p v-if="error" data-part="labels-error" role="alert" class="text-xs text-danger-text">{{ error }}</p>

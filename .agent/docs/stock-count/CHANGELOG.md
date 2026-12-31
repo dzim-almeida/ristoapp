@@ -2,6 +2,15 @@
 
 > Entradas anteriores a 2026-12-21: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Stock-Count 70: modo medição no celular
+**Módulos afetados:** stock-count (frontend).
+### Adicionado
+- "Medir um por vez", só no celular e com o grupo editável (estoquista, administrador e cozinheiro): um insumo por vez, teclado numérico na tela, ajuste rápido, unidades e fardos em um toque, soma de quantidades, "Pular" e "Próximo item". No fim: medir os pulados, enviar o grupo, ir ao próximo ou sair. O endereço guarda o modo (`?modo=medicao`).
+### Corrigido
+- "Medir de novo" do insumo que não é semi-preparado, depois de "O estoque deste insumo mudou durante a medição", falhava sempre. Agora a próxima medição reinicia o insumo.
+### Decisões
+- O que está sendo digitado só vai ao servidor em "Próximo item", ao voltar, sair ou trocar de app; "Pular" descarta. "Próximo grupo" exige insumo pendente.
+
 ## 2026-12-31 — Sales 43: seeds de verificação voltam a rodar
 **Módulos afetados:** stock-count (`backend/scripts`, só dados de teste).
 ### Corrigido

@@ -28,11 +28,11 @@ export const itemsService = {
     return { data: parsed.data, meta: parsed.meta }
   },
 
-  /** Every item of the count, in pages of 100 (up to 1000): the labels per group (Stock-Count 19). */
-  async listAllExecutionItems(id: string): Promise<ExecutionItem[]> {
+  /** Every item of the count, or of one group, in pages of 100 (up to 1000): the labels per group (Stock-Count 19). */
+  async listAllExecutionItems(id: string, groupId: string | null = null): Promise<ExecutionItem[]> {
     const items: ExecutionItem[] = []
     for (let page = 1; ; page += 1) {
-      const { data } = await http.get<unknown>(`/stock-count/executions/${id}/items`, { params: { page, page_size: 100 } })
+      const { data } = await http.get<unknown>(`/stock-count/executions/${id}/items`, { params: { ...(groupId && { group_id: groupId }), page, page_size: 100 } })
       const parsed = itemsEnvelope.parse(data)
       items.push(...parsed.data)
       if (page >= parsed.meta.total_pages) return items

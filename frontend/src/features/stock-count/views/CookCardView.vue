@@ -3,9 +3,8 @@
 // submission. No balance, difference, cost nor responsible of other cards (decisions 190 and 192).
 import { ArrowLeft, ListChecks, RefreshCw, ScanLine, Search, SearchX, Send, TriangleAlert, UserRound } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
-import { useEventListener } from '@vueuse/core'
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
-import { onBeforeRouteLeave, RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
@@ -24,17 +23,21 @@ import {
 
 import CountLabelReadingDialog from '../components/CountLabelReadingDialog.vue'
 import MeasureItemCard from '../components/MeasureItemCard.vue'
+import MeasureMode from '../components/MeasureMode.vue'
+import MeasureModeEntry from '../components/MeasureModeEntry.vue'
 import SaveIndicator from '../components/SaveIndicator.vue'
 import SubmitCardDialog from '../components/SubmitCardDialog.vue'
 import SubmitPendingDialog from '../components/SubmitPendingDialog.vue'
 import { useCookExecution } from '../composables/useCookExecution'
 import { useExecutionItems, useItemsFilters } from '../composables/useExecutionItems'
+import { useMeasureLeaveGuard } from '../composables/useMeasureLeaveGuard'
+import { useMeasureMode } from '../composables/useMeasureMode'
 import { provideSaveTracker } from '../composables/useSaveTracker'
 import { useSubmitCookCard } from '../composables/useSubmitCookCard'
-import { ITEMS_PAGE_SIZE, MY_COUNTS_ROUTE_NAME, SEARCH_MAX, stockCountKeys } from '../constants'
+import { COOK_CARD_ROUTE_NAME, ITEMS_PAGE_SIZE, MY_COUNTS_ROUTE_NAME, SEARCH_MAX, stockCountKeys } from '../constants'
 import { stockCountService } from '../service'
 import type { ItemsTab } from '../types'
-import { cardMissing, cardState, cookCardSubmittedText } from '../utils'
+import { cardMissing, cardState, cookCardSubmittedText, nextToMeasure } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -120,37 +123,38 @@ async function confirmSend(): Promise<void> {
     pendingOpen.value = true
     return
   }
-  if (message) notice.value = message
+  // The measure mode says it in its end of the group
+  if (message && !mode.active.value) notice.value = message
 }
 const itemsCard = useTemplateRef<HTMLElement>('itemsCard')
 /** The filter keeps the position (NAV-01, Revisão 8), and the dialog opens from the foot: the screen goes to the list. */
 async function viewPending(): Promise<void> {
   pendingOpen.value = false
+  if (mode.active.value) return modeScreen.value?.measurePending()
   await setFilter({ tab: 'pending' })
   await nextTick()
   itemsCard.value?.scrollIntoView({ block: 'start' })
 }
 
-// --- leaving with a measurement not saved -----------------------------------------------------------
-const confirmLeave = ref(false)
-const pendingRoute = ref<RouteLocationRaw | null>(null)
-const leaving = ref(false)
-onBeforeRouteLeave((to) => {
-  if (leaving.value || !tracker.blocking.value) return true
-  pendingRoute.value = to.fullPath
-  confirmLeave.value = true
-  return false
+// --- the measure mode of the phone (Stock-Count 70) --------------------------------------------------
+const mode = useMeasureMode(editable)
+const modeScreen = useTemplateRef<InstanceType<typeof MeasureMode>>('modeScreen')
+const modeClosed = computed(() => {
+  if (editable.value) return null
+  if (sent.value) return { title: 'Grupo enviado', text: `${sentText.value}. O grupo está só para leitura.` }
+  return { title: 'Contagem enviada', text: 'Contagem enviada ao administrador. As medições não podem mais ser alteradas.' }
 })
-function leave(): void {
-  leaving.value = true
-  confirmLeave.value = false
-  if (pendingRoute.value) void router.push(pendingRoute.value)
+const modeNext = computed(() => (execution.value?.status === 'in_progress' ? nextToMeasure(execution.value.cards, cardId.value) : null))
+function nextInMode(): void {
+  if (modeNext.value) void mode.openGroup({ name: COOK_CARD_ROUTE_NAME, params: { executionId: executionId.value, cardId: modeNext.value.id } })
 }
-useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
-  if (!tracker.blocking.value) return
-  event.preventDefault()
-  event.returnValue = ''
+// The list under the mode was read before what the mode saved
+watch(mode.active, (isActive) => {
+  if (!isActive) void items.refetch()
 })
+
+// --- leaving with a measurement not saved -----------------------------------------------------------
+const { confirmLeave, leave } = useMeasureLeaveGuard(tracker, { param: 'cardId', mode: mode.active, commit: () => modeScreen.value?.commit(), lost: () => !editable.value })
 const backRoute: RouteLocationRaw = { name: MY_COUNTS_ROUTE_NAME }
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 </script>
@@ -189,6 +193,29 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
           <BaseButton variant="secondary" @click="router.push(backRoute)">Voltar para Minhas contagens</BaseButton>
         </template>
       </BaseEmptyState>
+    </template>
+
+    <!-- Before the failure of the list: a reading that fails behind it does not close the mode -->
+    <template v-else-if="mode.active.value && execution && card">
+      <h1 id="cook-card-title" class="sr-only">Grupo da contagem</h1>
+      <MeasureMode
+        ref="modeScreen"
+        :key="cardId"
+        :execution-id="executionId"
+        :group-id="cardId"
+        :group-name="card.name"
+        :tracker="tracker"
+        :closed="modeClosed"
+        :can-send="editable"
+        :sending="submitting.pending.value"
+        :send-error="submitting.error.value"
+        :next-group-name="modeNext?.name ?? null"
+        :on-saved="replaceItem"
+        @exit="mode.exit()"
+        @next-group="nextInMode"
+        @send="sendOpen = true"
+        @execution-changed="detail.refetch()"
+      />
     </template>
 
     <div v-else-if="loadFailed" class="rounded-2xl border border-border/90 bg-surface p-5 shadow-field">
@@ -236,6 +263,8 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
       <BaseAlert v-else-if="execution.status !== 'in_progress'" data-part="status-banner" tone="info">
         Contagem enviada ao administrador. As medições não podem mais ser alteradas.
       </BaseAlert>
+
+      <MeasureModeEntry v-if="mode.offered.value" :missing="missing" :focused="mode.returned.value" @enter="mode.enter()" />
 
       <div class="flex flex-col gap-1.5">
         <p data-part="card-progress" class="text-sm text-text-muted">
@@ -321,6 +350,9 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
       </BaseActionBar>
 
       <CountLabelReadingDialog v-if="canReadLabels || readingOpen" v-model:open="readingOpen" :execution-id="executionId" />
+    </template>
+
+    <template v-if="execution && card">
       <SubmitCardDialog v-model:open="sendOpen" :card="card" self :pending="submitting.pending.value" @confirm="confirmSend" />
       <SubmitPendingDialog
         v-model:open="pendingOpen"

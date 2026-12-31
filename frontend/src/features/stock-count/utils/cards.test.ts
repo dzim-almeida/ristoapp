@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Card } from '../types'
-import { canAssignCard, canSubmitCard, cardMissing, cardOfItem, cardResponsibleText, cardState, cardSubmittedText, cookCardSubmittedText, cardsOfItems, firstName, hasCards, isCardResponsible, pendingCards, recountNotice } from './cards'
+import { canAssignCard, canSubmitCard, cardMissing, cardOfItem, cardResponsibleText, cardState, cardSubmittedText, cookCardSubmittedText, cardsOfItems, firstName, hasCards, isCardResponsible, nextToMeasure, pendingCards, recountNotice } from './cards'
 
 const ANA = { id: '1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d', name: 'Ana Souza' }
 const SELF = '99999999-9999-4999-8999-999999999999'
@@ -123,5 +123,17 @@ describe('cards in the review (Stock-Count 58)', () => {
 
   it('keeps the text of a count without cards', () => {
     expect(recountNotice([], 'Ana Souza')).toBe('A contagem voltou para Ana Souza.')
+  })
+})
+
+describe('nextToMeasure', () => {
+  it('goes around the list, over the cards sent or with nothing left to count', () => {
+    // Stock-Count 70 · case 13
+    const group = (id: string, position: number, counted = 0, submitted_at: string | null = null) => ({ id, position, total: 2, counted, excluded: 0, submitted_at })
+    const list = [group('c', 3), group('a', 1), group('b', 2, 2), group('d', 4, 0, '2026-12-21T17:32:00Z')]
+
+    expect(nextToMeasure(list, 'a')?.id).toBe('c')
+    expect(nextToMeasure(list, 'c')?.id).toBe('a')
+    expect(nextToMeasure([group('a', 1), group('b', 2, 2)], 'a')).toBeNull()
   })
 })
