@@ -30,7 +30,7 @@ Detalhe e exemplos: [COMO-FUNCIONA](./COMO-FUNCIONA.md).
 | [ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) | Ciclo de fechamento comum e CMV por ciclo, sem estimativa | Aceita; implementada |
 | [ACORDO-REMODELAGEM-CONTAGEM](./ACORDO-REMODELAGEM-CONTAGEM.md) | Decisões 184 a 203: rotinas arquivadas, nome da contagem, cartão por grupo, cozinheiro e finalização pelo admin | Em discussão; dúvidas D1 a D8 com o usuário |
 | [ACORDO-VENDAS-E-CMV](../sales/ACORDO-VENDAS-E-CMV.md) (pasta `sales`) | Decisões 205 a 228: dia de vendas do fechamento, CMV % e volta das vendas ao relatório | Fechado; não implementado |
-| [ACORDO-REMODELAGEM-VENDAS](../sales/ACORDO-REMODELAGEM-VENDAS.md) (pasta `sales`) | Decisões 239 e 258: motivo "faturamento a confirmar" e nome da cobertura | Em discussão; não implementado |
+| [ACORDO-REMODELAGEM-VENDAS](../sales/ACORDO-REMODELAGEM-VENDAS.md) (pasta `sales`) | Decisões 239 e 258: motivo "faturamento a confirmar" e nome da cobertura | Fechado; não implementado |
 | [ADR-004](./adr/ADR-004-REMODELAGEM-CONTAGEM.md) | Arquitetura da remodelagem: arquivo de rotina, grupos de contagem fora de uso, responsável por cartão e papel cozinheiro | Proposta; aguarda aprovação |
 
 As decisões têm numeração própria e são citadas pelas specs. Os números são estáveis: uma decisão substituída fica no texto com a marca da revisão.

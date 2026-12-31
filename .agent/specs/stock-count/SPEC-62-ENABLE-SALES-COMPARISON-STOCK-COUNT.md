@@ -79,7 +79,7 @@ Os testes da Stock-Count 60 que ligam a constante por `monkeypatch` continuam co
 | `.agent/AGENT.md` §1 | `sales` ("vendas, só para análise") e `stock-count`, com as últimas specs |
 | `.agent/CODEMAP.md` | A dependência de `stock-count` na tabela não cita `sales`, `production` nem `recipes`: conferir com `tests/test_architecture.py` e completar. O caminho `features/inventory/composables/useSalesStatus.ts` não existe mais: apontar para quem lê `GET /sales/status` hoje, ou tirar a frase |
 | `rules/backend-architecture.md` | Conferir que o contrato do `sales` é o da Sales 28 |
-| `docs/sales/README.md` | **É do time: só propor.** Trocar "Cada prato vendido dá baixa nos insumos" e o passo 4 ("o `inventory` baixa…") pelo texto da análise. Editar só com o aval do usuário |
+| `docs/sales/README.md` | Já corrigido em 2026-12-31, com o aval do usuário: só conferir |
 
 ### 6.3. Verificação no navegador
 
@@ -106,7 +106,6 @@ As notas de revisão da §8 de cada spec da série já devem ter sido aplicadas 
 - [ ] Os 10 fluxos da verificação final com a evidência no relatório; o que não deu para verificar fica escrito, com o motivo.
 - [ ] CMV em R$ dos ciclos de teste igual antes e depois de ligar.
 - [ ] `python3 .agent/tools/check_harness.py` sem achados.
-- [ ] Texto novo do `docs/sales/README.md` proposto ao usuário.
 
 ## 10. Casos de teste
 

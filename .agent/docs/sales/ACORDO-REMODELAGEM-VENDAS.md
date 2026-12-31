@@ -1,10 +1,10 @@
 # Acordo — remodelagem das telas de vendas
 
-_Última atualização: 2026-12-31 · Status: **em discussão**. As correções do relatório de validação e o fluxo em uma página foram aprovados pelo usuário em 2026-12-31. Os detalhes marcados [P] são propostas do agente; os que mais mudam o uso estão na §6 e esperam resposta. Não implementado._
+_Última atualização: 2026-12-31 · Status: **fechado**. As correções do relatório de validação, o fluxo em uma página e as cinco recomendações da §6 (P1 a P5) foram aprovados pelo usuário em 2026-12-31. Os detalhes marcados [P] seguem como nas specs. Não implementado._
 
 As telas de vendas gravam número errado em alguns arquivos, sem avisar, e pedem quatro páginas para uma tarefa semanal. Esta série corrige primeiro os números e depois refaz o lançamento numa página só, no padrão da importação de fichas.
 
-**Numeração:** começa na **229**, depois da 228 do [acordo das vendas e do CMV](./ACORDO-VENDAS-E-CMV.md). As decisões 1 a 36 do [acordo de vendas](./ACORDO.md) são citadas como "Vendas 18". **Origem:** `[U]` aprovada pelo usuário; `[P]` proposta do agente; `[P, pendente]` proposta que espera resposta (§6). Junto da origem, L1 a L8, F1 a F9, D1 e O1 são os achados do relatório de validação; "fato F1" é da §1.2.
+**Numeração:** começa na **229**, depois da 228 do [acordo das vendas e do CMV](./ACORDO-VENDAS-E-CMV.md). As decisões 1 a 36 do [acordo de vendas](./ACORDO.md) são citadas como "Vendas 18". **Origem:** `[U]` aprovada pelo usuário; `[P]` proposta do agente. Junto da origem, L1 a L8, F1 a F9, D1 e O1 são os achados do relatório de validação; "fato F1" é da §1.2.
 
 ---
 
@@ -59,8 +59,8 @@ Os demais se sustentaram no código.
 | 233 | Sem resposta, o arquivo fica **sem faturamento** e o lançamento não segue. A conta nunca é feita pelo palpite | [P] | — |
 | 234 | Se **parte** dos produtos não tem valor, a soma não vale como faturamento até o admin confirmar. O lançamento não é impedido. Sem a confirmação, não há CMV % desses dias | [U] L3 | Reforça a 218 |
 | 235 | Conta como "sem valor" o produto sem preço e sem total, ou com valor não lido. R$ 0,01 e R$ 0,00 escritos no arquivo **são valor**. Vale também para produto em "Ignorar", porque o faturamento é do relatório inteiro (221) | [P] | — |
-| 236 | A confirmação grava autor e hora no lançamento. Os produtos **em branco** confirmados ao lançar ficam marcados na ligação como "vendido sem valor" e não perguntam de novo. Valor **não lido** pergunta sempre. Desfazer a ligação apaga a marca | [P, pendente] P1 | — |
-| 237 | Lançamentos que já existem com parte dos produtos sem valor ficam **a confirmar**, uma vez cada, no detalhe. Nenhum número muda sozinho. Faturamento multiplicado por engano (fato F2) não dá para detectar: o histórico passa a mostrar o valor, e o admin cancela e lança de novo o que estiver errado | [P, pendente] P2 | — |
+| 236 | A confirmação grava autor e hora no lançamento. Os produtos **em branco** confirmados ao lançar ficam marcados na ligação como "vendido sem valor" e não perguntam de novo. Valor **não lido** pergunta sempre. Desfazer a ligação apaga a marca | [U] P1 | — |
+| 237 | Lançamentos que já existem com parte dos produtos sem valor ficam **a confirmar**, uma vez cada, no detalhe. Nenhum número muda sozinho. Faturamento multiplicado por engano (fato F2) não dá para detectar: o histórico passa a mostrar o valor, e o admin cancela e lança de novo o que estiver errado | [U] P2 | — |
 | 238 | O **faturamento em R$** aparece no envio, na conferência, no resultado, no detalhe e no histórico, com "Confira com o total do caixa" no envio | [U] D1 | — |
 | 239 | O CMV ganha o motivo "faturamento a confirmar", com o código do lançamento | [P], decorre da 234 | — |
 
@@ -74,7 +74,7 @@ Os demais se sustentaram no código.
 | 243 | Cartões: faturamento lido, produtos prontos, produtos a ligar, ignorados | [U] | Vendas 34 |
 | 244 | Uma tabela com duas abas: "Produtos vendidos" e "Consumo esperado", esta do insumo mais caro para o mais barato, com a % do total | [U] D1 | Sales 05 (ordem por nome) |
 | 245 | Barra fixa com período, total e pendências, e o botão **"Lançar vendas"** | [U] | — |
-| 246 | "Lançar vendas" grava direto, **sem diálogo**: a barra já mostra o que vai entrar, e o lançamento pode ser cancelado. Nas fichas há diálogo porque lá não há volta | [P, pendente] P4 | — |
+| 246 | "Lançar vendas" grava direto, **sem diálogo**: a barra já mostra o que vai entrar, e o lançamento pode ser cancelado. Nas fichas há diálogo porque lá não há volta | [U] P4 | — |
 | 247 | O resultado aparece na mesma página: o que foi lançado, o que ficou pendente e o link para o lançamento | [U] | Vendas 34 |
 | 248 | Trocar entre arquivo e manual **não apaga nada**. "Cancelar" pergunta se houver arquivo lido ou item digitado | [U] F5 | Sales 13 D5 |
 | 249 | O consumo esperado é calculado também com produtos a ligar: conta os prontos e diz quantos faltam | [P], decorre da 244 (fato F12) | Sales 05 |
@@ -99,7 +99,7 @@ Os demais se sustentaram no código.
 | 263 | A busca acha também produto vendido e quem lançou | [U] F9 | Sales 08 |
 | 264 | Os **dias faltantes** aparecem no histórico, em intervalos, com "Lançar" e "Marcar sem vendas" | [U] L4 | Vendas 30 |
 | 265 | Dias faltantes: do primeiro lançamento até o último dia lançado, nos últimos **90 dias**. O que vem depois é o atraso, que passa a descontar os dias marcados. Só o admin vê | [P] | Vendas 30 |
-| 266 | O lembrete de atraso continua só em Vendas. Saem de `shared` os componentes `StaleBalance*`, sem uso e com texto falso | [P, pendente] P3 | UI-14 |
+| 266 | O lembrete de atraso continua só em Vendas. Saem de `shared` os componentes `StaleBalance*`, sem uso e com texto falso | [U] P3 | UI-14 |
 | 267 | O filtro "Vendas" de Movimentações vira "Vendas (antigas)": os registros antigos existem, e novos não entram | [P] | Transactions 17 |
 | 268 | `seed_count_and_label.py` volta a rodar: categoria de ficha sem grupo, rotas removidas na Stock-Count 53 e contagem sem nome | [U] | — |
 
@@ -183,17 +183,17 @@ Branch `feat/sales-remodel`. Ordem, cuidados, deploy e verificação no [roteiro
 | C4 | [Sales 42](../../specs/sales/SPEC-42-FRONT-POSTING-DETAIL-SALES.md) | Frontend | Detalhe e cancelamento | 254, 256 a 260 | B5 |
 | C5 | [Sales 43](../../specs/sales/SPEC-43-CLEANUP-SALES.md) | Frontend, script e docs | Restos da baixa de estoque | 266 a 268 | — |
 
-## 6. Pontos pendentes
+## 6. Perguntas respondidas pelo usuário (2026-12-31)
 
-Nenhum impede começar o grupo A pela Sales 30. Sem resposta, valem as recomendações.
+As cinco recomendações foram aceitas.
 
-| # | Pergunta | Recomendação | Motivo |
+| # | Pergunta | Resposta | Motivo |
 |---|----------|--------------|--------|
 | P1 | 236: lembrar os produtos vendidos sem valor? | **Sim** | No relatório real são 15 toda semana. Perguntar sempre vira um "sim" automático, e a pergunta deixa de proteger. O risco: um produto lembrado que passe a vir em branco por engano não avisa |
 | P2 | 237: lançamentos antigos com parte sem valor ficam a confirmar? | **Sim** | São poucos, e aceitar em silêncio é o defeito que se quer corrigir (218) |
 | P3 | 266: apagar o aviso de saldo desatualizado, sem uso? | **Sim**, e deixar o lembrete para o Painel, quando ele existir | O aviso fala do saldo, que a venda não muda mais. A Contagem já diz "Faltam vendas" quando religar |
 | P4 | 246: lançar sem diálogo de confirmação? | **Sim** | A rotina é semanal, e o lançamento pode ser cancelado |
-| P5 | Texto novo do `docs/sales/README.md` (é do time) | Aplicar a proposta da [Sales 43](../../specs/sales/SPEC-43-CLEANUP-SALES.md) §6.4 | O arquivo ainda diz que o módulo não tem código e que a venda baixa o estoque |
+| P5 | Texto novo do `docs/sales/README.md` (é do time) | **Sim**, aplicado em 2026-12-31 | O arquivo dizia que o módulo não tinha código e que a venda baixava o estoque |
 
 ## 7. Fora do escopo (registrado)
 

@@ -5,7 +5,7 @@
 | Série | 17 specs: Sales 30 a 43, Stock-Count 63 e 64, UI 21 |
 | Acordo | [Remodelagem das telas de vendas](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md), decisões 229 a 270 |
 | Branch | `feat/sales-remodel`, a partir da `feat/sales-cmv` (PR 63). Um commit por spec. PR só a pedido do usuário |
-| Situação | Specs escritas em 2026-12-31, à espera das respostas da §6 do acordo. Nada implementado |
+| Situação | Acordo fechado em 2026-12-31, com P1 a P5 aceitas pelo usuário. Nada implementado |
 
 Este roteiro fixa a ordem, os cuidados e a verificação. A regra está na spec.
 
@@ -103,15 +103,15 @@ O que a Sales 23 grava por produto (`unit_cost`, `missing_cost`) não é usado a
 | C2 | O estoquista não vê marcação | 13 casos passam |
 | C3 | Só depois do C1 no ar | 11 casos passam |
 | C4 | Nenhuma mudança na API | 8 casos passam |
-| C5 | O `docs/sales/README.md` é do time | Os dois scripts rodam duas vezes |
+| C5 | O script tem várias quebras em sequência: rodar até o fim | Os dois scripts rodam duas vezes |
 
 **Em todos os de backend (269):** permissão, isolamento, cancelamento e disputa. Teste de corrida precisa disputar de verdade ([aprendizado](../../docs/_shared/learn/2026-12-23-concurrent-test-that-never-races.md)). **Data nos testes:** relógio fixo ([aprendizado](../../docs/_shared/learn/2026-12-29-test-date-without-pinned-clock-expires.md)).
 
 **Commits:** o do grupo B que apaga as telas antigas é o da Sales 37, para poder voltar atrás sozinho.
 
-## 3. Perguntas ao usuário
+## 3. Perguntas respondidas pelo usuário (2026-12-31)
 
-As cinco da §6 do [acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) (P1 a P5). Só P1 e P2 pesam no grupo A, e as duas só na Sales 31: a Sales 30 pode começar já.
+As cinco recomendações da §6 do [acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) foram aceitas: lembrar o produto vendido sem valor (P1), lançamentos antigos a confirmar (P2), apagar o `StaleBalance*` (P3), lançar sem diálogo (P4) e o texto novo do `docs/sales/README.md` (P5, já aplicado). Nenhuma pergunta em aberto.
 
 ## 4. Verificação de cada passo
 

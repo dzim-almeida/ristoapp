@@ -30,7 +30,7 @@ _Última atualização: 2026-12-31 (remodelagem planejada; aviso de saldo sem us
 ## Arquivos principais
 - `backend/src/modules/sales/` — `router.py`, `services/` (importação, pareamento, conferência, confirmação, cancelamento, estado), `schemas/`, `database/`
 - `frontend/src/features/sales/` — views `SalesView`, `NewPostingView`, `PairingView`, `ReviewView`, `PostingDetailView`; `store.ts` com o rascunho do lançamento (só memória, ADR-002)
-- `frontend/src/shared/components/StaleBalance/` — marcador, legenda e lembrete, sem uso (remoção proposta na [Sales 43](../../specs/sales/SPEC-43-CLEANUP-SALES.md))
+- `frontend/src/shared/components/StaleBalance/` — marcador, legenda e lembrete, sem uso (remoção aprovada, na [Sales 43](../../specs/sales/SPEC-43-CLEANUP-SALES.md))
 
 ## Como usar / integrar
 - Rotas por nome, escritas como texto nas outras features: `vendas-novo`, `vendas-lancamento` (`params.postingId`), `vendas-divergencias`.
