@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-12-31, implementação):** a regra do escopo saiu de `services/cmv.py` para `services/scope.py`, usada pelas duas rotas. `last_purchase` vale também para o ciclo em aberto sem nenhum ciclo completo antes, mesmo com duas contagens completas. Insumo que antes veio de graça fica fora dos preços: não há percentual sobre zero. Os casos 11 e 12 têm a parte dos períodos em `test_prices.py`, pura; o 21 compara 1 e 16 insumos.
 
+> **Revisão 2 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** item 2: `suppliers.overpaid_items_total`, do bloco, conta cada insumo uma vez, mesmo que mais de um fornecedor tenha cobrado acima do menor preço. O valor, a contagem por fornecedor e o formato não mudam.
+
 ---
 
 ## 1. Objetivo

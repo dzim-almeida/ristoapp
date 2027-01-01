@@ -1,5 +1,10 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-31 — Lote 4: ajustes de UX e UI (backend e frontend)
+**Módulos afetados:** dashboard. Itens 1 a 21 da [revisão](./REVISAO-UX-LOTE-4.md), aprovados pelo usuário.
+### Corrigido
+- Fornecedores: "N insumos custaram mais que em outro fornecedor" conta cada insumo uma vez só, e não uma vez por fornecedor.
+
 ## 2026-12-31 — Dashboard 15: páginas "Ver todos" e fechamento do lote 3 (frontend)
 **Módulos afetados:** dashboard (frontend), auth (a guarda compara com a rota nova da primeira página).
 ### Adicionado

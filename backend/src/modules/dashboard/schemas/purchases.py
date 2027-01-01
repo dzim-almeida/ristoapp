@@ -75,7 +75,7 @@ class SuppliersOut(BaseModel):
     others: OtherSuppliersOut | None
     without_supplier: OtherSuppliersOut | None  # suppliers = 0
     overpaid_value: Decimal | None  # None: nothing to compare
-    overpaid_items_total: int
+    overpaid_items_total: int  # an item dearer at two suppliers counts once
     top_overpaid: OverpaidItemOut | None  # the sentence under the ring
 
 

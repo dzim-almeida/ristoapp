@@ -132,6 +132,6 @@ def suppliers_block(ranking: Ranking, names: Names) -> SuppliersOut:
         others=line(len(rest), total(row.purchases_value for row in rest)) if rest else None,
         without_supplier=line(0, ranking.without_supplier) if ranking.without_supplier != 0 else None,
         overpaid_value=money(total(case.overpaid for case in ranking.cases)) if ranking.compared else None,
-        overpaid_items_total=len(ranking.cases),
+        overpaid_items_total=len({case.item_id for case in ranking.cases}),
         top_overpaid=_case_out(ranking.cases[0], names) if ranking.cases else None,
     )  # fmt: skip

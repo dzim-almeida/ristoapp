@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-12-31, implementação):** a largura do cartão, e não a da tela, decide se o anel fica em cima ou ao lado da legenda: em 1024 px, com o menu aberto, os nomes não caberiam ao lado. Empilhado, o anel tem 172 px, como no frame 13, com a espessura na mesma proporção. O total do anel só diminui com mais de 10 caracteres, porque o frame 4 mantém "R$ 216.200" no tamanho normal. O passo das linhas de preço é de 69 px no computador e de 76 no tablet e no celular, como nos frames 12 e 13; no frame 14 é de 76 também no computador (aqui, 69). "Outros 1" virou "Outro fornecedor". Os testes e as stories ganharam os cinco preços do frame 1 em `test-support/fixtures.ts`.
 
+> **Revisão 2 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** item 2: com um insumo só e mais de um fornecedor acima do menor preço, a frase da §5.3 é "Mais de um fornecedor cobrou acima do menor preço em Muçarela: R$ 36,00/kg, de Distribuidora Norte.", porque o valor do título é de todos eles.
+
 ---
 
 ## 1. Objetivo

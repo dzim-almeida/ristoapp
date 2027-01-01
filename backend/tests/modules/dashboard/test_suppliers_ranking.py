@@ -76,6 +76,17 @@ def test_three_suppliers():
     assert overpaid(rank_suppliers(rows, [], NAMES)) == {"Laticínios Vale": 3, "Sul": 1, "Distribuidora Norte": 0}
 
 
+def test_an_item_dearer_at_two_suppliers_counts_once():
+    """Revision 1: the block counts items; each supplier, its own; the value is still of both."""
+    rows = [bought(CHEESE, 1, price, supplier=supplier) for supplier, price in ((VALE, 39), (NORTE, 36), (SUL, 37))]
+    rows += [bought(BEEF, 1, 70, supplier=VALE), bought(BEEF, 1, 60, supplier=NORTE)]
+
+    block = suppliers_block(rank_suppliers(rows, [], NAMES), NAMES)
+
+    assert (block.overpaid_items_total, block.overpaid_value) == (2, D(14))
+    assert {row.supplier.name: row.overpaid_items_total for row in block.rows} == {"Laticínios Vale": 2, "Sul": 1, "Distribuidora Norte": 0}
+
+
 def test_a_reversal_of_another_period():
     """D4: it shows with its sign, so the ring adds up; a supplier with nothing stays out."""
     rows = [bought(BEEF, 1, 100, supplier=VALE), bought(CHEESE, 0, 1, supplier=NORTE, received=-30), bought(CHEESE, 0, 1, supplier=SUL, received=0)]

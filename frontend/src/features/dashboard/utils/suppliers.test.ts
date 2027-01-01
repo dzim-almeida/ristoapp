@@ -31,6 +31,13 @@ describe('overpaidText', () => {
     )
   })
 
+  it('says that more than one supplier charged more for the same item', () => {
+    // The total is of both, and the largest one alone would not explain it
+    expect(overpaidText({ ...SUPPLIERS, overpaid_value: '140.00' })).toBe(
+      'Mais de um fornecedor cobrou acima do menor preço em Muçarela: R$ 36,00/kg, de Distribuidora Norte.',
+    )
+  })
+
   it('counts the items when there are several', () => {
     expect(overpaidText({ ...SUPPLIERS, overpaid_items_total: 14 })).toBe('14 insumos custaram mais que em outro fornecedor.')
   })
