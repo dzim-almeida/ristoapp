@@ -207,7 +207,7 @@ async def closing_item_ids(
 async def closing_item_groups(
     session: AsyncSession, *, company_id: uuid.UUID, closing_ids: Collection[uuid.UUID]
 ) -> list[tuple[uuid.UUID, uuid.UUID, uuid.UUID | None, str | None]]:
-    """(closing, item it required, item group it froze, its name then), measured or not (Stock-Count 70).
+    """(closing, item it required, item group it froze, its name then), measured or not (Stock-Count 73).
     Without a group: a closing divided by the old count groups. An item is in one item group at most."""
     if not closing_ids:
         return []

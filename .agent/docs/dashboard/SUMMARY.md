@@ -11,7 +11,7 @@ _Última atualização: 2026-12-31 (lote 4, revisão de UX e UI)_
 | Backend | `GET /dashboard/dishes/chart` e `GET /dashboard/dishes`: custo, CMV % e quantidade vendida dos pratos | 04 |
 | Backend | `GET /dashboard/purchases`, `/prices` e `/suppliers`: preço dos insumos, fornecedores e pago acima do menor preço | 05 |
 | Testes | O novembro do exemplo aprovado, número a número, com e sem vendas (`test_dashboard_november.py`) | 06 |
-| Dados | Leituras novas nos outros módulos: Stock-Count 70 a 72, Inventory 71 e 72, Sales 44 e Tech-spec 39 (lote 2); Tech-spec 24, Sales 23 e 24, Inventory 66 e 67 e Production 27 (lote 1) | — |
+| Dados | Leituras novas nos outros módulos: Stock-Count 72 a 74, Inventory 71 e 72, Sales 44 e Tech-spec 39 (lote 2); Tech-spec 24, Sales 23 e 24, Inventory 66 e 67 e Production 27 (lote 1) | — |
 | Frontend | Base das telas (dados, formatos, cores) e o campo do período, guardado no endereço, com meses, anos e Personalizado | 07 e 08 |
 | Frontend | `/painel`: quatro números, avisos do período e das vendas, estados sem dado e "Estoque contado", em lista e em mapa | 09 |
 | Frontend | "Onde foi gasto": CMV por caminho e perdas por causa | 10 |

@@ -1,5 +1,5 @@
 """Which complete counts exist, what each one required and the days of sales of each cycle, for the
-dashboard (Stock-Count 70). Light reads: nothing here touches the ledger. Exposed by public.py; no
+dashboard (Stock-Count 73). Light reads: nothing here touches the ledger. Exposed by public.py; no
 lock and no commit."""
 
 import uuid

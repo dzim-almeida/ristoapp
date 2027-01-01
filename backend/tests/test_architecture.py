@@ -557,7 +557,7 @@ STOCK_COUNT_PUBLIC_API = {
     "ItemConsumption",
     "get_item_consumption",
     "stock_count_replacement",
-    # The complete counts and the days of sales of the cycles, for the dashboard (Stock-Count 70)
+    # The complete counts and the days of sales of the cycles, for the dashboard (Stock-Count 73)
     "ClosingRef",
     "RecordedGroup",
     "get_closing_items",
@@ -566,7 +566,7 @@ STOCK_COUNT_PUBLIC_API = {
     "operational_day",
     "sales_comparison_on",
     "sales_window",
-    # The CMV of the closed cycles, for the dashboard (Stock-Count 71)
+    # The CMV of the closed cycles, for the dashboard (Stock-Count 74)
     "CmvPath",
     "CmvReading",
     "CodeRefOut",
@@ -583,7 +583,7 @@ STOCK_COUNT_PUBLIC_API = {
 
 
 def test_stock_count_public_contract_exposes_the_readings_and_no_model():
-    """Stock-Count 39 · §4; Stock-Count 44: the handler main.py registers; Stock-Count 70: the dashboard."""
+    """Stock-Count 39 · §4; Stock-Count 44: the handler main.py registers; Stock-Count 73: the dashboard."""
     from src.core.database.base import Base
 
     public = importlib.import_module("src.modules.stock_count.public")

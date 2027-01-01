@@ -137,7 +137,7 @@ class ItemCycle:
     closing: Decimal  # S1
     parts: Parts
     cost_adjustments: Decimal = _ZERO  # A: the cost adjustment lines of the cycle, signed (Stock-Count 42)
-    initial_balance: Decimal = _ZERO  # the part of the entries that is not a purchase (Stock-Count 71)
+    initial_balance: Decimal = _ZERO  # the part of the entries that is not a purchase (Stock-Count 74)
 
     @property
     def cmv(self) -> Decimal:

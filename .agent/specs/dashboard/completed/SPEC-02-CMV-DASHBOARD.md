@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Dashboard 01](./SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md), [Stock-Count 71](../../stock-count/completed/SPEC-71-CMV-READING-STOCK-COUNT.md), [Inventory 71](../../inventory/completed/SPEC-71-LOSSES-BY-CAUSE-INVENTORY.md) e [72](../../inventory/completed/SPEC-72-DASHBOARD-READS-INVENTORY.md), [Sales 44](../../sales/completed/SPEC-44-DISH-SALES-READ-SALES.md) |
+| Dependências | [Dashboard 01](./SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md), [Stock-Count 74](../../stock-count/completed/SPEC-74-CMV-READING-STOCK-COUNT.md), [Inventory 71](../../inventory/completed/SPEC-71-LOSSES-BY-CAUSE-INVENTORY.md) e [72](../../inventory/completed/SPEC-72-DASHBOARD-READS-INVENTORY.md), [Sales 44](../../sales/completed/SPEC-44-DISH-SALES-READ-SALES.md) |
 | Bloqueia     | [Dashboard 03](./SPEC-03-ITEMS-LIST-DASHBOARD.md), [Dashboard 06](./SPEC-06-FULL-EXAMPLE-DASHBOARD.md) |
 | Referência   | [Especificação](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §3, §4.1, §4.2, §4.6, §4.7 e §5; Figma telas 1 a 9 e 14 a 14-3; [visão](../../../docs/dashboard/VISAO-DE-NEGOCIO.md) decisão 25 |
 
@@ -215,7 +215,7 @@ class CmvOut(BaseModel):
     results: ResultsOut | None
 ```
 
-Os tipos de motivo e de lançamento vêm do `public.py` do `stock_count` (Stock-Count 71). `CodeRefOut`, `DayRangeOut`, `SalesPostingOut` e `SalesOverlapOut` entram no mesmo contrato.
+Os tipos de motivo e de lançamento vêm do `public.py` do `stock_count` (Stock-Count 74). `CodeRefOut`, `DayRangeOut`, `SalesPostingOut` e `SalesOverlapOut` entram no mesmo contrato.
 
 ## 6. Especificação técnica
 
@@ -230,7 +230,7 @@ Os tipos de motivo e de lançamento vêm do `public.py` do `stock_count` (Stock-
 
 **Escopo dos insumos.** Num ciclo completo, valem os insumos que a contagem do fim exigiu, como no CMV. Em aberto, valem os insumos de grupos que contam no CMV hoje.
 
-**De onde vêm as compras.** No ciclo completo, `purchases` da Stock-Count 71. Em aberto, `received_value` de `get_purchase_totals`. As duas são a mesma soma do livro (Inventory 67, caso 9).
+**De onde vêm as compras.** No ciclo completo, `purchases` da Stock-Count 74. Em aberto, `received_value` de `get_purchase_totals`. As duas são a mesma soma do livro (Inventory 67, caso 9).
 
 ### 6.2. O grupo de cada insumo
 

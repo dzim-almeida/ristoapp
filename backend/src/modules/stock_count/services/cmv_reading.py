@@ -1,4 +1,4 @@
-"""The CMV of the closed cycles for the dashboard, in one reading of the ledger (Stock-Count 71): each item,
+"""The CMV of the closed cycles for the dashboard, in one reading of the ledger (Stock-Count 74): each item,
 the path of the CMV, what the sales and the recipes said, and the stock at each complete count. The numbers
 are the ones of `cmv.py`; nothing here adds up cycles. Exposed by public.py; no lock and no commit."""
 

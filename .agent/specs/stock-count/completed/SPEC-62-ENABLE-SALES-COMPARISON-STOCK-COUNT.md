@@ -15,7 +15,7 @@
 > **Revisão 3 (2026-12-31) — liberada pelo usuário e conferida com o código:** à pergunta "Posso incluir no lote 2 a volta da comparação com vendas?", ele respondeu "Sim eu libero a religacao". Entra como última spec do lote 2 do Painel, em commit próprio, na `feat/dashboard`. Implementar espera a aprovação das outras specs do lote. O que mudou na conferência:
 >
 > - **Testes medidos com a chave ligada**, numa cópia fora do repositório: 2.044 testes (Contagem inteira, Vendas inteira, Compras inteira e os de Estoque e Fichas que tocam contagem). **Quebram só os 4 da §6.1**, com os valores previstos nela.
-> - **O caminho de volta entra nos testes do lote:** as specs novas fixam a chave em cada caso (Stock-Count 70 §6.4).
+> - **O caminho de volta entra nos testes do lote:** as specs novas fixam a chave em cada caso (Stock-Count 73 §6.4).
 > - **A suíte inteira do backend roda aqui**, uma vez, com a chave ligada. Ela saiu da Dashboard 06.
 > - **Arquivos e documentos** das §3 e §6.2 atualizados: quase todos os comentários do frontend que a tabela citava já não existem.
 > - **Vendas antigas e tarefas do admin:** §6.4, com a **decisão D** do usuário (fechada na Revisão 4).
@@ -23,7 +23,7 @@
 
 > **Revisão 4 (2026-12-31, implementação):**
 >
-> - **Suíte completa do backend com as vendas ligadas:** 4.969 testes; 4.968 passaram. O que falhou, `test_stock_count_foundation.py::test_the_public_contract_exposes_no_model`, não tem relação com a chave: repetia à mão a lista do contrato, que cresceu nas Stock-Count 70 e 71. Agora ele só confere que nenhum model sai no contrato; os nomes são do `test_architecture.py`. Rodado de novo o arquivo dele: verde.
+> - **Suíte completa do backend com as vendas ligadas:** 4.969 testes; 4.968 passaram. O que falhou, `test_stock_count_foundation.py::test_the_public_contract_exposes_no_model`, não tem relação com a chave: repetia à mão a lista do contrato, que cresceu nas Stock-Count 73 e 74. Agora ele só confere que nenhum model sai no contrato; os nomes são do `test_architecture.py`. Rodado de novo o arquivo dele: verde.
 > - **Casos 36 e 37** são um teste só, `test_as_it_goes_live`. Com a chave desligada nos arquivos que têm os dois lados, só ele falha, como deve: ele confere a constante de verdade.
 > - **Navegador:** V1 a V11 conferidos na pilha local, em 1280 px, e os de V8 também em 390 px. O V1 é na finalização, não na validação: a pergunta do dia fica em "Finalizar contagem".
 > - **Decisão D fechada pelo usuário:** nada a fazer com as vendas antigas (§6.4). O V12 deixou de ser necessário; já tinha rodado quando a resposta chegou a esta sessão.

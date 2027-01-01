@@ -37,7 +37,7 @@ flowchart LR
 
 | Módulo | O que o Painel lê | Situação | Bloco da tela |
 |--------|-------------------|----------|---------------|
-| `stock_count` | Ciclos, partes do CMV, estoque contado, grupo gravado em cada contagem completa, ciclo em aberto | Pronto (Stock-Count 70 a 72) | Período, números, estoque, caminho, grupos, resultado por ciclo |
+| `stock_count` | Ciclos, partes do CMV, estoque contado, grupo gravado em cada contagem completa, ciclo em aberto | Pronto (Stock-Count 72 a 74) | Período, números, estoque, caminho, grupos, resultado por ciclo |
 | `inventory` | Compras por insumo e fornecedor, preço anterior | Pronto (Inventory 67 e 72) | Preço dos insumos, Fornecedores |
 | `inventory` | Cor fixa do grupo | Pronto (Inventory 66) | Estoque contado |
 | `inventory` | Perdas por causa | Pronto (Inventory 71) | Perdas por causa |

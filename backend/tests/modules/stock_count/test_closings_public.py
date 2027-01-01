@@ -1,5 +1,5 @@
 """The complete counts as the dashboard reads them: which exist, what each one required and the days of
-sales of a cycle (Stock-Count 70 §10). The closings are real, with the cut moved; see `cycle_world.py`."""
+sales of a cycle (Stock-Count 73 §10). The closings are real, with the cut moved; see `cycle_world.py`."""
 
 import uuid
 from datetime import timedelta

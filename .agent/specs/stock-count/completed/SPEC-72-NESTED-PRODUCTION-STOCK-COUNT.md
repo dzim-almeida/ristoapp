@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Stock-Count 71](./SPEC-71-CMV-READING-STOCK-COUNT.md) |
+| Dependências | [Stock-Count 74](./SPEC-74-CMV-READING-STOCK-COUNT.md) |
 | Bloqueia     | — |
 | Referência   | [Production 27](../../production/completed/SPEC-27-NESTED-SEMI-USE-PRODUCTION.md) §6.4; [especificação do Painel](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.2; decisão A do lote 2 ([visão](../../../docs/dashboard/VISAO-DE-NEGOCIO.md) 23) |
 
@@ -45,7 +45,7 @@ Só comentários.
 
 ## 6. Especificação técnica
 
-`_cycle_outs` chama `get_nested_semi_use(session, ctx, breaks=[cortes de built.closings])` uma vez, para todos os ciclos da resposta, e soma o segmento de cada ciclo com o mesmo filtro da Stock-Count 71 §6.3 (função `nested_of(cycle, rows)`, compartilhada). São até duas consultas a mais, qualquer que seja o número de ciclos.
+`_cycle_outs` chama `get_nested_semi_use(session, ctx, breaks=[cortes de built.closings])` uma vez, para todos os ciclos da resposta, e soma o segmento de cada ciclo com o mesmo filtro da Stock-Count 74 §6.3 (função `nested_of(cycle, rows)`, compartilhada). São até duas consultas a mais, qualquer que seja o número de ciclos.
 
 ## 7. Decisões desta spec
 

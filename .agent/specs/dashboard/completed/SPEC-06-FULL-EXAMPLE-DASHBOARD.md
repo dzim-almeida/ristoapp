@@ -99,7 +99,7 @@ Nenhum.
 ## 9. Critérios de aceite
 
 - [x] Todos os números da especificação §10 iguais aos das respostas, com 1 casa nos percentuais.
-- [x] Os casos com e sem vendas fixam a chave (Stock-Count 70 §6.4).
+- [x] Os casos com e sem vendas fixam a chave (Stock-Count 73 §6.4).
 - [x] Só este arquivo de teste roda aqui; a suíte completa é da Stock-Count 62.
 - [x] `python3 .agent/tools/check_harness.py` sem achados.
 

@@ -1,4 +1,4 @@
-"""The CMV of the closed cycles as the dashboard reads it (Stock-Count 71 §10): the items, the path, what the
+"""The CMV of the closed cycles as the dashboard reads it (Stock-Count 74 §10): the items, the path, what the
 sales said and the stock at each complete count. The ledger is written by hand; see `cycle_world.py`."""
 
 import uuid

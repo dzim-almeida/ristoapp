@@ -12,7 +12,7 @@
 
 > **Revisão 1 (2026-12-30) — CMV % do período (decisão do usuário, 222 corrigida):** o período passa a usar só os ciclos de faturamento confiável, os mesmos nas duas somas, em vez de sumir quando falta um. `PeriodSalesOut` troca `cycles_without_revenue` por `cycles_used` e ganha `cmv`. Mudam a §5, a §6.2, a §9 e os casos 04 e 23.
 
-> **Revisão (2026-12-31), Stock-Count 71:** o previsto pelas fichas, com os preparos, existe só no contrato público lido pelo Painel. As respostas da Contagem não mudaram.
+> **Revisão (2026-12-31), Stock-Count 74:** o previsto pelas fichas, com os preparos, existe só no contrato público lido pelo Painel. As respostas da Contagem não mudaram.
 
 ---
 

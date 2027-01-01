@@ -29,7 +29,7 @@ CMV_URL = f"{STOCK_COUNT_URL}/cmv"
 
 
 def switch_sales(monkeypatch, on: bool) -> None:
-    """The comparison with the sales on or off, whatever the constant says (Stock-Count 70 §6.4): a test that
+    """The comparison with the sales on or off, whatever the constant says (Stock-Count 73 §6.4): a test that
     depends on the sales always fixes it, so turning it on or back off breaks nothing."""
     for module in (cmv_service, cycle_reads, report, reading):
         monkeypatch.setattr(module, "SALES_COMPARISON_ENABLED", on)

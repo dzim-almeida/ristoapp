@@ -1,12 +1,14 @@
-# Stock-Count 70 — Contagens completas no contrato público (backend)
+# Stock-Count 73 — Contagens completas no contrato público (backend)
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-31) |
 | Camada       | Backend (FastAPI), sem migração e sem rota |
 | Dependências | [Stock-Count 60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) |
-| Bloqueia     | [Stock-Count 71](./SPEC-71-CMV-READING-STOCK-COUNT.md), [Dashboard 01](../../dashboard/completed/SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md) |
+| Bloqueia     | [Stock-Count 74](./SPEC-74-CMV-READING-STOCK-COUNT.md), [Dashboard 01](../../dashboard/completed/SPEC-01-FOUNDATION-PERIODS-DASHBOARD.md) |
 | Referência   | [Especificação do Painel](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §2; [visão](../../../docs/dashboard/VISAO-DE-NEGOCIO.md) decisões 2, 4 e 22 |
+
+> **Numeração (2027-01-01):** era a Stock-Count 70. Mudou na união com a `develop`, que já usava esse número.
 
 ---
 
@@ -17,7 +19,7 @@ O Painel precisa saber quais contagens completas existem, quais ficaram sem medi
 ## 2. Escopo
 
 **Dentro do escopo:** as leituras da §5 no `public.py`.
-**Fora do escopo:** valores em R$ (Stock-Count 71); agrupar por mês e escolher ciclos (Dashboard 01); mudar telas ou rotas da Contagem.
+**Fora do escopo:** valores em R$ (Stock-Count 74); agrupar por mês e escolher ciclos (Dashboard 01); mudar telas ou rotas da Contagem.
 
 ## 3. Arquivos afetados
 
