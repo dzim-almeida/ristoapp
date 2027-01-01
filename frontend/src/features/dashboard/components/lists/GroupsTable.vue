@@ -8,6 +8,7 @@ import { toPeriodQuery } from '../../schemas/period-query.schema'
 import type { Cmv, PeriodChoice } from '../../types'
 import { groupColor, groupName, percent, wholeMoney } from '../../utils'
 import FlowNote from './FlowNote.vue'
+import { GUTTERS, NAME_BOX } from './gutters'
 import ListTable from './ListTable.vue'
 import RowCard from './RowCard.vue'
 import RowName from './RowName.vue'
@@ -17,12 +18,12 @@ type Row = NonNullable<Cmv['groups']>['rows'][number]
 const { period } = defineProps<{ rows: Row[]; state: ListPageState; period: PeriodChoice | null }>()
 
 const COLUMNS: TableColumn[] = [
-  { key: 'name', label: 'Grupo' },
-  { key: 'opening_value', label: 'Estoque inicial', align: 'end' },
-  { key: 'purchases_value', label: 'Compras', align: 'end' },
-  { key: 'closing_value', label: 'Estoque final', align: 'end' },
-  { key: 'cmv', label: 'CMV', align: 'end' },
-  { key: 'cmv_percent', label: '% do CMV', align: 'end' },
+  { key: 'name', label: 'Grupo', class: GUTTERS.first },
+  { key: 'opening_value', label: 'Estoque inicial', align: 'end', class: GUTTERS.inner },
+  { key: 'purchases_value', label: 'Compras', align: 'end', class: GUTTERS.inner },
+  { key: 'closing_value', label: 'Estoque final', align: 'end', class: GUTTERS.inner },
+  { key: 'cmv', label: 'CMV', align: 'end', class: GUTTERS.inner },
+  { key: 'cmv_percent', label: '% do CMV', align: 'end', class: GUTTERS.last },
 ]
 
 const target = useRouteTarget()
@@ -40,7 +41,7 @@ const lines = (row: Row) => [
 <template>
   <ListTable :columns="COLUMNS" :rows="rows" :row-key="(row: Row) => row.group.id" caption="Grupos do período" :state="state">
     <template #cell-name="{ row }">
-      <div class="max-w-64 min-w-36">
+      <div :class="NAME_BOX">
         <RowName :name="groupName(row.group)" :to="linkOf(row)" :color="groupColor(row.group)" />
         <FlowNote :flow="row" :kind="row.group.kind" />
       </div>

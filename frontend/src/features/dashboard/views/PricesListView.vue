@@ -9,6 +9,7 @@ import { useListFilters } from '../composables/useListFilters'
 import { usePeriod } from '../composables/usePeriod'
 import { usePrices } from '../composables/usePrices'
 import { usePurchases } from '../composables/usePurchases'
+import { NO_PRICES } from '../constants'
 import { apiSort, LIST_SORTS, type ListFilters } from '../schemas/list-filters.schema'
 import { comparedWith } from '../utils'
 
@@ -35,7 +36,7 @@ const description = computed(() => {
     title="Preço dos insumos"
     :description="description"
     :noun="['insumo', 'insumos']"
-    none="Nenhum insumo mudou de preço no período."
+    :none="NO_PRICES"
     :list="list"
     :state="state"
     :sorts="LIST_SORTS.prices"

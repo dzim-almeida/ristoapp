@@ -3,6 +3,10 @@
 ## 2026-12-31 — Lote 4: ajustes de UX e UI (backend e frontend)
 **Módulos afetados:** dashboard. Itens 1 a 21 da [revisão](./REVISAO-UX-LOTE-4.md), aprovados pelo usuário.
 ### Corrigido
+- O aviso de vendas diz quais dias faltam, e o botão abre Lançar vendas já com eles.
+- Preço dos insumos: sem nada para comparar, a frase deixou de dizer que nenhum preço mudou.
+- Lista "Grupos e insumos": a coluna "% do CMV" não sai mais do cartão.
+- Os números do topo não são mais cortados entre 640 e 768 px.
 - Fornecedores: "N insumos custaram mais que em outro fornecedor" conta cada insumo uma vez só, e não uma vez por fornecedor.
 
 ## 2026-12-31 — Dashboard 15: páginas "Ver todos" e fechamento do lote 3 (frontend)

@@ -11,7 +11,7 @@ export interface PeriodAlert {
   tone: 'neutral' | 'warning'
   title: string
   lines: string[]
-  action?: Pick<RouteLocationNamedRaw, 'params' | 'state'> & { label: string; name: string }
+  action?: Pick<RouteLocationNamedRaw, 'params' | 'query' | 'state'> & { label: string; name: string }
 }
 
 type Sales = NonNullable<Cmv['sales']>
@@ -52,6 +52,26 @@ function excludedAlert(excluded: SelectedPeriod['excluded']): PeriodAlert {
 
 type SalesText = Pick<PeriodAlert, 'title' | 'lines' | 'action'>
 
+const MAX_STRETCHES = 3
+
+/** Which days lack sales; the button opens the posting already with the first stretch of them. */
+function missingText({ missing_days: stretches, missing_days_count: count }: Sales): SalesText {
+  const title = `Faltam vendas de ${plural(count, 'dia', 'dias')}`
+  const lines = ['O CMV % e o gasto acima do previsto aparecem quando todas forem lançadas.']
+  const [first] = stretches
+  if (!first) return { title, lines, action: { label: 'Lançar vendas', name: ROUTES.newPosting } }
+
+  const nameOf = ({ start, end }: typeof first): string => (start === end ? shortDate(start) : dayRange(start, end))
+  const names = stretches.slice(0, MAX_STRETCHES).map(nameOf)
+  const more = stretches.length - MAX_STRETCHES
+  const label = stretches.length > 1 ? nameOf(first) : count === 1 ? 'este dia' : 'estes dias'
+  return {
+    title: `${title}: ${joined(more > 0 ? [...names, `mais ${plural(more, 'período', 'períodos')}`] : names)}`,
+    lines,
+    action: { label: `Lançar ${label}`, name: ROUTES.newPosting, query: { de: first.start, ate: first.end } },
+  }
+}
+
 function crossingText(postings: Posting[], { start_day: start, end_day: end }: SelectedPeriod): SalesText {
   const [first] = postings as [Posting]
   const action = openPosting(first)
@@ -76,11 +96,7 @@ function crossingText(postings: Posting[], { start_day: start, end_day: end }: S
 function salesText(sales: Sales, selected: SelectedPeriod): SalesText | null {
   switch (sales.reasons[0]) {
     case 'missing_days':
-      return {
-        title: `Faltam vendas de ${plural(sales.missing_days_count, 'dia', 'dias')}`,
-        lines: ['O CMV % e o gasto acima do previsto aparecem quando todas forem lançadas.'],
-        action: { label: 'Lançar vendas', name: ROUTES.newPosting },
-      }
+      return missingText(sales)
     case 'crossing_posting':
       return sales.crossing_postings.length > 0 ? crossingText(sales.crossing_postings, selected) : null
     case 'sales_day_unconfirmed': {

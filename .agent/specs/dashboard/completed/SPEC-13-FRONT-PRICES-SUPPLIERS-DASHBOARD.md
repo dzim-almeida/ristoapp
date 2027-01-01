@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** item 2: com um insumo só e mais de um fornecedor acima do menor preço, a frase da §5.3 é "Mais de um fornecedor cobrou acima do menor preço em Muçarela: R$ 36,00/kg, de Distribuidora Norte.", porque o valor do título é de todos eles.
 
+> **Revisão 3 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** item 3: sem linhas, "Nenhuma diferença de preço para mostrar. Só entram insumos comprados antes e agora, por preços diferentes.", no cartão e na lista. O texto anterior era falso sem compra anterior.
+
 ---
 
 ## 1. Objetivo

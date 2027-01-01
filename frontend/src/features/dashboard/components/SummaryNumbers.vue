@@ -20,7 +20,22 @@ const CARDS = [
 ] as const
 
 // A number that does not exist leaves, instead of a dash (D2)
-const cards = computed(() => CARDS.filter(({ field }) => !summary || summary[field] !== null))
+const cards = computed(() =>
+  CARDS.filter(({ field }) => !summary || summary[field] !== null).map((card) => ({ ...card, value: summary ? wholeMoney(summary[card.field]) : '' })),
+)
+
+/** "R$ 214.403": the longest amount that fits beside three others on a tablet. */
+const TABLET_CHARS = 10
+// Where the numbers go to one row; before it, two by two. In full, for Tailwind to find them
+const ROWS = {
+  phone: 'sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none',
+  tablet: 'md:auto-cols-fr md:grid-flow-col md:grid-cols-none',
+  computer: 'lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none',
+}
+const row = computed(() => {
+  if (cards.value.length < CARDS.length) return ROWS.phone
+  return cards.value.some(({ value }) => value.length > TABLET_CHARS) ? ROWS.computer : ROWS.tablet
+})
 </script>
 
 <template>
@@ -30,13 +45,14 @@ const cards = computed(() => CARDS.filter(({ field }) => !summary || summary[fie
       data-part="summary"
       aria-label="Números do período"
       :class="[
-        'grid grid-cols-2 gap-3 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none lg:gap-4',
+        'grid grid-cols-2 gap-3 lg:gap-4',
+        row,
         cards.length === 4 && 'lg:@max-4xl:auto-cols-auto lg:@max-4xl:grid-flow-row lg:@max-4xl:grid-cols-2',
       ]"
     >
-      <li v-for="{ field, label, icon, tone } in cards" :key="field" class="min-w-0">
+      <li v-for="{ field, label, icon, tone, value } in cards" :key="field" class="min-w-0">
         <!-- Four in a row on a tablet: 14 px at the sides, or "Perdas registradas" is cut -->
-        <BaseStatCard class="sm:max-lg:px-3.5" size="lg" fit :label="label" :icon="icon" :tone="tone" :loading="!summary" :value="summary ? wholeMoney(summary[field]) : ''" />
+        <BaseStatCard class="sm:max-lg:px-3.5" size="lg" fit :label="label" :icon="icon" :tone="tone" :loading="!summary" :value="value" />
       </li>
     </ul>
   </div>

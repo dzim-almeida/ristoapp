@@ -7,6 +7,7 @@ import { CHART_COLORS, ROUTES } from '../../constants'
 import type { ItemRow } from '../../types'
 import { groupColor, groupName, percent, wholeMoney } from '../../utils'
 import FlowNote from './FlowNote.vue'
+import { GUTTERS, NAME_BOX } from './gutters'
 import ListTable from './ListTable.vue'
 import RowCard from './RowCard.vue'
 import RowName from './RowName.vue'
@@ -14,14 +15,14 @@ import RowName from './RowName.vue'
 defineProps<{ rows: ItemRow[]; state: ListPageState; sort: string }>()
 
 const COLUMNS: TableColumn[] = [
-  { key: 'name', label: 'Insumo' },
+  { key: 'name', label: 'Insumo', class: GUTTERS.first },
   // On a tablet the group goes under the name, for the CMV not to need scrolling
-  { key: 'group', label: 'Grupo', class: 'hidden @4xl:table-cell' },
-  { key: 'opening_value', label: 'Estoque inicial', align: 'end' },
-  { key: 'purchases_value', label: 'Compras', align: 'end' },
-  { key: 'closing_value', label: 'Estoque final', align: 'end' },
-  { key: 'cmv', label: 'CMV', align: 'end' },
-  { key: 'cmv_percent', label: '% do CMV', align: 'end' },
+  { key: 'group', label: 'Grupo', class: `${GUTTERS.inner} hidden @4xl:table-cell` },
+  { key: 'opening_value', label: 'Estoque inicial', align: 'end', class: GUTTERS.inner },
+  { key: 'purchases_value', label: 'Compras', align: 'end', class: GUTTERS.inner },
+  { key: 'closing_value', label: 'Estoque final', align: 'end', class: GUTTERS.inner },
+  { key: 'cmv', label: 'CMV', align: 'end', class: GUTTERS.inner },
+  { key: 'cmv_percent', label: '% do CMV', align: 'end', class: GUTTERS.last },
 ]
 
 const target = useRouteTarget()
@@ -40,14 +41,14 @@ const lines = (row: ItemRow) => [
 <template>
   <ListTable :columns="COLUMNS" :rows="rows" :row-key="(row: ItemRow) => row.item.id" caption="Insumos do período" :state="state" :sort="sort">
     <template #cell-name="{ row }">
-      <div class="max-w-64 min-w-36">
+      <div :class="NAME_BOX">
         <RowName :name="row.item.name" :to="linkOf(row)" />
         <span class="mt-0.5 block truncate text-xs leading-4 text-text-muted @4xl:hidden">{{ groupName(row.group) }}</span>
         <FlowNote :flow="row" :kind="row.group.kind" />
       </div>
     </template>
     <template #cell-group="{ row }">
-      <span class="flex max-w-40 items-center gap-2 text-text-body">
+      <span class="flex max-w-36 items-center gap-2 text-text-body @6xl:max-w-40">
         <span aria-hidden="true" :class="['size-2.5 shrink-0 rounded-[3px]', CHART_COLORS[groupColor(row.group)].bg]" />
         <span class="truncate" :title="groupName(row.group)">{{ groupName(row.group) }}</span>
       </span>

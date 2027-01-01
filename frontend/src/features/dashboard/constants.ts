@@ -84,6 +84,9 @@ export const HEALTH_COLORS = { profitable: 'fill-chart-forest', balanced: 'fill-
 
 export const UNIT_LABELS: Record<Unit, string> = { kg: 'kg', g: 'g', l: 'L', ml: 'ml', un: 'un' }
 
+/** True both when the prices are the same and when nothing was bought before to compare with. */
+export const NO_PRICES = 'Nenhuma diferença de preço para mostrar. Só entram insumos comprados antes e agora, por preços diferentes.'
+
 // --- Destinations, by the name of the route (Dashboard 07 §6.3) ------------------------------------
 
 export const ROUTES = {

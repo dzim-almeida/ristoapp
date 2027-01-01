@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-12-31, fechamento do lote na Dashboard 15, decisão da coordenação: seguir o Figma):** **(1)** espaço entre seções de 22 px no computador e no celular e 28 px no tablet; **(2)** título da página de 24/32 no celular; **(3)** §8: o mapa fica embaixo do total, na largura toda (230 px de altura no celular, 260 no tablet, 16 px até a lista), e só vai para o lado da lista quando o cartão tem 896 px ou mais. A medida é a do cartão, e não a da janela: com 1024 px de tela e o menu aberto sobram 704 px, onde os nomes dos grupos não caberiam ao lado; **(4)** §8.1: o texto grande do bloco começa em 170×100, e não 180×96 ("Secos" e "Hortifrúti" do frame 12); **(5)** com esses mesmos 704 px, os quatro números ficam dois a dois, porque o ícone cortava os rótulos ("CMV DO PER…"); com três números, seguem numa linha.
 
+> **Revisão 3 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** item 1: o aviso diz os dias, "Faltam vendas de 4 dias: 10/11 a 13/11" (até 3 trechos e "e mais N períodos"), e o botão abre Lançar vendas já com eles (`de` e `ate`): "Lançar estes dias", "Lançar este dia" ou, com vários trechos, "Lançar 10/11 a 13/11", o primeiro. Item 5: abaixo de 768 px, os quatro números ficam dois a dois; com valor de sete dígitos ou mais, até 1024 px.
+
 ---
 
 ## 1. Objetivo

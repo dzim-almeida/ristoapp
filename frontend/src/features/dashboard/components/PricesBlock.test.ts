@@ -53,7 +53,7 @@ describe('PricesBlock', () => {
     // case 07
     const wrapper = show({ ...FIVE_PRICES, rows: [], total_items: 0 })
 
-    expect(wrapper.text()).toContain('Nenhum insumo mudou de preço no período.')
+    expect(wrapper.text()).toContain('Nenhuma diferença de preço para mostrar. Só entram insumos comprados antes e agora, por preços diferentes.')
     expect(wrapper.find('footer').exists()).toBe(false)
   })
 

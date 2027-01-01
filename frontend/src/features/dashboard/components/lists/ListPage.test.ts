@@ -80,7 +80,7 @@ describe('ListPage', () => {
     service.getPrices.mockResolvedValue(NONE)
     const { wrapper, button } = await openList(PricesListView, PATH)
 
-    expect(wrapper.text()).toContain('Nenhum insumo mudou de preço no período.')
+    expect(wrapper.text()).toContain('Nenhuma diferença de preço para mostrar. Só entram insumos comprados antes e agora, por preços diferentes.')
     expect(button('Limpar filtros')).toBeUndefined()
   })
 
