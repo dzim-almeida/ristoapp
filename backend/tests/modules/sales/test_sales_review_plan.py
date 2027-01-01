@@ -48,11 +48,11 @@ async def test_summed_per_item(db_session, ctx, kitchen, link_recipe):
     assert needs(plan, kitchen) == {"farinha": Decimal(8700), "queijo": Decimal(5800), "molho": Decimal(2320)}
 
 
-async def test_divided_by_the_yield(db_session, ctx, kitchen):
-    """Case 04."""
+async def test_the_old_yield_of_a_dish_is_out_of_the_math(db_session, ctx, kitchen):
+    """Case 04, revised by Sales 24 §6.3: one sold is one portion, whatever the yield_base."""
     plan = await plan_of(db_session, ctx, manual_body(recipe_line(kitchen["old"], "3")))
 
-    assert needs(plan, kitchen) == {"farinha": Decimal(900)}
+    assert needs(plan, kitchen) == {"farinha": Decimal(1800)}
 
 
 async def test_a_resale_item_is_one_to_one(db_session, ctx, kitchen):

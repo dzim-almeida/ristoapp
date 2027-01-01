@@ -30,7 +30,7 @@ Uma função só responde o que as vendas dizem sobre várias janelas de dias de
 
 **Fora do escopo**
 - Janela pelo dia confirmado, CMV %, composição e troca de unidade: Stock-Count 60.
-- Religar a leitura: [Stock-Count 62](../../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md).
+- Religar a leitura: [Stock-Count 62](../../stock-count/completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md).
 
 ## 3. Arquivos afetados
 

@@ -435,6 +435,18 @@ async def lines_of_postings(
     return list((await session.execute(stmt)).tuples().all())
 
 
+async def products_of_postings(
+    session: AsyncSession, *, company_id: uuid.UUID, posting_ids: list[uuid.UUID]
+) -> list[SalePostingProduct]:
+    """The products of the postings, with what each one recorded (Sales 44)."""
+    if not posting_ids:
+        return []
+    stmt = select(SalePostingProduct).where(
+        SalePostingProduct.company_id == company_id, SalePostingProduct.posting_id.in_(posting_ids)
+    )
+    return list(await session.scalars(stmt))
+
+
 # --- status and settings (Sales 09) -------------------------------------------------------------
 
 

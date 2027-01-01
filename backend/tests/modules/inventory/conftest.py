@@ -125,12 +125,15 @@ def make_category(db_session, admin_a, admin_b, company_a):
 async def insert_group(
     session: AsyncSession, company: Company, created_by, *, name: str, is_system: bool = False
 ) -> InventoryGroup:
+    """A common group takes the smallest free color position; the system one has none (Inventory 66)."""
+    used = set(await session.scalars(select(InventoryGroup.color_position).where(InventoryGroup.company_id == company.id)))
     group = InventoryGroup(
         company_id=company.id,
         created_by=created_by,
         name=name,
         normalized_name=normalize_name(name),
         is_system=is_system,
+        color_position=None if is_system else next(n for n in range(1, len(used) + 2) if n not in used),
     )
     session.add(group)
     await session.flush()

@@ -137,6 +137,9 @@ class ItemGroupRef:
 
     id: uuid.UUID
     name: str
+    color_position: int | None  # None only for the system group (Preparos); without a default on purpose
+    counts_in_cmv: bool  # the mark of now, not the one of an older count (Inventory 72)
+    is_system: bool  # the group of the semi-prepared items
 
 
 async def get_item_groups(
@@ -145,7 +148,10 @@ async def get_item_groups(
     """The item group of each item of the company (Stock-Count 38: a complete count is divided by them).
     Reads only; ids of another company or unknown ones are absent."""
     rows = await repository.get_item_group_refs(session, company_id=ctx.company_id, item_ids=list(set(item_ids)))
-    return {item_id: ItemGroupRef(id=group_id, name=name) for item_id, (group_id, name) in rows.items()}
+    return {
+        item_id: ItemGroupRef(group_id, name, color_position, counts_in_cmv, is_system)
+        for item_id, (group_id, name, color_position, counts_in_cmv, is_system) in rows.items()
+    }
 
 
 async def get_group_refs(
@@ -155,7 +161,10 @@ async def get_group_refs(
     by item group refuses an unknown one). Reads only; another company's or unknown ids are absent.
     The system group (Preparos) is a group like the others."""
     rows = await repository.get_group_refs(session, company_id=ctx.company_id, group_ids=list(set(group_ids)))
-    return {group_id: ItemGroupRef(id=group_id, name=name) for group_id, name in rows.items()}
+    return {
+        group_id: ItemGroupRef(group_id, name, color_position, counts_in_cmv, is_system)
+        for group_id, (name, color_position, counts_in_cmv, is_system) in rows.items()
+    }
 
 
 async def list_countable_item_ids_of_groups(
@@ -311,7 +320,8 @@ class DatedReversal:
     actor_name: str
 
 
-def _checked_breaks(breaks: Sequence[datetime]) -> list[datetime]:
+def checked_breaks(breaks: Sequence[datetime]) -> list[datetime]:
+    """Dates that cut the ledger into segments: at least one, with time zone, in increasing order."""
     if not breaks:
         raise InventoryContractError("the cycle reads need at least one closing")
     if any(moment.tzinfo is None for moment in breaks):
@@ -332,7 +342,7 @@ async def get_cycle_ledger_totals(
     """Every line of the company up to the last break, by segment, item and type. A line at a break
     belongs to the segment the break closes. entries_until: for each item given, only the lines with
     entry_number up to it (the ledger as a validation saw it, Q2A); other items as they are. One query."""
-    checked = _checked_breaks(breaks)
+    checked = checked_breaks(breaks)
     rows = await repository.cycle_ledger_totals(
         session,
         company_id=ctx.company_id,

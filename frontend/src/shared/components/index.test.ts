@@ -50,6 +50,8 @@ const noRootElement: Record<string, string> = {
   // reka-ui renders only the trigger from the slot and the teleported content:
   // positioning classes go on the trigger itself (UI-02 §10.1)
   BaseDropdownMenu: 'renders the trigger slot and teleported content',
+  // Like the menu: only the trigger from the slot and the teleported panel (UI 22)
+  BasePopover: 'renders the trigger slot and teleported content',
   // The tooltip is teleported; the provider only gives context (UI-03 §10.4)
   BaseTooltip: 'renders its trigger slot and teleported content',
   BaseTooltipProvider: 'renders only its slot',
@@ -82,14 +84,14 @@ const allNames = Object.keys(components) as (keyof typeof components)[]
 const names = allNames.filter((name) => !(name in noRootElement) && !menuParts.includes(name))
 
 describe('shared/components', () => {
-  it('exports the 56 base components', () => {
+  it('exports the 57 base components', () => {
     // case 38 of UI-04 (36), case 33 of UI-05 (BaseTextarea, BaseDecimalInput, BaseSegmentedControl)
     // UI-08 (BaseQrScanner, BaseLotCodeInput), UI-09 (BaseQrCode, BaseLabel) UI 11 (PinInput, PinPad) and UI 12 (OperatorStrip, OperatorGrid) and Operational 10 (OperatorStep, moved from production)
     // UI 14 (the outdated balance notice, removed by Sales 43: the sales no longer change the balance)
     // UI 15 (BaseFilterBar, BaseTableFooter), UI 17 (BaseProgress, BaseChipGroup)
     // Import (ImportFileUpload, moved from inventory so movements can use it too)
-    // UI 18 (BaseActionBar)
-    expect(allNames).toHaveLength(56)
+    // UI 18 (BaseActionBar), UI 22 (BasePopover)
+    expect(allNames).toHaveLength(57)
   })
 
   // A single root element is what lets screens pass positioning classes (UI-01 R7).

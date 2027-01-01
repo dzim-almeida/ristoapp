@@ -2,6 +2,8 @@
 import type { Component } from 'vue'
 
 export type IconTileTone = 'brand' | 'neutral' | 'violet' | 'amber' | 'success'
+/** The indicators also take info; the option cards, which paint a whole card by tone, do not (UI 22). */
+export type IndicatorTone = IconTileTone | 'info'
 export type IconTileSize = 'sm' | 'md'
 /** outline: today's tile, with a border; soft and solid: the Movements Figma (UI-07 §6.3). */
 export type IconTileLook = 'outline' | 'soft' | 'solid'
@@ -9,14 +11,14 @@ export type IconTileLook = 'outline' | 'soft' | 'solid'
 withDefaults(
   defineProps<{
     icon: Component
-    tone?: IconTileTone
+    tone?: IndicatorTone
     size?: IconTileSize
     look?: IconTileLook
   }>(),
   { tone: 'brand', size: 'md', look: 'outline' },
 )
 
-const tones: Record<IconTileLook, Record<IconTileTone, string>> = {
+const tones: Record<IconTileLook, Record<IndicatorTone, string>> = {
   outline: {
     brand: 'border-primary-soft-border bg-primary-soft text-primary',
     neutral: 'border-border bg-surface text-text',
@@ -24,6 +26,7 @@ const tones: Record<IconTileLook, Record<IconTileTone, string>> = {
     violet: 'border-violet-border bg-violet-soft text-violet',
     amber: 'border-amber-border bg-amber-soft text-amber',
     success: 'border-success-border bg-success-soft text-success',
+    info: 'border-info-border bg-info-soft text-info',
   },
   // Indicators and type cards of Movements (Figma 317:1263, 317:1016): no border
   soft: {
@@ -33,6 +36,8 @@ const tones: Record<IconTileLook, Record<IconTileTone, string>> = {
     amber: 'bg-amber-soft text-amber',
     // Decorative icon: the meaning is in the title next to it
     success: 'bg-success-soft text-success',
+    // "Compras recebidas" of the dashboard (Figma 2234:4067): on the neutral tile
+    info: 'bg-surface-subtle text-info',
   },
   // The chosen type card (Figma 317:1016, 317:442)
   solid: {
@@ -41,6 +46,7 @@ const tones: Record<IconTileLook, Record<IconTileTone, string>> = {
     violet: 'bg-violet text-white',
     amber: 'bg-amber text-white',
     success: 'bg-success text-white',
+    info: 'bg-info text-white',
   },
 }
 

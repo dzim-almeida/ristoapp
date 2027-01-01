@@ -14,6 +14,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.stock_count.database.model import (
     StockCountExecution,
+    StockCountExecutionGroup,
+    StockCountExecutionGroupItem,
     StockCountItem,
     StockCountLabel,
     StockCountRound,
@@ -200,6 +202,43 @@ async def closing_item_ids(
     for closing_id, item_id in (await session.execute(stmt)).all():
         result.setdefault(closing_id, set()).add(item_id)
     return result
+
+
+async def closing_item_groups(
+    session: AsyncSession, *, company_id: uuid.UUID, closing_ids: Collection[uuid.UUID]
+) -> list[tuple[uuid.UUID, uuid.UUID, uuid.UUID | None, str | None]]:
+    """(closing, item it required, item group it froze, its name then), measured or not (Stock-Count 73).
+    Without a group: a closing divided by the old count groups. An item is in one item group at most."""
+    if not closing_ids:
+        return []
+    frozen = (
+        select(
+            StockCountExecutionGroupItem.count_item_id,
+            StockCountExecutionGroup.inventory_group_id,
+            StockCountExecutionGroup.group_name,
+        )
+        .join(StockCountExecutionGroup, StockCountExecutionGroup.id == StockCountExecutionGroupItem.execution_group_id)
+        .where(
+            StockCountExecutionGroup.company_id == company_id,
+            StockCountExecutionGroup.execution_id.in_(list(closing_ids)),
+            StockCountExecutionGroup.inventory_group_id.is_not(None),
+        )
+        .subquery()
+    )
+    stmt = (
+        select(
+            StockCountClosingItem.closing_execution_id,
+            StockCountClosingItem.item_id,
+            frozen.c.inventory_group_id,
+            frozen.c.group_name,
+        )
+        .outerjoin(frozen, frozen.c.count_item_id == StockCountClosingItem.count_item_id)
+        .where(
+            StockCountClosingItem.company_id == company_id,
+            StockCountClosingItem.closing_execution_id.in_(list(closing_ids)),
+        )
+    )
+    return list((await session.execute(stmt)).tuples())
 
 
 async def closing_markers(

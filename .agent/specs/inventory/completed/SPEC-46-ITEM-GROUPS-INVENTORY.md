@@ -18,6 +18,8 @@
 
 > **Revisão de 2026-12-30, [Inventory 70](./SPEC-70-PREPARO-NAMING-INVENTORY.md) ([ADR-005](../../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md)):** o grupo de sistema passa de "Produção" a **"Preparos"**, no banco; os dois nomes ficam reservados. A regra do grupo não muda.
 
+> **Revisão 5 (2026-12-27) — posição da cor ([Inventory 66](./SPEC-66-GROUP-COLOR-POSITION-INVENTORY.md)):** o grupo comum nasce com `color_position`, a menor posição livre da empresa na paleta. O grupo de sistema fica com nulo. As respostas da API não mudam.
+
 ---
 
 ## 1. Objetivo

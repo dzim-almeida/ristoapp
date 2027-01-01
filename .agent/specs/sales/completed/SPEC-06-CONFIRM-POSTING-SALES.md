@@ -13,6 +13,8 @@
 > **Revisão 5 (2026-12-30):** o corpo aceita `overlap_confirmations`, os lançamentos com dias em comum que o admin declarou serem vendas diferentes ([Sales 27](./SPEC-27-OVERLAP-CONFIRMATION-SALES.md) §6.4).
 >
 > **Revisão 4 (2026-12-30):** a confirmação pega a trava de dias da empresa antes do contador e desfaz, na mesma transação, as marcações de dia sem vendas que o período cobre ([Sales 26](./SPEC-26-CLOSED-DAYS-SALES.md) §6.4).
+
+> **Revisão 6 (2026-12-27, junta em 2026-12-31), [Sales 23](./SPEC-23-DISH-COST-ON-SALE-SALES.md):** a confirmação grava também, em cada produto, o custo de uma unidade, o preço do cardápio (só ficha) e `missing_cost`. A resposta não muda.
 >
 > **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** confirmar não baixa o estoque; as linhas guardam só o esperado e o valor pelo custo médio do momento ([Sales 20](./SPEC-20-ANALYTIC-SALES-SALES.md)). O texto abaixo é o contrato original.
 >

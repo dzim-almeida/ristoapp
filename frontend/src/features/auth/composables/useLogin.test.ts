@@ -39,7 +39,7 @@ async function setup(initialPath = '/login') {
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', name: 'painel', component: { template: '<div />' } },
+      { path: '/', name: 'inicio', component: { template: '<div />' } },
       { path: '/login', name: 'login', component: { template: '<div />' } },
       { path: '/cadastro', name: 'register', component: { template: '<div />' } },
       { path: '/estoque', component: { template: '<div />' } },
@@ -79,7 +79,7 @@ describe('useLogin', () => {
     await expect(submit(values)).resolves.toBeNull()
 
     expect(useAuthStore().accessToken).toBe('access-1')
-    expect(replace).toHaveBeenCalledWith({ name: 'painel' })
+    expect(replace).toHaveBeenCalledWith({ name: 'inicio' })
   })
 
   it('follows a valid redirect', async () => {
@@ -101,7 +101,7 @@ describe('useLogin', () => {
 
     await submit(values)
 
-    expect(replace).toHaveBeenCalledWith({ name: 'painel' })
+    expect(replace).toHaveBeenCalledWith({ name: 'inicio' })
   })
 
   it('sends the API payload with a trimmed e-mail', async () => {
@@ -212,7 +212,7 @@ describe('useLogin', () => {
       await submit(values)
 
       expect(useAuthStore().isAuthenticated).toBe(true)
-      expect(replace).toHaveBeenCalledWith({ name: 'painel' })
+      expect(replace).toHaveBeenCalledWith({ name: 'inicio' })
     })
 
     it('starts the step without a session and goes to the password screen', async () => {

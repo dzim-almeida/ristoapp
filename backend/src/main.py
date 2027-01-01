@@ -9,6 +9,7 @@ from src.core.health import router as health_router
 from src.core.logging import setup_logging
 from src.core.schemas import ErrorResponse
 from src.modules.auth.router import router as auth_router
+from src.modules.dashboard.router import router as dashboard_router
 from src.modules.inventory.routers.categories import router as inventory_categories_router
 from src.modules.inventory.routers.groups import router as inventory_groups_router
 from src.modules.inventory.routers.conservation_modes import router as inventory_conservation_modes_router
@@ -57,6 +58,7 @@ NO_STORE_PREFIXES = (
     "/api/v1/sales",
     "/api/v1/stock-count",
     "/api/v1/purchasing",
+    "/api/v1/dashboard",
 )
 
 
@@ -138,6 +140,7 @@ def create_app() -> FastAPI:
     app.include_router(purchasing_purchases_router)
     app.include_router(purchasing_purchase_lists_router)
     app.include_router(purchasing_receipts_router)
+    app.include_router(dashboard_router)
 
     return app
 

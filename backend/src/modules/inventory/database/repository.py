@@ -3,7 +3,7 @@ and none of them commits: the transaction belongs to the use case."""
 
 import re
 import uuid
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -254,6 +254,14 @@ async def count_groups(session: AsyncSession, *, company_id: uuid.UUID) -> int:
     """Every group of the company, the system one included."""
     stmt = select(func.count()).select_from(InventoryGroup).where(InventoryGroup.company_id == company_id)
     return await session.scalar(stmt) or 0
+
+
+async def group_color_positions(session: AsyncSession, *, company_id: uuid.UUID) -> list[int]:
+    """The places of the palette the groups of the company have (Inventory 66); the system one has none."""
+    stmt = select(InventoryGroup.color_position).where(
+        InventoryGroup.company_id == company_id, InventoryGroup.color_position.is_not(None)
+    )
+    return list(await session.scalars(stmt))
 
 
 async def get_group(
@@ -819,30 +827,36 @@ async def list_countable_item_ids(
     return list(await session.scalars(stmt))
 
 
+# What ItemGroupRef holds besides the id
+_GROUP_REF = (InventoryGroup.name, InventoryGroup.color_position, InventoryGroup.counts_in_cmv, InventoryGroup.is_system)
+
+
 async def get_group_refs(
     session: AsyncSession, *, company_id: uuid.UUID, group_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, str]:
-    """{group: name} of the company's groups among the given ids; another company's or unknown ids are absent."""
+) -> dict[uuid.UUID, tuple[str, int | None, bool, bool]]:
+    """{group: (name, color position, counts in the CMV, system group)} of the company's groups among the given ids; another company's
+    or unknown ids are absent."""
     if not group_ids:
         return {}
-    stmt = select(InventoryGroup.id, InventoryGroup.name).where(
+    stmt = select(InventoryGroup.id, *_GROUP_REF).where(
         InventoryGroup.company_id == company_id, InventoryGroup.id.in_(group_ids)
     )
-    return {group_id: name for group_id, name in (await session.execute(stmt)).all()}
+    return {group_id: tuple(ref) for group_id, *ref in (await session.execute(stmt)).all()}
 
 
 async def get_item_group_refs(
     session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, tuple[uuid.UUID, str]]:
-    """{item: (group id, group name)} of the company's items; the ones of another company are absent."""
+) -> dict[uuid.UUID, tuple[uuid.UUID, str, int | None, bool, bool]]:
+    """{item: (group id, group name, color position, counts in the CMV, system group)} of the company's items; the ones of another
+    company are absent."""
     if not item_ids:
         return {}
     stmt = (
-        select(InventoryItem.id, InventoryGroup.id, InventoryGroup.name)
+        select(InventoryItem.id, InventoryGroup.id, *_GROUP_REF)
         .join(InventoryGroup, and_(InventoryGroup.id == InventoryItem.group_id, InventoryGroup.company_id == company_id))
         .where(InventoryItem.company_id == company_id, InventoryItem.id.in_(item_ids))
     )
-    return {item_id: (group_id, name) for item_id, group_id, name in (await session.execute(stmt)).all()}
+    return {item_id: tuple(ref) for item_id, *ref in (await session.execute(stmt)).all()}
 
 
 async def has_cmv_group(session: AsyncSession, *, company_id: uuid.UUID) -> bool:
@@ -1153,6 +1167,14 @@ async def ledger_totals(
     return [tuple(row) for row in (await session.execute(stmt)).all()]
 
 
+def _segment_of(breaks: list[datetime]):
+    """How many breaks come before the line: a line at a break closes its segment."""
+    return case(
+        *((StockMovement.effective_at <= moment, index) for index, moment in enumerate(breaks)),
+        else_=len(breaks),
+    )
+
+
 async def cycle_ledger_totals(
     session: AsyncSession,
     *,
@@ -1167,10 +1189,7 @@ async def cycle_ledger_totals(
     only count the lines with entry_number up to their limit."""
     original = aliased(StockMovement)
     kind = func.coalesce(original.movement_type, StockMovement.movement_type)
-    segment = case(
-        *((StockMovement.effective_at <= moment, index) for index, moment in enumerate(breaks)),
-        else_=len(breaks),
-    )
+    segment = _segment_of(breaks)
     stmt = (
         select(segment, StockMovement.item_id, kind, func.coalesce(func.sum(StockMovement.total_value), 0))
         .outerjoin(original, original.id == StockMovement.reversal_of_id)
@@ -1186,6 +1205,45 @@ async def cycle_ledger_totals(
         ]
         stmt = stmt.where(or_(*limited, StockMovement.item_id.not_in(list(entries_until))))
     return [tuple(row) for row in (await session.execute(stmt)).all()]
+
+
+async def loss_totals(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    breaks: list[datetime],
+    expired_reason: str,
+    count_labels: Mapping[str, str],
+    expired: str,
+    unknown: str,
+) -> list[tuple[int, uuid.UUID, str, Decimal]]:
+    """(segment, item, cause, R$ lost) of the `waste` lines and their reversals up to the last break
+    (Inventory 71 §6). The cause is read on the original line: the declared one, the fixed reason of an
+    expired lot, or the label a count writes before the text. One query: a line has one declared loss at most."""
+    original = aliased(StockMovement)
+    is_reversal = original.id.is_not(None)
+    reason = case((is_reversal, original.reason), else_=StockMovement.reason)
+    origin = case((is_reversal, original.origin), else_=StockMovement.origin)
+    label = func.split_part(reason, ": ", 1)
+    cause = case(
+        (StockDeclaredLoss.cause.is_not(None), StockDeclaredLoss.cause),
+        (reason == expired_reason, expired),
+        *((and_(origin == StockOrigin.STOCK_COUNT, label == text), code) for text, code in count_labels.items()),
+        else_=unknown,
+    )
+    segment = _segment_of(breaks)
+    stmt = (
+        select(segment, StockMovement.item_id, cause, func.coalesce(-func.sum(StockMovement.total_value), 0))
+        .outerjoin(original, original.id == StockMovement.reversal_of_id)
+        .outerjoin(StockDeclaredLoss, StockDeclaredLoss.movement_id == func.coalesce(original.id, StockMovement.id))
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.effective_at <= breaks[-1],
+            func.coalesce(original.movement_type, StockMovement.movement_type) == MovementType.WASTE,
+        )
+        .group_by(segment, StockMovement.item_id, cause)
+    )
+    return list((await session.execute(stmt)).tuples())
 
 
 async def dated_reversals(
@@ -2339,3 +2397,124 @@ async def last_purchases(
     return [
         LastPurchaseRow(item_id, cost, at, quantity, suppliers.get(item_id)) for item_id, cost, at, _, quantity in latest
     ]
+
+
+@dataclass(frozen=True, slots=True)
+class PurchaseTotalRow:
+    segment: int
+    item_id: uuid.UUID
+    supplier_id: uuid.UUID | None
+    received_value: Decimal
+    priced_value: Decimal
+    priced_quantity: Decimal  # base units
+    purchases: int  # the Entradas behind priced_*
+
+
+async def purchase_totals(
+    session: AsyncSession, *, company_id: uuid.UUID, breaks: list[datetime]
+) -> list[PurchaseTotalRow]:
+    """The Entradas and their reversals up to the last break, by segment, item and supplier (Inventory 67
+    §6.1). A reversal counts in the segment of its own date, with the supplier of its original (it has
+    none). An Entrada reversed at any time gives no price. One query."""
+    original, reversal = aliased(StockMovement), aliased(StockMovement)
+    segment = _segment_of(breaks)
+    supplier = func.coalesce(original.supplier_id, StockMovement.supplier_id)
+    never_reversed = and_(StockMovement.movement_type == MovementType.PURCHASE, reversal.id.is_(None))
+    stmt = (
+        select(
+            segment,
+            StockMovement.item_id,
+            supplier,
+            func.coalesce(func.sum(StockMovement.total_value), 0),
+            func.coalesce(func.sum(StockMovement.total_value).filter(never_reversed), 0),
+            func.coalesce(func.sum(StockMovement.quantity).filter(never_reversed), 0),
+            func.count().filter(never_reversed),
+        )
+        .outerjoin(original, original.id == StockMovement.reversal_of_id)
+        .outerjoin(reversal, reversal.reversal_of_id == StockMovement.id)  # one at most: no line repeats
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.effective_at <= breaks[-1],
+            func.coalesce(original.movement_type, StockMovement.movement_type) == MovementType.PURCHASE,
+        )
+        .group_by(segment, StockMovement.item_id, supplier)
+    )
+    return [PurchaseTotalRow(*row) for row in (await session.execute(stmt)).tuples()]
+
+
+@dataclass(frozen=True, slots=True)
+class RecentPurchaseRow:
+    item_id: uuid.UUID
+    unit_cost: Decimal
+    quantity: Decimal  # base units
+    received_at: datetime
+    entry_number: int
+
+
+async def recent_purchases(
+    session: AsyncSession, *, company_id: uuid.UUID, per_item: int
+) -> list[RecentPurchaseRow]:
+    """The `per_item` latest Entradas never reversed of each item ever bought, by the date of the fact and
+    then by the ledger (Inventory 72 §6). One query."""
+    reversal = aliased(StockMovement)
+    place = func.row_number().over(
+        partition_by=StockMovement.item_id, order_by=(StockMovement.effective_at.desc(), StockMovement.entry_number.desc())
+    )
+    ranked = (
+        select(
+            StockMovement.item_id, StockMovement.unit_cost, StockMovement.quantity, StockMovement.effective_at,
+            StockMovement.entry_number, place.label("place"),
+        )
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.movement_type == MovementType.PURCHASE,
+            ~exists().where(reversal.reversal_of_id == StockMovement.id),
+        )
+        .subquery()
+    )  # fmt: skip
+    columns = [ranked.c[name] for name in ("item_id", "unit_cost", "quantity", "effective_at", "entry_number")]
+    rows = await session.execute(select(*columns).where(ranked.c.place <= per_item))
+    return [RecentPurchaseRow(*row) for row in rows.tuples()]
+
+
+@dataclass(frozen=True, slots=True)
+class SupplierLastPurchaseRow:
+    item_id: uuid.UUID
+    supplier_id: uuid.UUID | None
+    unit_cost: Decimal
+    quantity: Decimal  # base units
+    received_at: datetime
+    entry_number: int
+
+
+async def supplier_last_purchases(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: Collection[uuid.UUID], until: datetime
+) -> list[SupplierLastPurchaseRow]:
+    """The latest Entrada never reversed of each item from each supplier, "without" included, by the date
+    of the fact up to `until` (Inventory 67 §6.2). One query."""
+    reversal = aliased(StockMovement)
+    stmt = (
+        select(
+            StockMovement.item_id,
+            StockMovement.supplier_id,
+            StockMovement.unit_cost,
+            StockMovement.quantity,
+            StockMovement.effective_at,
+            StockMovement.entry_number,
+        )
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.item_id.in_(list(item_ids)),
+            StockMovement.movement_type == MovementType.PURCHASE,
+            StockMovement.effective_at <= until,
+            ~exists().where(reversal.reversal_of_id == StockMovement.id),
+        )
+        .distinct(StockMovement.item_id, StockMovement.supplier_id)
+        .order_by(
+            StockMovement.item_id,
+            StockMovement.supplier_id,
+            StockMovement.effective_at.desc(),
+            StockMovement.entry_number.desc(),
+        )
+    )
+    return [SupplierLastPurchaseRow(*row) for row in (await session.execute(stmt)).tuples()]

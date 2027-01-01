@@ -17,7 +17,7 @@ import { HOME_ROUTE_NAME } from './navigation'
   >
     <template #actions>
       <RouterLink v-slot="{ navigate }" :to="{ name: HOME_ROUTE_NAME }" custom>
-        <BaseButton variant="secondary" :leading-icon="ArrowLeft" @click="navigate">Voltar ao Painel</BaseButton>
+        <BaseButton variant="secondary" :leading-icon="ArrowLeft" @click="navigate">Voltar ao início</BaseButton>
       </RouterLink>
     </template>
   </BaseEmptyState>

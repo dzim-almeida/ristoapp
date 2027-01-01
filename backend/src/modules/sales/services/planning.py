@@ -88,15 +88,16 @@ def compute_coverage(
 def _requirements(
     products: list[PlanProduct], recipes: dict[uuid.UUID, ProductionRecipe]
 ) -> list[ExpectedItem]:
-    """Decision 11: sold × gross_base ÷ yield_base for each recipe line; a resale item is 1 sold =
-    1 expected. Summed per item over the whole posting, never rounded here."""
+    """Decision 11: sold × gross_base ÷ portions for each recipe line; a resale item is 1 sold =
+    1 expected. Summed per item over the whole posting, never rounded here. One sold is one portion,
+    the division behind the cost the recipe shows; the yield of a dish is in no math (Sales 24)."""
     needs: dict[uuid.UUID, Decimal] = defaultdict(Decimal)
     for product in products:
         if product.target_kind == LinkTarget.RECIPE:
             assert product.recipe_id is not None
             recipe = recipes[product.recipe_id]
             for line in recipe.lines:
-                needs[line.item_id] += product.quantity * line.gross_base / recipe.yield_base
+                needs[line.item_id] += product.quantity * line.gross_base / recipe.portions
         elif product.target_kind == LinkTarget.RESALE_ITEM:
             assert product.item_id is not None
             needs[product.item_id] += product.quantity

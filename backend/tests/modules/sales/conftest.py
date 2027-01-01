@@ -154,7 +154,7 @@ def a_date(day: int) -> date:
 @pytest.fixture
 async def kitchen(make_item, with_cost, make_lot, make_recipe):
     """Pizza Grande (final dish, yield 1 un): Farinha 300 g, Queijo 200 g, Molho Base 80 ml;
-    1/2 Pizza Grande: 150 g, 100 g, 40 ml; Pizza antiga (yield_base 2): Farinha 600 g; Coca Lata
+    1/2 Pizza Grande: 150 g, 100 g, 40 ml; Pizza antiga (yield_base 2, which no math uses: Sales 24): Farinha 600 g; Coca Lata
     (resale, un). Farinha 6000 g at 0.010; Queijo 10000 g at 0.030; Molho Base 2000 ml expired
     (OP-2026-079) and 3000 ml valid (OP-2026-080); Coca 40 un at 4.00. Minimum 5000 / 30000."""
     farinha = await make_item(name="Farinha")

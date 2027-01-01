@@ -17,14 +17,15 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 | `components` (UI base e layout) | Implementado (UI-01 a UI-17) | `@/docs/components/` | `@/specs/components/` |
 | `nav` (rotas da área autenticada) | Implementado (NAV-01) | `@/docs/nav/` | `@/specs/nav/` |
 | `team` (gestão de equipe) | Implementado (Team 01–05; empresa única, ADR-001) | `@/docs/team/` | `@/specs/team/` |
-| `inventory` | Implementado (até Inventory 70; 66 e 67 na `feat/dashboard`; série dos grupos 46–49, [ADR-003](./docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md)) | `@/docs/inventory/` | `@/specs/inventory/` |
+| `inventory` | Implementado (até Inventory 70; série dos grupos 46–49, [ADR-003](./docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md)) | `@/docs/inventory/` | `@/specs/inventory/` |
 | `transactions` (motor de movimentações; código dentro do `inventory`) | Implementado (até Transactions 26) | `@/docs/transactions/` | `@/specs/transactions/` |
-| `tech-spec` (fichas técnicas; código no módulo `recipes`) | Implementado (até Tech-spec 38: grupos de categoria 20 e 21, importação 25 a 30, revisão das fichas 31 a 38; a 37 §6.7 espera a Sales 24, [relatório](./docs/tech-spec/RELATORIO-INTEGRACAO.md)) | `@/docs/tech-spec/` | `@/specs/tech-spec/` |
-| `production` (ordens de produção da cozinha) | Implementado (até Production 26) | `@/docs/production/` | `@/specs/production/` |
+| `tech-spec` (fichas técnicas; código no módulo `recipes`) | Implementado (até Tech-spec 38: grupos de categoria 20 e 21, importação 25 a 30, revisão das fichas 31 a 38; [relatório](./docs/tech-spec/RELATORIO-INTEGRACAO.md)) | `@/docs/tech-spec/` | `@/specs/tech-spec/` |
+| `production` (ordens de produção da cozinha) | Implementado (até Production 27) | `@/docs/production/` | `@/specs/production/` |
 | `operational` (dispositivo compartilhado da cozinha e PIN) | Implementado (até Operational 13) | `@/docs/operational/` | `@/specs/operational/` |
-| `sales` (vendas e baixa de estoque) | Implementado (até Sales 22) | `@/docs/sales/` | `@/specs/sales/` |
-| `stock-count` (contagens de estoque; backend `stock_count`, frontend `features/stock-count`) | Implementado (Stock-Count 01–44, remodelagem 49–58 e modo medição 70, [ADR-004](./docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md); ver o SUMMARY) | `@/docs/stock-count/` | `@/specs/stock-count/` |
+| `sales` (vendas, só para análise: não baixam estoque) | Implementado (até Sales 44) | `@/docs/sales/` | `@/specs/sales/` |
+| `stock-count` (contagens de estoque; backend `stock_count`, frontend `features/stock-count`) | Implementado (Stock-Count 01–44, remodelagem 49–58 e 59–74, com o modo medição, a reabertura de grupo e as vendas no CMV, [ADR-004](./docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md); ver o SUMMARY) | `@/docs/stock-count/` | `@/specs/stock-count/` |
 | `ci` (integração contínua e loop de PR) | Implementado (CI-01 e CI-02) | `@/docs/ci/` | `@/specs/ci/` |
+| `dashboard` (Painel, só de leitura) | Implementado (Dashboard 01–15, lotes 1 a 4, com a revisão de UX e UI; [plano](./docs/dashboard/PLANO-DOS-LOTES.md)) | `@/docs/dashboard/` | `@/specs/dashboard/` |
 | `purchasing` (compras: fornecedores, pedidos, recebimento) | Onda 1 (Fornecedores) implementada: backend Inventory 52–54 e frontend Purchasing 01–04; Onda 2 (Compras) implementada: backend Stock-Count 39, Inventory 55 e Purchasing 01–04, frontend Purchasing 05–09 e Transactions 22 (lista, Nova compra, Sugestão de Compras, recebimento por Pedido, ajustes e encerramento); Onda 3 implementada: backend Inventory 55 Revisão 3 e Purchasing 10–13, frontend Purchasing 14–19 (Fornecedores no menu Compras, listas de compra, "Fazer compra" pela lista, Visão Geral completa e Análise de preços); Purchasing 20 (troca de unidade do insumo) | `@/docs/purchasing/` | `@/specs/purchasing/` |
 
 ### Stack

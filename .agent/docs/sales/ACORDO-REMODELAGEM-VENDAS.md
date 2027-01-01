@@ -197,7 +197,7 @@ As cinco recomendações foram aceitas.
 
 ## 7. Fora do escopo (registrado)
 
-- Religar o CMV %: [Stock-Count 62](../../specs/stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md), que passa a depender do grupo A e continua esperando a Sales 24 da `feat/dashboard`.
+- Religar o CMV %: [Stock-Count 62](../../specs/stock-count/completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md), que passa a depender do grupo A e continua esperando a Sales 24 da `feat/dashboard`.
 - Editar lançamento gravado, ou só o faturamento dele: segue cancelar e lançar de novo.
 - Guardar o arquivo ou o rascunho no servidor (ADR-002).
 - Gravar o lote de ligações num comando só (melhorias 1, 2 e 4 do [SUMMARY](./SUMMARY.md)). A melhoria 3 entra na Sales 34, porque a sugestão passa a comparar mais nomes.

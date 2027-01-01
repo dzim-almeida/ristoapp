@@ -104,6 +104,7 @@ from src.modules.inventory.services.declared_losses import (
     post_order_loss,
     register_declared_loss,
 )
+from src.modules.inventory.services.loss_reads import LossReason, LossTotal, get_loss_totals
 from src.modules.inventory.services.production_output import (
     EstimatedLine,
     EstimateLine,
@@ -119,9 +120,15 @@ from src.modules.inventory.schemas.movements import PurchaseRequest
 from src.modules.inventory.services.purchase_reads import (
     ItemSupplierLink,
     LastPurchase,
+    PurchaseTotal,
+    RecentPurchase,
+    SupplierLastPurchase,
     SupplierSummary,
     get_item_supplier_links,
     get_last_purchases,
+    get_purchase_totals,
+    get_recent_purchases,
+    get_supplier_last_purchases,
     get_supplier_summaries,
 )
 from src.modules.inventory.services.purchase_ledger import (
@@ -417,6 +424,18 @@ __all__ = [
     "get_item_supplier_links",
     "get_last_purchases",
     "get_supplier_summaries",
+    # Purchases by item and supplier, for the dashboard (Inventory 67)
+    "PurchaseTotal",
+    "SupplierLastPurchase",
+    "get_purchase_totals",
+    "get_supplier_last_purchases",
+    # The two latest purchases of each item, for the dashboard (Inventory 72)
+    "RecentPurchase",
+    "get_recent_purchases",
+    # Losses by cause, for the dashboard (Inventory 71)
+    "LossReason",
+    "LossTotal",
+    "get_loss_totals",
     # The change of the unit of an item (Inventory 62)
     "ItemLineage",
     "NewItem",

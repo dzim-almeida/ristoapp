@@ -3,7 +3,7 @@
 
 Each item is read from the marker of its previous count to the marker of this one, by the ledger
 entries (D1): its real consumption against what the orders and the losses of the ledger explain
-(the sales only when SALES_COMPARISON_ENABLED is on). The cycle is the one the count closes (§6.7).
+and what the sales expected of it. The cycle is the one the count closes (§6.7).
 """
 
 import uuid
@@ -154,7 +154,7 @@ async def _items(session: AsyncSession, ctx: SecurityContext, execution: StockCo
     spans = {item.item_id: EstimateWindow(start=starts[item.item_id], end=round_.marked_at) for item, round_ in pairs}
     estimates = sum_quantities(await get_item_estimates(session, ctx, spread(spans, lineage)), lineage, item_ids)
     windows_of_sales: dict[uuid.UUID, SalesWindow] = {}
-    if SALES_COMPARISON_ENABLED:  # count decision 147: off, no sales to compare
+    if SALES_COMPARISON_ENABLED:  # off by choice: no sales to compare
         for item, round_ in pairs:
             before = previous.get(item.item_id)
             if before is None:

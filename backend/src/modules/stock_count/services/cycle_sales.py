@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING
 
@@ -41,13 +41,16 @@ class CycleSales:
     out: CycleSalesOut
 
 
-def cycle_window(cycle: Cycle) -> SalesWindow | None:
-    """Sales decision 206: from the day after the last day of sales of the opening closing to the last day of
-    sales of the final one. None without both."""
-    opening, final = cycle.start.last_sales_day, cycle.end.last_sales_day
+def window_between(opening: date | None, final: date | None) -> SalesWindow | None:
+    """Sales decision 206: from the day after the last day of sales of a count to the last day of sales of
+    another. None without both."""
     if opening is None or final is None:
         return None
     return SalesWindow(start=opening + timedelta(days=1), end=final)
+
+
+def cycle_window(cycle: Cycle) -> SalesWindow | None:
+    return window_between(cycle.start.last_sales_day, cycle.end.last_sales_day)
 
 
 def _percent(part: Decimal | None, whole: Decimal | None, places: Decimal) -> Decimal | None:

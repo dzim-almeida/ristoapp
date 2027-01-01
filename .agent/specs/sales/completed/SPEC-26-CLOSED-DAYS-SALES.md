@@ -233,7 +233,7 @@ A mensagem de `day_has_sales` cita até 3 códigos e "e mais N". `details` traz 
 
 ## 8. Ajustes em outras specs
 
-Ao concluir: nota na [Sales 05](./SPEC-05-REVIEW-SALES.md) (`closed_days`) e na [Sales 06](./SPEC-06-CONFIRM-POSTING-SALES.md) (trava e desfazer). Decisão 61 da contagem: nota na [Stock-Count 62](../../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md), que fecha a série.
+Ao concluir: nota na [Sales 05](./SPEC-05-REVIEW-SALES.md) (`closed_days`) e na [Sales 06](./SPEC-06-CONFIRM-POSTING-SALES.md) (trava e desfazer). Decisão 61 da contagem: nota na [Stock-Count 62](../../stock-count/completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md), que fecha a série.
 
 ## 9. Critérios de aceite
 

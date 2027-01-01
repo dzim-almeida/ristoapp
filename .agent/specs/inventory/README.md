@@ -222,7 +222,7 @@ Do [acordo da remodelagem da contagem](../../docs/stock-count/ACORDO-REMODELAGEM
 
 ## 13. Série da importação de pratos e produções
 
-Do [acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md). O índice da série está no [índice do `tech-spec`](../tech-spec/README.md). As Inventory 66 e 67 pertencem à série do painel (branch `feat/dashboard`).
+Do [acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md). O índice da série está no [índice do `tech-spec`](../tech-spec/README.md). As Inventory 66 e 67 são da série do Painel (seção 15).
 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
@@ -230,9 +230,27 @@ Do [acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md). O índic
 
 ## 14. Série da revisão das fichas técnicas
 
-Do [acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) e da [ADR-005](../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md). Ordem no [roteiro](../tech-spec/ROTEIRO-REVISAO-FICHAS.md). As Inventory 66 e 67 estão na `feat/dashboard`, ainda não integrada.
+Do [acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) e da [ADR-005](../../docs/inventory/adr/ADR-005-NOMENCLATURA-PREPARO.md). Ordem no [roteiro](../tech-spec/ROTEIRO-REVISAO-FICHAS.md).
 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
 | [Inventory 69 — Excluir o insumo produzido pelo contrato público](./completed/SPEC-69-DELETE-SEMI-PREPARED-INVENTORY.md) | Backend | Concluída (2026-12-30) | `delete_semi_prepared` e a trava exclusiva no `public.py`, para a exclusão de ficha |
 | [Inventory 70 — "Preparo" no backend](./completed/SPEC-70-PREPARO-NAMING-INVENTORY.md) | Backend | Concluída (2026-12-30) | Grupo de sistema "Preparos" em todas as empresas (migração de dados) e mensagens alinhadas |
+
+## 15. Série do Painel, lote 1
+
+Leituras e dados que o [Painel](../../docs/dashboard/ARQUITETURA.md) vai usar. Escritas e aprovadas em 2026-12-27. Ordem do lote: Tech-spec 24 → Sales 23 → Sales 24 (primeiras, porque o custo na venda só vale daqui para frente) → Inventory 66, Inventory 67 e Production 27, sem dependência entre si.
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Inventory 66 — Cor fixa do grupo de insumo](./completed/SPEC-66-GROUP-COLOR-POSITION-INVENTORY.md) | Backend (migração) | Concluída (2026-12-27) | Posição da cor no grupo e em `ItemGroupRef` |
+| [Inventory 67 — Compras por insumo e fornecedor e preço de referência](./completed/SPEC-67-PURCHASE-TOTALS-REFERENCE-PRICE-INVENTORY.md) | Backend | Concluída (2026-12-27) | `get_purchase_totals` e `get_supplier_last_purchases` no `public.py` |
+
+## 16. Série do Painel, lote 2
+
+Leituras que o [Painel](../dashboard/README.md) precisa. Escritas e aprovadas pelo usuário em 2026-12-31. A ordem do lote está no índice do Painel.
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Inventory 71](./completed/SPEC-71-LOSSES-BY-CAUSE-INVENTORY.md) | Backend | Concluída (2026-12-31) | `get_loss_totals`: perdas por causa e intervalo de datas |
+| [Inventory 72](./completed/SPEC-72-DASHBOARD-READS-INVENTORY.md) | Backend | Concluída (2026-12-31) | Grupo que conta no CMV, número de compras e as duas últimas compras de cada insumo |

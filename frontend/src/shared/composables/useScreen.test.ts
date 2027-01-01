@@ -5,6 +5,15 @@ import { COMPACT_QUERY, HANDHELD_QUERY, PHONE_QUERY, TABLET_QUERY, useCompact, u
 
 afterEach(() => vi.unstubAllGlobals())
 
+/** A window of the given width: answers the `min-width` and `max-width` of each query. */
+function mockScreenWidth(width: number): void {
+  vi.stubGlobal('matchMedia', (query: string) => {
+    const min = Number(/min-width: ([\d.]+)px/.exec(query)?.[1] ?? 0)
+    const max = Number(/max-width: ([\d.]+)px/.exec(query)?.[1] ?? Infinity)
+    return { matches: width >= min && width <= max, addEventListener: () => {}, removeEventListener: () => {} }
+  })
+}
+
 describe('useScreen', () => {
   it('is the desktop without matchMedia', () => {
     // case 5
@@ -15,9 +24,8 @@ describe('useScreen', () => {
     expect(useCompact().value).toBe(false)
   })
 
-  it('is compact below 768 px, which takes in a phone held sideways', async () => {
+  it('is compact below 768 px, which takes in a phone held sideways', () => {
     // Responsive review 2026-12-14
-    const { mockScreenWidth } = await import('../test-support/test-screen')
     const reads = (width: number) => {
       mockScreenWidth(width)
       return { compact: useCompact().value, phone: usePhone().value }

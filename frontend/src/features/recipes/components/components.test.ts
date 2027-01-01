@@ -974,7 +974,7 @@ describe('RecipeDataSection of a final dish (Tech-spec 14)', () => {
     const old = dishForm({ yieldQuantity: '0.450', yieldUnit: 'kg' }, true)
     await flushPromises()
     expect(old.wrapper.get('[data-part="old-dish-yield"]').text()).toBe(
-      'Este prato foi cadastrado com rendimento de 0,45 kg. Ele não entra no custo, mas divide o consumo esperado das vendas.',
+      'Este prato foi cadastrado com rendimento de 0,45 kg. O valor fica só como registro.',
     )
     old.wrapper.unmount()
 

@@ -69,6 +69,7 @@ from src.modules.stock_count.database.repository.report import (
     ClosingRow,
     ConsumptionWindow,
     CountedRound,
+    closing_item_groups,
     closing_item_ids,
     closing_markers,
     completed_closings,

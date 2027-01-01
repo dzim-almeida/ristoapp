@@ -165,5 +165,45 @@ describe('BaseDrawer', () => {
 
       expect(dialog()!.classList).toContain('sm:w-125')
     })
+
+    it('comes from the bottom with a handle, a scrolling body and a fixed footer', async () => {
+      // UI 22 case 7
+      mountPanel(`
+        <BaseDrawer v-model:open="open" variant="panel" side="bottom" title="Período">
+          <p>Corpo</p>
+          <template #footer><button type="button">Aplicar</button></template>
+        </BaseDrawer>`)
+      await flushPromises()
+
+      const panel = dialog()!
+      expect(panel.classList).toContain('bottom-0')
+      expect(panel.classList).toContain('max-h-[85dvh]')
+      expect(panel.classList).toContain('rounded-t-2xl')
+      expect(panel.classList).toContain('data-[state=open]:animate-drawer-bottom-in')
+      expect(panel.classList).not.toContain('inset-y-0')
+      expect(panel.className).not.toContain('sm:w-')
+      const handle = panel.querySelector('[data-part="drawer-handle"]')!
+      expect(handle.getAttribute('aria-hidden')).toBe('true')
+      expect(handle.compareDocumentPosition(panel.querySelector('h2')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(panel.querySelector('[data-part="drawer-body"]')!.className).toContain('overflow-y-auto')
+      expect(panel.querySelector('[data-part="drawer-footer"]')!.className).toContain('safe-area-inset-bottom')
+    })
+
+    it('adds the safe area to the body when there is no footer', async () => {
+      mountPanel('<BaseDrawer v-model:open="open" variant="panel" side="bottom" title="Período"><p>Corpo</p></BaseDrawer>')
+      await flushPromises()
+
+      expect(dialog()!.querySelector('[data-part="drawer-body"]')!.className).toContain('safe-area-inset-bottom')
+    })
+
+    it('has no handle at the side', async () => {
+      // UI 22 case 8
+      mountPanel('<BaseDrawer v-model:open="open" variant="panel" side="right" title="Detalhes"><p>Corpo</p></BaseDrawer>')
+      await flushPromises()
+
+      expect(dialog()!.querySelector('[data-part="drawer-handle"]')).toBeNull()
+      expect(dialog()!.classList).toContain('inset-y-0')
+      expect(dialog()!.innerHTML).not.toContain('safe-area')
+    })
   })
 })

@@ -10,6 +10,8 @@
 
 > **Revisão (2026-12-30):** a composição ganha `sales`, o esperado das vendas, que sai do não explicado ([Stock-Count 60](./SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md)).
 
+> **Revisão (2026-12-31), Stock-Count 72:** em `composition`, `production` desconta o preparo usado em outro preparo, e `unexplained` o recebe de volta. O total não muda.
+
 ## 1. Objetivo
 
 Acrescentar ao ciclo fechado (`CycleOut`) os valores que o cartão "CMV do ciclo" do frame G01i-1 novo mostra e que a API ainda não entrega prontos: (1) **estoque do ciclo** = saldo inicial + compras (R$ 1.007,70 no frame); (2) **CMV sobre o estoque do ciclo**, o percentual da frase "CMV: 77,0% do estoque do ciclo."; (3) **composição do CMV**: Não explicado, Produção, Ajustes, Perdas, Outros e Sobras, com soma igual ao CMV. Assim a tela não calcula valor nenhum: só desenha.

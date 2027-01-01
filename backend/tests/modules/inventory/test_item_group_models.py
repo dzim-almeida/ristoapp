@@ -28,13 +28,13 @@ def _group(company, user, *, name="Hortifrúti", normalized="hortifruti", **valu
 
 async def test_group_name_is_unique_per_company(db_session, company_a, company_b, admin_a, admin_b):
     """Inventory 46 · case 01."""
-    db_session.add(_group(company_a, admin_a[0]))
-    db_session.add(_group(company_b, admin_b[0]))
+    db_session.add(_group(company_a, admin_a[0], color_position=1))
+    db_session.add(_group(company_b, admin_b[0], color_position=1))
     await db_session.flush()  # another company: accepted
 
     with pytest.raises(IntegrityError) as exc_info:
         async with db_session.begin_nested():
-            db_session.add(_group(company_a, admin_a[0], name="HORTIFRUTI"))
+            db_session.add(_group(company_a, admin_a[0], name="HORTIFRUTI", color_position=2))
             await db_session.flush()
 
     assert _constraint(exc_info) == "uq_inventory_groups_company_normalized_name"
@@ -44,7 +44,7 @@ async def test_group_blank_name_is_refused(db_session, company_a, admin_a):
     """Inventory 46 · case 02."""
     with pytest.raises(IntegrityError) as exc_info:
         async with db_session.begin_nested():
-            db_session.add(_group(company_a, admin_a[0], name="", normalized=""))
+            db_session.add(_group(company_a, admin_a[0], name="", normalized="", color_position=1))
             await db_session.flush()
 
     assert _constraint(exc_info) == "ck_inventory_groups_name_not_blank"
@@ -66,7 +66,7 @@ async def test_only_one_system_group_per_company(db_session, company_a, company_
 
 async def test_group_is_not_system_by_default(db_session, company_a, admin_a):
     """Inventory 46 · case 04."""
-    group = _group(company_a, admin_a[0])
+    group = _group(company_a, admin_a[0], color_position=1)
     db_session.add(group)
     await db_session.flush()
     await db_session.refresh(group)

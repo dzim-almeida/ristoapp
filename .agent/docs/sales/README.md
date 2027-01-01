@@ -25,7 +25,7 @@ Dois lançamentos com dias em comum precisam ser confirmados como vendas diferen
 
 - Backend em `backend/src/modules/sales` e frontend em `frontend/src/features/sales`.
 - Depende de `auth`, `inventory` e `recipes`, pelos `public.py`. Não grava no livro-razão.
-- A Contagem lê as vendas pelo `public.py` do `sales`. A leitura está desligada até a [Stock-Count 62](../../specs/stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md).
+- A Contagem lê as vendas pelo `public.py` do `sales`. A leitura está desligada até a [Stock-Count 62](../../specs/stock-count/completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md).
 - O arquivo enviado não é guardado ([ADR-002](./adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md)).
 
 ## 5. Decisões

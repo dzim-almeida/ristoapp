@@ -2,6 +2,16 @@
 
 > Entradas anteriores a 2026-11-20: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — UI 22: base visual do Painel
+**Módulos afetados:** components (`shared/components`, `shared/composables`, `style.css`), stock-count (só o endereço do `useScreen`).
+### Adicionado
+- 14 cores de gráfico (`--rs-chart-*`, `bg-chart-red`), com nome pelo tom.
+- `BaseStatCard` com `size="lg"`: valor de 24 px e sem ícone abaixo de 1024 px. Tom `info` no `BaseIconTile`.
+- `BasePopover`: painel suspenso genérico, que rola dentro da janela.
+- `BaseDrawer` com `side="bottom"` (só com `variant="panel"`): sobe de baixo, com puxador e rodapé fixo.
+### Alterado
+- `useScreen` mudou de `features/stock-count` para `shared/composables`. O endereço antigo só reexporta.
+
 ## 2026-12-31 — Rótulo do select e valor longo no cartão
 **Módulos afetados:** components (`BaseSelect`, `BaseStatCard`). Achados da revisão de UX de vendas.
 ### Corrigido

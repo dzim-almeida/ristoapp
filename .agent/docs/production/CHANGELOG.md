@@ -12,6 +12,11 @@
 ### Alterado
 - `RECIPE_NOT_SUB_RECIPE` diz "Só preparos abrem ordem de produção."
 
+## 2026-12-27 — Production 27: preparo usado em outro preparo (backend)
+**Módulos afetados:** production (backend). Sem rota nem migração.
+### Adicionado
+- `get_nested_semi_use` no `production/public.py`: quanto valem, em cada intervalo de datas, os preparos usados em outros preparos (o caldo dentro do molho), para o Painel não contar os dois em "Produção". Só ordens concluídas com a etiqueta lida. O CMV da Contagem não mudou.
+
 ## 2026-12-23 — Production 26: ordens pendentes na troca de unidade do insumo (backend)
 **Módulos afetados:** production (backend). Sem migração.
 ### Adicionado

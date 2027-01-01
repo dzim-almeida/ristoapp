@@ -13,7 +13,10 @@ from sqlalchemy import select, update
 from src.modules.inventory.database.model import InventoryItem, StockMovement
 from src.modules.sales.database.model import SalePostingLine
 from src.modules.stock_count.database.model import StockCountExecution, StockCountItem, StockCountRound
+from src.modules.stock_count.services import cmv as cmv_service
+from src.modules.stock_count.services import cycle_reads, report
 from src.modules.stock_count.services.cmv import operational_day
+from src.modules.stock_count.services.executions import reading
 from tests.modules.stock_count.conftest import STOCK_COUNT_URL, start_count, unit
 from tests.modules.stock_count.test_closings_api import late_counts, start_closing
 from tests.modules.stock_count.test_count_markers_api import submit
@@ -23,6 +26,13 @@ ZONE = ZoneInfo("America/Sao_Paulo")
 TODAY = operational_day(datetime.now(UTC))
 D0 = TODAY - timedelta(days=40)
 CMV_URL = f"{STOCK_COUNT_URL}/cmv"
+
+
+def switch_sales(monkeypatch, on: bool) -> None:
+    """The comparison with the sales on or off, whatever the constant says (Stock-Count 73 §6.4): a test that
+    depends on the sales always fixes it, so turning it on or back off breaks nothing."""
+    for module in (cmv_service, cycle_reads, report, reading):
+        monkeypatch.setattr(module, "SALES_COMPARISON_ENABLED", on)
 
 
 def day(n: int):

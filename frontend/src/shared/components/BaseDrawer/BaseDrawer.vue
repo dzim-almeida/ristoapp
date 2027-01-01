@@ -13,7 +13,8 @@ import { computed, useSlots } from 'vue'
 
 import BaseIconButton from '../BaseIconButton/BaseIconButton.vue'
 
-export type DrawerSide = 'left' | 'right'
+/** bottom: only with variant="panel", for lists on a phone (UI 22). */
+export type DrawerSide = 'left' | 'right' | 'bottom'
 export type DrawerWidth = 'sm' | 'md' | 'lg' | 'xl'
 export type DrawerVariant = 'nav' | 'panel'
 
@@ -24,7 +25,7 @@ const props = withDefaults(
     /** Title only for screen readers. */
     hideTitle?: boolean
     side?: DrawerSide
-    /** sm: 256 px; md: 320 px; lg: 460 px (forms); xl: 500 px (long form options); never more than the screen. */
+    /** Not used with side="bottom", which takes the whole width. sm: 256 px; md: 320 px; lg: 460 px (forms); xl: 500 px (long form options); never more than the screen. */
     width?: DrawerWidth
     /** nav: the sidebar menu (today's layout). panel: a form or detail panel (UI-06). */
     variant?: DrawerVariant
@@ -61,10 +62,18 @@ function focusPanel(event: Event): void {
   ;(event.currentTarget as HTMLElement | null)?.focus()
 }
 
+const isSheet = computed(() => props.variant === 'panel' && props.side === 'bottom')
+
 const sideClasses = computed(() =>
   props.side === 'left'
     ? 'left-0 data-[state=closed]:animate-drawer-out data-[state=open]:animate-drawer-in'
     : 'right-0 data-[state=closed]:animate-drawer-right-out data-[state=open]:animate-drawer-right-in',
+)
+
+const panelClasses = computed(() =>
+  isSheet.value
+    ? 'inset-x-0 bottom-0 max-h-[85dvh] rounded-t-2xl data-[state=closed]:animate-drawer-bottom-out data-[state=open]:animate-drawer-bottom-in'
+    : ['inset-y-0 h-dvh', sideClasses.value, panelWidths[props.width]],
 )
 
 // Without a description, undefined silences reka-ui's warning about aria-describedby; with
@@ -87,15 +96,21 @@ const describedBy = computed(() =>
         v-bind="describedBy"
         tabindex="-1"
         :class="[
-          'fixed inset-y-0 z-40 flex h-dvh w-full flex-col bg-surface shadow-popover outline-none motion-reduce:animate-none',
-          sideClasses,
-          panelWidths[width],
+          'fixed z-40 flex w-full flex-col bg-surface shadow-popover outline-none motion-reduce:animate-none',
+          panelClasses,
         ]"
         @open-auto-focus="focusPanel"
         @close-auto-focus="emit('closeAutoFocus', $event)"
       >
+        <!-- Decorative: the panel closes with the X, Esc or a touch outside, never by dragging (UI 22 D4) -->
+        <div
+          v-if="isSheet"
+          data-part="drawer-handle"
+          aria-hidden="true"
+          class="mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-border-strong"
+        />
         <!-- Fixed header: title and description at the left, the close button at the right -->
-        <div class="flex shrink-0 items-start gap-4 border-b border-divider px-6 py-5">
+        <div :class="['flex shrink-0 items-start gap-4 border-b border-divider px-6', isSheet ? 'py-3' : 'py-5']">
           <div class="min-w-0 flex-1">
             <DialogTitle :class="hideTitle ? 'sr-only' : 'font-heading text-lg font-semibold text-text'">
               {{ title }}
@@ -106,10 +121,17 @@ const describedBy = computed(() =>
             <BaseIconButton :icon="X" :label="closeLabel" hover-tone="brand" class="-mt-1 -mr-2 shrink-0" />
           </DialogClose>
         </div>
-        <div data-part="drawer-body" class="flex-1 overflow-y-auto px-6 py-5">
+        <div
+          data-part="drawer-body"
+          :class="['flex-1 overflow-y-auto px-6 py-5', isSheet && !slots.footer && 'pb-[calc(1.25rem+env(safe-area-inset-bottom))]']"
+        >
           <slot />
         </div>
-        <div v-if="slots.footer" data-part="drawer-footer" class="shrink-0 border-t border-divider bg-surface px-6 py-4">
+        <div
+          v-if="slots.footer"
+          data-part="drawer-footer"
+          :class="['shrink-0 border-t border-divider bg-surface px-6 py-4', isSheet && 'pb-[calc(1rem+env(safe-area-inset-bottom))]']"
+        >
           <slot name="footer" />
         </div>
       </DialogContent>

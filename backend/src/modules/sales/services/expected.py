@@ -64,7 +64,7 @@ class SalesSummary:
 
 
 @dataclass(frozen=True, slots=True)
-class _Reading:
+class WindowReading:
     """One window judged against the postings, before their lines are read."""
 
     gaps: tuple[SalesGap, ...]
@@ -102,10 +102,10 @@ def _judge(
     pairs: Sequence[tuple[SalePosting, SalePosting]],
     closed: set[date],
     confirmed: set[tuple[uuid.UUID, uuid.UUID]],
-) -> _Reading:
+) -> WindowReading:
     """`pairs` are the overlapping ones among `postings`; `closed`, the days marked as without sales."""
     if window.start > window.end:
-        return _Reading(gaps=(SalesGap.EMPTY_WINDOW,), whole=())
+        return WindowReading(gaps=(SalesGap.EMPTY_WINDOW,), whole=())
 
     def touches(posting: SalePosting) -> bool:
         return posting.period_start <= window.end and posting.period_end >= window.start
@@ -130,7 +130,7 @@ def _judge(
         (missing, SalesGap.MISSING_DAYS),
         (overlaps, SalesGap.UNCONFIRMED_OVERLAP),
     )
-    return _Reading(
+    return WindowReading(
         gaps=tuple(gap for present, gap in found if present),
         whole=tuple(sorted(whole, key=_order)),
         missing=runs(missing),
@@ -140,7 +140,7 @@ def _judge(
 
 
 def _summary(
-    window: SalesWindow, reading: _Reading, lines: Mapping[uuid.UUID, Sequence[tuple[uuid.UUID, Decimal, Decimal]]]
+    window: SalesWindow, reading: WindowReading, lines: Mapping[uuid.UUID, Sequence[tuple[uuid.UUID, Decimal, Decimal]]]
 ) -> SalesSummary:
     without_value = tuple(p for p in reading.whole if p.total_revenue is None)
     incomplete = tuple(p for p in reading.whole if p.value_pending)
@@ -169,16 +169,12 @@ def _summary(
     )
 
 
-async def get_sales_summaries[K: Hashable](
-    session: AsyncSession,
-    ctx: TenantContext,
-    windows: Mapping[K, SalesWindow],
-    *,
-    item_ids: Collection[uuid.UUID] | None = None,
-) -> dict[K, SalesSummary]:
-    """What the sales say about each window, every key answered (decisions 216, 218, 219, 221 and 226).
-    Up to four queries, whatever the windows. `item_ids` limits the expected items; None = every one."""
-    distinct = set(windows.values())
+async def read_windows(
+    session: AsyncSession, ctx: TenantContext, windows: Collection[SalesWindow]
+) -> dict[SalesWindow, WindowReading]:
+    """Each window judged against the postings: the one judgement of every reading of the sales. Up to three
+    queries, whatever the windows; none without a day to read."""
+    distinct = set(windows)
     real = [window for window in distinct if window.start <= window.end]
     postings: list[SalePosting] = []
     closed: set[date] = set()
@@ -193,14 +189,31 @@ async def get_sales_summaries[K: Hashable](
         confirmed = await repository.confirmed_pairs(
             session, company_id=ctx.company_id, posting_ids=list({posting.id for pair in pairs for posting in pair})
         )
-    readings = {window: _judge(window, postings, pairs, closed, confirmed) for window in distinct}
-    wanted = {posting.id for reading in readings.values() if not reading.gaps for posting in reading.whole}
+    return {window: _judge(window, postings, pairs, closed, confirmed) for window in distinct}
+
+
+def comparable_postings(readings: Mapping[SalesWindow, WindowReading]) -> list[uuid.UUID]:
+    """The postings of the windows without a gap."""
+    return list({posting.id for reading in readings.values() if not reading.gaps for posting in reading.whole})
+
+
+async def get_sales_summaries[K: Hashable](
+    session: AsyncSession,
+    ctx: TenantContext,
+    windows: Mapping[K, SalesWindow],
+    *,
+    item_ids: Collection[uuid.UUID] | None = None,
+) -> dict[K, SalesSummary]:
+    """What the sales say about each window, every key answered (decisions 216, 218, 219, 221 and 226).
+    Up to four queries, whatever the windows. `item_ids` limits the expected items; None = every one."""
+    readings = await read_windows(session, ctx, windows.values())
+    wanted = comparable_postings(readings)
     lines: dict[uuid.UUID, list[tuple[uuid.UUID, Decimal, Decimal]]] = defaultdict(list)
     if wanted and (item_ids is None or item_ids):
         for posting_id, item_id, quantity, value in await repository.lines_of_postings(
             session,
             company_id=ctx.company_id,
-            posting_ids=list(wanted),
+            posting_ids=wanted,
             item_ids=None if item_ids is None else list(item_ids),
         ):
             lines[posting_id].append((item_id, quantity, value))

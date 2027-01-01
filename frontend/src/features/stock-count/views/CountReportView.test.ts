@@ -82,7 +82,7 @@ describe('CountReportView', () => {
     expect(wrapper!.get('[data-part="cycle-cmv"] [data-part="ring-composition"] [data-part="ring-total"]').text()).toBe('Total R$ 775,70')
     expect(wrapper!.find('[data-part="bridge"]').exists()).toBe(false)
     expect(wrapper!.findAll('[data-part="report-consumption"] tbody tr')).toHaveLength(5)
-    // Out with the decision 147 and the group 2 of the round 5: cards, "Bruto e revenda", "Produzido", returns
+    // Out since the group 2 of the round 5: cards, "Bruto e revenda", "Produzido", returns
     for (const part of ['report-cards', 'report-raw', 'report-semi', 'report-returns', 'no-sales']) expect(wrapper!.find(`[data-part="${part}"]`).exists()).toBe(false)
     // "Não explicado" is back as a slice of the composition (Stock-Count 34), not as a sales comparison
     expect(wrapper!.text()).not.toMatch(/Esperado vendas|CMV da semana/)

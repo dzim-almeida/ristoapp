@@ -8,7 +8,7 @@ import LoginForm from './LoginForm.vue'
 
 const router = createRouter({
   history: createMemoryHistory(),
-  routes: ['login', 'register', 'painel', 'recover-password'].map((name) => ({
+  routes: ['login', 'register', 'inicio', 'recover-password'].map((name) => ({
     path: `/${name}`,
     name,
     component: { template: '<div />' },

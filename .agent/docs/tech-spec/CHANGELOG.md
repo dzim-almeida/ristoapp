@@ -2,6 +2,17 @@
 
 > Entradas anteriores a 2026-12-30: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-31 — Tech-spec 39: CMV % e selo do prato para o Painel (backend)
+**Módulos afetados:** tech-spec (backend, módulo `recipes`). Sem rota, sem migração.
+### Adicionado
+- `dish_cmv` no `public.py`: o CMV % e o selo de qualquer custo e preço, com o arredondamento e os limites da ficha.
+
+## 2026-12-31 — Textos do prato com mais de 1 porção e custo incompleto no contrato (união com a `feat/dashboard`)
+**Módulos afetados:** tech-spec (backend e frontend, `recipes`)
+### Alterado
+- O aviso da ficha antiga diz que custo, CMV e consumo esperado das vendas dividem a ficha pelas porções. O rendimento antigo fica só como registro (Tech-spec 37 §6.7).
+- `get_dish_financials` devolve CMV % e selo nulos quando falta o custo de algum insumo, como a lista de fichas (Tech-spec 24, Revisão 2).
+
 ## 2026-12-30 — Importação e revisão das fichas juntas
 **Módulos afetados:** tech-spec (backend e frontend, `recipes`). Sem migração além das duas da revisão. Detalhes no [relatório](./RELATORIO-INTEGRACAO.md).
 ### Adicionado
@@ -108,3 +119,7 @@
 - Pergunta antes de sair, cancelar ou recarregar a conferência com fichas desmarcadas.
 - "Cadastrar insumo" abre o cadastro com o nome que faltava.
 
+## 2026-12-27 — Tech-spec 24: custo, preço e CMV % dos pratos no contrato público (backend)
+**Módulos afetados:** tech-spec (backend, `recipes`). Sem rota nem migração.
+### Adicionado
+- `get_dish_financials` no `recipes/public.py`: custo de uma porção, preço do cardápio, CMV % e selo de cada prato, com os mesmos números da tela da ficha. Por ids (ativos ou não) ou de todos os pratos ativos.

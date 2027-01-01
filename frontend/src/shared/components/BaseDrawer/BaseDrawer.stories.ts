@@ -87,3 +87,23 @@ export const Panel: Story = {
       </div>`,
   }),
 }
+
+/** UI 22: the list of the period on a phone, from the bottom, with the footer always in sight. */
+export const Bottom: Story = {
+  args: { title: 'Período' },
+  globals: { viewport: { value: 'mobile1' } },
+  render: (args) => ({
+    components: { BaseButton, BaseDrawer },
+    setup: () => ({ args, open: ref(true) }),
+    template: `
+      <div class="p-6">
+        <BaseButton variant="secondary" @click="open = true">Abrir</BaseButton>
+        <BaseDrawer v-model:open="open" v-bind="args" variant="panel" side="bottom">
+          <div class="flex flex-col gap-4 text-sm text-text-body">
+            <p v-for="n in 24" :key="n">Opção {{ n }}</p>
+          </div>
+          <template #footer><p class="text-sm font-semibold">Novembro · 2 ciclos completos</p></template>
+        </BaseDrawer>
+      </div>`,
+  }),
+}

@@ -43,7 +43,7 @@ async function setup() {
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', name: 'painel', component: { template: '<div />' } },
+      { path: '/', name: 'inicio', component: { template: '<div />' } },
       { path: '/cadastro', name: 'register', component: { template: '<div />' } },
     ],
   })
@@ -80,7 +80,7 @@ describe('useRegister', () => {
     await expect(submit(values)).resolves.toBeNull()
 
     expect(useAuthStore().accessToken).toBe('access-1')
-    expect(replace).toHaveBeenCalledWith({ name: 'painel' })
+    expect(replace).toHaveBeenCalledWith({ name: 'inicio' })
   })
 
   it('sends the API payload without masks and with API field names', async () => {

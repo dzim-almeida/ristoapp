@@ -12,7 +12,7 @@ type Submit = (values: RegisterFormValues) => Promise<RegisterFeedback | null>
 function makeRouter() {
   return createRouter({
     history: createMemoryHistory(),
-    routes: ['login', 'register', 'painel'].map((name) => ({
+    routes: ['login', 'register', 'inicio'].map((name) => ({
       path: `/${name}`,
       name,
       component: { template: '<div />' },

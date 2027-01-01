@@ -7,6 +7,11 @@ Other modules import from here and nowhere else in `recipes`. Rules for this fil
 - the recipes module never imports the production module (production decision 1).
 """
 
+from src.modules.recipes.costing import DishCmv, Health, dish_cmv
+
+# Cost, price and CMV % of the dishes, for the sales and the dashboard (Tech-spec 24)
+from src.modules.recipes.services.dish_financials import DishFinancials, get_dish_financials
+
 # The change of the unit of an item: registered in the inventory by main.py (Tech-spec 23)
 from src.modules.recipes.services.item_replacement import recipe_replacement
 # Stock count (Tech-spec 17)
@@ -44,6 +49,13 @@ __all__ = [
     # Direct use or only in sub-recipes, for the stock count report (Tech-spec 17)
     "ItemRecipeUse",
     "get_item_recipe_use",
+    # Cost, price, CMV % and health band of the dishes (Tech-spec 24)
+    "DishFinancials",
+    "Health",
+    "get_dish_financials",
+    # The same percent and band for any cost and price (Tech-spec 39)
+    "DishCmv",
+    "dish_cmv",
     # How the recipes use a conservation mode, registered in the inventory by main.py (Tech-spec 10)
     "conservation_mode_usage",
     "recipe_replacement",

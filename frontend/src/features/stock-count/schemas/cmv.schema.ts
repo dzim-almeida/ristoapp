@@ -96,7 +96,7 @@ export const cycleSchema = z.object({
   partial_counts: z.number().int(),
   /** Oldest first; empty = never revised. */
   revisions: z.array(cycleRevisionSchema),
-  /** Null while the comparison with sales is off or not reliable. */
+  /** Null without a reliable revenue. */
   revenue: decimalTextSchema.nullable(),
   cmv_percent: decimalTextSchema.nullable(),
   /** Null while the sales are not read; absent on an older API. */

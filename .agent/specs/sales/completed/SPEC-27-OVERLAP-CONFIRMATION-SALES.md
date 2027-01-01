@@ -189,7 +189,7 @@ def overlap_invalid() -> AppError:
 
 ## 8. Ajustes em outras specs
 
-Ao concluir: nota na [Sales 05](./SPEC-05-REVIEW-SALES.md) (`overlaps_total`), na [Sales 06](./SPEC-06-CONFIRM-POSTING-SALES.md) (`overlap_confirmations`) e na [Sales 08](./SPEC-08-REVERSAL-HISTORY-SALES.md) (`pending_overlaps`). A nota na decisão 24 do acordo de vendas fica para a [Stock-Count 62](../../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md).
+Ao concluir: nota na [Sales 05](./SPEC-05-REVIEW-SALES.md) (`overlaps_total`), na [Sales 06](./SPEC-06-CONFIRM-POSTING-SALES.md) (`overlap_confirmations`) e na [Sales 08](./SPEC-08-REVERSAL-HISTORY-SALES.md) (`pending_overlaps`). A nota na decisão 24 do acordo de vendas fica para a [Stock-Count 62](../../stock-count/completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md).
 
 ## 9. Critérios de aceite
 

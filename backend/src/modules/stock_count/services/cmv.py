@@ -9,7 +9,7 @@ the sum of the lines that are not a purchase, an initial balance nor a cost adju
 
 import uuid
 from collections import defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time
 from decimal import ROUND_HALF_UP, Decimal
@@ -30,6 +30,7 @@ from src.modules.inventory.public import (
     get_lines_since,
     get_stock_items,
 )
+from src.modules.production.public import NestedSemiUse, get_nested_semi_use
 from src.modules.sales.public import SalesSummary, get_sales_summaries
 from src.modules.stock_count import errors
 from src.modules.stock_count.constants import (
@@ -116,7 +117,7 @@ class Parts:
 
     @property
     def unexplained(self) -> Decimal:
-        """Raw that left the stock and did not become semi (decision 85). With sales off (147) it holds the
+        """Raw that left the stock and did not become semi (decision 85). Without the sales of the cycle it holds the
         direct use in dishes as well (COMO-FUNCIONA): never called theft (decision 117)."""
         return self.raw_counted - self.semi_produced
 
@@ -136,6 +137,7 @@ class ItemCycle:
     closing: Decimal  # S1
     parts: Parts
     cost_adjustments: Decimal = _ZERO  # A: the cost adjustment lines of the cycle, signed (Stock-Count 42)
+    initial_balance: Decimal = _ZERO  # the part of the entries that is not a purchase (Stock-Count 74)
 
     @property
     def cmv(self) -> Decimal:
@@ -231,6 +233,7 @@ def build_cycles(
             lines = segments.get(k, [])
             entries = sum((row.value for row in lines if row.movement_type in _ENTRIES), _ZERO)
             adjusted = sum((row.value for row in lines if row.movement_type in _COST_ADJUSTMENTS), _ZERO)
+            initial = sum((row.value for row in lines if row.movement_type is MovementType.INITIAL_BALANCE), _ZERO)
             movement = sum((row.value for row in lines), _ZERO)
             if not lines and opening == 0:
                 continue
@@ -243,9 +246,20 @@ def build_cycles(
                 ),
                 Parts(),
             )
-            items[item_id] = ItemCycle(item_id, opening, entries, opening + movement, parts, adjusted)
+            items[item_id] = ItemCycle(item_id, opening, entries, opening + movement, parts, adjusted, initial)
         cycles.append(Cycle(closings[k - 1], closings[k], items))
     return cycles
+
+
+def stock_at(
+    totals: Iterable[CycleLedgerTotal], index: int, items: Collection[uuid.UUID]
+) -> dict[uuid.UUID, Decimal]:
+    """Pure: the R$ in stock of each item at closing `index`, summed as the end of a cycle is."""
+    stock = dict.fromkeys(items, _ZERO)
+    for row in totals:
+        if row.item_id in stock and 0 <= row.segment <= index:
+            stock[row.item_id] += row.value
+    return stock
 
 
 # --- readers ---------------------------------------------------------------------------------
@@ -271,16 +285,18 @@ def _parts_out(parts: Parts) -> CyclePartsOut:
     )  # fmt: skip
 
 
-def _composition_out(parts: Parts, sales: Decimal | None) -> CycleCompositionOut:
-    """What the sales expected leaves the unexplained part (decision 224), which may go below zero."""
+def _composition_out(parts: Parts, sales: Decimal | None, nested: Decimal) -> CycleCompositionOut:
+    """What the sales expected leaves the unexplained part (decision 224), which may go below zero. `nested`:
+    the semi used in another one goes from the production back to it (Stock-Count 72); the total is the same."""
     return CycleCompositionOut(
-        unexplained=parts.unexplained - (sales or _ZERO), sales=sales, production=parts.semi_out, adjustments=parts.adjustments,
+        unexplained=parts.unexplained + nested - (sales or _ZERO), sales=sales, production=parts.semi_out - nested,
+        adjustments=parts.adjustments,
         losses=parts.losses, others=parts.others, surpluses=parts.surpluses,
     )  # fmt: skip
 
 
 @dataclass(slots=True)
-class _Built:
+class CycleBook:
     closings: list[ClosingInfo]
     cycles: list[Cycle]
     kinds: dict[uuid.UUID, ItemKind]
@@ -288,9 +304,11 @@ class _Built:
     scope: dict[uuid.UUID, set[uuid.UUID]] = field(default_factory=dict)  # closing: items it required
     # An item whose unit changed and the older ones are one item, under the newest id (Stock-Count 44)
     lineage: ItemLineage = field(default_factory=ItemLineage)
+    totals: Sequence[CycleLedgerTotal] = ()  # the ledger by segment, a changed unit joined
 
 
-async def _build(session: AsyncSession, ctx: SecurityContext) -> _Built:
+async def read_book(session: AsyncSession, ctx: SecurityContext, *, minimum: int = 2) -> CycleBook:
+    """The closings of the company and, from `minimum` of them on, the ledger up to the last one."""
     rows = await repository.completed_closings(session, company_id=ctx.company_id)
     closings = [
         ClosingInfo(
@@ -299,8 +317,8 @@ async def _build(session: AsyncSession, ctx: SecurityContext) -> _Built:
         )
         for row in rows
     ]  # fmt: skip
-    if len(closings) < 2:
-        return _Built(closings, [], {}, {})
+    if len(closings) < minimum:
+        return CycleBook(closings, [], {}, {})
     lineage = await get_item_lineage(session, ctx)
     required = await repository.closing_item_ids(
         session, company_id=ctx.company_id, closing_ids=[closing.execution_id for closing in closings]
@@ -312,10 +330,10 @@ async def _build(session: AsyncSession, ctx: SecurityContext) -> _Built:
     info = await get_stock_items(session, ctx, in_scope)
     kinds = {item_id: item.kind for item_id, item in info.items()}
     names = {item_id: (item.name, item.unit.value, item.kind.value) for item_id, item in info.items()}
-    return _Built(closings, build_cycles(closings, totals, kinds, scope), kinds, names, scope, lineage)
+    return CycleBook(closings, build_cycles(closings, totals, kinds, scope), kinds, names, scope, lineage, totals)
 
 
-def _raw_family(built: _Built) -> set[uuid.UUID]:
+def _raw_family(built: CycleBook) -> set[uuid.UUID]:
     """The raw items some closing required, and the older items of their chains (Stock-Count 44)."""
     required = set().union(*built.scope.values())
     return {
@@ -326,7 +344,7 @@ def _raw_family(built: _Built) -> set[uuid.UUID]:
     }
 
 
-def sales_value(built: _Built, cycle: Cycle, summary: SalesSummary) -> Decimal | None:
+def sales_value(built: CycleBook, cycle: Cycle, summary: SalesSummary) -> Decimal | None:
     """Sales decision 224: what the sales expected, in R$, of the raw items the final closing required. None
     with a gap. A semi sold directly already leaves as "Produção", so it stays out."""
     if summary.items is None:
@@ -338,6 +356,13 @@ def sales_value(built: _Built, cycle: Cycle, summary: SalesSummary) -> Decimal |
         if newest in required and built.kinds.get(newest) == ItemKind.RAW:
             total += sold.value
     return total
+
+
+def nested_of(book: CycleBook, cycle: Cycle, uses: Iterable[NestedSemiUse]) -> Decimal:
+    """R$ of the semi-prepared items of the cycle used in other ones: they leave the stock twice, as
+    themselves and inside the other one (Production 27 §6.4). `uses` by the cuts of the book."""
+    segment = book.closings.index(cycle.end)
+    return sum((use.value for use in uses if use.segment == segment and use.item_id in cycle.items), _ZERO)
 
 
 def _reversal_revisions(
@@ -372,7 +397,7 @@ def _closing_revisions(cycle: Cycle) -> list[CycleRevisionOut]:
 async def _changed_revisions(
     session: AsyncSession,
     ctx: SecurityContext,
-    built: _Built,
+    built: CycleBook,
     cycle: Cycle,
     markers: Mapping[uuid.UUID, int],
 ) -> list[CycleRevisionOut]:
@@ -422,7 +447,7 @@ async def _changed_revisions(
 
 
 async def _cycle_outs(
-    session: AsyncSession, ctx: SecurityContext, built: _Built, cycles: Sequence[Cycle]
+    session: AsyncSession, ctx: SecurityContext, built: CycleBook, cycles: Sequence[Cycle]
 ) -> tuple[list[CycleOut], list[CycleSales]]:
     """The closed cycles as the screens and the count report show them, oldest first, and the sales of each
     one (none while the comparison is off)."""
@@ -438,6 +463,7 @@ async def _cycle_outs(
         for closing_id, markers in measured.items()
     }
     partials = await repository.partial_counts_between(session, company_id=ctx.company_id, after=first, until=last)
+    uses = await get_nested_semi_use(session, ctx, breaks=[closing.cut_at for closing in built.closings])
     summaries: dict[uuid.UUID, SalesSummary] = {}
     if SALES_COMPARISON_ENABLED:  # one reading of the sales for every cycle (decision 226)
         windows = {cycle.end.execution_id: window for cycle in cycles if (window := cycle_window(cycle)) is not None}
@@ -462,7 +488,9 @@ async def _cycle_outs(
                 opening_value=cycle.opening_value, entries_value=cycle.entries_value, closing_value=cycle.closing_value,
                 cost_adjustments_value=cycle.cost_adjustments_value, stock_value=stock_value,
                 stock_cmv_percent=stock_cmv_percent(cycle.total, stock_value),
-                composition=_composition_out(cycle.parts, sales_value(built, cycle, summary) if summary else None),
+                composition=_composition_out(
+                    cycle.parts, sales_value(built, cycle, summary) if summary else None, nested_of(built, cycle, uses)
+                ),
                 partial_counts=sum(1 for cut in partials if cycle.start.cut_at < cut <= cycle.end.cut_at),
                 revisions=revisions,
                 revenue=sales.revenue if sales else None,
@@ -477,7 +505,7 @@ async def get_cmv(session: AsyncSession, ctx: SecurityContext, query: CmvQuery) 
     """The closed cycles whole inside the period (D2), and the incomplete ones as a count of what
     is missing (D4)."""
     _validate(query)
-    built = await _build(session, ctx)
+    built = await read_book(session, ctx)
     inside = [
         cycle for cycle in built.cycles
         if operational_day(cycle.start.cut_at) >= query.start and operational_day(cycle.end.cut_at) <= query.end
@@ -503,13 +531,13 @@ async def get_cmv(session: AsyncSession, ctx: SecurityContext, query: CmvQuery) 
     )  # fmt: skip
 
 
-def _find(built: _Built, execution_id: uuid.UUID) -> Cycle | None:
+def _find(built: CycleBook, execution_id: uuid.UUID) -> Cycle | None:
     return next((cycle for cycle in built.cycles if cycle.end.execution_id == execution_id), None)
 
 
 async def get_cycle(session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID) -> CycleDetailOut:
     """The cycle that ends at the closing asked, item by item (§6.5)."""
-    built = await _build(session, ctx)
+    built = await read_book(session, ctx)
     cycle = _find(built, execution_id)
     if cycle is None:
         raise errors.cycle_not_found()
@@ -549,7 +577,7 @@ async def cycle_for_report(
     target = execution_id if kind == "closing" else closing_id if kind == "late" else None
     if target is None:
         return ReportCycle("not_a_closing", None)
-    built = await _build(session, ctx)
+    built = await read_book(session, ctx)
     cycle = _find(built, target)
     if cycle is None:
         return ReportCycle("first_closing", None)
