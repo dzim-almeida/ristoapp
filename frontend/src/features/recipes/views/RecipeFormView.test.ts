@@ -662,7 +662,7 @@ describe('RecipeFormView of a dish with several portions (Tech-spec 30)', () => 
     await mountView(`/fichas-tecnicas/${RECIPE_ID}/editar`, 'stockist')
     expect(notice().text()).toContain('Esta ficha está com 4 porções')
     expect(notice().text()).toContain(
-      'Cada venda conta a ficha inteira, e o consumo esperado sai 4 vezes maior. As quantidades abaixo são de 4 pratos ou de 1?',
+      'O custo, o CMV e o consumo esperado das vendas dividem esta ficha por 4. As quantidades abaixo são de 4 pratos ou de 1?',
     )
     expect(button('São de 4: dividir por 4')!.attributes('disabled')).toBeUndefined()
     expect(button('Já são de 1 prato')!.attributes('disabled')).toBeUndefined()
@@ -684,12 +684,13 @@ describe('RecipeFormView of a dish with several portions (Tech-spec 30)', () => 
     expect(notice().exists()).toBe(false)
   })
 
-  it('does not promise a wrong consumption when the old yield is another', async () => {
+  it('says the same when the old yield is another', async () => {
     // case 2
     vi.mocked(recipesService.getRecipe).mockResolvedValue({ ...OLD, yield_quantity: '4.000' })
     await mountView(`/fichas-tecnicas/${RECIPE_ID}/editar`)
-    expect(notice().text()).toContain('Agora toda ficha de prato é de 1 prato. As quantidades abaixo são de 4 pratos ou de 1?')
-    expect(notice().text()).not.toContain('Cada venda conta')
+    expect(notice().text()).toContain(
+      'O custo, o CMV e o consumo esperado das vendas dividem esta ficha por 4. As quantidades abaixo são de 4 pratos ou de 1?',
+    )
   })
 
   it('waits for the changes to be saved or discarded', async () => {

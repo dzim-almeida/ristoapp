@@ -181,6 +181,15 @@ class SalePosting(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, 
         return self.missing_value_products > 0 and self.value_confirmed_at is None
 
 
+# Sales 23: all three null (not recorded, or "ignore"), or the cost with what its destination has
+_COST_COLUMNS_CONSISTENT = (
+    "(unit_cost IS NULL AND menu_price IS NULL AND missing_cost IS NULL)"
+    " OR (unit_cost IS NOT NULL AND unit_cost >= 0 AND missing_cost IS NOT NULL"
+    " AND ((target_kind = 'recipe' AND menu_price IS NOT NULL AND menu_price > 0)"
+    " OR (target_kind = 'resale_item' AND menu_price IS NULL)))"
+)
+
+
 class SalePostingProduct(UUIDPrimaryKeyMixin, TenantMixin, Base):
     """A product of the report and the destination it had (copies of the recipe: D3)."""
 
@@ -191,6 +200,7 @@ class SalePostingProduct(UUIDPrimaryKeyMixin, TenantMixin, Base):
         CheckConstraint("(product_code IS NULL) = (product_key IS NULL)", name="product_key_with_code"),
         CheckConstraint(f"target_kind IN ({_values(LinkTarget)})", name="target_kind_valid"),
         CheckConstraint(_TARGET_CONSISTENT, name="target_consistent"),
+        CheckConstraint(_COST_COLUMNS_CONSISTENT, name="cost_columns_consistent"),
     )
 
     posting_id: Mapped[uuid.UUID] = mapped_column(
@@ -208,6 +218,10 @@ class SalePostingProduct(UUIDPrimaryKeyMixin, TenantMixin, Base):
     item_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("inventory_items.id", ondelete="RESTRICT"))
     recipe_code: Mapped[str | None] = mapped_column(String(RECIPE_CODE_MAX_LENGTH))
     recipe_name: Mapped[str | None] = mapped_column(String(RECIPE_NAME_MAX_LENGTH))
+    # Copies of the confirmation moment (Sales 23). All null on "ignore" and on the postings before this column
+    unit_cost: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))  # R$ of one unit sold
+    menu_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))  # recipes only
+    missing_cost: Mapped[bool | None] = mapped_column(Boolean)  # some cost was unknown and counted as zero
 
 
 class SalePostingLine(UUIDPrimaryKeyMixin, TenantMixin, Base):

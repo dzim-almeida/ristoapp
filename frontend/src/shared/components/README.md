@@ -15,7 +15,8 @@ As telas importam daqui pelo barrel: `import { BaseButton } from '@/shared/compo
 | `BaseField`, `BaseInput`, `BasePasswordInput`, `BaseTextarea`, `BaseSelect`, `BaseCombobox`, `BaseCheckbox`, `BaseDecimalInput`, `BaseLotCodeInput`, `BaseDateRangePicker`, `BaseOptionCardGroup`, `BaseSegmentedControl` | Campos de formulário e escolhas |
 | `BaseChipGroup` | Chips de seleção múltipla (os dias da semana da rotina de contagem), sobre o `ToggleGroup` da Reka (UI 17) |
 | `BaseProgress` | Barra de progresso acessível (`role="progressbar"`, rótulo obrigatório); o texto da porcentagem é da tela (UI 17) |
-| `BaseDialog`, `BaseConfirmDialog`, `BaseDrawer`, `BaseDropdownMenu`, `BaseTooltip` | Sobreposições |
+| `BaseDialog`, `BaseConfirmDialog`, `BaseDrawer`, `BaseDropdownMenu`, `BaseTooltip` | Sobreposições. O `BaseDrawer` também sobe de baixo (`side="bottom"`, só com `variant="panel"`, UI 22) |
+| `BasePopover` | Painel suspenso genérico: o botão vem no espaço `trigger`, o conteúdo no padrão; rola dentro da janela (UI 22) |
 | `BaseFilterBar` | Barra de busca e filtros (e uma ação no fim): uma linha quando cabe; senão a busca na largura total e os filtros embaixo (UI 15) |
 | `BaseActionBar` | Barra de ações no fim da página: cartão que gruda no fim da janela enquanto a página é mais alta (`sticky bottom-4`), com os espaços `start` (saída ou ação destrutiva), `status` (texto curto, `aria-live`) e `end` (ações de avanço); no celular, o texto em cima e os botões lado a lado quando cabem; `sticky=false` a deixa no fluxo (UI 18) |
 | `BaseTableFooter` | Rodapé da tabela: "Exibindo 1 a 10 de 124 insumos", uma nota opcional e a paginação (UI 15) |
@@ -39,5 +40,5 @@ Testes e stories ao lado do código; `index.test.ts` confere o barrel. Rodar: `c
 ## Docs e specs
 
 - [`components/SUMMARY.md`](../../../../.agent/docs/components/SUMMARY.md): estado atual
-- [`specs/components/`](../../../../.agent/specs/components/README.md): UI-01 a UI 17
+- [`specs/components/`](../../../../.agent/specs/components/README.md): UI-01 a UI 22
 - [Skill `design`](../../../../.agent/skills/design/SKILL.md): como implementar a partir do Figma

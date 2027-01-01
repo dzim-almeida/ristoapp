@@ -3,9 +3,11 @@
 import { computed, ref } from 'vue'
 
 import { toApiError } from '@/shared/api/errors'
+import { formatDecimal } from '@/shared/utils/decimal'
 
+import { UNIT_LABELS } from '../constants'
 import { type CountLabelBody, stockCountService } from '../service'
-import type { CountLabel } from '../types'
+import type { CountLabel, Unit } from '../types'
 
 export interface ReadingRow {
   key: string
@@ -15,6 +17,8 @@ export interface ReadingRow {
   itemId: string | null
   label: CountLabel | null
   message: string | null
+  /** The weight of the pot as it was typed, with its unit. */
+  weight: string | null
 }
 
 export interface ReadingNotice {
@@ -26,7 +30,10 @@ export interface ReadingNotice {
 /** A whole-lot pot: the API asks its weight (LABEL_WEIGHT_REQUIRED). */
 export interface WeightRequest {
   body: CountLabelBody
-  title: string
+  /** Null until the API says which item it is of (or when it does not). */
+  itemName: string | null
+  /** The typed code, or the code of the lot once known. */
+  code: string | null
 }
 
 const NOT_FOUND = 'Etiqueta não encontrada.'
@@ -41,6 +48,12 @@ const CARD_NOT_YOURS_MESSAGE = 'Este insumo é do grupo de outra pessoa. Só o r
 /** No answer of the API (network, unexpected body): the person just tries again. */
 const NO_API_CODE = new Set(['NETWORK_ERROR', 'UNKNOWN', 'INVALID_RESPONSE'])
 const REMOVE_FAILED = 'Não foi possível remover a etiqueta. Tente novamente.'
+
+/** "2,5 kg": the answer of the API brings the number without its unit. */
+function weightOf({ weight, weight_unit: unit }: CountLabelBody): string | null {
+  if (weight === undefined || !unit) return null
+  return `${formatDecimal(weight, { maxPlaces: 3 })} ${UNIT_LABELS[unit]}`
+}
 
 /** What the person read: the typed code, or the portion of the QR. */
 function titleOf(body: CountLabelBody): string {
@@ -72,6 +85,7 @@ export function useCountLabelReading(executionId: string, options: { onChanged?:
         itemId: item.id,
         label,
         message: null,
+        weight: weightOf(body),
       }
       const index = rows.value.findIndex((entry) => entry.key === label.portion_id)
       if (index >= 0) {
@@ -89,12 +103,12 @@ export function useCountLabelReading(executionId: string, options: { onChanged?:
       if (NO_API_CODE.has(error.code)) {
         notice.value = { tone: 'danger', title: TRY_AGAIN }
       } else if (error.code === 'LABEL_WEIGHT_REQUIRED') {
-        weightRequest.value = { body, title: titleOf(body) }
+        askWeight(body)
       } else if (error.code === 'LABEL_ITEM_NOT_IN_COUNT' || error.code === 'CARD_NOT_YOURS') {
         refusedKey += 1
         // A card of someone else: the reading of its labels is only for its responsible (Stock-Count 56 §8.8)
         const message = error.code === 'CARD_NOT_YOURS' ? CARD_NOT_YOURS_MESSAGE : error.message
-        const row: ReadingRow = { key: `refused-${refusedKey}`, status: 'refused', title: titleOf(body), itemId: null, label: null, message }
+        const row: ReadingRow = { key: `refused-${refusedKey}`, status: 'refused', title: titleOf(body), itemId: null, label: null, message, weight: null }
         rows.value = [row, ...rows.value]
       } else {
         notice.value = REFUSED[error.code] ?? { tone: 'danger', title: error.message }
@@ -105,7 +119,19 @@ export function useCountLabelReading(executionId: string, options: { onChanged?:
     }
   }
 
-  async function saveWeight(weight: string, unit: string): Promise<void> {
+  /** The panel opens at once; the name of the item comes right after, so the right pot is weighed. */
+  function askWeight(body: CountLabelBody): void {
+    weightRequest.value = { body, itemName: null, code: 'code' in body ? body.code : null }
+    const asked = weightRequest.value
+    stockCountService.getLabelOwner(body).then(
+      ({ itemName, lotCode }) => {
+        if (weightRequest.value === asked) weightRequest.value = { ...asked, itemName, code: lotCode }
+      },
+      () => {}, // Without the name the pot can still be weighed
+    )
+  }
+
+  async function saveWeight(weight: string, unit: Unit): Promise<void> {
     const request = weightRequest.value
     if (!request) return
     weightRequest.value = null

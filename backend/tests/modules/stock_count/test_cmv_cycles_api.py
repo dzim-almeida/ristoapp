@@ -334,13 +334,14 @@ async def test_the_detail_of_an_incomplete_cycle(client, as_admin, both):
     assert error(response)["message"] == "Este ciclo está incompleto: faltam insumos sem medição."
 
 
-async def test_sales_and_cmv_percent_stay_hidden(client, as_admin, make_posting, planned):  # noqa: F811
-    """Case 23 (147): sales posted, still null."""
+async def test_no_percent_without_the_confirmed_days(client, as_admin, make_posting, planned):  # noqa: F811
+    """Case 23, revised by Stock-Count 62: sales posted, and nobody confirmed the days of sales of the closings."""
     await make_posting(period_start=day(2), period_end=day(2))
 
     data = await cmv_of(client, as_admin, 1, 15)
 
     assert [(c["revenue"], c["cmv_percent"]) for c in data["cycles"]] == [(None, None), (None, None)]
+    assert [c["sales"]["reasons"] for c in data["cycles"]] == [["sales_day_unconfirmed"]] * 2
 
 
 async def test_only_the_admin_and_only_the_company(client, as_admin, as_stockist, as_cook, as_admin_b, planned):

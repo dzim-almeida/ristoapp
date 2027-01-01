@@ -6,12 +6,13 @@ import type {
   ItemSearch,
   ItemsQuery,
   ResultFilters,
+  Unit,
 } from '@/features/stock-count/types'
 
 /** POST /executions/{id}/labels: by the typed code or by the QR; the weight only for a whole-lot pot. */
 export type CountLabelBody = ({ code: string } | { lot_id: string; portion_number: number }) & {
   weight?: string
-  weight_unit?: string
+  weight_unit?: Unit
 }
 
 /** POST /executions: the selection and who counts; null fields are the caller's defaults. */

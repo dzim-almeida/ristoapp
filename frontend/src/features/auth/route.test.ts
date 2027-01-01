@@ -17,7 +17,18 @@ function makeRouter(): Router {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', name: 'painel', component: stub },
+      { path: '/', name: 'inicio', component: stub },
+      {
+        path: '/painel',
+        name: 'painel',
+        redirect: { name: 'painel-visao-geral' },
+        meta: { roles: ['admin'] },
+        children: [
+          { path: '', name: 'painel-visao-geral', component: stub },
+          { path: 'pratos', name: 'painel-pratos', component: stub },
+        ],
+      },
+      { path: '/producao', name: 'producao', component: stub },
       { path: '/login', name: 'login', component: stub, meta: { guestOnly: true, title: 'Entrar' } },
       { path: '/cadastro', name: 'register', component: stub, meta: { guestOnly: true } },
       { path: '/acesso-negado', name: 'forbidden', component: stub },
@@ -25,7 +36,7 @@ function makeRouter(): Router {
       // The real route with its beforeEnter; the lazy view would load the whole screen
       { ...authRoutes.find((route) => route.name === 'change-password')!, component: stub } as RouteRecordRaw,
       { ...authRoutes.find((route) => route.name === 'recover-password')!, component: stub } as RouteRecordRaw,
-      { path: '/estoque', name: 'stock', component: stub, meta: { title: 'Estoque' } },
+      { path: '/estoque', name: 'estoque', component: stub, meta: { title: 'Estoque' } },
       { path: '/admin', name: 'admin', component: stub, meta: { roles: ['admin'] } },
       {
         path: '/relatorios',
@@ -111,7 +122,7 @@ describe('logout route', () => {
     withSession()
     const logout = vi.spyOn(authService, 'logout').mockResolvedValue()
     await router.push('/estoque')
-    expect(current().name).toBe('stock')
+    expect(current().name).toBe('estoque')
 
     await router.push({ name: LOGOUT_ROUTE_NAME })
     await flushPromises()
@@ -184,11 +195,11 @@ describe('installAuthGuard', () => {
   })
 
   it.each([
-    ['case 10: no redirect', '/login', '/'],
+    ['case 10: no redirect', '/login', '/painel'],
     ['case 11: internal redirect', '/login?redirect=/estoque', '/estoque'],
-    ['case 12: external redirect', '/login?redirect=https://x.com', '/'],
-    ['protocol-relative redirect', '/login?redirect=//site-falso.com', '/'],
-    ['registration', '/cadastro', '/'],
+    ['case 12: external redirect', '/login?redirect=https://x.com', '/painel'],
+    ['protocol-relative redirect', '/login?redirect=//site-falso.com', '/painel'],
+    ['registration', '/cadastro', '/painel'],
   ])('takes a logged-in user away from the guest pages (%s)', async (_name, target, expected) => {
     withSession()
 
@@ -253,7 +264,7 @@ describe('installAuthGuard', () => {
 
     await router.push('/estoque')
 
-    expect(current().name).toBe('stock')
+    expect(current().name).toBe('estoque')
     expect(useAuthStore().bootstrapError).toBe('offline')
   })
 
@@ -269,7 +280,7 @@ describe('installAuthGuard', () => {
     expect(current().query).toEqual({ redirect: '/estoque' })
   })
 
-  it('sends to the login without a redirect when the session drops at home', async () => {
+  it('comes back to the dashboard when the session drops there', async () => {
     withSession()
     await router.push('/')
 
@@ -277,7 +288,7 @@ describe('installAuthGuard', () => {
     await flushPromises()
 
     expect(current().name).toBe('login')
-    expect(current().query).toEqual({})
+    expect(current().query).toEqual({ redirect: '/painel' })
   })
 
   it('stays on a public route when the session drops', async () => {
@@ -311,7 +322,7 @@ describe('installAuthGuard', () => {
     await router.push('/estoque')
 
     expect(refresh).toHaveBeenCalledOnce()
-    expect(current().name).toBe('stock')
+    expect(current().name).toBe('estoque')
   })
 
   it('makes one refresh call for many navigations right after the page opens', async () => {
@@ -321,7 +332,7 @@ describe('installAuthGuard', () => {
     await router.push('/estoque')
 
     expect(refresh).toHaveBeenCalledOnce()
-    expect(current().name).toBe('stock')
+    expect(current().name).toBe('estoque')
   })
 
   it('never uses the next() callback', async () => {
@@ -334,6 +345,73 @@ describe('installAuthGuard', () => {
     installAuthGuard(router)
 
     expect(guards.map((guard) => guard.length)).toEqual([1])
+  })
+})
+
+describe('home by role (NAV-03)', () => {
+  const HOMES = [
+    ['admin', 'painel-visao-geral'],
+    ['stockist', 'estoque'],
+    ['cook', 'producao'],
+  ] as const
+
+  it.each(HOMES)('opens "/" of the %s on %s', async (role, home) => {
+    // case 01
+    withSession(role)
+
+    await router.push('/')
+
+    expect(current().name).toBe(home)
+  })
+
+  it.each(HOMES)('takes the signed-in %s from the login to %s, unless a page is waiting', async (role, home) => {
+    // case 02
+    withSession(role)
+
+    await router.push('/login')
+    expect(current().name).toBe(home)
+
+    await router.push('/login?redirect=/insumos')
+    expect(current().name).toBe(role === 'cook' ? 'forbidden' : 'items')
+  })
+
+  it('sends "/" without a session to the login, with no redirect', async () => {
+    // case 03
+    withoutSession()
+
+    await router.push('/')
+
+    expect(current().fullPath).toBe('/login')
+  })
+
+  it.each([
+    ['stockist', 'estoque'],
+    ['cook', 'producao'],
+  ] as const)('sends the %s from the dashboard to their home, and denies the other admin pages', async (role, home) => {
+    // case 04
+    withSession(role)
+
+    await router.push('/painel')
+    expect(current().name).toBe(home)
+
+    // Dashboard 15 · case 13: only the first page was everyone's; the lists inside it are denied
+    await router.push('/painel/pratos')
+    expect(current().name).toBe('forbidden')
+
+    await router.push('/admin')
+    expect(current().name).toBe('forbidden')
+  })
+
+  it('opens the home of the role once the connection is back', async () => {
+    // case 05 — App.vue repeats the navigation to the same address
+    const refresh = offline()
+    await router.push('/')
+    expect(current().fullPath).toBe('/')
+
+    refresh.mockResolvedValue(authResponse('cook'))
+    await router.replace({ path: '/', force: true })
+
+    expect(current().name).toBe('producao')
   })
 })
 
@@ -378,7 +456,7 @@ describe('change-password route (Spec 15 §8.1)', () => {
 
     await router.push('/nova-senha')
 
-    expect(router.currentRoute.value.name).toBe('painel')
+    expect(router.currentRoute.value.name).toBe('painel-visao-geral')
   })
 })
 
@@ -402,6 +480,6 @@ describe('recover-password route (Auth 21)', () => {
     await router.push('/recuperar-senha')
     await flushPromises()
 
-    expect(current().name).toBe('painel')
+    expect(current().name).toBe('painel-visao-geral')
   })
 })

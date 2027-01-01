@@ -15,6 +15,8 @@
 > **Revisão 5 (2026-12-30):** a resposta ganha `closed_days`, os dias marcados como sem vendas que o período cobre e que a confirmação vai desfazer ([Sales 26](./SPEC-26-CLOSED-DAYS-SALES.md), decisão 214).
 >
 > **Revisão 4 (2026-12-30):** o corpo aceita `revenue`, o total vendido no período, só no registro manual ([Sales 25](./SPEC-25-MANUAL-REVENUE-SALES.md), decisão 219).
+
+> **Revisão 7 (2026-12-27, junta em 2026-12-31), [Sales 24](./SPEC-24-ONE-SALE-ONE-PORTION-SALES.md):** a fórmula passa a `quantidade vendida × gross_base ÷ portions`: uma venda é uma porção, e o `yield_base` do prato sai da conta. O caso 04 ("Pizza antiga" × 3) passa de 900 g para 1800 g.
 >
 > **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** a conferência deixa de mostrar saldo, falta e lotes; fica o esperado pelas fichas ([Sales 20](./SPEC-20-ANALYTIC-SALES-SALES.md)). O texto abaixo é o contrato original.
 >

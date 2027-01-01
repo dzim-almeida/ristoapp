@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-31); larguras pendentes |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Stock-Count 68](./SPEC-68-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) |
-| Bloqueia     | [Stock-Count 62](../SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
+| Bloqueia     | [Stock-Count 62](./SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) decisões **239** e **258**. Sem frame no Figma |
 
 > **Revisão 1 (2026-12-31), implementação.** Como a spec pede. O `test-support/fixtures/cmv.ts` ganhou o campo novo (arquivo de apoio). As larguras da §8 não foram vistas no navegador: ficam para a sessão corretiva de UX. A suíte completa fica para o fim do grupo C ([roteiro da remodelagem](../../sales/ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md) §4).

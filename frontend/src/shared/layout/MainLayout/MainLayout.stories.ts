@@ -21,7 +21,8 @@ const FAKE_ROUTES: RouteRecordRaw[] = [
     path: '/app',
     component: RouterView,
     children: [
-      { path: 'painel', name: HOME_ROUTE_NAME, component: FakePage, meta: { title: 'Painel', nav: { icon: LayoutGrid, order: 10 } } },
+      { path: '', name: HOME_ROUTE_NAME, component: FakePage },
+      { path: 'painel', name: 'painel', component: FakePage, meta: { title: 'Painel', nav: { icon: LayoutGrid, order: 10 } } },
       { path: 'estoque', name: 'estoque', component: FakePage, meta: { title: 'Estoque', nav: { icon: Box, order: 20 } } },
       { path: 'movimentacoes', name: 'movimentacoes', component: FakePage, meta: { title: 'Movimentações', nav: { icon: ArrowLeftRight, order: 30 } } },
       { path: 'contagem', name: 'contagem', component: FakePage, meta: { title: 'Contagem', nav: { icon: ClipboardList, order: 40 } } },
@@ -90,7 +91,7 @@ export const Desktop: Story = {}
 /** Collapsed sidebar (72 px) with the mark in place of the logo; tooltips on the items. */
 export const DesktopCollapsed: Story = { args: { collapsed: true } }
 
-/** Dashboard: the breadcrumb shows only "Início". */
+/** Dashboard: the breadcrumb shows "Início › Painel" (NAV-03). */
 export const Dashboard: Story = { args: { path: '/app/painel' } }
 
 export const Tablet: Story = { globals: { viewport: { value: 'tablet', isRotated: false } } }

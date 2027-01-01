@@ -1,4 +1,4 @@
-import { ArrowDownLeft, Boxes, ChefHat, Shield, Users } from '@lucide/vue'
+import { ArrowDownLeft, Boxes, ChartLine, ChefHat, Package, Shield, ShoppingCart, TriangleAlert, Users } from '@lucide/vue'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 
 import BaseStatCard from './BaseStatCard.vue'
@@ -54,6 +54,21 @@ export const Compact: Story = {
       <ul class="grid grid-cols-2 gap-3">
         <li><BaseStatCard label="Já cadastradas" :value="3" caption="Serão ignoradas" :icon="Users" compact /></li>
         <li><BaseStatCard label="Com erro" :value="2" caption="Não entram: corrija no Excel" :icon="Shield" tone="brand" compact /></li>
+      </ul>`,
+  }),
+}
+
+/** The main numbers of the dashboard (UI 22, Figma 2233:950): 24 px, no icon below 1024 px, less padding on a phone. */
+export const Large: Story = {
+  render: () => ({
+    components: { BaseStatCard },
+    setup: () => ({ ChartLine, Package, ShoppingCart, TriangleAlert }),
+    template: `
+      <ul class="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+        <li><BaseStatCard label="CMV do período" value="R$ 43.100" :icon="ChartLine" tone="brand" size="lg" fit /></li>
+        <li><BaseStatCard label="Estoque contado" value="R$ 20.500" :icon="Package" size="lg" fit /></li>
+        <li><BaseStatCard label="Compras recebidas" value="R$ 1.216.500,00" :icon="ShoppingCart" tone="info" size="lg" fit /></li>
+        <li><BaseStatCard label="Perdas registradas" value="" :icon="TriangleAlert" tone="amber" size="lg" loading /></li>
       </ul>`,
   }),
 }

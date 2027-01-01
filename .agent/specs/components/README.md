@@ -58,6 +58,14 @@ Ordem no [roteiro](../sales/ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md).
 |------|---------|--------|----------|---------------|
 | UI 21 | [`SPEC-21-IMPORT-FILE-UPLOAD-SLOTS-UI.md`](./completed/SPEC-21-IMPORT-FILE-UPLOAD-SLOTS-UI.md) | Frontend | Concluída (2026-12-31) | `ImportFileUpload` com conteúdo lido, lista de erros e ação opcionais |
 
+### Série do `dashboard`
+
+Ordem no [índice do Painel](../dashboard/README.md) §1.1.
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| UI 22 | [`SPEC-22-DASHBOARD-BASE-UI.md`](./completed/SPEC-22-DASHBOARD-BASE-UI.md) | Frontend | Concluída (2026-12-31) | Tokens de gráfico, `BaseStatCard` `lg`, `BasePopover`, `BaseDrawer` inferior e `useScreen` em `shared` |
+
 ## 2. Dependências e ordem de implementação
 
 | Spec | Depende de | Por quê |

@@ -164,11 +164,11 @@ TS = Tech-spec.
 ### Na integração
 
 - ~~A importação só entra na `develop` junto com a `feat/recipes-review`.~~ **Feito em 2026-12-30** ([relatório](./RELATORIO-INTEGRACAO.md)).
-- **Textos do aviso de 4 porções** (`SingleDishNotice.vue` e `RecipeDataSection.vue`): rever com a Sales 24 (`d407e7f1`, em `feat/dashboard`). Com ela, a venda passa a dividir pelas porções, e o aviso não pode mais dizer que o consumo sai N vezes maior.
+- **Feito em 2026-12-31:** textos do aviso de 4 porções (`SingleDishNotice.vue` e `RecipeDataSection.vue`): rever com a Sales 24 (`d407e7f1`, em `feat/dashboard`). Com ela, a venda passa a dividir pelas porções, e o aviso não pode mais dizer que o consumo sai N vezes maior.
 
 ## 7. Fora do escopo (registrado)
 
-- **Prato de 1 porção com rendimento antigo** (ex.: 0,45 kg, anterior à Tech-spec 13). O consumo esperado das vendas divide pelo rendimento (`sales/services/planning.py`), então sai errado nesses pratos, e a tela não deixa corrigir. Achado em 2026-12-30, ao escrever as specs. A decisão 7 cobre só mais de 1 porção. A Sales 24 (`d407e7f1`, em `feat/dashboard`) tira esse rendimento da conta do consumo esperado; a pendência só se resolve quando as branches se juntarem.
+- **Prato de 1 porção com rendimento antigo** (ex.: 0,45 kg, anterior à Tech-spec 13). O consumo esperado das vendas divide pelo rendimento (`sales/services/planning.py`), então sai errado nesses pratos, e a tela não deixa corrigir. Achado em 2026-12-30, ao escrever as specs. A decisão 7 cobre só mais de 1 porção. A Sales 24 (`d407e7f1`, em `feat/dashboard`) tira esse rendimento da conta do consumo esperado; resolvido em 2026-12-31, quando as branches se juntaram.
 - Atualizar ficha existente pela planilha.
 - Importar saldo inicial.
 - Criar insumo, categoria ou modo de conservação pela importação.

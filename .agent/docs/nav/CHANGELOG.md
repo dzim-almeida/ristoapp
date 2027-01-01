@@ -1,5 +1,12 @@
 # Navegação — Histórico de alterações
 
+## 2026-12-31 — NAV-03: página inicial por perfil e Painel só do admin
+**Módulos afetados:** nav (`router.ts`, `shared/layout`), auth (guarda de rotas), dashboard (rota).
+### Alterado
+- Login, "/" e "Início" abrem a tela do trabalho de cada perfil: Painel (admin), Estoque (estoquista) e Produções (cozinheiro).
+- "Painel" saiu do menu do estoquista e do cozinheiro; `/painel` aberto por eles leva ao início deles, sem "Acesso negado".
+- A trilha do Painel mostra "Início › Painel"; os avisos dizem "Voltar ao início".
+
 ## 2026-12-31 — Filtro nas telas de contagem não volta ao topo
 **Módulos afetados:** nav (`router.ts`), stock-count (frontend)
 ### Corrigido

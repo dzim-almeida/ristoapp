@@ -76,7 +76,7 @@ type Story = StoryObj<typeof meta>
 /** A module that does not exist yet: its icon, "{Módulo} em desenvolvimento" and the way back. */
 export const ModuleUnderConstruction: Story = {}
 
-/** The dashboard: the same notice, without "Voltar ao Painel" (NAV-01 D5). */
+/** The dashboard: the same notice, the one screen of its own until Dashboard 09. */
 export const DashboardUnderConstruction: Story = { args: { path: '/app/painel' } }
 
 export const NotFound: Story = { args: { path: '/app/qualquer-coisa' } }

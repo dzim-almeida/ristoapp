@@ -9,7 +9,7 @@ export function useAssignCard() {
     {
       CARD_NOT_FOUND: 'Este grupo não existe mais nesta contagem. Atualize a página.',
       EXECUTION_STATUS_INVALID: 'A contagem mudou de situação. Atualize a página.',
-      CARD_ALREADY_SUBMITTED: 'Este grupo já foi enviado. Para corrigir, peça a recontagem dos itens na conferência.',
+      CARD_ALREADY_SUBMITTED: 'Este grupo já foi enviado. Reabra o grupo antes de atribuí-lo.',
       CARD_RESPONSIBLE_INVALID: 'Escolha um responsável ativo (administrador, estoquista ou cozinheiro).',
       FORBIDDEN_ROLE: 'Só o administrador pode fazer esta ação.',
     },

@@ -30,6 +30,7 @@ from tests.modules.stock_count.cycle_world import (
     move_cut,
     put,
     sales_on,
+    switch_sales,
 )
 from tests.modules.stock_count.test_item_replacement_cmv import _close, _new
 from tests.modules.stock_count.write_off_helpers import EXECUTIONS_URL
@@ -527,6 +528,27 @@ async def test_with_the_reading_off(client, as_admin, world, two, sell, monkeypa
     assert period["sales"] is None
     assert (data["total"], data["parts"]) == (with_sales["total"], with_sales["parts"])
     assert composed(data["composition"]) == money(data["total"])
+
+
+async def test_as_it_goes_live(client, as_admin, world, two, sell, monkeypatch):
+    """Stock-Count 62 · cases 36 and 37: with the constant as it is, the percent shows in the list, in the cycle and in
+    the report; switched off, the CMV and its items are the same."""
+    monkeypatch.undo()  # the constant, not the one `reading_on` fixes
+    await sell(2, 8)
+
+    async def read() -> tuple[dict, dict, dict]:
+        [listed] = (await cmv_of(client, as_admin, 0, 20))["cycles"]
+        reported = await client.get(f"{EXECUTIONS_URL}/{two[1]['id']}/report", headers=as_admin)
+        return listed, await world.cycle(two[1]), reported.json()["data"]["cycle"]
+
+    on = await read()
+    switch_sales(monkeypatch, False)
+    off = await read()
+
+    assert [cycle["cmv_percent"] for cycle in on] == ["30.00"] * 3
+    assert [(cycle["cmv_percent"], cycle["revenue"], cycle["sales"]) for cycle in off] == [(None, None, None)] * 3
+    for before, after in zip(on, off, strict=True):
+        assert (before["total"], before["parts"], before.get("items")) == (after["total"], after["parts"], after.get("items"))
 
 
 # --- revenue to be confirmed (Stock-Count 68 §10; sales decision 239) ---------------------------

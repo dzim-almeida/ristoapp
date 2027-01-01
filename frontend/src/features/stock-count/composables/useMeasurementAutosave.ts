@@ -24,7 +24,8 @@ export interface AutosaveOptions {
   tracker?: SaveTracker | null
 }
 
-const NETWORK_MESSAGE = 'Não foi possível salvar esta medição. Verifique a conexão.'
+/** A failure that a new try may solve: no answer, or one that says nothing of the measurement. */
+export const NETWORK_MESSAGE = 'Não foi possível salvar esta medição. Verifique a conexão.'
 
 /**
  * The autosave of one item (§9.5, D1 to D3): 600 ms after the last change, only with every row
@@ -42,6 +43,8 @@ export function useMeasurementAutosave(executionId: Ref<string>, item: Ref<Execu
   const savedAt = ref<string | null>(null)
   /** ITEM_MOVED_WHILE_MEASURING: the stock moved after the marker; "Medir de novo" (Stock-Count 19). */
   const moved = ref(false)
+  /** "Medir de novo" of an item that is not semi-prepared: the next measurement goes with `restart`. */
+  const restarting = ref(false)
 
   let version = item.value.version
   let timer: ReturnType<typeof setTimeout> | null = null
@@ -100,13 +103,16 @@ export function useMeasurementAutosave(executionId: Ref<string>, item: Ref<Execu
     }
     const body = toMeasurementsBody(version, rows.value)
     if (!body) return setState('dirty')
+    if (restarting.value) body.restart = true
     const sent = JSON.stringify(rows.value)
     inFlight = true
+    message.value = null
     setState('saving')
     try {
       const saved = await stockCountService.saveMeasurements(executionId.value, item.value.id, body)
       inFlight = false
       version = saved.version
+      restarting.value = false
       options.onSaved(saved)
       const changed = queued || JSON.stringify(rows.value) !== sent
       queued = false
@@ -140,7 +146,7 @@ export function useMeasurementAutosave(executionId: Ref<string>, item: Ref<Execu
         }
         case 'ITEM_EXCLUDED':
         case 'ITEM_NOT_EDITABLE': {
-          message.value = apiError.code === 'ITEM_EXCLUDED' ? 'Este item foi excluído da contagem.' : 'Este item já foi enviado. Só os itens em recontagem podem ser alterados.'
+          message.value = apiError.code === 'ITEM_EXCLUDED' ? 'Este item foi excluído da contagem.' : 'Este item já foi enviado e não pode ser alterado agora.'
           const fresh = await reread()
           if (fresh) {
             version = fresh.version
@@ -164,8 +170,8 @@ export function useMeasurementAutosave(executionId: Ref<string>, item: Ref<Execu
   }
 
   /**
-   * A save without parts: "Não há etiquetas" concludes a semi-prepared item (Stock-Count 15 D1);
-   * with `restart`, "Medir de novo" drops the parts and the marker (Stock-Count 19 §7).
+   * A save without parts, only for a semi-prepared item: "Não há etiquetas" concludes it (Stock-Count 15
+   * D1); with `restart`, "Medir de novo" drops the parts and the marker (Stock-Count 19 §7).
    */
   async function sendEmpty(restart: boolean): Promise<void> {
     clearTimer()
@@ -194,7 +200,19 @@ export function useMeasurementAutosave(executionId: Ref<string>, item: Ref<Execu
       setState('error')
     }
   }
-  const restart = () => sendEmpty(true)
+  /**
+   * "Medir de novo" after ITEM_MOVED_WHILE_MEASURING. The API takes a restart with no part only for a semi-prepared
+   * item; any other goes blank here and restarts with its next measurement (Stock-Count 70 §6.6).
+   */
+  async function restart(): Promise<void> {
+    if (item.value.item.kind === 'semi_prepared') return sendEmpty(true)
+    clearTimer()
+    moved.value = false
+    message.value = null
+    restarting.value = true
+    rows.value = [{ quantity: null, unit: item.value.item.unit, packageId: null }]
+    setState('dirty')
+  }
   const noLabels = () => sendEmpty(false)
 
   /** "Tentar novamente": sends what is on the screen. */
@@ -206,6 +224,7 @@ export function useMeasurementAutosave(executionId: Ref<string>, item: Ref<Execu
     version = fresh.version
     rows.value = rowsOf(fresh)
     current.value = null
+    restarting.value = false
     setState('idle')
   }
 
@@ -216,5 +235,5 @@ export function useMeasurementAutosave(executionId: Ref<string>, item: Ref<Execu
     else options.tracker?.remove(id)
   })
 
-  return { rows, state, rowErrors, message, savedAt, moved, edit, retry, acknowledge, restart, noLabels }
+  return { rows, state, rowErrors, message, savedAt, moved, restarting, edit, retry, acknowledge, restart, noLabels }
 }

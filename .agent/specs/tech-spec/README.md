@@ -76,7 +76,7 @@ Do [acordo da importação](../../docs/tech-spec/ACORDO-IMPORTACAO.md) e da [pla
 | 6 | Tech-spec 29 | [`SPEC-29-FRONT-IMPORT-TECH-SPEC.md`](./completed/SPEC-29-FRONT-IMPORT-TECH-SPEC.md) | Frontend | Concluída (2026-12-30) | Envio, prévia, confirmação e resultado da importação |
 | 7 | Tech-spec 30 | [`SPEC-30-FRONT-SINGLE-DISH-TECH-SPEC.md`](./completed/SPEC-30-FRONT-SINGLE-DISH-TECH-SPEC.md) | Frontend | Concluída (2026-12-30) | Aviso na ficha do prato com mais de 1 porção |
 
-A Tech-spec 24 pertence à série do painel (branch `feat/dashboard`).
+A Tech-spec 24 pertence à série do Painel ([plano dos lotes](../../docs/dashboard/PLANO-DOS-LOTES.md)).
 
 ### Série da revisão das fichas (aprovada em 2026-12-30)
 
@@ -90,7 +90,7 @@ Do [acordo da revisão](../../docs/tech-spec/ACORDO-REVISAO-FICHAS.md) e da [ADR
 | Tech-spec 34 | [`SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md`](./completed/SPEC-34-IMPORT-WORKBOOK-NAMING-TECH-SPEC.md) | Backend | Concluída (2026-12-30) | Nomes novos na planilha de importação; a antiga é recusada |
 | Tech-spec 35 | [`SPEC-35-FRONT-NAMING-TECH-SPEC.md`](./completed/SPEC-35-FRONT-NAMING-TECH-SPEC.md) | Frontend | Concluída (2026-12-30) | Nomes de cozinha em todas as telas, inclusive Estoque |
 | Tech-spec 36 | [`SPEC-36-FRONT-LIST-TECH-SPEC.md`](./completed/SPEC-36-FRONT-LIST-TECH-SPEC.md) | Frontend | Concluída (2026-12-30) | Lista: colunas, custo incompleto, cards, cartões no celular |
-| Tech-spec 37 | [`SPEC-37-FRONT-FORM-TECH-SPEC.md`](./SPEC-37-FRONT-FORM-TECH-SPEC.md) | Frontend | Em parte (2026-12-30; a §6.7 espera a Sales 24) | Formulário: soma que fecha, composição, saída protegida, duplicar |
+| Tech-spec 37 | [`SPEC-37-FRONT-FORM-TECH-SPEC.md`](./completed/SPEC-37-FRONT-FORM-TECH-SPEC.md) | Frontend | Concluída (2026-12-31) | Formulário: soma que fecha, composição, saída protegida, duplicar |
 | Tech-spec 38 | [`SPEC-38-FRONT-DETAIL-TECH-SPEC.md`](./completed/SPEC-38-FRONT-DETAIL-TECH-SPEC.md) | Frontend | Concluída (2026-12-30) | Página de detalhe, exclusão e histórico |
 
 ## 2. Dependências
@@ -157,3 +157,19 @@ Mudanças no estoque (`/api/v1/inventory`): acordo §4.1.
 | Tech-spec 12 | [`SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md`](./completed/SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md) | Frontend | Concluída (2026-11-10) | Card "CMV do cardápio", sem "Lucro médio", tip do teto (R5, R6) |
 | Tech-spec 13 | [`SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md`](./completed/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md) | Backend | Concluída (2026-11-10) | Prato final com rendimento fixo de 1 prato (R7) |
 | Tech-spec 14 | [`SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md`](./completed/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md) | Frontend | Concluída (2026-11-10) | Prato sem campo de rendimento, ícone FC ↔ Qtd. líquida, régua nova (R7 a R9) |
+
+## 6. Série do Painel, lote 1
+
+Leituras e dados que o [Painel](../../docs/dashboard/ARQUITETURA.md) vai usar. Escritas e aprovadas em 2026-12-27. Ordem do lote: Tech-spec 24 → Sales 23 → Sales 24 (primeiras, porque o custo na venda só vale daqui para frente) → Inventory 66, Inventory 67 e Production 27, sem dependência entre si.
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Tech-spec 24 | [`SPEC-24-DISH-FINANCIALS-CONTRACT-TECH-SPEC.md`](./completed/SPEC-24-DISH-FINANCIALS-CONTRACT-TECH-SPEC.md) | Backend | Concluída (2026-12-27) | Custo, preço, CMV % e selo dos pratos no `recipes/public.py` |
+
+## 7. Série do Painel, lote 2
+
+Leituras que o [Painel](../dashboard/README.md) precisa. Escritas e aprovadas pelo usuário em 2026-12-31. A ordem do lote está no índice do Painel.
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Tech-spec 39 | [`SPEC-39-DISH-HEALTH-TECH-SPEC.md`](./completed/SPEC-39-DISH-HEALTH-TECH-SPEC.md) | Backend | Concluída (2026-12-31) | `dish_cmv`: CMV % e selo de qualquer custo e preço, com a régua da ficha |

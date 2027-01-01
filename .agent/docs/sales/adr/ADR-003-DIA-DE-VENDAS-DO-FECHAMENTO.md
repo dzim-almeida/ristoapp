@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |-------|-------|
-| Status | **Aceita** (2026-12-30, pelo usuário). Não implementada |
+| Status | **Aceita** (2026-12-30, pelo usuário). Implementada e religada em 2026-12-31 (Stock-Count 62) |
 | Módulos | `stock_count`, `sales` |
 | Decisores | Usuário, na conversa de 2026-12-28 a 2026-12-30 |
 | Revisa | Decisões da contagem **61** (dia sem lançamento é falta), **62** e **131** (janela pelo dia operacional do corte), **135** (CMV %) e **147** (vendas escondidas, ao concluir a série); decisão **24** do [acordo de vendas](../ACORDO.md) (sobreposição só avisa) |

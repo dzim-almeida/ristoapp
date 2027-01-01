@@ -96,6 +96,8 @@ _Última atualização: 2026-12-15 · Status: **em discussão** (fase 0 da séri
 | 199 | **Abertura com responsável em todo cartão.** Na tela "Nova Contagem", cada cartão tem um responsável. Sem responsável, a contagem não abre. O admin reatribui depois, pela ação de cartão | `[P]` | Requisito novo |
 | 200 | **Contagem só pelo app.** Não aparece no aparelho compartilhado. O cozinheiro usa o app, logado | `[U]` (D6) | Decisão 13 do ACORDO e o aparelho do `operational` |
 
+> **Revisão (2026-12-31), decisões 194 e 197 — reabrir o grupo enviado (decisão do usuário):** "Deve ser possível o autor abrir novamente uma contagem enviada". O responsável do grupo (cozinheiro e estoquista incluídos) reabre o próprio grupo, e o administrador reabre qualquer um, **até a finalização da contagem**. Depois de finalizada, a correção continua sendo pela recontagem (195). O estorno e a contagem finalizada não mudam. Spec: [Stock-Count 71](../../specs/stock-count/completed/SPEC-71-REOPEN-CARD-STOCK-COUNT.md).
+
 ### F. Histórico e interface
 
 | # | Decisão | Origem | Revisa |

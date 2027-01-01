@@ -85,6 +85,6 @@ O modelo novo no Excel foi **aprovado pelo usuário** em 2026-12-30.
 
 ## 5. Pendências
 
-1. **Com a `feat/dashboard` (Sales 24):** trocar os textos da Tech-spec 37 §6.7, com o caso 15. Conferir também a pendência do prato de 1 porção com rendimento antigo ([acordo](./ACORDO-IMPORTACAO.md) §7).
+1. **Feito em 2026-12-31, na união com a `feat/dashboard` (Sales 24):** trocar os textos da Tech-spec 37 §6.7, com o caso 15. Conferir também a pendência do prato de 1 porção com rendimento antigo ([acordo](./ACORDO-IMPORTACAO.md) §7).
 2. **Na publicação:** antes da migração, o usuário roda a consulta da [Inventory 70](../../specs/inventory/completed/SPEC-70-PREPARO-NAMING-INVENTORY.md) §6.1 e avisa as empresas listadas. Ajustar `HISTORY_STARTED_ON` (`frontend/src/features/recipes/constants.ts`), hoje em 30/12/2026, para o dia. Backend antes do frontend.
 3. **Sugestões fora desta entrega:** o filtro de tipo de Vendas ainda diz "Bruto", e as outras telas, "Comprado". Na Visão Geral do Estoque, o axe aponta que o filtro de grupo (`GroupFilterSelect.vue`) tem, para o leitor de tela, um nome diferente do texto visível. Esta entrega não mudou esse arquivo.

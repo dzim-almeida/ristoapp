@@ -1,8 +1,8 @@
-# Specs de Vendas e baixa de estoque (`sales`) — RistoApp
+# Specs de Vendas (`sales`) — RistoApp
 
-Índice das specs do módulo `sales`: o administrador lança as vendas por arquivo CSV/Excel do caixa, por produto ou por registro manual, e o sistema baixa os insumos pelas fichas técnicas. O planejamento está no [acordo](../../docs/sales/ACORDO.md), nas ADRs ([001](../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) e [002](../../docs/sales/adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md)) e no [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
+Índice das specs do módulo `sales`: o administrador lança as vendas por arquivo CSV/Excel do caixa, por produto ou por registro manual, e o sistema calcula o que as fichas esperavam, para comparar com a contagem e o CMV. As vendas não mexem no estoque desde a Sales 20. O planejamento está no [acordo](../../docs/sales/ACORDO.md), nas ADRs ([001](../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) e [002](../../docs/sales/adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md)) e no [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 
-**Situação do módulo:** backend implementado em 2026-11-19 (Inventory 23 e 24, Transactions 18, Sales 01 a 09, na `feat/sales`); frontend (Transactions 17, Inventory 25 e 26, Sales 10 a 15, UI-14) em backlog. As 23 specs foram escritas em 2026-11-18; revisões feitas na escrita e na implementação estão como notas no topo de cada spec. A numeração das tabelas abaixo é a definitiva.
+**Situação do módulo:** implementado (até a Sales 44), com a leitura das vendas no CMV ligada desde 2026-12-31 (Stock-Count 62). Da primeira série: backend implementado em 2026-11-19 (Inventory 23 e 24, Transactions 18, Sales 01 a 09, na `feat/sales`); frontend (Transactions 17, Inventory 25 e 26, Sales 10 a 15, UI-14) implementado depois. As 23 specs foram escritas em 2026-11-18; revisões feitas na escrita e na implementação estão como notas no topo de cada spec. A numeração das tabelas abaixo é a definitiva.
 
 **Como usar este índice:** encontre a spec na tabela e abra só ela, quando existir.
 
@@ -68,11 +68,11 @@ Acordo: [vendas de volta à contagem e ao CMV](../../docs/sales/ACORDO-VENDAS-E-
 | 6 | [Stock-Count 60](../stock-count/completed/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) | Backend | Concluída (2026-12-30) | CMV %, motivos e composição com vendas; relatório pela mesma data |
 | 7 | [Sales 29](./completed/SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) | Frontend | Concluída (2026-12-30) | Valor no manual, dias sem vendas e período repetido nas telas |
 | 8 | [Stock-Count 61](../stock-count/completed/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | Frontend | Concluída (2026-12-30) | Dia de vendas na finalização e no resultado; faturamento, CMV % e motivos |
-| 9 | [Stock-Count 62](../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Backlog | Religar a leitura, documentos e verificação no navegador |
+| 9 | [Stock-Count 62](../stock-count/completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Concluída (2026-12-31) | Religar a leitura, documentos e verificação no navegador |
 
 ### Série da remodelagem das telas (implementada; navegador pendente)
 
-Acordo: [remodelagem das telas de vendas](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) (decisões 229 a 270). Ordem, publicação e verificação no [roteiro da série](./ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md). As Sales 23 e 24 existem só na `feat/dashboard`.
+Acordo: [remodelagem das telas de vendas](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md) (decisões 229 a 270). Ordem, publicação e verificação no [roteiro da série](./ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md). As Sales 23 e 24 são da série do Painel ([plano dos lotes](../../docs/dashboard/PLANO-DOS-LOTES.md)).
 
 | Ordem | Spec | Camada | Situação | O que entrega |
 |-------|------|--------|----------|---------------|
@@ -158,3 +158,20 @@ Prefixo `/api/v1/sales`, `Cache-Control: no-store`, `AdminContext` (exceto `GET 
 - Documento de visão: [`../../docs/sales/anexos/DOCUMENTO-DE-VISAO.md`](../../docs/sales/anexos/DOCUMENTO-DE-VISAO.md)
 - Amostras do relatório do caixa: [`../../docs/sales/anexos/`](../../docs/sales/anexos/)
 - Figma: [`../../docs/sales/figma/LINKS.md`](../../docs/sales/figma/LINKS.md) (as três rodadas aprovadas em 2026-11-18)
+
+## 5. Série do Painel, lote 1
+
+Leituras e dados que o [Painel](../../docs/dashboard/ARQUITETURA.md) vai usar. Escritas e aprovadas em 2026-12-27. Ordem do lote: Tech-spec 24 → Sales 23 → Sales 24 (primeiras, porque o custo na venda só vale daqui para frente) → Inventory 66, Inventory 67 e Production 27, sem dependência entre si.
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Sales 23 — Custo do prato gravado na venda](./completed/SPEC-23-DISH-COST-ON-SALE-SALES.md) | Backend (migração) | Concluída (2026-12-27) | Custo unitário, preço do cardápio e falta de custo em cada produto vendido |
+| [Sales 24 — Uma venda é uma porção](./completed/SPEC-24-ONE-SALE-ONE-PORTION-SALES.md) | Backend | Concluída (2026-12-27) | Consumo esperado de uma porção por prato vendido, igual ao custo da ficha |
+
+## 6. Série do Painel, lote 2
+
+Leituras que o [Painel](../dashboard/README.md) precisa. Escritas e aprovadas pelo usuário em 2026-12-31. A ordem do lote está no índice do Painel.
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Sales 44](./completed/SPEC-44-DISH-SALES-READ-SALES.md) | Backend | Concluída (2026-12-31) | `get_dish_sales`: quanto cada prato ou revenda vendeu, com o julgamento de `get_sales_summaries` |

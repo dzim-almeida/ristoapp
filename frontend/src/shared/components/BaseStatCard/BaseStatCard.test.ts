@@ -96,3 +96,39 @@ describe('BaseStatCard in the Movements Figma (UI-07)', () => {
     expect(card('R$ 1.234.567,89')).not.toContain('whitespace-nowrap')
   })
 })
+
+describe('BaseStatCard size lg (UI 22)', () => {
+  const card = (props: Record<string, unknown> = {}) =>
+    mount(BaseStatCard, { props: { label: 'CMV do período', value: 'R$ 43.100', icon: Users, ...props } })
+
+  it('keeps the current card without a size', () => {
+    // case 1
+    expect(card().html()).toBe(card({ size: 'md' }).html())
+    expect(card().classes()).toContain('p-5')
+    expect(card().get('dd').classes()).toContain('text-xl')
+    expect(card().getComponent({ name: 'BaseIconTile' }).classes()).not.toContain('max-lg:hidden')
+  })
+
+  it('has a 24 px value and no icon below lg', () => {
+    // case 1
+    const wrapper = card({ size: 'lg' })
+
+    expect(wrapper.classes()).toEqual(expect.arrayContaining(['p-4.5', 'max-sm:p-3.5']))
+    expect(wrapper.classes()).not.toContain('p-5')
+    expect(wrapper.get('dd').classes()).toEqual(expect.arrayContaining(['text-2xl', 'max-sm:text-xl']))
+    expect(wrapper.getComponent({ name: 'BaseIconTile' }).classes()).toContain('max-lg:hidden')
+  })
+
+  it('takes a long amount one size down, on one line', () => {
+    // case 2
+    const value = card({ size: 'lg', fit: true, value: 'R$ 1.216.500,00' }).get('dd')
+
+    expect(value.classes()).toEqual(expect.arrayContaining(['whitespace-nowrap', 'text-xl', 'max-sm:text-base']))
+    expect(value.classes()).not.toContain('text-2xl')
+    expect(card({ size: 'lg', fit: true }).get('dd').classes()).toContain('text-2xl')
+  })
+
+  it('keeps the height of the value line while loading', () => {
+    expect(card({ size: 'lg', loading: true }).get('dd .animate-pulse').classes()).toEqual(expect.arrayContaining(['h-8', 'max-sm:h-7']))
+  })
+})

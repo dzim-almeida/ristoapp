@@ -313,6 +313,10 @@ describe('stockCountService, executions (Stock-Count 09 and 54)', () => {
     mock.onPatch(`/stock-count/executions/${id}/items/${SEMI_ITEM.id}`).reply(200, { success: true, data: SEMI_ITEM })
 
     const read = await stockCountService.readCountLabel(id, { lot_id: lot, portion_number: 1 })
+    // The pot whose weight is asked (Stock-Count 70, Revisão 4)
+    mock.onGet('/inventory/labels/by-code').reply(200, { success: true, data: { lot: { code: 'L-0240', item_name: 'Creme de Confeiteiro' } } })
+    expect(await stockCountService.getLabelOwner({ lot_id: lot, portion_number: 1 })).toEqual({ itemName: 'Creme de Confeiteiro', lotCode: 'L-0240' })
+    expect(mock.history.get.at(-1)!.params).toEqual({ lot_id: lot, portion_number: 1 })
     await stockCountService.readCountLabel(id, { code: 'L-0240', weight: '1.25', weight_unit: 'kg' })
     const labels = await stockCountService.listItemLabels(id, SEMI_ITEM.id)
     await stockCountService.removeItemLabel(id, SEMI_ITEM.id, ITEM_LABELS[0]!.portion_id)
@@ -321,6 +325,11 @@ describe('stockCountService, executions (Stock-Count 09 and 54)', () => {
     mock.onGet(`/stock-count/executions/${id}/items`).replyOnce(200, { success: true, ...page([SEMI_ITEM], { page: 2, total_pages: 2 }) })
     const all = await stockCountService.listAllExecutionItems(id)
     expect(all).toHaveLength(2)
+    // Only one group, for the measure mode (Stock-Count 70)
+    mock.onGet(`/stock-count/executions/${id}/items`).replyOnce(200, { success: true, ...page([SEMI_ITEM]) })
+    await stockCountService.listAllExecutionItems(id, 'g1')
+    expect(mock.history.get.at(-1)!.params).toEqual({ group_id: 'g1', page: 1, page_size: 100 })
+    expect(mock.history.get.at(-2)!.params).toEqual({ page: 2, page_size: 100 })
     await stockCountService.saveMeasurements(id, SEMI_ITEM.id, { version: 2, measurements: [], restart: true })
 
     expect(read.item.status).toBe('counted')

@@ -56,6 +56,7 @@ class ProductionRecipe:
     yield_quantity: Decimal  # in yield_unit, 3 places
     yield_unit: Unit  # unit of control of a sub-recipe: kg, l or un (inventory Unit)
     yield_base: Decimal  # g, ml or un, 4 places
+    portions: int  # what the recipe serves: portions of a dish, doses of a sub-recipe (Sales 24)
     lines: list[ProductionRecipeLine]  # by position
     shelf_lives: list[ProductionShelfLife]  # by position; empty = without shelf life (decision 56)
 
@@ -98,6 +99,7 @@ async def get_production_recipes(
             yield_quantity=recipe.yield_quantity,
             yield_unit=Unit(recipe.yield_unit),
             yield_base=recipe.yield_base,
+            portions=recipe.portions,
             # As stored: a semi-prepared line is not expanded (D4)
             lines=[
                 ProductionRecipeLine(item_id=line.inventory_item_id, gross_base=line.gross_base)

@@ -8,6 +8,8 @@
 | Bloqueia     | Stock-Count 06 |
 | Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 5, 6, 8, 12, 17, 24, 26, 27 e 28; proposta v2 RF-06, RF-07 e RF-08 |
 
+> **Revisão (2026-12-31) — Stock-Count 71:** com a reabertura do grupo enviado, a mensagem do `ITEM_NOT_EDITABLE` passa a "Este item já foi enviado e não pode ser alterado agora." A antiga dizia que só itens em recontagem podiam mudar.
+
 > **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** a [Stock-Count 15](./SPEC-15-MARKER-LABELS-STOCK-COUNT.md) muda o salvamento (marco, `restart`, recusa por movimento, parcelas vazias no semi-preparado) e o movimento durante a contagem, que se mede a partir do marco.
 
 > **Revisão 1 (2026-11-25) — sessão de Figma:** (1) **Sem código de grupo** (acordo, decisão 18 revisada): `groups` do `ItemOut` vira `[{id, name}]`. (2) **A tela de medição precisa das unidades e dos fardos do insumo** (achado 5.2): `ItemOut.item` ganha `base_unit` e `packages` (os fardos **ativas**, lidas de `get_item_packages` na hora, não copiadas no congelamento); as unidades aceitas saem da unidade base (`g`: `kg` e `g`; `ml`: `l` e `ml`; `un`: `un`) e a tela as deriva. (3) **Evento `submitted`** gravado no envio (a trilha mostra "Contagem enviada · 15 itens, 1 excluído"; Stock-Count 01, revisão 1). O §4 a §6 valem com essas mudanças; os casos 47 a 50 são novos.

@@ -1,12 +1,14 @@
 # Acordo — vendas de volta à contagem e ao CMV
 
-_Última atualização: 2026-12-30 · Status: **fechado**. As recomendações [U] e as nove specs foram aprovadas pelo usuário em 2026-12-30, com a 222 corrigida e o P5 confirmado; os detalhes [P] seguem como nas specs aprovadas. Não implementado._
+_Última atualização: 2026-12-30 · Status: **fechado**. As recomendações [U] e as nove specs foram aprovadas pelo usuário em 2026-12-30, com a 222 corrigida e o P5 confirmado; os detalhes [P] seguem como nas specs aprovadas. **Implementado** e religado em 2026-12-31 (Stock-Count 62)._
 
 > **Revisão 1 (2026-12-30), decidida pelo usuário:** (a) a **222** muda: o CMV % do período é calculado só com os ciclos de faturamento confiável, e a tela diz quantos entraram. Na versão anterior, um só ciclo sem faturamento confiável escondia a porcentagem do período; como a tela lista os últimos 12 meses, ela poderia ficar meses vazia. (b) **P5**: as telas novas seguem sem frame no Figma.
 
 > **Revisão 2 (2026-12-30), numeração:** as specs de vendas desta série passam a ser **Sales 25 a 29**. A 23 e a 24 já existem na `feat/dashboard`, e a 24 dela ("uma venda é uma porção") é pré-requisito para religar ([roteiro](../../specs/sales/ROTEIRO-IMPLEMENTACAO-VENDAS-E-CMV.md) §1.1).
 
 > **Revisão 3 (2026-12-31):** o [acordo da remodelagem](./ACORDO-REMODELAGEM-VENDAS.md) reforça a **218** (faturamento de parte dos produtos só vale depois de confirmado, 234) e a **228** (religar espera também o grupo A daquela série).
+
+> **Situação (2026-12-31):** a leitura está ligada. O texto abaixo descreve o ponto de partida.
 
 As vendas foram desligadas da contagem de propósito enquanto o módulo era remodelado (decisão 147 do [acordo da contagem e da etiqueta](../stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md)). A tela de vendas continua funcionando e gravando lançamentos, mas o CMV e o relatório da contagem não leem nada deles. Esta série corrige o que daria número errado e só então religa a leitura.
 
@@ -148,7 +150,7 @@ Specs escritas em 2026-12-30. Uma branch para a série (`feat/sales-cmv`), um co
 | 6 | [Stock-Count 60](../../specs/stock-count/completed/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) | Backend | CMV % e relatório com a mesma data, vendas na composição, troca de unidade | 206, 211, 218, 221, 222, 224 a 226 | Sales 28, Stock-Count 59 |
 | 7 | [Sales 29](../../specs/sales/completed/SPEC-29-FRONT-REVENUE-CLOSED-DAYS-OVERLAP-SALES.md) | Frontend | Valor no manual, dias sem vendas, período repetido | 212 a 219 | Sales 25, 26, 27 |
 | 8 | [Stock-Count 61](../../specs/stock-count/completed/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | Frontend | Dia de vendas na finalização e depois; faturamento, CMV %, motivos e esperado, escondidos enquanto a leitura estiver desligada | 205 a 211, 218, 221, 222, 224 | Stock-Count 60 |
-| 9 | [Stock-Count 62](../../specs/stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Religar: constante, os 4 testes que afirmam o contrário, documentação, verificação no navegador | 228 | todas |
+| 9 | [Stock-Count 62](../../specs/stock-count/completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Religar: constante, os 4 testes que afirmam o contrário, documentação, verificação no navegador | 228 | todas |
 
 A Stock-Count 62 também corrige os textos que ainda dizem que a venda baixa estoque: `docs/sales/README.md` (é do time: propor), `specs/sales/README.md`, a referência a `useSalesStatus.ts` no `CODEMAP.md` e a linha do módulo no `AGENT.md` §1.
 

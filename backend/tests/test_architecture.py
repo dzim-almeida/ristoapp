@@ -328,6 +328,18 @@ INVENTORY_PUBLIC_API = {
     "get_item_supplier_links",
     "get_last_purchases",
     "get_supplier_summaries",
+    # Losses by cause, for the dashboard (Inventory 71)
+    "LossReason",
+    "LossTotal",
+    "get_loss_totals",
+    # The two latest purchases of each item, for the dashboard (Inventory 72)
+    "RecentPurchase",
+    "get_recent_purchases",
+    # Purchases by item and supplier, for the dashboard (Inventory 67)
+    "PurchaseTotal",
+    "SupplierLastPurchase",
+    "get_purchase_totals",
+    "get_supplier_last_purchases",
 }
 
 
@@ -417,6 +429,13 @@ RECIPES_PUBLIC_API = {
     "get_item_recipe_use",
     "conservation_mode_usage",  # Tech-spec 10 §6.5
     "recipe_replacement",  # Tech-spec 23
+    # Tech-spec 24: cost, price and CMV % of the dishes
+    "DishFinancials",
+    "Health",
+    "get_dish_financials",
+    # Tech-spec 39: the CMV % and the band of any cost and price, for the dashboard
+    "DishCmv",
+    "dish_cmv",
     # Tech-spec 15: the recipe reads of the operational device
     "ListRecipesQuery",
     "RecipeCategoryOptionOut",
@@ -472,6 +491,9 @@ PRODUCTION_PUBLIC_API = {
     "get_cancelled_loss_orders",
     "get_count_orders",
     "get_item_estimates",
+    # Production 27: semi-prepared items used in other ones, for the dashboard
+    "NestedSemiUse",
+    "get_nested_semi_use",
 }
 
 
@@ -488,6 +510,11 @@ def test_production_public_contract_exposes_the_operational_api_and_no_model():
 
 # Sales 20: what the stock count reads of the sales (write-off decision 76)
 SALES_PUBLIC_API = {
+    # How much each dish sold, for the dashboard (Sales 44)
+    "DishSales",
+    "WindowDishSales",
+    "get_dish_sales",
+    "get_posted_days",
     "ItemSales",
     "PostingRef",
     "SalesGap",
@@ -526,11 +553,37 @@ def test_purchasing_public_contract_only_registers_and_exposes_no_model():
 
 
 # Stock-Count 39: what the purchasing module reads of the stock count (purchasing decisions 4 and 19)
-STOCK_COUNT_PUBLIC_API = {"ItemConsumption", "get_item_consumption", "stock_count_replacement"}
+STOCK_COUNT_PUBLIC_API = {
+    "ItemConsumption",
+    "get_item_consumption",
+    "stock_count_replacement",
+    # The complete counts and the days of sales of the cycles, for the dashboard (Stock-Count 73)
+    "ClosingRef",
+    "RecordedGroup",
+    "get_closing_items",
+    "get_closings",
+    "open_sales_window",
+    "operational_day",
+    "sales_comparison_on",
+    "sales_window",
+    # The CMV of the closed cycles, for the dashboard (Stock-Count 74)
+    "CmvPath",
+    "CmvReading",
+    "CodeRefOut",
+    "CycleReading",
+    "CycleSalesOut",
+    "CycleSalesReading",
+    "DayRangeOut",
+    "ItemFigures",
+    "SalesOverlapOut",
+    "SalesPostingOut",
+    "SalesReason",
+    "get_cmv_reading",
+}
 
 
-def test_stock_count_public_contract_exposes_the_consumption_and_no_model():
-    """Stock-Count 39 · §4; Stock-Count 44: the handler main.py registers."""
+def test_stock_count_public_contract_exposes_the_readings_and_no_model():
+    """Stock-Count 39 · §4; Stock-Count 44: the handler main.py registers; Stock-Count 73: the dashboard."""
     from src.core.database.base import Base
 
     public = importlib.import_module("src.modules.stock_count.public")
@@ -538,6 +591,27 @@ def test_stock_count_public_contract_exposes_the_consumption_and_no_model():
 
     assert set(public.__all__) == STOCK_COUNT_PUBLIC_API
     assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
+
+
+def test_the_dashboard_only_reads_and_nobody_reads_it():
+    """Dashboard 01 · case 24: no contract of its own, no table, no commit and no SQL."""
+    dashboard = SRC / "modules" / "dashboard"
+    readers = [
+        f"{_where(path, line)} imports {name}"
+        for path in _python_files(SRC / "modules")
+        if not path.is_relative_to(dashboard)
+        for line, name in _imported_modules(path)
+        if name.startswith("src.modules.dashboard")
+    ]
+    imported = {name for path in _python_files(dashboard) for _, name in _imported_modules(path)}
+
+    assert readers == []
+    assert not (dashboard / "public.py").exists() and not (dashboard / "database").exists()
+    assert not {name for name in imported if name.startswith("sqlalchemy")} - {
+        "sqlalchemy.ext.asyncio",
+        "sqlalchemy.ext.asyncio.AsyncSession",
+    }
+    assert not [path for path in _python_files(dashboard) if ".commit(" in path.read_text(encoding="utf-8")]
 
 
 # Inventory 52 §6.7 (Q3): the rest of the inventory uses suppliers only through services/supplier_bridge.py

@@ -15,7 +15,7 @@ A `feat/recipes-review` foi implementada sem a `feat/recipes-import-remodel`, po
 | 3 | Levar o registro do histórico do `stage_recipe` para o `write_recipe`, e refazer o caso 9 com a planilha nova | `services/recipes.py` | [Tech-spec 32](../../specs/tech-spec/completed/SPEC-32-RECIPE-HISTORY-TECH-SPEC.md) §6 |
 | 4 | Registrar a ação `single_dish` ao dividir um prato (caso 10). A tela já sabe mostrar: "Dividida para 1 prato" | `services/single_dish.py`, `apply_single_dish` | Tech-spec 32 |
 | 5 | Medir de novo a importação de 200 fichas (limite de 15 s) | Teste da importação | Tech-spec 32 §9 |
-| 6 | Textos do aviso de prato com mais de 1 porção e do rendimento antigo (caso 15) | `SingleDishNotice.vue` e `RecipeDataSection.vue` | [Tech-spec 37](../../specs/tech-spec/SPEC-37-FRONT-FORM-TECH-SPEC.md) §6.7 |
+| 6 | Textos do aviso de prato com mais de 1 porção e do rendimento antigo (caso 15) | `SingleDishNotice.vue` e `RecipeDataSection.vue` | [Tech-spec 37](../../specs/tech-spec/completed/SPEC-37-FRONT-FORM-TECH-SPEC.md) §6.7 |
 | 7 | Mostrar o `SingleDishNotice` também no detalhe, com o mesmo diálogo (caso 13) | `RecipeDetailView.vue`, junto dos avisos | [Tech-spec 38](../../specs/tech-spec/completed/SPEC-38-FRONT-DETAIL-TECH-SPEC.md) §6.1 |
 | 8 | Notas de revisão nas Tech-specs 28 (histórico da divisão) e 30 (textos e aviso no detalhe), que só existem na outra branch | Specs 28 e 30 | Tech-spec 32 §8, 37 §8 e 38 §8 |
 

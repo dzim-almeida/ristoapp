@@ -3,7 +3,7 @@
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 import { executionSchema } from '@/features/stock-count/schemas/execution-detail.schema'
-import { countLabelReadSchema, countLabelSchema, executionItemSchema } from '@/features/stock-count/schemas/item.schema'
+import { countLabelReadSchema, countLabelSchema, executionItemSchema, labelOwnerSchema } from '@/features/stock-count/schemas/item.schema'
 import type { MeasurementsBody } from '@/features/stock-count/schemas/measurement-form.schema'
 import type {
   CountLabel,
@@ -19,6 +19,7 @@ const executionEnvelope = successEnvelope(executionSchema)
 const itemsEnvelope = paginatedEnvelope(executionItemSchema)
 const itemEnvelope = successEnvelope(executionItemSchema)
 const countLabelReadEnvelope = successEnvelope(countLabelReadSchema)
+const labelOwnerEnvelope = successEnvelope(labelOwnerSchema)
 const countLabelsEnvelope = successEnvelope(countLabelSchema.array())
 
 export const itemsService = {
@@ -28,11 +29,11 @@ export const itemsService = {
     return { data: parsed.data, meta: parsed.meta }
   },
 
-  /** Every item of the count, in pages of 100 (up to 1000): the labels per group (Stock-Count 19). */
-  async listAllExecutionItems(id: string): Promise<ExecutionItem[]> {
+  /** Every item of the count, or of one group, in pages of 100 (up to 1000): the labels per group (Stock-Count 19). */
+  async listAllExecutionItems(id: string, groupId: string | null = null): Promise<ExecutionItem[]> {
     const items: ExecutionItem[] = []
     for (let page = 1; ; page += 1) {
-      const { data } = await http.get<unknown>(`/stock-count/executions/${id}/items`, { params: { page, page_size: 100 } })
+      const { data } = await http.get<unknown>(`/stock-count/executions/${id}/items`, { params: { ...(groupId && { group_id: groupId }), page, page_size: 100 } })
       const parsed = itemsEnvelope.parse(data)
       items.push(...parsed.data)
       if (page >= parsed.meta.total_pages) return items
@@ -56,6 +57,14 @@ export const itemsService = {
   async readCountLabel(id: string, body: CountLabelBody): Promise<CountLabelRead> {
     const { data } = await http.post<unknown>(`/stock-count/executions/${id}/labels`, body)
     return countLabelReadEnvelope.parse(data).data
+  },
+
+  /** The item and the lot of a label, before it is read: the pot whose weight is asked. Writes nothing. */
+  async getLabelOwner(body: CountLabelBody): Promise<{ itemName: string; lotCode: string }> {
+    const params = 'code' in body ? { code: body.code } : { lot_id: body.lot_id, portion_number: body.portion_number }
+    const { data } = await http.get<unknown>('/inventory/labels/by-code', { params })
+    const { lot } = labelOwnerEnvelope.parse(data).data
+    return { itemName: lot.item_name, lotCode: lot.code }
   },
 
   /** The labels of an item: the read ones and, in the open count, the expected ones not read. */
@@ -88,6 +97,11 @@ export const itemsService = {
   },
 
   /** The card submission (Stock-Count 50 §4.2): the count stays in progress. */
+  /** "Reabrir grupo" (Stock-Count 71). The answer differs by role and every screen reads the count again. */
+  async reopenCard(executionId: string, cardId: string): Promise<void> {
+    await http.post<unknown>(`/stock-count/executions/${executionId}/cards/${cardId}/reopen`)
+  },
+
   async submitCard(executionId: string, cardId: string): Promise<Execution> {
     const { data } = await http.post<unknown>(`/stock-count/executions/${executionId}/cards/${cardId}/submit`)
     return executionEnvelope.parse(data).data

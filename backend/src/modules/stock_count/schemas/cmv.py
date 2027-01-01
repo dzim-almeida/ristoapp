@@ -98,9 +98,9 @@ class CycleCompositionOut(BaseModel):
     """The CMV of a closed cycle as the report card shows it (Stock-Count 33):
     unexplained + sales + production + adjustments + losses + others − surpluses = total."""
 
-    unexplained: Decimal  # raw_counted − semi_produced − sales: raw that left and nothing explains
+    unexplained: Decimal  # raw_counted − semi_produced + N − sales: raw that left and nothing explains
     sales: Decimal | None  # what the sales expected of the raw items of the cycle; None without comparison
-    production: Decimal  # semi_out: the semi that left (read and without reading)
+    production: Decimal  # semi_out − N: the semi that left (read and without reading); N, the one used in another semi
     adjustments: Decimal  # stock_adjustment (Inventory 40)
     losses: Decimal  # every waste line
     others: Decimal  # production_use by hand, sale_consumption of the history
@@ -130,9 +130,9 @@ class CycleOut(BaseModel):
     composition: CycleCompositionOut
     partial_counts: int  # partial counts validated inside it: the screen explains the average cost (ADR-003 §3)
     revisions: list[CycleRevisionOut]  # oldest first; empty = never revised
-    revenue: Decimal | None  # None while the comparison is off or not reliable
+    revenue: Decimal | None  # None without a reliable revenue
     cmv_percent: Decimal | None  # 2 places, idem
-    sales: CycleSalesOut | None  # None while SALES_COMPARISON_ENABLED is off
+    sales: CycleSalesOut | None  # None only with the comparison off by choice
 
 
 class IncompleteCycleOut(BaseModel):

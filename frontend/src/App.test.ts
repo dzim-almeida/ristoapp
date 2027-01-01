@@ -41,7 +41,8 @@ beforeEach(() => {
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', name: 'painel', component: page('Início') },
+      { path: '/', name: 'inicio', component: page('') },
+      { path: '/painel', name: 'painel', component: page('Início') },
       { path: '/login', name: 'login', component: page('Login'), meta: { guestOnly: true, title: 'Entrar' } },
       { path: '/estoque', name: 'stock', component: page('Estoque'), meta: { title: 'Estoque' } },
       { path: '/dispositivo/parear', name: 'device-pair', component: page('Parear'), meta: { device: true, public: true } },

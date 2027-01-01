@@ -70,7 +70,8 @@ const appShellRoute: RouteRecordRaw = {
   path: '/',
   component: () => import('@/shared/layout/MainLayout/MainLayout.vue'),
   children: [
-    { path: '', redirect: { name: HOME_ROUTE_NAME } },
+    // Never shown: the auth guard sends each role to its home (NAV-03)
+    { path: '', name: HOME_ROUTE_NAME, component: { render: () => null } },
     ...dashboardRoutes,
     ...createInventoryRoutes(supplierRedirectRoutes),
     ...recipesRoutes,

@@ -10,6 +10,8 @@
 
 > **Pendente antes de implementar (P3b):** o que fazer com pratos **já cadastrados** com rendimento diferente de 1 prato. Essa escolha muda o custo unitário desses pratos. A spec não altera dados existentes até o usuário responder (§7, decisão 4).
 
+> **Revisão 2 (2026-12-27), [Sales 24](../../sales/completed/SPEC-24-ONE-SALE-ONE-PORTION-SALES.md):** o rendimento antigo de um prato também sai do consumo esperado das vendas, que ainda dividia por ele. Agora ele não entra em nenhuma conta.
+>
 > **Revisão 1 (2026-11-10), implementação:** o rendimento do prato final **não entra em nenhum custo** (o custo divide pelas porções); é só um registro. Por isso: (1) a recusa é do serviço, com o código `FINAL_DISH_YIELD_FIXED` e o campo (`yield_quantity` ou `yield_unit`), no `POST` e no `PATCH` (a edição é `PATCH`, não `PUT`); no schema os dois campos só ganharam o padrão 1 `un`. (2) `listing.py` não mudou. (3) **P3b respondida (manter com aviso):** prato salvo antes da regra mantém o rendimento antigo até alguém enviar um novo; o aviso é da tela (Tech-spec 14) e diz que o valor antigo é só registro, porque não muda o custo (o texto proposto ao usuário dizia o contrário e foi corrigido). (4) "Nº de porções" do prato não mudou. Testes em `tests/modules/recipes/test_recipes_final_dish_yield.py` (7 casos); o `pizza_body` das fixtures deixou de enviar rendimento.
 
 ## 1. Objetivo

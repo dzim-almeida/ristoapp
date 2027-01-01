@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-30) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Sales 25](./SPEC-25-MANUAL-REVENUE-SALES.md), [Sales 26](./SPEC-26-CLOSED-DAYS-SALES.md), [Sales 27](./SPEC-27-OVERLAP-CONFIRMATION-SALES.md) |
-| Bloqueia     | [Stock-Count 61](../../stock-count/completed/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) (liga para "Dias sem vendas"), [Stock-Count 62](../../stock-count/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
+| Bloqueia     | [Stock-Count 61](../../stock-count/completed/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) (liga para "Dias sem vendas"), [Stock-Count 62](../../stock-count/completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../../docs/sales/ACORDO-VENDAS-E-CMV.md) decisões 212 a 219, 227 e P5. **Sem frame no Figma** |
 
 > **Revisão (2026-12-31) — planejada, ainda não implementada ([acordo da remodelagem](../../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md)):** os textos sobre o CMV % mudam ([Sales 37](./SPEC-37-FRONT-ONE-PAGE-POSTING-SALES.md), [Sales 41](./SPEC-41-FRONT-HISTORY-SALES.md), 259), a caixa "São vendas diferentes" passa para a página única, e o diálogo dos dias sem vendas aceita um intervalo inicial ([Sales 41](./SPEC-41-FRONT-HISTORY-SALES.md)).

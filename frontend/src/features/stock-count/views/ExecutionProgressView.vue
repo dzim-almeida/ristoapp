@@ -18,6 +18,7 @@ import ExecutionHeaderCard from '../components/ExecutionHeaderCard.vue'
 import ExecutionStatusBanner from '../components/ExecutionStatusBanner.vue'
 import FinalizeDialog from '../components/FinalizeDialog.vue'
 import GroupProgressCard from '../components/GroupProgressCard.vue'
+import ReopenCardDialog from '../components/ReopenCardDialog.vue'
 import OverlapNotice from '../components/OverlapNotice.vue'
 import ProgressSummary from '../components/ProgressSummary.vue'
 import StatusBadge from '../components/StatusBadge.vue'
@@ -32,11 +33,12 @@ import { useFinalizeExecution } from '../composables/useFinalizeExecution'
 import { useResponsibles } from '../composables/useResponsibles'
 import { usePhone } from '../composables/useScreen'
 import { useStartExecution } from '../composables/useStartExecution'
+import { useReopenCard } from '../composables/useReopenCard'
 import { useSubmitCard } from '../composables/useSubmitCard'
 import { ALL_ITEMS_GROUP, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
 import { stockCountService } from '../service'
 import type { Card } from '../types'
-import { canAssignCard, canSubmitCard, cardMissing, cardState, executionTitle, isCardResponsible, labelTotals, pendingCards } from '../utils'
+import { canAssignCard, canReopenCard, canSubmitCard, cardMissing, cardState, executionTitle, isCardResponsible, labelTotals, pendingCards } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -59,6 +61,7 @@ const starting = useStartExecution()
 const finalizing = useFinalizeExecution()
 const submittingCard = useSubmitCard()
 const assigningCard = useAssignCard()
+const reopening = useReopenCard()
 const assigning = useAssignExecution()
 const cancelling = useCancelExecution()
 
@@ -156,6 +159,7 @@ const alert = computed(
     starting.error.value ??
     finalizing.error.value ??
     submittingCard.error.value ??
+    reopening.error.value ??
     cancelling.error.value ??
     (assignOpen.value ? null : assigning.error.value) ??
     (assignCardTarget.value ? null : assigningCard.error.value) ??
@@ -204,6 +208,12 @@ async function confirmSubmitCard(): Promise<void> {
     pendingCardTarget.value = card
   }
   submitCardTarget.value = null
+}
+const reopenCardTarget = ref<Card | null>(null)
+async function confirmReopenCard(): Promise<void> {
+  if (!reopenCardTarget.value) return
+  notice.value = await reopening.reopen(executionId.value, reopenCardTarget.value)
+  reopenCardTarget.value = null
 }
 /** "Enviar grupo" on the progress card: with items left, it only names them; the API is not called (§8.6). */
 const pendingCardTarget = ref<Card | null>(null)
@@ -349,10 +359,12 @@ async function cancel(reason: string): Promise<void> {
             :mine="isCardResponsible(card, userId)"
             :can-submit="canSubmitCard(card, execution, userId, isAdmin)"
             :can-assign="canAssignCard(card, execution, isAdmin)"
+            :can-reopen="canReopenCard(card, execution, userId, isAdmin)"
             :now="now"
             @open="openGroup(card.id)"
             @submit="submitCard(card)"
             @assign="assignCardTarget = card"
+            @reopen="reopenCardTarget = card"
           />
         </div>
       </section>
@@ -435,6 +447,14 @@ async function cancel(reason: string): Promise<void> {
         :sales-day="execution.sales_day"
         :sales-day-error="finalizing.salesDayError.value"
         @confirm="confirmFinalize"
+      />
+      <ReopenCardDialog
+        v-if="reopenCardTarget"
+        :open="true"
+        :name="reopenCardTarget.name"
+        :pending="reopening.pending.value"
+        @update:open="reopenCardTarget = null"
+        @confirm="confirmReopenCard"
       />
       <SubmitCardDialog
         v-if="submitCardTarget"

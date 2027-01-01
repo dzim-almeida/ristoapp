@@ -16,7 +16,9 @@
 
 > **Revisão 2 (2026-12-30) — [verificação](../../../docs/tech-spec/VERIFICACAO-IMPORTACAO.md), achado 2:** ao terminar a conversão, ou quando a ficha mudou, o foco vai para o título da ficha.
 
-> **Revisão 3 (2026-12-30), [Tech-spec 38](./SPEC-38-FRONT-DETAIL-TECH-SPEC.md) e [Tech-spec 37](../SPEC-37-FRONT-FORM-TECH-SPEC.md):** o aviso e o diálogo aparecem também no detalhe da ficha, que é o que `ficha-tecnica` abre; o formulário fica em `ficha-tecnica-editar`. O cozinheiro lê o detalhe, sem o aviso. O texto diz "a ficha inteira". As frases da Tech-spec 37 §6.7 entram com a Sales 24, da `feat/dashboard`.
+> **Revisão 4 (2026-12-31), [Tech-spec 37](./SPEC-37-FRONT-FORM-TECH-SPEC.md) §6.7:** com a Sales 24, o aviso diz que custo, CMV e consumo esperado dividem a ficha pelas porções.
+
+> **Revisão 3 (2026-12-30), [Tech-spec 38](./SPEC-38-FRONT-DETAIL-TECH-SPEC.md) e [Tech-spec 37](./SPEC-37-FRONT-FORM-TECH-SPEC.md):** o aviso e o diálogo aparecem também no detalhe da ficha, que é o que `ficha-tecnica` abre; o formulário fica em `ficha-tecnica-editar`. O cozinheiro lê o detalhe, sem o aviso. O texto diz "a ficha inteira". As frases da Tech-spec 37 §6.7 entram com a Sales 24, da `feat/dashboard`.
 
 ---
 

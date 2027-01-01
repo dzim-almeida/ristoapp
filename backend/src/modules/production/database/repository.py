@@ -215,6 +215,30 @@ async def completed_requirements(
     return [tuple(row) for row in (await session.execute(stmt)).all()]
 
 
+async def completed_item_values(
+    session: AsyncSession, *, company_id: uuid.UUID, breaks: list[datetime]
+) -> list[tuple[int, uuid.UUID, Decimal]]:
+    """(segment, item, R$ recorded at the completion) summed, of the orders completed with the labels read
+    up to the last break (Production 27 §6.1). An order completed at a break is in the segment it closes."""
+    segment = case(
+        *((ProductionOrder.closed_at <= moment, index) for index, moment in enumerate(breaks)),
+        else_=len(breaks),
+    )
+    stmt = (
+        select(segment, ProductionOrderItem.item_id, func.coalesce(func.sum(ProductionOrderItem.posted_total_value), 0))
+        .join(ProductionOrder, ProductionOrder.id == ProductionOrderItem.order_id)
+        .where(
+            ProductionOrderItem.company_id == company_id,
+            ProductionOrder.company_id == company_id,
+            ProductionOrder.status == OrderStatus.COMPLETED,
+            ProductionOrder.labels_read_confirmed.is_(True),
+            ProductionOrder.closed_at <= breaks[-1],
+        )
+        .group_by(segment, ProductionOrderItem.item_id)
+    )
+    return [tuple(row) for row in (await session.execute(stmt)).all()]
+
+
 async def _closed_orders(
     session: AsyncSession, *conditions, company_id: uuid.UUID, start: datetime | None, end: datetime
 ) -> list[ProductionOrder]:

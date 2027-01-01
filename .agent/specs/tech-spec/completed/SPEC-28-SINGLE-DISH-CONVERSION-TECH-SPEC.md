@@ -12,7 +12,9 @@
 
 > **Revisão 2 (2026-12-30) — implementação:** sem desvio de contrato. No `keep`, o fator e a `gross_base` gravados ficam como estão, sem recalcular. Os insumos do erro de quantidade zerada saem como "A, B e C".
 
-> **Revisão 3 (2026-12-30), [Tech-spec 32](./SPEC-32-RECIPE-HISTORY-TECH-SPEC.md):** as duas respostas gravam uma entrada `single_dish` no histórico da ficha, com porções, valores, rendimento e insumos que mudaram. A prévia e a recusa não gravam. A nota da §7 sobre os textos vale até a Sales 24 ([Tech-spec 37](../SPEC-37-FRONT-FORM-TECH-SPEC.md) §6.7).
+> **Revisão 4 (2026-12-31), Sales 24:** o consumo esperado das vendas divide por `portions`, e o rendimento antigo do prato saiu da conta. A conversão continua gravando 1 prato.
+
+> **Revisão 3 (2026-12-30), [Tech-spec 32](./SPEC-32-RECIPE-HISTORY-TECH-SPEC.md):** as duas respostas gravam uma entrada `single_dish` no histórico da ficha, com porções, valores, rendimento e insumos que mudaram. A prévia e a recusa não gravam. A nota da §7 sobre os textos vale até a Sales 24 ([Tech-spec 37](./SPEC-37-FRONT-FORM-TECH-SPEC.md) §6.7).
 
 ---
 

@@ -172,16 +172,22 @@ async def test_stock_items_carry_the_sku(db_session, ctx, make_item):
 async def test_group_refs_are_the_groups_of_the_company_among_the_given_ids(
     db_session, count_ctx, make_item_group
 ):
-    """Inventory 65 · case 01."""
+    """Inventory 65 · case 01; Inventory 72 · case 01: the mark of the CMV comes along."""
     secos = await make_item_group(name="Secos")
     bebidas = await make_item_group(name="Bebidas")
+    bebidas.counts_in_cmv = False
+    await db_session.flush()
     unknown = uuid.uuid4()
 
     refs = await public.get_group_refs(db_session, count_ctx, [secos.id, bebidas.id, unknown, secos.id])
 
     assert refs == {
-        secos.id: public.ItemGroupRef(id=secos.id, name="Secos"),
-        bebidas.id: public.ItemGroupRef(id=bebidas.id, name="Bebidas"),
+        secos.id: public.ItemGroupRef(
+            id=secos.id, name="Secos", color_position=secos.color_position, counts_in_cmv=True, is_system=False
+        ),
+        bebidas.id: public.ItemGroupRef(
+            id=bebidas.id, name="Bebidas", color_position=bebidas.color_position, counts_in_cmv=False, is_system=False
+        ),
     }
 
 

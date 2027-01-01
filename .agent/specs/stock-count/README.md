@@ -327,7 +327,7 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 | 5 | [Stock-Count 59 — Último dia de vendas no fechamento](./completed/SPEC-59-LAST-SALES-DAY-STOCK-COUNT.md) | Backend + migração | Concluída (2026-12-30) | 205, 207 a 211 | Sales 27 |
 | 6 | [Stock-Count 60 — Vendas no CMV e no relatório, pela mesma data](./completed/SPEC-60-SALES-IN-CMV-REPORT-STOCK-COUNT.md) | Backend | Concluída (2026-12-30) | 206, 211, 218, 221, 222, 224 a 226 | Sales 28, Stock-Count 59 |
 | 8 | [Stock-Count 61 — Dia de vendas, faturamento e CMV % nas telas](./completed/SPEC-61-FRONT-SALES-DAY-CMV-STOCK-COUNT.md) | Frontend | Concluída (2026-12-30) | 205 a 211, 218, 221, 222, 224 | Stock-Count 60, Sales 29 |
-| 9 | [Stock-Count 62 — Religar as vendas](./SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Backlog | 228 | todas |
+| 9 | [Stock-Count 62 — Religar as vendas](./completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Concluída (2026-12-31) | 228 | todas |
 
 **Da remodelagem de vendas** ([acordo](../../docs/sales/ACORDO-REMODELAGEM-VENDAS.md), decisões 239 e 258; [roteiro](../sales/ROTEIRO-IMPLEMENTACAO-REMODELAGEM.md)), antes da 62:
 
@@ -335,6 +335,12 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 |-------|------|--------|----------|----------|------------|
 | A3 | [Stock-Count 68 — Motivo "faturamento a confirmar"](./completed/SPEC-68-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) | Backend | Concluída (2026-12-31) | 239 | Sales 31 |
 | A5 | [Stock-Count 69 — Texto do motivo e nome da cobertura](./completed/SPEC-69-FRONT-REVENUE-LABELS-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | 239, 258 | Stock-Count 68 |
+
+**Correções da contagem** (pedidos do usuário):
+
+| Spec | Camada | Situação | Depende de |
+|------|--------|----------|------------|
+| [Stock-Count 71 — Reabrir um grupo enviado](./completed/SPEC-71-REOPEN-CARD-STOCK-COUNT.md) | Backend + frontend + migração | Concluída (2026-12-31) | Stock-Count 50, 56, 57 |
 
 | Método e rota | Papel | Spec |
 |---------------|-------|------|
@@ -356,3 +362,15 @@ Resumo dos objetivos de cada spec, em uma página: [RESUMO-OBJETIVOS](./RESUMO-O
 | [Stock-Count 65](./completed/SPEC-65-FRONT-REVIEW-DRAFT-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | A conferência salva sozinha e restaura |
 | [Stock-Count 66](./completed/SPEC-66-FRONT-LEAVE-GUARD-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | Aviso ao sair com edição não salva (Conferência e Nova Contagem) |
 | [Stock-Count 67](./completed/SPEC-67-FRONT-COUNT-REPORT-TABS-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | Relatório da contagem com gráficos e a aba "Ciclo" |
+| [Stock-Count 70](./completed/SPEC-70-FRONT-MEASURE-MODE-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | Modo medição no celular: um insumo por vez, com teclado próprio |
+
+## Série do Painel, lote 2
+
+Leituras que o [Painel](../dashboard/README.md) precisa. Escritas e aprovadas pelo usuário em 2026-12-31. A ordem do lote está no índice do Painel.
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Stock-Count 73](./completed/SPEC-73-CLOSINGS-READ-STOCK-COUNT.md) | Backend | Concluída (2026-12-31) | Contagens completas, grupo gravado de cada insumo e dias de vendas do ciclo no `public.py` |
+| [Stock-Count 74](./completed/SPEC-74-CMV-READING-STOCK-COUNT.md) | Backend | Concluída (2026-12-31) | CMV dos ciclos por insumo e por caminho, estoque contado e previsto pelas fichas |
+| [Stock-Count 72](./completed/SPEC-72-NESTED-PRODUCTION-STOCK-COUNT.md) | Backend | Concluída (2026-12-31) | "Produção" sem o preparo usado em outro preparo. |
+| [Stock-Count 62](./completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md) | Backend + docs | Concluída (2026-12-31) | Última do lote: religa as vendas |

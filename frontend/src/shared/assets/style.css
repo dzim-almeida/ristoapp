@@ -80,6 +80,23 @@
   --rs-info-border: #bae6fd;                   /* sky-200 */
   --rs-secret: #0f172a;                        /* slate-900 — panel of a secret shown once */
   --rs-secret-text: #34d399;                   /* emerald-400 — the secret on that panel (about 9:1) */
+
+  /* Chart colors, named by tone and not by meaning: the same red is a group in one block
+     and the losses in another. The meaning is in the constants of the feature (UI 22 §4.1) */
+  --rs-chart-red: #d40505;
+  --rs-chart-sky: #0369a1;
+  --rs-chart-forest: #065f46;
+  --rs-chart-amber: #f59e0b;
+  --rs-chart-indigo: #4f46e5;
+  --rs-chart-mint: #34d399;
+  --rs-chart-lilac: #c2a8e6;
+  --rs-chart-slate: #334155;
+  --rs-chart-cream: #fde68a;
+  --rs-chart-ice: #bae6fd;
+  --rs-chart-teal: #0d9488;
+  --rs-chart-gray: #64748b;
+  --rs-chart-silver: #94a3b8;
+  --rs-chart-green: #10b981;
 }
 
 /* ---------------------------------------------------------------------------
@@ -140,6 +157,20 @@
   --color-info-border: var(--rs-info-border);
   --color-secret: var(--rs-secret);
   --color-secret-text: var(--rs-secret-text);
+  --color-chart-red: var(--rs-chart-red);
+  --color-chart-sky: var(--rs-chart-sky);
+  --color-chart-forest: var(--rs-chart-forest);
+  --color-chart-amber: var(--rs-chart-amber);
+  --color-chart-indigo: var(--rs-chart-indigo);
+  --color-chart-mint: var(--rs-chart-mint);
+  --color-chart-lilac: var(--rs-chart-lilac);
+  --color-chart-slate: var(--rs-chart-slate);
+  --color-chart-cream: var(--rs-chart-cream);
+  --color-chart-ice: var(--rs-chart-ice);
+  --color-chart-teal: var(--rs-chart-teal);
+  --color-chart-gray: var(--rs-chart-gray);
+  --color-chart-silver: var(--rs-chart-silver);
+  --color-chart-green: var(--rs-chart-green);
 }
 
 @theme {
@@ -179,6 +210,8 @@
   --animate-drawer-out: drawer-out 160ms ease-in;
   --animate-drawer-right-in: drawer-right-in 200ms ease-out;
   --animate-drawer-right-out: drawer-right-out 160ms ease-in;
+  --animate-drawer-bottom-in: drawer-bottom-in 200ms ease-out;
+  --animate-drawer-bottom-out: drawer-bottom-out 160ms ease-in;
   --animate-overlay-in: overlay-in 200ms ease-out;
   --animate-overlay-out: overlay-out 160ms ease-in;
 
@@ -186,6 +219,8 @@
   @keyframes drawer-out { from { transform: translateX(0); } to { transform: translateX(-100%); } }
   @keyframes drawer-right-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
   @keyframes drawer-right-out { from { transform: translateX(0); } to { transform: translateX(100%); } }
+  @keyframes drawer-bottom-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  @keyframes drawer-bottom-out { from { transform: translateY(0); } to { transform: translateY(100%); } }
   @keyframes overlay-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes overlay-out { from { opacity: 1; } to { opacity: 0; } }
 

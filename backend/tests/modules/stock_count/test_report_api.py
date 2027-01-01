@@ -1,13 +1,12 @@
 """The report of a validated count (Stock-Count 18 §10, cases 04 to 17; the week became the cycle in Stock-Count 30)."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from decimal import Decimal
-from zoneinfo import ZoneInfo
 
 import pytest
 
 from src.modules.sales.database.model import SalePostingLine
-from src.modules.stock_count.constants import DEFAULT_TIMEZONE
+from src.modules.stock_count.services.sales_day import suggested_sales_day
 from tests.modules.inventory.conftest import admin_password  # noqa: F401
 from tests.modules.inventory.label_helpers import expire, legacy_return, used
 from tests.modules.production.conftest import ORDERS_URL, kitchen, open_order  # noqa: F401
@@ -64,13 +63,13 @@ async def test_c1_the_real_consumption(client, as_admin, db_session, tomato, add
 
 
 async def test_the_first_count(client, as_admin, tomato):
-    """Case 05: since ever, without sales to compare."""
+    """Case 05: since ever, with no count before it to compare the sales from."""
     execution, _ = await counted(client, as_admin, tomato, "7")
 
     data = await report_of(client, as_admin, execution)
 
     item = row_of(data, "Tomate")
-    assert (item["window_start"], item["sales_gaps"], item["real"], item["use"]) == (None, [], "3.000", None)
+    assert (item["window_start"], item["sales_gaps"], item["real"], item["use"]) == (None, ["no_previous_count"], "3.000", None)
     assert (item["judged"], item["unexplained"], item["unexplained_percent"], item["band"]) == (True, "3.000", "100.00", "red")
     assert (data["cycle"], data["cycle_status"]) == (None, "first_closing")
 
@@ -112,21 +111,20 @@ async def test_direct_use_without_sales(client, as_admin, kitchen):  # noqa: F81
     item = row_of(await report_of(client, as_admin, second), "Tomate Italiano")
 
     assert (item["use"], item["judged"], item["unexplained"], item["band"], item["expected"]) == ("direct", False, None, None, None)
-    assert item["sales_gaps"] == []  # the sales are switched off (count decision 147)
+    assert item["sales_gaps"] == ["empty_window"]  # both counts on one day: no day of sales between them
 
 
 async def test_direct_use_with_sales(client, as_admin, db_session, kitchen, make_posting):  # noqa: F811
-    """Case 08, revised by Stock-Count 30 (§6.7): sales are posted for every day, and still nothing is compared."""
+    """Case 08, revised by Stock-Count 62: what the sales expected enters, and the item is judged."""
     tomato = kitchen["tomate"]
     _, first_row = await counted(client, as_admin, tomato, "50")
     first_round = await live(db_session, first_row)
     first_round.marked_at -= timedelta(days=2)  # the previous count two days ago
     await db_session.flush()
-    # The report's window is in the company's zone: from the day after the previous count to today (D62)
-    zone = ZoneInfo(DEFAULT_TIMEZONE)
-    start = first_round.marked_at.astimezone(zone).date() + timedelta(days=1)
-    today = datetime.now(UTC).astimezone(zone).date()
-    posting = await make_posting(period_start=start, period_end=today)
+    second, second_row = await counted(client, as_admin, tomato, "40")
+    # The days of sales between the two measurements, as the report takes them: the calendar would change with the hour
+    first_day, last_day = [suggested_sales_day((await live(db_session, row)).marked_at) for row in (first_row, second_row)]
+    posting = await make_posting(period_start=first_day + timedelta(days=1), period_end=last_day)
     db_session.add(
         SalePostingLine(
             company_id=posting.company_id, posting_id=posting.id, item_id=tomato.id, item_name=tomato.name,
@@ -134,12 +132,11 @@ async def test_direct_use_with_sales(client, as_admin, db_session, kitchen, make
         )  # fmt: skip
     )
     await db_session.flush()
-    second, _ = await counted(client, as_admin, tomato, "40")
 
     item = row_of(await report_of(client, as_admin, second), "Tomate Italiano")
 
-    assert (item["judged"], item["sales_gaps"], item["expected"], item["expected_value"]) == (False, [], None, None)
-    assert (item["unexplained"], item["unexplained_percent"], item["band"]) == (None, None, None)
+    assert (item["judged"], item["sales_gaps"], item["expected"], item["expected_value"]) == (True, [], "8.000", "64.00")
+    assert (item["unexplained"], item["unexplained_percent"], item["band"]) == ("2.000", "20.00", "red")
 
 
 async def test_losses_of_the_ledger(client, as_admin, kitchen, add_movement):  # noqa: F811

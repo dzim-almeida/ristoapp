@@ -94,8 +94,9 @@ function add(): void {
     <div v-if="moved" data-part="moved" role="alert" class="flex flex-wrap items-center justify-between gap-3 border-b border-amber-border bg-amber-soft px-5 py-3 text-sm text-amber">
       <span class="flex items-start gap-2"
         ><CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span
-          ><span class="font-semibold">O estoque deste insumo mudou durante a medição.</span> As medições deste insumo serão apagadas e ele volta a
-          pendente.</span
+          ><span class="font-semibold">O estoque deste insumo mudou durante a medição.</span> {{
+            semi ? 'As medições deste insumo serão apagadas e ele volta a pendente.' : 'Meça de novo: a nova quantidade substitui a anterior.'
+          }}</span
         ></span
       >
       <BaseButton variant="secondary" size="sm" :leading-icon="RotateCcw" @click="autosave.restart()">Medir de novo</BaseButton>

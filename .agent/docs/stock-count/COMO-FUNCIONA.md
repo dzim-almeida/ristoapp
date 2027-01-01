@@ -121,6 +121,8 @@ A compra de 5 kg chegou depois do corte e é da semana seguinte (119).
 | Refrigerante | 20 un | 0 | 20 un | 0 | **0** |
 | Molho | 3,5 kg | 1 kg | 2 kg | 0 | **0,5 kg** (14,3%, âmbar) |
 
+"Esperado das vendas" só aparece quando os dias de vendas entre as duas contagens estão todos lançados (§5.7). Sem isso, a tela diz o que falta.
+
 O molho não explicado é a porção queimada: sem botão de perda, ela aparece aqui. "Não explicado" é pista, nunca acusação de furto.
 
 ## 5. As regras
@@ -215,12 +217,25 @@ Até a validação, quem declarou corrige. Depois, só o admin. Perda maior que 
 
 É o mesmo que estoque inicial + compras − estoque final.
 
+Na divisão do CMV, "Produção" é o preparo que saiu do estoque, **sem o que foi usado em outro preparo**: um caldo que virou molho conta uma vez, dentro do molho. O valor dele volta para "Não explicado", e o total não muda (Stock-Count 72).
+
 - **Ciclo** é o período entre dois fechamentos. Fechamento é qualquer contagem completa de todos os insumos ativos, em qualquer dia (decisões 142 e 144).
 - **Corte** é o primeiro envio da contagem de fechamento. O que acontece entre o envio e a validação entra no ciclo seguinte (decisão 144, que revisa a 119).
 - **Só ciclo fechado** aparece no relatório, como "CMV fechado" em R$. Não há CMV estimado, rateio por dia nem visão diária (decisões 146 e 147).
 - **Contagem parcial** atualiza o estoque e não fecha ciclo. Um insumo sem medição no fechamento fica como pendência, e uma contagem tardia dele, datada no dia do fechamento, completa o ciclo (decisão 145).
 - **Correção em ciclo já fechado:** o estorno entra com a data de hoje quando já houve contagem validada depois. O ciclo fica marcado como "revisado em", com data e motivo (decisão 148).
 - **Limite do custo médio:** uma parcial no meio do ciclo pode mudar o valor do consumo, porque muda o custo médio usado na saída seguinte. O caso de referência é R$ 85,00 com a parcial e R$ 91,00 sem ela. A questão está registrada na [ADR-003, §3](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md).
+
+### 5.7. Vendas ao lado do CMV (205 a 239 de vendas)
+
+A comparação está ligada desde 2026-12-31 (Stock-Count 62). O CMV em R$ não depende das vendas e não muda com elas.
+
+- **Dia de vendas.** Ao finalizar uma contagem completa, o admin confirma o último dia de vendas incluído. O sistema sugere: contou antes do meio-dia, a véspera; depois, o próprio dia. Dá para confirmar ou corrigir depois, e a trilha guarda a mudança.
+- **Dias do ciclo.** Vão do dia seguinte ao último dia da primeira contagem até o último dia da segunda.
+- **Dias sem vendas.** O dia marcado conta como lançado, com faturamento zero. Lançar vendas nele desfaz a marca.
+- **Período repetido.** Dois lançamentos com dias em comum tiram o CMV % do ciclo até o admin cancelar um ou dizer que são vendas diferentes.
+- **Quando o CMV % aparece.** Com os dois dias confirmados, todos os dias lançados ou marcados, nenhum lançamento atravessando a contagem e o faturamento de todos informado e confirmado. Senão, a tela mostra cada motivo e a ação que resolve.
+- **Vários ciclos.** O CMV % do período usa só os ciclos com faturamento confiável e diz quantos entraram.
 
 ## 6. Casos especiais
 
@@ -280,7 +295,7 @@ C1 é a semana do capítulo 4.
 
 - **A gerência descobre na contagem.** O bruto é rastreado por período, sem dia nem pessoa. Item caro pode ser contado todo dia sem mudar o modelo.
 - **O alerta de mínimo do bruto** só é confiável logo após contar.
-- **Sem vendas**, o insumo de uso direto no prato aparece inteiro como não explicado. A baixa funciona mesmo assim.
+- **Sem vendas**, ou com dias faltando, o insumo de uso direto no prato não é julgado, e a tela diz o motivo. No CMV do ciclo, o que saiu pelas vendas fica em "Não explicado". A baixa funciona mesmo assim.
 - **Uma foto do QR também devolve.** A contagem pega a etiqueta que não está na geladeira.
 - **O relatório vale o que valem as fichas.** Espere diferenças maiores nas primeiras semanas.
 - **Compra nunca lançada** só aparece se o consumo real ficar abaixo do estimado ou houver sobra. Fora disso, resta o atestado.

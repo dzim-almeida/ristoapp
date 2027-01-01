@@ -15,7 +15,7 @@ afterEach(() => {
   confirmed = 0
 })
 
-async function open(props: { foreign?: boolean; self?: boolean } = {}) {
+async function open(props: { foreign?: boolean } = {}) {
   wrapper = mount(
     {
       render: () =>
@@ -48,9 +48,9 @@ describe('SubmitCardDialog', () => {
     expect(dialog()).toContain('Este grupo é de Carla Lima. Você vai enviá-lo no lugar dele.')
   })
 
-  it('tells the cook to warn the admin to correct (Stock-Count 57 · case 27)', async () => {
-    await open({ self: true })
-    expect(dialog()).toContain('Se precisar corrigir, avise o administrador: ele pede a recontagem.')
-    expect(dialog()).not.toContain('Para corrigir, o administrador pede a recontagem dos itens.')
+  it('says the group can be taken back while the count is not finalized (Stock-Count 71 · case 19)', async () => {
+    await open()
+    expect(dialog()).toContain('Para corrigir, reabra o grupo enquanto a contagem não for finalizada.')
+    expect(dialog()).not.toContain('o administrador pede a recontagem')
   })
 })

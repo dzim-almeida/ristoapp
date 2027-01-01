@@ -34,7 +34,7 @@ async function setup() {
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', name: 'painel', component: { template: '<div />' } },
+      { path: '/', name: 'inicio', component: { template: '<div />' } },
       { path: '/login', name: 'login', component: { template: '<div />' } },
       { path: '/recuperar-senha', name: 'recover-password', component: { template: '<div />' } },
     ],

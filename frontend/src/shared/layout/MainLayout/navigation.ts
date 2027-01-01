@@ -24,8 +24,11 @@ declare module 'vue-router' {
   }
 }
 
-/** Dashboard route. "Início" in the breadcrumb leads to it (confirmed by NAV-01). */
-export const HOME_ROUTE_NAME = 'painel'
+/**
+ * The address "/", where "Início" leads. It never shows on screen: the auth guard sends each role
+ * to where it works (NAV-03).
+ */
+export const HOME_ROUTE_NAME = 'inicio'
 
 /**
  * Logout route, defined by the auth feature (UI-03 revision 3). The name lives here

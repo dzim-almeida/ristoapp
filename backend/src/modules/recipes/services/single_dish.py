@@ -167,8 +167,7 @@ async def apply_single_dish(
     recipe.additional_costs = conversion.additional_costs
     recipe.other_fees = conversion.other_fees
     recipe.portions = 1
-    # The expected consumption of the sales divides by yield_base: an old yield of 4 would leave it 4
-    # times smaller (Tech-spec 28 §6)
+    # A dish yields itself: an old yield enters no cost and no sale (Sales 24), it only stays on record
     recipe.yield_quantity = FINAL_DISH_YIELD_QUANTITY
     recipe.yield_unit = FINAL_DISH_YIELD_UNIT
     recipe.yield_base = FINAL_DISH_YIELD_QUANTITY

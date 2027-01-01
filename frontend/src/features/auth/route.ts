@@ -6,7 +6,7 @@ import type { RouteLocationNormalized, RouteRecordRaw, Router } from 'vue-router
 
 import { HOME_ROUTE_NAME, LOGOUT_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
 
-import { ACCOUNT_PASSWORD_ROUTE_NAME } from './constants'
+import { ACCOUNT_PASSWORD_ROUTE_NAME, DASHBOARD_OVERVIEW_ROUTE_NAME, HOME_BY_ROLE } from './constants'
 import { parseRedirect } from './schemas/redirect.schema'
 import { useAuthStore } from './store'
 import type { Role } from './types'
@@ -41,7 +41,7 @@ export const authRoutes: RouteRecordRaw[] = [
     path: '/nova-senha',
     name: 'change-password',
     component: () => import('./views/ChangePasswordView.vue'),
-    // guestOnly: a signed-in user goes to the dashboard before beforeEnter runs
+    // guestOnly: a signed-in user goes to their home before beforeEnter runs
     meta: { guestOnly: true, title: 'Crie sua senha' },
     beforeEnter: (to) => {
       const auth = useAuthStore()
@@ -98,7 +98,7 @@ function hasRequiredRoles(to: RouteLocationNormalized, allows: (roles: Role[]) =
   return to.matched.every((record) => !record.meta.roles?.length || allows(record.meta.roles))
 }
 
-/** Login that brings the user back to `to`. The dashboard needs no redirect: it is already the default. */
+/** Login that brings the user back to `to`. The home needs no redirect: it is already the default. */
 function loginFor(to: RouteLocationNormalized) {
   return to.name === HOME_ROUTE_NAME ? { name: 'login' } : { name: 'login', query: { redirect: to.fullPath } }
 }
@@ -130,8 +130,13 @@ export function installAuthGuard(router: Router): void {
 
     if (!isPublic(to) && !auth.isAuthenticated) return loginFor(to)
 
+    // The home has no screen of its own: each role opens where it works (NAV-03)
+    const home = () => ({ name: HOME_BY_ROLE[auth.role ?? 'admin'], replace: true })
+    if (to.name === HOME_ROUTE_NAME) return home()
+
     if (!hasRequiredRoles(to, (roles) => auth.hasRole(...roles))) {
-      return { name: 'forbidden', replace: true }
+      // It was everyone's first screen: an old tab or bookmark goes to the user's home
+      return to.name === DASHBOARD_OVERVIEW_ROUTE_NAME ? home() : { name: 'forbidden', replace: true }
     }
 
     return true

@@ -45,5 +45,6 @@ OPERATIONAL_DAY_START_HOUR = 4  # the closing after midnight counts on the right
 SALES_DAY_SPLIT_HOUR = 12  # counted before it: the sales of the day before (sales decision 207)
 CMV_PERIOD_MAX_DAYS = 366
 
-# Sales next to the CMV are kept and switched off (count decision 147; Stock-Count 30 D5)
-SALES_COMPARISON_ENABLED = False
+# The sales next to the CMV (sales decision 228; Stock-Count 62). False is the way back: no migration, and the CMV in
+# R$ does not change; the count screens, the report and the dashboard hide what comes from the sales
+SALES_COMPARISON_ENABLED = True
