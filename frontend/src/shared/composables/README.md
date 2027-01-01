@@ -12,7 +12,7 @@ Só entram aqui composables sem regra de nenhuma feature.
 |---------|------------------|
 | `useLabelPrint.ts` | `useLabelPrint`: monta e imprime `BaseLabel` pelo navegador (`print.css`) |
 | `useTouchInput.ts` | `useTouchInput`: `true` em telas de toque; o teclado de PIN só aparece nelas |
-| `useScreen.ts` | `usePhone` (até 639 px), `useTablet` (640 a 1023 px) e `useCompact` (até 767 px): a largura da tela, lida na criação (movido do `stock-count`, UI 22) |
+| `useScreen.ts` | `usePhone` (até 639 px), `useTablet` (640 a 1023 px), `useCompact` (até 767 px) e `useHandheld` (celular na mão, pelo toque, Stock-Count 70): a largura da tela, lida na criação (movido do `stock-count`, UI 22) |
 | `useOperators.ts` | `useOperators(open)`: os cozinheiros de um diálogo do aparelho, lidos a cada abertura e congelados enquanto ele fica aberto (Operational 10 D2) |
 | `usePinErrors.ts` | `usePinErrors`, `isPinError` e `formatCountdown`: as recusas do PIN do aparelho como estados de tela (movido da `production`, Operational 10 D2) |
 | `useDeviceSound.ts` | `useDeviceSound().play('ok' \| 'refused')`: os dois sons da leitura no aparelho, pelo Web Audio, sem arquivo (Operational 10 D7) |

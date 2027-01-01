@@ -201,8 +201,8 @@ describe('ExecutionProgressView', () => {
     const first = wrapper!.findAll('[data-part="group-card"]')[0]!
     expect(first.get('[data-part="card-actions"]').text()).toContain('Enviar no lugar de Carla')
     expect(first.get('[data-part="card-actions"]').text()).toContain('Atribuir')
-    // A card already sent has no action
-    expect(wrapper!.findAll('[data-part="group-card"]')[1]!.find('[data-part="card-actions"]').exists()).toBe(false)
+    // A card already sent only goes back (Stock-Count 71)
+    expect(wrapper!.findAll('[data-part="group-card"]')[1]!.get('[data-part="card-actions"]').text()).toBe('Reabrir grupo')
 
     await first.findAll('[data-part="card-actions"] button')[0]!.trigger('click')
     await flushPromises()
@@ -456,5 +456,18 @@ describe('ExecutionProgressView, the day of sales (Stock-Count 61 · case 10)', 
     await flushPromises()
     expect(document.querySelector('[role="dialog"] [data-part="error"]')!.textContent).toContain(message)
     expect(wrapper!.text()).not.toContain('Contagem finalizada. Agora é com a conferência.')
+  })
+
+  it('reopens a sent group from its card, after the confirmation (Stock-Count 71 · cases 16 and 17)', async () => {
+    const reopen = vi.spyOn(stockCountService, 'reopenCard').mockResolvedValue(undefined)
+    await mountView(withCards(executionInProgress({ responsible: SELF }), [{ ...SENT, responsible: SELF }]))
+
+    await button('Reabrir grupo')!.trigger('click')
+    await flushPromises()
+    dialogButton('Reabrir grupo').click()
+    await flushPromises()
+
+    expect(reopen).toHaveBeenCalledWith(MINE.id, MINE.groups[0]!.id)
+    expect(wrapper!.text()).toContain('Grupo Insumos Secos e Grãos reaberto.')
   })
 })

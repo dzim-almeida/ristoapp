@@ -4,6 +4,7 @@ export { formatDate, formatDay, localDay, localToday, periodDays, weekdayDay } f
 export * from './executions'
 export * from './cards'
 export * from './measurement'
+export * from './keypad'
 export * from './review'
 export * from './events'
 export * from './report'

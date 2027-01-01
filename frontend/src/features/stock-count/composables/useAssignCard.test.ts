@@ -56,7 +56,7 @@ describe('useAssignCard', () => {
     expect(await api.assign(ID, CARD, SELF, SELF)).toBe('Você assumiu o grupo Bebidas do Salão.')
 
     expect(await api.assign(ID, CARD, DAVI.id, SELF)).toBeNull()
-    expect(api.error.value).toBe('Este grupo já foi enviado. Para corrigir, peça a recontagem dos itens na conferência.')
+    expect(api.error.value).toBe('Este grupo já foi enviado. Reabra o grupo antes de atribuí-lo.')
     expect(await api.assign(ID, CARD, DAVI.id, SELF)).toBeNull()
     expect(api.error.value).toBe('Escolha um responsável ativo (administrador, estoquista ou cozinheiro).')
   })

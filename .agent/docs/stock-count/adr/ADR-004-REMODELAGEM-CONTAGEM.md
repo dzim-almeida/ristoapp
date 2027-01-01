@@ -89,6 +89,8 @@ O corte acontece apenas quando o admin fecha a contagem (resposta do usuário, D
 | Reabrir contagem ou cartão enviado | Não existe hoje, e a recontagem por cartão cobre a correção (195, 197) |
 | Corte no primeiro envio, com aviso de "medido depois do corte" | Rejeitada pelo usuário (D1): gera alertas que não fazem sentido. Corte por cartão, cada um com o seu corte | Mudaria o modelo de ciclo da ADR-003. Não adotada |
 
+> **Revisão (2026-12-31):** por decisão do usuário, o grupo enviado **pode ser reaberto** pelo responsável ou pelo administrador enquanto a contagem não foi finalizada. A linha "Reabrir contagem ou cartão enviado" acima vale só para a contagem finalizada. Ver a [Stock-Count 71](../../../specs/stock-count/completed/SPEC-71-REOPEN-CARD-STOCK-COUNT.md).
+
 ## 5. Consequências
 
 ### 5.1. Positivas

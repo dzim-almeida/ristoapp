@@ -125,7 +125,7 @@ def item_excluded() -> AppError:
 def item_not_editable() -> AppError:
     return ConflictError(
         code="ITEM_NOT_EDITABLE",
-        message="Este item já foi enviado. Só os itens em recontagem podem ser alterados.",
+        message="Este item já foi enviado e não pode ser alterado agora.",
     )
 
 

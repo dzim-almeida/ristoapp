@@ -84,6 +84,9 @@ export const countLabelSchema = z.object({
   already_used: z.boolean(),
 })
 
+/** LabelInfoOut (GET /inventory/labels/by-code): only which item and lot a label is of. */
+export const labelOwnerSchema = z.object({ lot: z.object({ code: z.string().min(1), item_name: z.string().min(1) }) })
+
 /** CountLabelReadOut: the label and the item it went to, now counted (decision 110, revision 6). */
 export const countLabelReadSchema = z.object({
   label: countLabelSchema,

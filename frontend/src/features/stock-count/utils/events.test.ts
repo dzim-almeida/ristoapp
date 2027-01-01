@@ -119,3 +119,10 @@ describe('the day of sales in the trail (Stock-Count 61 · case 05)', () => {
     expect(titles).toEqual(['Dia de vendas confirmado', 'Contagem enviada (corte)'])
   })
 })
+
+describe('a reopened group in the trail (Stock-Count 71 · case 20)', () => {
+  it('names the group; who did it is the actor of the line', () => {
+    const event = { id: '4d4d4d4d-4d4d-4d4d-8d4d-4d4d4d4d4d4d', event_type: 'card_reopened', item: null, actor_name: 'Carla Lima', reason: null, details: { card: 'Laticínios' }, created_at: '2026-11-24T13:02:00Z' }
+    expect(eventText(event, '')).toEqual({ title: 'Grupo reaberto', detail: 'Laticínios.' })
+  })
+})

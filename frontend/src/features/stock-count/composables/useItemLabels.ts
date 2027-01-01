@@ -7,7 +7,7 @@ import { toApiError } from '@/shared/api/errors'
 
 import { stockCountKeys } from '../constants'
 import { stockCountService } from '../service'
-import type { CountLabel } from '../types'
+import type { CountLabel, Unit } from '../types'
 
 const REMOVE_FAILED = 'Não foi possível remover a etiqueta. Tente novamente.'
 const WEIGHT_FAILED = 'Não foi possível salvar o peso. Tente novamente.'
@@ -39,7 +39,7 @@ export function useItemLabels(executionId: Ref<string>, itemId: Ref<string>, ena
     }
   }
 
-  async function reweigh(label: CountLabel, weight: string, unit: string): Promise<void> {
+  async function reweigh(label: CountLabel, weight: string, unit: Unit): Promise<void> {
     busy.value = true
     error.value = null
     try {

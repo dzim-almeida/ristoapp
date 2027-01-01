@@ -82,4 +82,11 @@ describe('GroupProgressCard', () => {
     expect(plain.find('[data-part="card-actions"]').exists()).toBe(false)
     expect(plain.get('[data-part="group-status"]').text()).toBe('FALTAM 4')
   })
+
+  it('offers "Reabrir grupo" on a sent card to who may take it back (Stock-Count 71 · case 16)', async () => {
+    const sent = mountCard({ submitted_at: '2026-12-21T12:00:00Z', submitted_by_name: 'Carla Lima' }, { canReopen: true })
+    expect(sent.get('[data-part="card-actions"]').text()).toBe('Reabrir grupo')
+    await sent.get('[data-part="card-actions"] button').trigger('click')
+    expect(sent.emitted('reopen')).toHaveLength(1)
+  })
 })

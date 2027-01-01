@@ -336,6 +336,12 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 | A3 | [Stock-Count 68 — Motivo "faturamento a confirmar"](./completed/SPEC-68-INCOMPLETE-REVENUE-REASON-STOCK-COUNT.md) | Backend | Concluída (2026-12-31) | 239 | Sales 31 |
 | A5 | [Stock-Count 69 — Texto do motivo e nome da cobertura](./completed/SPEC-69-FRONT-REVENUE-LABELS-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | 239, 258 | Stock-Count 68 |
 
+**Correções da contagem** (pedidos do usuário):
+
+| Spec | Camada | Situação | Depende de |
+|------|--------|----------|------------|
+| [Stock-Count 71 — Reabrir um grupo enviado](./completed/SPEC-71-REOPEN-CARD-STOCK-COUNT.md) | Backend + frontend + migração | Concluída (2026-12-31) | Stock-Count 50, 56, 57 |
+
 | Método e rota | Papel | Spec |
 |---------------|-------|------|
 | `POST /stock-count/executions/{id}/submit` (corpo opcional) | admin | Stock-Count 59 §4.1 |
@@ -356,6 +362,7 @@ Resumo dos objetivos de cada spec, em uma página: [RESUMO-OBJETIVOS](./RESUMO-O
 | [Stock-Count 65](./completed/SPEC-65-FRONT-REVIEW-DRAFT-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | A conferência salva sozinha e restaura |
 | [Stock-Count 66](./completed/SPEC-66-FRONT-LEAVE-GUARD-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | Aviso ao sair com edição não salva (Conferência e Nova Contagem) |
 | [Stock-Count 67](./completed/SPEC-67-FRONT-COUNT-REPORT-TABS-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | Relatório da contagem com gráficos e a aba "Ciclo" |
+| [Stock-Count 70](./completed/SPEC-70-FRONT-MEASURE-MODE-STOCK-COUNT.md) | Frontend | Concluída (2026-12-31) | Modo medição no celular: um insumo por vez, com teclado próprio |
 
 ## Série do Painel, lote 2
 

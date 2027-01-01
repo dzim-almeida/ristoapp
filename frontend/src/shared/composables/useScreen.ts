@@ -31,3 +31,9 @@ export const usePhone = (): Readonly<Ref<boolean>> => useMedia(PHONE_QUERY)
 export const useTablet = (): Readonly<Ref<boolean>> => useMedia(TABLET_QUERY)
 /** Below 768 px: the phone and a phone held sideways, where the filter bar would stack. */
 export const useCompact = (): Readonly<Ref<boolean>> => useMedia(COMPACT_QUERY)
+/**
+ * A phone in the hand, upright or sideways, by its touch screen (Stock-Count 70 §5): a narrow window or the zoom of
+ * a computer is not one.
+ */
+export const HANDHELD_QUERY = '(pointer: coarse) and (max-width: 767.98px), (pointer: coarse) and (max-height: 479.98px)'
+export const useHandheld = (): Readonly<Ref<boolean>> => useMedia(HANDHELD_QUERY)

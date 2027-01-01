@@ -2,7 +2,7 @@
 // A card of the count (E02n; Stock-Count 32 §10.8; Stock-Count 56 §8.2): an `article` with the area that opens the
 // measurement (a button) and the actions outside it (a button inside a button is not valid HTML, D5). The labels
 // read in the card are one line under the count.
-import { ChevronRight, Send, Tag, UserRound, UserRoundCog } from '@lucide/vue'
+import { ChevronRight, RotateCcw, Send, Tag, UserRound, UserRoundCog } from '@lucide/vue'
 import { computed } from 'vue'
 
 import { BaseBadge, BaseButton, BaseProgress } from '@/shared/components'
@@ -17,6 +17,7 @@ const {
   mine = false,
   canSubmit = false,
   canAssign = false,
+  canReopen = false,
   plain = false,
   now = new Date(),
 } = defineProps<{
@@ -29,12 +30,13 @@ const {
   mine?: boolean
   canSubmit?: boolean
   canAssign?: boolean
+  canReopen?: boolean
   /** The single card of a count without cards: no responsible, no submission, no actions. */
   plain?: boolean
   now?: Date
 }>()
 
-const emit = defineEmits<{ open: []; submit: []; assign: [] }>()
+const emit = defineEmits<{ open: []; submit: []; assign: []; reopen: [] }>()
 
 const full = computed(() => ({ responsible: null, submitted_at: null, submitted_by_name: null, ...card }) as Card & { id?: string; position?: number })
 const state = computed(() => cardState(full.value))
@@ -88,7 +90,8 @@ const submitLabel = computed(() =>
         <BaseBadge v-if="mine" data-part="card-mine" tone="brand" shape="pill" size="sm">Seu grupo</BaseBadge>
       </div>
       <p v-if="submittedText" data-part="card-submitted" class="text-sm font-medium text-success-text">{{ submittedText }}</p>
-      <div v-if="canSubmit || canAssign" data-part="card-actions" class="flex flex-wrap items-center gap-2">
+      <div v-if="canSubmit || canAssign || canReopen" data-part="card-actions" class="flex flex-wrap items-center gap-2">
+        <BaseButton v-if="canReopen" variant="secondary" size="sm" :leading-icon="RotateCcw" @click="emit('reopen')">Reabrir grupo</BaseButton>
         <BaseButton v-if="canSubmit" variant="secondary" size="sm" :leading-icon="Send" @click="emit('submit')">{{ submitLabel }}</BaseButton>
         <BaseButton v-if="canAssign" variant="ghost" size="sm" :leading-icon="UserRoundCog" @click="emit('assign')">Atribuir</BaseButton>
       </div>

@@ -1,5 +1,14 @@
 # Dashboard — Histórico de alterações
 
+## 2027-01-01 — União com a `develop` antes do PR
+**Módulos afetados:** stock-count, inventory (só um teste), dashboard (documentos).
+### Alterado
+- As specs do Painel que eram Stock-Count 70 e 71 passam a 73 e 74: a `develop` já usava esses números (modo medição e reabertura de grupo).
+- `useHandheld`, do modo medição, fica em `shared/composables/useScreen`, com as outras larguras de tela.
+- Migração `cb5e74e014fd`: só une as duas pontas, sem operação.
+### Corrigido
+- O teste da troca de unidade comparava o ano pelo relógio do servidor. Falhava entre 21h e meia-noite de 31/12, em São Paulo.
+
 ## 2026-12-31 — Lote 4: ajustes de UX e UI (backend e frontend)
 **Módulos afetados:** dashboard. Itens 1 a 21 da [revisão](./REVISAO-UX-LOTE-4.md), aprovados pelo usuário.
 ### Adicionado

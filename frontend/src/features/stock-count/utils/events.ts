@@ -35,6 +35,8 @@ export function eventText(event: ExecutionEvent, origin: string): { title: strin
     case 'assigned':
       if (details && 'card' in details) return { title: 'Grupo atribuído', detail: `${detailText(details, 'card')}: de ${detailText(details, 'from')} para ${detailText(details, 'to')}.` }
       return { title: 'Responsável alterado', detail: `De ${detailText(details, 'from')} para ${detailText(details, 'to')}.` }
+    case 'card_reopened':
+      return { title: 'Grupo reaberto', detail: `${detailText(details, 'card')}.` }
     case 'sales_day_set': {
       const to = dayDate(detailText(details, 'to'))
       const from = detailText(details, 'from')

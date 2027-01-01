@@ -84,6 +84,14 @@ async def submit_card(
     return SuccessResponse(data=await cards.submit_card(session, ctx, execution_id, card_id))
 
 
+@router.post("/{execution_id}/cards/{card_id}/reopen", response_model=SuccessResponse[ExecutionOut | CookExecutionOut])
+async def reopen_card(
+    execution_id: uuid.UUID, card_id: uuid.UUID, ctx: StockCountCardContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ExecutionOut | CookExecutionOut]:
+    """The responsible (or the admin) takes a submitted card back while the count is not finalized."""
+    return SuccessResponse(data=await cards.reopen_card(session, ctx, execution_id, card_id))
+
+
 @router.post("/{execution_id}/cards/{card_id}/assign", response_model=SuccessResponse[ExecutionOut])
 async def assign_card(
     execution_id: uuid.UUID,
