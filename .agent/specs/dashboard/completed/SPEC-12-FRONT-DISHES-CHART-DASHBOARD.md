@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-12-31, implementação):** arquivos de apoio além dos da §3: `components/SizeLegend.vue`, `utils/dish.ts` (textos e destino de um prato) e `HEALTH_COLORS` em `constants.ts`. No celular, as bolinhas usam os tamanhos menores (5 e 15) e a marca de 40% some quando encosta na de 35%, como nos frames 13 e 14-1; com a faixa "+ de 50%", a marca de 50% dá lugar a ela, como no frame 4. Pelo teclado, cada prato aparece sozinho, mesmo em ponto com vários, para o `Enter` ter um destino só. `/cmv` com erro não esconde os pratos, que vêm de outra rota. "Ver todos os pratos" e "Ver quais" só aparecem quando a rota existir (Dashboard 15).
 
+> **Revisão 2 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** itens 19 e 20. A bolinha fica inteira dentro dos eixos: custo ou CMV % perto de zero não cobre mais o "R$ 0". Links com área de toque maior, sem mudar o visual (`components/tap-area.ts`, item 19).
+
 ---
 
 ## 1. Objetivo

@@ -12,6 +12,7 @@ import type { PeriodChoice } from '../types'
 import { overpaidText, percent, type Suppliers, wholeMoney } from '../utils'
 import BlockCard from './BlockCard.vue'
 import SupplierRing from './SupplierRing.vue'
+import { FOOT_TAP, ROW_TAP } from './tap-area'
 
 const { suppliers, period } = defineProps<{
   /** undefined while they load. */
@@ -60,10 +61,10 @@ const overpaid = computed(() => {
         <div class="flex flex-1 flex-col items-center gap-3.5 @sm:flex-row @sm:gap-4.5">
           <SupplierRing :parts="parts" :total="wholeMoney(suppliers.total)" class="size-43 @sm:size-39" />
           <ul aria-label="Compras por fornecedor" class="w-full min-w-0 flex-1">
-            <li v-for="{ key, name, amount, share, color, to, named } in parts" :key="key" class="flex h-7 items-center gap-2 text-caption leading-5">
+            <li v-for="{ key, name, amount, share, color, to, named } in parts" :key="key" class="relative flex h-7 items-center gap-2 text-caption leading-5">
               <span aria-hidden="true" :class="['size-2.5 shrink-0 rounded-[3px]', CHART_COLORS[color].bg]" />
               <span :title="name" :class="['min-w-0 flex-1 truncate', named ? 'text-text' : 'text-text-body']">
-                <RouterLink v-if="to" :to="to" class="rounded-sm underline-offset-2 hover:underline focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none">{{ name }}</RouterLink>
+                <RouterLink v-if="to" :to="to" :class="[ROW_TAP, 'rounded-sm underline-offset-2 hover:underline focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none']">{{ name }}</RouterLink>
                 <template v-else>{{ name }}</template>
               </span>
               <span class="shrink-0 font-bold text-text">{{ wholeMoney(amount) }}</span>
@@ -76,7 +77,7 @@ const overpaid = computed(() => {
           <p class="text-xs leading-4 wrap-break-word">{{ overpaid.text }}</p>
         </div>
       </div>
-      <footer v-if="all" class="border-t border-divider px-5 py-3.25 leading-4.5"><BaseLink :to="all" size="sm">Ver todos os fornecedores ›</BaseLink></footer>
+      <footer v-if="all" class="border-t border-divider px-5 py-3.25 leading-4.5"><BaseLink :to="all" size="sm" :class="FOOT_TAP">Ver todos os fornecedores ›</BaseLink></footer>
     </template>
   </BlockCard>
 </template>

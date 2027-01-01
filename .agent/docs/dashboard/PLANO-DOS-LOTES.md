@@ -24,6 +24,8 @@ As regras 3 e 4 substituem, nesta série, a suíte por spec do `AGENT.md` §7.
 
 ## 3. Lote 4: revisão de UX e UI
 
+> **Concluído em 2026-12-31:** 22 propostas, 21 aprovadas e implementadas. Situação de cada uma: [`REVISAO-UX-LOTE-4.md`](./REVISAO-UX-LOTE-4.md) §6.
+
 Sessão própria, que olha o Painel funcionando no navegador e **propõe** correções. O usuário escolhe o que entra.
 
 - **Fidelidade:** cada tela comparada com o frame do Figma. O resultado pode ser melhor que o Figma, nunca pior.
@@ -46,9 +48,9 @@ A revisão não substitui a conferência com o Figma do lote 3: cada tela já sa
 | O que o gráfico de Pratos mostra quando as vendas do período têm problema | 2: só os ciclos confiáveis (decisão 24) |
 | Religar a comparação com vendas ([Stock-Count 62](../../specs/stock-count/completed/SPEC-62-ENABLE-SALES-COMPARISON-STOCK-COUNT.md)) | 2: religada em 2026-12-31, em commit próprio |
 | O que o admin faz com as vendas já lançadas (Stock-Count 62 §6.4) | Fechado (D): nada a fazer por causa das porções. A conferência do faturamento já lançado continua como tarefa da publicação |
-| Barra de Preparos em "Grupos e insumos": no celular e no tablet, a parte que saiu some de tão fina | 4 |
-| "Preço dos insumos" com menos de 5 linhas deixa um vazio ao lado de "Fornecedores" no computador | 4 |
-| Filtros das listas no celular: até quatro campos empilhados antes da primeira linha | 4 |
-| Gráfico de pratos: prato de custo perto de R$ 0 encosta no eixo | 4 |
-| Tablet: a área de conteúdo tem 24 px de margem no sistema e 32 px no Figma (vale para todas as telas) | 4 |
-| Campo do período: os rótulos "CICLOS" e "MESES" seguem a Dashboard 08; os frames dizem "POR CICLO" e "POR MÊS" | 4 |
+| Barra de Preparos em "Grupos e insumos": no celular e no tablet, a parte que saiu some de tão fina | 4: item 11 |
+| "Preço dos insumos" com menos de 5 linhas deixa um vazio ao lado de "Fornecedores" no computador | 4: item 12 |
+| Filtros das listas no celular: até quatro campos empilhados antes da primeira linha | 4: item 13 |
+| Gráfico de pratos: prato de custo perto de R$ 0 encosta no eixo | 4: item 20 |
+| Tablet: a área de conteúdo tem 24 px de margem no sistema e 32 px no Figma (vale para todas as telas) | 4: não mudar (padrão do sistema) |
+| Campo do período: os rótulos "CICLOS" e "MESES" seguem a Dashboard 08; os frames dizem "POR CICLO" e "POR MÊS" | 4: item 17 |

@@ -61,13 +61,17 @@ export function plotDishes(dishes: DishRow[], { width, height, phone }: PlotSize
   const radius = (sold: number): number => (most > 0 ? Math.sqrt(min ** 2 + (max ** 2 - min ** 2) * (sold / most)) : min)
 
   const bubbles: Bubble[] = placed
-    .map(({ dish, cost, percent, sold }) => ({
-      key: `${dish.kind}-${dish.id}`,
-      dish,
-      x: percent > LAST_PERCENT ? right - OVER_WIDTH / 2 : x(percent),
-      y: y(cost),
-      r: radius(sold),
-    }))
+    .map(({ dish, cost, percent, sold }) => {
+      const r = radius(sold)
+      return {
+        key: `${dish.kind}-${dish.id}`,
+        dish,
+        // Whole inside the axes: at their corner it would cover the marks
+        x: percent > LAST_PERCENT ? right - OVER_WIDTH / 2 : Math.min(Math.max(x(percent), left + r), right - r),
+        y: Math.min(y(cost), base - r),
+        r,
+      }
+    })
     .sort((a, b) => b.r - a.r)
 
   return {

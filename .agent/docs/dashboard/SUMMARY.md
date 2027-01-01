@@ -1,6 +1,6 @@
 # Dashboard — Resumo da implementação
 
-_Última atualização: 2026-12-31 (Dashboard 15, fim do lote 3)_
+_Última atualização: 2026-12-31 (lote 4, revisão de UX e UI)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -19,6 +19,7 @@ _Última atualização: 2026-12-31 (Dashboard 15, fim do lote 3)_
 | Frontend | "Por que encareceu": preço dos insumos, fornecedores e pago acima do menor preço | 13 |
 | Frontend | "Como evoluiu": resultado de cada ciclo, em linhas ou barras, e a tabela | 14 |
 | Frontend | Páginas `/painel/insumos`, `/painel/pratos`, `/painel/precos` e `/painel/fornecedores` | 15 |
+| UX e UI | 21 ajustes do lote 4, da revisão aprovada pelo usuário ([itens](./REVISAO-UX-LOTE-4.md) §6) | 05 e 08 a 15 |
 | Navegação | Cada perfil começa na sua tela: admin em Painel, estoquista em Estoque, cozinheiro em Produções | NAV-03 |
 
 ## Arquivos principais
@@ -34,6 +35,6 @@ _Última atualização: 2026-12-31 (Dashboard 15, fim do lote 3)_
 - A comparação com vendas está ligada desde a Stock-Count 62. Com ela desligada de novo, ou sem nenhum lançamento, a resposta tem o mesmo formato, na forma "Sem vendas".
 
 ## Pendências conhecidas
-- **Lote 4:** revisão de UX e UI ([plano](./PLANO-DOS-LOTES.md) §3), com os pontos anotados na §4.
+- O que ficou fora do lote 4 (item 22 e §2) e o que foi visto sem corrigir: [`REVISAO-UX-LOTE-4.md`](./REVISAO-UX-LOTE-4.md) §1, §2 e §6.
 - Dashboard 15 §9.1: o que o fechamento do lote não verificou no navegador.
 - O total de novembro no "gasto acima do previsto" é 9,8%; a tela 3 do Figma mostra 9,7%, montado com valores já arredondados.

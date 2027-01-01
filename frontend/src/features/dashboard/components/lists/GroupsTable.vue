@@ -53,7 +53,7 @@ const lines = (row: Row) => [
     <template #cell-cmv_percent="{ row }"><span class="text-text-body">{{ percent(row.cmv_percent) }}</span></template>
     <template #card="{ row }">
       <RowCard :value="wholeMoney(row.cmv)" :lines="lines(row)">
-        <RowName :name="groupName(row.group)" :to="linkOf(row)" :color="groupColor(row.group)" />
+        <RowName :name="groupName(row.group)" :to="linkOf(row)" :color="groupColor(row.group)" whole />
         <template #after><FlowNote :flow="row" :kind="row.group.kind" /></template>
       </RowCard>
     </template>

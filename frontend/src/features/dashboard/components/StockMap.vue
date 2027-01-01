@@ -24,16 +24,18 @@ const { width, height } = useElementSize(useTemplateRef<HTMLElement>('map'))
 // Widths of a digit in each size, with its share of "R$", the dot and the space
 const LARGE_CHAR = 13.2
 const MEDIUM_CHAR = 8
+/** A letter of the name, in the middle size. */
+const NAME_CHAR = 7
 
 /**
- * How much text a block takes: name and value, large or medium, only the name, or nothing. A name may end in dots;
- * an amount is whole or it is not there.
+ * How much text a block takes: name and value, large or medium, only the name, or nothing. Over its amount a name may
+ * end in dots; an amount, or a name alone, is whole or it is not there.
  */
-function textOf(block: Block, value: string): 'large' | 'medium' | 'name' | null {
-  const fits = (padding: number, char: number): boolean => block.width - padding >= value.length * char
+function textOf(block: Block, name: string, value: string): 'large' | 'medium' | 'name' | null {
+  const fits = (padding: number, char: number, text = value): boolean => block.width - padding >= text.length * char
   if (block.width >= 170 && block.height >= 100 && !phone.value && fits(32, LARGE_CHAR)) return 'large'
   if (block.width >= 88 && block.height >= 44 && fits(24, MEDIUM_CHAR)) return 'medium'
-  return block.width >= 60 && block.height >= 32 ? 'name' : null
+  return block.height >= 32 && fits(24, NAME_CHAR, name) ? 'name' : null
 }
 
 const blocks = computed(() =>
@@ -42,7 +44,8 @@ const blocks = computed(() =>
     if (!block) return []
     const { group, value: amount } = groups[index]!
     const value = wholeMoney(amount)
-    return [{ ...block, id: group.id, name: groupName(group), value, text: textOf(block, value), color: CHART_COLORS[groupColor(group)] }]
+    const name = groupName(group)
+    return [{ ...block, id: group.id, name, value, text: textOf(block, name, value), color: CHART_COLORS[groupColor(group)] }]
   }),
 )
 </script>

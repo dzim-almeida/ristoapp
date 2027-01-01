@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-12-31, implementação):** arquivos de apoio além dos da §3: `components/GroupSumRow.vue` (as linhas que não abrem) e `components/group-grid.ts` (as colunas). Um só grupo em `others` vira "Outro grupo". Insumo de Preparos com CMV negativo mostra a conta, sem o aviso, como o grupo. O valor nunca se separa do "R$" na quebra de linha. No celular, a coluna da seta vale para todas as linhas, para os percentuais ficarem alinhados. Os links para `painel-insumos` só aparecem quando a rota existir (Dashboard 15).
 
+> **Revisão 2 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** itens 8, 9, 11 e 19. A partir de 1280 px a coluna CMV tem 104 px, e o valor nunca quebra. No celular, a conta do Total, de "Outros" e dos grupos fora do CMV ocupa a largura toda, como nas outras linhas. Nenhuma linha da conta começa com "·". Na barra, a parte que saiu tem no mínimo 6 px. Links com área de toque maior, sem mudar o visual (`components/tap-area.ts`, item 19).
+
 ---
 
 ## 1. Objetivo

@@ -11,6 +11,7 @@ import { toPeriodQuery } from '../schemas/period-query.schema'
 import type { GroupRef, PeriodChoice } from '../types'
 import { COUNTED_TOO_MUCH, flowText, isNegative, percent, wholeMoney } from '../utils'
 import { CELLS, ITEM_GRID } from './group-grid'
+import { FOOT_TAP, ROW_TAP } from './tap-area'
 
 const props = defineProps<{ group: GroupRef; period: PeriodChoice | null }>()
 
@@ -40,7 +41,7 @@ const all = computed(() =>
           <RouterLink
             v-if="row.to"
             :to="row.to"
-            class="rounded-sm underline-offset-2 hover:underline focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+            :class="[ROW_TAP, 'rounded-sm underline-offset-2 hover:underline focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none']"
           >
             {{ row.item.name }}
           </RouterLink>
@@ -54,7 +55,7 @@ const all = computed(() =>
         <span aria-hidden="true" class="absolute right-5 bottom-0 left-5 border-b border-border md:left-11" />
       </div>
       <div v-if="all" role="row" class="px-5 pt-2.5 pb-0.75 leading-4.5 md:pl-11">
-        <span role="cell"><BaseLink :to="all" size="sm">Ver os {{ total }} insumos ›</BaseLink></span>
+        <span role="cell"><BaseLink :to="all" size="sm" :class="FOOT_TAP">Ver os {{ total }} insumos ›</BaseLink></span>
       </div>
     </template>
 

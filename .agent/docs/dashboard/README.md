@@ -1,6 +1,6 @@
 # Dashboard — Painel
 
-Backend e telas implementados (lotes 1 a 3); falta a revisão de UX e UI (lote 4). O que está pronto: [`SUMMARY.md`](./SUMMARY.md). O que mudou: [`CHANGELOG.md`](./CHANGELOG.md).
+Backend e telas implementados, com a revisão de UX e UI (lotes 1 a 4). O que está pronto: [`SUMMARY.md`](./SUMMARY.md). O que mudou: [`CHANGELOG.md`](./CHANGELOG.md).
 
 ## Ordem de leitura
 

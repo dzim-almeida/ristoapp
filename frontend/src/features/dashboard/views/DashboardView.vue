@@ -19,6 +19,8 @@ import { useCmv } from '../composables/useCmv'
 import { usePeriod } from '../composables/usePeriod'
 import { usePeriods } from '../composables/usePeriods'
 import { usePurchases } from '../composables/usePurchases'
+import { useReturnToBlock } from '../composables/useReturnToBlock'
+import { ROUTES } from '../constants'
 import { cmvOfRevenue, nothingToShow } from '../utils'
 
 const { period, select, dropRefused } = usePeriod()
@@ -37,6 +39,7 @@ const closed = computed(() => !selected.value || selected.value.stage === 'close
 const periodsFailed = computed(() => periods.isError.value && !periods.data.value)
 const cmvFailed = computed(() => cmv.isError.value && !cmv.data.value)
 const loading = computed(() => periods.isPending.value || cmv.isPending.value)
+useReturnToBlock(computed(() => !loading.value && !purchases.isPending.value))
 
 function retryAll(): void {
   void periods.refetch()
@@ -82,16 +85,16 @@ function retryAll(): void {
         <section class="flex flex-col gap-3.5">
           <SectionTitle v-if="closed" title="O que pesou" description="Os grupos que concentraram o CMV e o custo de cada prato" />
           <SectionTitle v-else title="Pratos" description="O custo de cada prato e quanto ele pesa no preço" />
-          <GroupsBlock v-if="closed && !cmvFailed && cmv.data.value?.groups !== null" :groups="cmv.data.value?.groups" :period="period" />
-          <DishesBlock :period="period" />
+          <GroupsBlock v-if="closed && !cmvFailed && cmv.data.value?.groups !== null" :data-list="ROUTES.allItems" class="scroll-mt-20" :groups="cmv.data.value?.groups" :period="period" />
+          <DishesBlock :data-list="ROUTES.allDishes" class="scroll-mt-20" :period="period" />
         </section>
 
         <section class="flex flex-col gap-3.5">
           <SectionTitle title="Por que encareceu" description="Os insumos que mudaram de preço e de quem o restaurante mais comprou" />
           <BlockError v-if="purchases.isError.value && !purchases.data.value" :retrying="purchases.isFetching.value" @retry="purchases.refetch()" />
           <div v-else class="grid grid-cols-1 gap-3.5 lg:grid-cols-2 lg:gap-4">
-            <PricesBlock v-if="purchases.data.value?.prices !== null" :prices="purchases.data.value?.prices" :period="period" />
-            <SuppliersBlock v-if="purchases.data.value?.suppliers !== null" :suppliers="purchases.data.value?.suppliers" :period="period" />
+            <PricesBlock v-if="purchases.data.value?.prices !== null" :data-list="ROUTES.allPrices" class="scroll-mt-20" :prices="purchases.data.value?.prices" :period="period" />
+            <SuppliersBlock v-if="purchases.data.value?.suppliers !== null" :data-list="ROUTES.allSuppliers" class="scroll-mt-20" :suppliers="purchases.data.value?.suppliers" :period="period" />
           </div>
         </section>
 

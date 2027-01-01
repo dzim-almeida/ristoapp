@@ -12,10 +12,10 @@ const TONES = {
 </script>
 
 <template>
-  <div role="row" data-part="line" :class="[GROUP_GRID, 'border-t py-3', TONES[tone].row]">
+  <div role="row" data-part="line" :class="[GROUP_GRID, 'gap-y-0.5 border-t py-3', TONES[tone].row]">
     <div role="rowheader" :class="['truncate text-sm leading-5', TONES[tone].label]" :title="label">{{ label }}</div>
-    <div role="cell" :class="[CELLS.note, 'text-xs leading-4 text-text-body md:text-caption md:leading-5']">{{ text }}</div>
-    <div role="cell" :class="[CELLS.cmv, 'max-md:row-span-2']">{{ cmv }}</div>
-    <div role="cell" :class="[CELLS.percent, 'max-md:row-span-2', TONES[tone].percent]">{{ percent }}</div>
+    <div role="cell" :class="[CELLS.account, 'text-xs leading-4 text-text-body md:text-caption md:leading-5']">{{ text }}</div>
+    <div role="cell" :class="CELLS.cmv">{{ cmv }}</div>
+    <div role="cell" :class="[CELLS.percent, TONES[tone].percent]">{{ percent }}</div>
   </div>
 </template>

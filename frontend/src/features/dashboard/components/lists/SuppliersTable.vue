@@ -44,7 +44,7 @@ function toggle(row: SupplierRow): void {
     <template #expanded="{ row }"><OverpaidItems :supplier="row" /></template>
     <template #card="{ row }">
       <RowCard :value="wholeMoney(row.purchases_value)" :lines="[{ label: '% das compras', value: percent(row.percent) }]">
-        <RowName :name="nameOf(row)" :to="linkOf(row)" />
+        <RowName :name="nameOf(row)" :to="linkOf(row)" whole />
         <template #after>
           <div class="flex flex-wrap items-center justify-between gap-x-2 text-xs leading-4.5">
             <span class="text-text-muted">Pago acima do menor preço</span>

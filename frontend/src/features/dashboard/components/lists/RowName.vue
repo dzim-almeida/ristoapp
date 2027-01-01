@@ -3,8 +3,15 @@
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
 import { CHART_COLORS, type ChartColor } from '../../constants'
+import { ROW_TAP } from '../tap-area'
 
-defineProps<{ name: string; to: RouteLocationRaw | null; color?: ChartColor }>()
+defineProps<{
+  name: string
+  to: RouteLocationRaw | null
+  color?: ChartColor
+  /** In a card of the phone: the whole card leads there. */
+  whole?: boolean
+}>()
 </script>
 
 <template>
@@ -14,7 +21,7 @@ defineProps<{ name: string; to: RouteLocationRaw | null; color?: ChartColor }>()
       v-if="to"
       :to="to"
       :title="name"
-      class="truncate rounded-sm underline-offset-2 hover:underline focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+      :class="[whole && ROW_TAP, 'truncate rounded-sm underline-offset-2 hover:underline focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none']"
     >
       {{ name }}
     </RouterLink>

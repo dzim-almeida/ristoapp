@@ -23,11 +23,11 @@ const bar = computed(() => {
 
 <template>
   <div aria-hidden="true" class="h-3.5 w-full md:max-w-112">
-    <div v-if="bar" data-part="bar" class="flex h-full min-w-1.5" :style="{ width: `${bar.width}%` }">
+    <div v-if="bar" data-part="bar" class="flex h-full min-w-2.5" :style="{ width: `${bar.width}%` }">
       <div
         v-if="bar.out > 0"
         data-part="out"
-        :class="['rounded-l-[3px]', bar.left === 0 && 'rounded-r-[3px]', CHART_COLORS[color].bg]"
+        :class="['min-w-1.5 shrink-0 rounded-l-[3px]', bar.left === 0 && 'rounded-r-[3px]', CHART_COLORS[color].bg]"
         :style="{ width: `${bar.out}%` }"
       />
       <div

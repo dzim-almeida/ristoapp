@@ -37,7 +37,23 @@ describe('ListPage', () => {
     expect(wrapper.get('header').text()).toContain(description)
     expect(wrapper.get('header').text()).toContain('Novembro · 2 ciclos')
     expect(texts('[data-part="range"]')[0]).toContain(total)
-    expect(wrapper.getComponent(RouterLink).props('to')).toEqual({ name: 'painel-visao-geral', query: { periodo: 'mes', mes: '2026-11' } })
+    expect(wrapper.getComponent(RouterLink).props('to')).toMatchObject({ name: 'painel-visao-geral', query: { periodo: 'mes', mes: '2026-11' } })
+  })
+
+  it('goes back to the block it came from, with the period on screen', async () => {
+    const { router, button } = await openList(PricesListView, { name: 'painel-precos', query: { periodo: 'mes', mes: '2026-11' } })
+    const push = vi.spyOn(router, 'push')
+
+    await button('Voltar para o Painel')!.trigger('click')
+
+    expect(push).toHaveBeenCalledWith({ name: 'painel-visao-geral', query: { periodo: 'mes', mes: '2026-11' }, state: { block: 'painel-precos' } })
+  })
+
+  it('puts two filters side by side on a phone, and one alone over the whole width', async () => {
+    const fields = async (view: typeof PricesListView) => (await openList(view, PATH)).wrapper.get('[data-part="fields"]').classes()
+
+    expect(await fields(PricesListView)).toContain('min-[380px]:grid-cols-[minmax(0,auto)_minmax(0,auto)]')
+    expect((await fields(SuppliersListView)).join(' ')).not.toContain('grid-cols')
   })
 
   it('shows eight rows of skeleton while the first page loads', async () => {

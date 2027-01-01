@@ -11,6 +11,7 @@ import { plural, wholeMoney } from '../utils'
 import BlockCard from './BlockCard.vue'
 import BlockTotal from './BlockTotal.vue'
 import ShareBar from './ShareBar.vue'
+import { FOOT_TAP } from './tap-area'
 
 const { losses, selected } = defineProps<{
   /** undefined while they load. */
@@ -60,7 +61,7 @@ const link = computed(() => {
       </ul>
     </div>
     <footer v-if="link || !none" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-divider px-5 py-3.25 max-sm:flex-col max-sm:items-start">
-      <BaseLink v-if="link" :to="link" size="sm">Ver perdas em Movimentações ›</BaseLink>
+      <BaseLink v-if="link" :to="link" size="sm" :class="FOOT_TAP">Ver perdas em Movimentações ›</BaseLink>
       <p v-if="!none" class="text-xs leading-4 text-text-muted">Cores identificam causas, não gravidade.</p>
     </footer>
   </BlockCard>

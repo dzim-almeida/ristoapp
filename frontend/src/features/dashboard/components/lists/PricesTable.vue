@@ -52,7 +52,7 @@ const lines = (row: PriceRow) => [
     <template #cell-quantity="{ row }"><span class="whitespace-nowrap text-text-body">{{ quantity(row.quantity, row.unit) }}</span></template>
     <template #cell-difference="{ row }"><span class="font-bold whitespace-nowrap text-text">{{ priceDifference(row) }}</span></template>
     <template #card="{ row }">
-      <RowCard :value="priceDifference(row)" :lines="lines(row)"><RowName :name="row.item.name" :to="linkOf(row)" /></RowCard>
+      <RowCard :value="priceDifference(row)" :lines="lines(row)"><RowName :name="row.item.name" :to="linkOf(row)" whole /></RowCard>
     </template>
   </ListTable>
 </template>

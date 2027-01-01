@@ -14,6 +14,8 @@
 
 > **Revisão 3 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** item 14: muda a D3. A tabela por mês mostra até 12 meses; acima disso, a nota "A tabela mostra os 12 meses mais novos. O total soma todos.". Item 16: o subtítulo é "Em % do faturamento de cada ciclo" ("de cada mês").
 
+> **Revisão 4 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** item 19: "Ver CMV por período" com área de toque maior, sem mudar o visual (`components/tap-area.ts`, item 19).
+
 ---
 
 ## 1. Objetivo

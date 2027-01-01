@@ -4,7 +4,11 @@
 **Módulos afetados:** dashboard. Itens 1 a 21 da [revisão](./REVISAO-UX-LOTE-4.md), aprovados pelo usuário.
 ### Adicionado
 - O cartão do CMV diz quanto ele foi do faturamento, quando todas as vendas do período estão lançadas (decisão 27).
+- "Voltar para o Painel" abre a página no bloco de onde a pessoa saiu, mesmo que ela troque o período na lista.
 ### Alterado
+- No celular, os links têm área de toque maior, e o cartão de uma linha leva inteiro ao insumo, prato ou fornecedor. Nas listas, o filtro e a ordem ficam lado a lado.
+- Campo do período: em tela baixa, só as opções rolam, e a explicação fica sempre visível.
+- "Preço dos insumos" com menos de cinco linhas ocupa a altura do cartão por igual.
 - Resultado por mês lista até 12 meses, e as linhas fecham com o total (decisão 28).
 - Nomes iguais aos do resto do sistema: "Saúde" na lista de pratos, "Em % do faturamento" em Resultado por ciclo, "Por ciclo" e "Por mês" no campo do período. O título da página tem 24 px.
 ### Corrigido
@@ -13,6 +17,8 @@
 - Lista "Grupos e insumos": a coluna "% do CMV" não sai mais do cartão.
 - Os números do topo não são mais cortados entre 640 e 768 px.
 - Fornecedores: "N insumos custaram mais que em outro fornecedor" conta cada insumo uma vez só, e não uma vez por fornecedor.
+- "Grupos e insumos": valor de R$ 1 milhão ou mais não quebra em duas linhas, a conta do Total usa a largura toda no celular, e a barra de Preparos mostra a parte que saiu.
+- Mapa do estoque sem nomes cortados, e prato de custo perto de zero sem cobrir o "R$ 0" do eixo.
 
 ## 2026-12-31 — Dashboard 15: páginas "Ver todos" e fechamento do lote 3 (frontend)
 **Módulos afetados:** dashboard (frontend), auth (a guarda compara com a rota nova da primeira página).

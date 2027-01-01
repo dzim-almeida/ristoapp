@@ -78,6 +78,16 @@ describe('PeriodField', () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get('button').element))
   })
 
+  it('keeps the note in sight on a computer: only the options scroll', async () => {
+    render()
+    await open()
+
+    const options = panel()!.querySelector('[data-part="options"]')!
+    expect(options.className).toContain('overflow-y-auto')
+    expect(options.querySelector('[data-part="period-note"]')).toBeNull()
+    expect(panel()!.querySelector('[data-part="period-note"]')!.textContent).toContain('Novembro · 2 ciclos completos')
+  })
+
   it('goes to the custom step and back, with the focus, and applies the range', async () => {
     render()
     await open()

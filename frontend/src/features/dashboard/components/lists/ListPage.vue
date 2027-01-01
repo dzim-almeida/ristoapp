@@ -2,7 +2,7 @@
 // The frame of every "Ver todos" page (Dashboard 15 D1): back, title, period, filters, the table of the page and its pages
 import { ArrowLeft, Search, SearchX } from '@lucide/vue'
 import { computed, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 
 import { BaseButton, BaseEmptyState, BaseFilterBar, BaseInput, BaseSelect, BaseTableFooter } from '@/shared/components'
 
@@ -51,7 +51,9 @@ const failed = computed(() => periods.isError.value && !periods.data.value)
 const nothing = computed(() => periods.data.value && nothingToShow(periods.data.value.selected, needsCycle))
 
 const target = useRouteTarget()
-const back = computed(() => target(ROUTES.overview, { query: toPeriodQuery(period.value) }))
+const route = useRoute()
+/** The Painel opens at the block this list belongs to. */
+const back = computed(() => target(ROUTES.overview, { query: toPeriodQuery(period.value), state: { block: String(route.name) } }))
 const { filters, searchText, narrowed, change, applySearch, clear, setPage } = list
 const sortOptions = computed(() => sorts.map(({ key, label }) => ({ value: key, label })))
 
@@ -99,8 +101,11 @@ function retryAll(): void {
               @clear="applySearch()"
             />
           </template>
-          <slot name="filters" />
-          <BaseSelect :model-value="filters.sort" :options="sortOptions" label="Ordenar por" class="md:w-49" @update:model-value="(sort) => sort && change({ sort })" />
+          <!-- One part of the bar: on a phone its two fields share a line, each with the room its text asks for -->
+          <div data-part="fields" :class="['grid gap-3 md:flex', $slots.filters && 'min-[380px]:grid-cols-[minmax(0,auto)_minmax(0,auto)]']">
+            <slot name="filters" />
+            <BaseSelect :model-value="filters.sort" :options="sortOptions" label="Ordenar por" class="md:w-49" @update:model-value="(sort) => sort && change({ sort })" />
+          </div>
         </BaseFilterBar>
       </div>
 

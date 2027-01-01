@@ -14,6 +14,8 @@
 
 > **Revisão 3 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** item 3: sem linhas, "Nenhuma diferença de preço para mostrar. Só entram insumos comprados antes e agora, por preços diferentes.", no cartão e na lista. O texto anterior era falso sem compra anterior.
 
+> **Revisão 4 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** itens 12 e 19. Com menos de cinco linhas, no computador, "Preço dos insumos" distribui as linhas na altura do cartão, que continua igual à de Fornecedores. Links com área de toque maior, sem mudar o visual (`components/tap-area.ts`, item 19); o nome do fornecedor vai até os 28 px da linha.
+
 ---
 
 ## 1. Objetivo

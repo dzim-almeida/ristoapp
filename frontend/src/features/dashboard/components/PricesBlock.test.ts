@@ -40,6 +40,11 @@ describe('PricesBlock', () => {
     expect(bars(wrapper)[1]!.classes()).toContain('bg-chart-green')
   })
 
+  it('spreads fewer than five prices over the height of the card', () => {
+    expect(show().get('ul').classes()).not.toContain('lg:justify-evenly')
+    expect(show({ ...FIVE_PRICES, rows: FIVE_PRICES.rows.slice(0, 3) }).get('ul').classes()).toContain('lg:justify-evenly')
+  })
+
   it('leads to each item, and to all the prices of the same period', () => {
     const links = show().findAllComponents(RouterLink)
 

@@ -13,6 +13,7 @@ import { GROUP_GRID } from './group-grid'
 import GroupItems from './GroupItems.vue'
 import GroupRow from './GroupRow.vue'
 import GroupSumRow from './GroupSumRow.vue'
+import { FOOT_TAP } from './tap-area'
 
 const { groups, period } = defineProps<{
   /** undefined while they load. */
@@ -92,7 +93,7 @@ watch(
     </div>
 
     <footer v-if="groups && link" class="border-t border-divider px-5 py-3.25 leading-4.5">
-      <BaseLink :to="link" size="sm">Ver todos os grupos e insumos ›</BaseLink>
+      <BaseLink :to="link" size="sm" :class="FOOT_TAP">Ver todos os grupos e insumos ›</BaseLink>
     </footer>
   </BlockCard>
 </template>

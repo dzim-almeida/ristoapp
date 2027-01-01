@@ -51,7 +51,7 @@ const lines = (row: DishRow) => [
     <template #cell-sold="{ row }"><span class="text-text-body">{{ formatDecimal(row.sold) }}</span></template>
     <template #card="{ row }">
       <RowCard :value="percent(row.cmv_percent)" :lines="lines(row)">
-        <RowName :name="row.name" :to="linkOf(row)" />
+        <RowName :name="row.name" :to="linkOf(row)" whole />
         <template #after>
           <p v-if="row.estimated" class="text-xs leading-4 text-text-muted">{{ ESTIMATED }}</p>
           <div class="text-xs leading-4"><DishStatus :dish="row" /></div>

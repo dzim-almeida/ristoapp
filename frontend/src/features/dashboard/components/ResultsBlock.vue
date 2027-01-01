@@ -13,6 +13,7 @@ import BlockCard from './BlockCard.vue'
 import ResultsBars from './ResultsBars.vue'
 import ResultsLines from './ResultsLines.vue'
 import ResultsTable from './ResultsTable.vue'
+import { FOOT_TAP } from './tap-area'
 
 const { results, sales, selected } = defineProps<{
   /** undefined while they load. */
@@ -71,7 +72,7 @@ const notes = computed(() => (results ? resultNotes(results, sales ?? null) : []
       <div v-if="notes.length" data-part="notes" class="flex flex-col gap-1 border-t border-divider px-5 py-3 text-xs leading-4 text-text-muted">
         <p v-for="note in notes" :key="note">{{ note }}</p>
       </div>
-      <footer v-if="link" class="border-t border-divider px-5 py-3.25 leading-4.5"><BaseLink :to="link" size="sm">Ver CMV por período ›</BaseLink></footer>
+      <footer v-if="link" class="border-t border-divider px-5 py-3.25 leading-4.5"><BaseLink :to="link" size="sm" :class="FOOT_TAP">Ver CMV por período ›</BaseLink></footer>
     </template>
   </BlockCard>
 </template>

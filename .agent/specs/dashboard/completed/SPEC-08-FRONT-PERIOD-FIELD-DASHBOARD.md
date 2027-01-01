@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** item 17: os rótulos são "Por ciclo" e "Por mês", como nos frames.
 
+> **Revisão 3 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** item 18: em janela baixa só as opções rolam, e a explicação do pé fica sempre visível, como já era no painel do celular.
+
 ---
 
 ## 1. Objetivo

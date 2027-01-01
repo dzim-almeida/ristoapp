@@ -21,7 +21,7 @@ const extrasOf = (flow: Flow): string =>
   extra('saldo inicial', flow.initial_balance_value) +
   extra('mudança em ciclos fora dos dados', flow.outside_change_value)
 
-// The sentence breaks between its parts, never inside an amount
+// The sentence breaks between its parts, never inside an amount nor before the dot
 const unbroken = (text: string): string => text.replaceAll('R$ ', 'R$\u00a0')
 
 /** What the columns of a table do not say of a row: without it the account does not add up. Null when they say it all. */
@@ -36,6 +36,6 @@ export function flowText(flow: Flow, kind: GroupRef['kind'] | 'total'): string {
     kind === 'preparations'
       ? `+ produzido ${wholeMoney(flow.produced_value ?? '0')} − saiu ${wholeMoney(flow.left_value ?? '0')}`
       : `+ compras ${wholeMoney(flow.purchases_value)}`
-  const text = `Estoque inicial ${wholeMoney(flow.opening_value)} ${came}${extrasOf(flow)} ${kind === 'total' ? '−' : '·'} estoque final ${wholeMoney(flow.closing_value)}`
+  const text = `Estoque inicial ${wholeMoney(flow.opening_value)} ${came}${extrasOf(flow)}${kind === 'total' ? ' −' : '\u00a0·'} estoque final ${wholeMoney(flow.closing_value)}`
   return unbroken(text)
 }

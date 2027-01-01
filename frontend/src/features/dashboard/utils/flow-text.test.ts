@@ -36,6 +36,8 @@ describe('flowText', () => {
   it('never breaks a line inside an amount', () => {
     expect(writtenFlow(MEAT, 'regular')).not.toContain('R$ ')
     expect(writtenFlow(MEAT, 'regular')).toContain('R$\u00a07.700')
+    // Nor does a line start with the dot
+    expect(writtenFlow(MEAT, 'regular')).toContain('\u00a0· estoque final')
   })
 
   it('writes the total as the sum it is', () => {

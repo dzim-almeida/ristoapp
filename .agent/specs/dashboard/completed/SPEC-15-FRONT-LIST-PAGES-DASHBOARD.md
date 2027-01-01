@@ -14,6 +14,8 @@
 
 > **Revisão 3 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** item 15: em Pratos, a coluna "Situação" passou a "Saúde", o nome de Fichas Técnicas. Item 21: o título tem 24/32.
 
+> **Revisão 4 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** itens 7, 13 e 19. "Voltar para o Painel" leva ao bloco da lista; recarregar a página ou usar o botão do navegador continua mantendo a posição. No celular, a partir de 380 px de largura, o filtro e a ordem ficam lado a lado. Links com área de toque maior, sem mudar o visual (`components/tap-area.ts`, item 19): no celular, o cartão da linha inteiro abre o destino do nome.
+
 ---
 
 ## 1. Objetivo

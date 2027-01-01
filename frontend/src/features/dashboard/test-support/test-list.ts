@@ -3,6 +3,7 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount } from '@vue/test-utils'
 import { vi } from 'vitest'
 import { type Component, h } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
@@ -23,7 +24,7 @@ export function mockService() {
   }
 }
 
-export async function openList(view: Component, path: string) {
+export async function openList(view: Component, path: RouteLocationRaw) {
   const router = testRouter(Object.values(ROUTES))
   await router.push(path)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })

@@ -1,6 +1,8 @@
 # Painel — Revisão de UX e UI (lote 4)
 
-_2026-12-31 · Proposta. Nada foi alterado no código. O usuário escolhe, item a item, o que entra._
+_2026-12-31 · Itens 1 a 21 aprovados pelo usuário ("Aprovo sim") e implementados. O item 22 e a §2 ficaram fora._
+
+> A coluna "Hoje" e as §§3 a 5 descrevem o Painel **antes** dos ajustes. O que foi feito está na §6.
 
 **Resultado:** as telas estão fiéis ao Figma. A revisão achou 22 pontos, todos vistos no navegador. Os cinco primeiros informam errado ou escondem dado.
 
@@ -70,3 +72,38 @@ Tamanho: **P** (pequeno), **M** (médio), **G** (grande). Nenhum é grande.
 - A causa de perda "Vencida", em lilás: nenhum dos restaurantes de teste a tem.
 - Datas das perdas em Movimentações: o limite já anotado na Dashboard 10 (lançamento retroativo) continua.
 - As propostas: as imagens "depois" são simulações feitas no navegador, e não código.
+
+## 6. Situação dos itens
+
+Implementados em 2026-12-31, com nota de revisão nas specs. Onde a tela passou a diferir do Figma: [`figma/LINKS.md`](./figma/LINKS.md).
+
+| Item | Situação | Specs | Como ficou, quando difere da proposta |
+|------|----------|-------|----------------------------------------|
+| 1 | Implementado | 09 | — |
+| 2 | Implementado | 05, 13 | — |
+| 3 | Implementado | 13, 15 | — |
+| 4 | Implementado | 15 | Vale também para a visão "Por grupo" |
+| 5 | Implementado | 09 | Com valores de sete dígitos, dois por linha até 1024 px |
+| 6 | Implementado | 09 | Sem a linha quando o CMV é negativo |
+| 7 | Implementado | 09, 15 | Volta ao bloco da lista, e não ao ponto exato: o período pode ter mudado, e com ele a altura da página |
+| 8 | Implementado | 11 | Coluna mais larga só a partir de 1280 px. Abaixo disso, a conta precisa do espaço |
+| 9 | Implementado | 11 | Vale também para "Outros" e para os grupos fora do CMV |
+| 10 | Implementado | 09 | — |
+| 11 | Implementado | 11 | — |
+| 12 | Implementado | 13 | — |
+| 13 | Implementado | 15 | A partir de 380 px de largura. Abaixo, empilhados, para não cortar o texto |
+| 14 | Implementado | 14 | — |
+| 15 | Implementado | 15 | — |
+| 16 | Implementado | 14 | — |
+| 17 | Implementado | 08 | — |
+| 18 | Implementado | 08 | — |
+| 19 | Implementado | 09 a 15 | Nomes de fornecedores no bloco: 28 px, a altura da linha |
+| 20 | Implementado | 12 | — |
+| 21 | Implementado | 08, 09, 15 | — |
+| 22 | Fora, por decisão do usuário | — | Depois |
+
+**Visto durante a implementação, fora dos 21 itens e sem correção:**
+
+- Lista "Fornecedores" com nomes muito longos: em 1024 e 768 px a tabela rola para o lado.
+- Lista "Pratos": em 1024 px a tabela passa 5 px da largura.
+- "Preço dos insumos" sem nenhuma linha: sobra espaço embaixo da frase, porque o cartão tem a altura do vizinho.

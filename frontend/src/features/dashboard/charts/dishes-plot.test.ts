@@ -41,13 +41,21 @@ describe('plotDishes', () => {
   it('keeps what is out of the scale at its ends', () => {
     // case 04
     const low = plotDishes([dish('8.0', '5.00')], DESKTOP)
-    expect(low.bubbles[0]!.x).toBe(46)
+    expect(low.bubbles[0]!.x).toBe(52.5)
     expect(low.over).toBeNull()
 
     const high = plotDishes([dish('62.0', '5.00'), dish('50.0', '5.00')], DESKTOP)
     expect(high.over).toEqual({ x: 846, center: 878 })
     expect(high.bubbles.map(({ x }) => x)).toEqual([878, 846])
+    expect(plotDishes([dish('50.0', '5.00')], DESKTOP).bubbles[0]!.x).toBe(903.5)
     expect(high.percents.map(({ value }) => value)).not.toContain(50)
+  })
+
+  it('keeps the whole bubble of a dish that costs almost nothing off the axes', () => {
+    const { bubbles, left, base } = plotDishes([dish('2.4', '0.12', '340'), dish('30.0', '60.00', '10')], DESKTOP)
+
+    expect(bubbles[0]!.x - bubbles[0]!.r).toBe(left)
+    expect(bubbles[0]!.y + bubbles[0]!.r).toBe(base)
   })
 
   it('drops the mark that would touch its neighbour on a phone', () => {

@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-12-31, Dashboard 15):** as causas de "Perdas por causa" ficam em três colunas pela largura do cartão (896 px), e não da janela: com 1024 px e o menu aberto, "Sem causa informada" quebrava em duas linhas.
 
+> **Revisão 3 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** item 19: "Ver perdas em Movimentações" com área de toque maior, sem mudar o visual (`components/tap-area.ts`, item 19).
+
 ---
 
 ## 1. Objetivo

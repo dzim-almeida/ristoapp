@@ -56,6 +56,17 @@ describe('StockBlock', () => {
     ]) // prettier-ignore
   })
 
+  it('leaves a small block without its name instead of cutting it', () => {
+    const [meat, ...rest] = STOCK.groups
+    const named = rest.map((row, index) => ({ ...row, group: { ...row.group, name: index ? 'Bebidas alcoólicas' : 'Sal' }, value: '3500.00' }))
+    const { wrapper } = show({ ...STOCK, groups: [{ ...meat!, value: '40000.00' }, ...named] })
+
+    expect(wrapper.findAll('[data-part="block"]').map((block) => block.text())).toEqual([
+      'CarnesR$ 40.000', 'Sal', '', 'Bebidas alcoólicasR$ 3.500', 'Bebidas alcoólicasR$ 3.500', '',
+    ]) // prettier-ignore
+    expect(wrapper.findAll('li')[2]!.text()).toContain('Bebidas alcoólicas')
+  })
+
   it('keeps a negative group in the list without a block, and marks a removed one', () => {
     // case 12
     const long = 'Carnes bovinas, suínas e aves resfriadas do açougue'

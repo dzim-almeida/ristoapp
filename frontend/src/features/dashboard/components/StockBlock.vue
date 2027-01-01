@@ -11,6 +11,7 @@ import type { Cmv } from '../types'
 import { groupColor, groupName, percent, shortDate, wholeMoney } from '../utils'
 import BlockCard from './BlockCard.vue'
 import StockMap from './StockMap.vue'
+import { FOOT_TAP } from './tap-area'
 
 const { stock } = defineProps<{
   /** undefined while it loads; null without any complete count. */
@@ -65,7 +66,7 @@ const countLink = computed(() => stock && target(ROUTES.countResult, { params: {
         </li>
       </ul>
       <p v-if="countLink" class="flex items-end pt-4 leading-4.5 @4xl:col-start-1 @4xl:pt-5">
-        <BaseLink :to="countLink" size="sm">Ver contagem {{ stock.count.code }} ›</BaseLink>
+        <BaseLink :to="countLink" size="sm" :class="FOOT_TAP">Ver contagem {{ stock.count.code }} ›</BaseLink>
       </p>
     </BlockCard>
   </div>

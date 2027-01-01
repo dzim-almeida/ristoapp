@@ -14,6 +14,7 @@ import BlockCard from './BlockCard.vue'
 import BlockError from './BlockError.vue'
 import DishesChart from './DishesChart.vue'
 import SizeLegend from './SizeLegend.vue'
+import { FOOT_TAP } from './tap-area'
 
 const props = defineProps<{ period: PeriodChoice | null }>()
 
@@ -47,11 +48,11 @@ const which = computed(() => target(ROUTES.allDishes, { query: { ...toPeriodQuer
     <p v-if="!data.dishes.length" class="px-5 pb-4.5 text-caption leading-5 text-text-body">Nenhum prato com custo e preço para mostrar.</p>
     <DishesChart v-else :dishes="data.dishes" :sized="sized" class="px-5 pb-3.5" />
     <footer v-if="all || cut || out" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-divider px-5 py-3.25 max-sm:flex-col max-sm:items-start">
-      <BaseLink v-if="all" :to="all" size="sm">Ver todos os pratos ›</BaseLink>
+      <BaseLink v-if="all" :to="all" size="sm" :class="FOOT_TAP">Ver todos os pratos ›</BaseLink>
       <div v-if="cut || out" class="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs leading-4 text-text-muted max-sm:flex-col max-sm:items-start">
         <p v-if="cut">{{ cut }}</p>
         <p v-if="out">{{ out }}</p>
-        <BaseLink v-if="out && which" :to="which" size="sm">Ver quais ›</BaseLink>
+        <BaseLink v-if="out && which" :to="which" size="sm" :class="FOOT_TAP">Ver quais ›</BaseLink>
       </div>
     </footer>
   </BlockCard>

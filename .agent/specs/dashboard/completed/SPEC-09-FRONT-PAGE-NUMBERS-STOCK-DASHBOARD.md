@@ -16,6 +16,8 @@
 
 > **Revisão 4 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** item 6: o cartão do CMV diz "32,0% do faturamento" embaixo do valor, só com todas as vendas do período lançadas e confiáveis (`sales.status = "complete"` e todos os ciclos com faturamento) e CMV não negativo. Sem isso, o cartão fica como antes. Muda a decisão 12 (agora, a 27). Item 21: o título tem 24/32 em qualquer largura, como nas outras telas.
 
+> **Revisão 5 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** itens 7, 10 e 19. "Voltar para o Painel" abre a página no bloco da lista de onde a pessoa veio (`useReturnToBlock`), e não no topo. No mapa do estoque, um nome sozinho só aparece inteiro: se não cabe, o bloco fica sem texto, e a lista ao lado traz nome e valor. "Ver contagem" com área de toque maior, sem mudar o visual (`components/tap-area.ts`, item 19).
+
 ---
 
 ## 1. Objetivo

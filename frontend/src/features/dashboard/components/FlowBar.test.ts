@@ -27,6 +27,13 @@ describe('FlowBar', () => {
     expect(show('1.00', '1.00').attributes('aria-hidden')).toBe('true')
   })
 
+  it('keeps a small CMV in sight, whatever its share', () => {
+    const wrapper = show('1.00', '1100.00')
+
+    expect(wrapper.get('[data-part="out"]').classes()).toEqual(expect.arrayContaining(['min-w-1.5', 'shrink-0']))
+    expect(wrapper.get('[data-part="bar"]').classes()).toContain('min-w-2.5')
+  })
+
   it('has only the outline of the final stock when the CMV is negative', () => {
     const wrapper = show('-400.00', '3400.00')
 

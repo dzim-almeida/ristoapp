@@ -9,6 +9,7 @@ import { useRouteTarget } from '../composables/useRouteTarget'
 import { CHART_COLORS, ROUTES } from '../constants'
 import type { PriceRow } from '../types'
 import { priceChange, priceDifference, priceVariation, wentUp } from '../utils'
+import { ROW_TAP } from './tap-area'
 
 const { row, largest } = defineProps<{
   row: PriceRow
@@ -24,10 +25,10 @@ const width = computed(() => `${(Math.abs(Number(row.difference)) / largest) * 1
 </script>
 
 <template>
-  <li class="flex flex-col gap-1.5">
+  <li class="relative flex flex-col gap-1.5">
     <div class="flex items-center gap-2">
       <span class="min-w-0 truncate text-sm leading-5 font-semibold text-text" :title="row.item.name">
-        <RouterLink v-if="link" :to="link" class="rounded-sm underline-offset-2 hover:underline focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none">
+        <RouterLink v-if="link" :to="link" :class="[ROW_TAP, 'rounded-sm underline-offset-2 hover:underline focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none']">
           {{ row.item.name }}
         </RouterLink>
         <template v-else>{{ row.item.name }}</template>

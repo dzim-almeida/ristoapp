@@ -53,6 +53,65 @@ const NO_COUNT_CMV: Cmv = { ...OPEN_CMV, summary: { ...OPEN_CMV.summary, stock_v
 const CLOSED = ['summary', 'Estoque contado', 'Onde foi gasto', 'O que pesou', 'Por que encareceu', 'Como evoluiu']
 
 describe('DashboardView', () => {
+  describe('coming back from a list', () => {
+    const scrolled: (string | undefined)[] = []
+    beforeEach(() => {
+      scrolled.length = 0
+      HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
+        scrolled.push(this.dataset.list)
+      }
+    })
+
+    async function comeBack(block: string, { scrollY = 0 } = {}) {
+      vi.stubGlobal('scrollY', scrollY)
+      const router = testRouter(Object.values(ROUTES))
+      await router.push({ path: '/painel', state: { block } })
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      mount(DashboardView, { attachTo: document.body, global: { plugins: [router, [VueQueryPlugin, { queryClient: client }]] } })
+      return router
+    }
+    const settle = async () => {
+      await flushPromises()
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+    }
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      document.body.innerHTML = ''
+    })
+
+    it('shows the block of the list, once everything over it is there', async () => {
+      getPeriods.mockResolvedValue(NOVEMBER_PERIODS)
+      let answer!: (cmv: Cmv) => void
+      getCmv.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+
+      const router = await comeBack('painel-precos')
+      await settle()
+      expect(scrolled).toEqual([])
+
+      answer(NOVEMBER_CMV)
+      await settle()
+      expect(scrolled).toEqual(['painel-precos'])
+      // Only once: a reload stays where the page is
+      expect(router.options.history.state.block).toBeNull()
+    })
+
+    it('stays where the person already is', async () => {
+      getPeriods.mockResolvedValue(NOVEMBER_PERIODS)
+      getCmv.mockResolvedValue(NOVEMBER_CMV)
+      await comeBack('painel-precos', { scrollY: 300 })
+      await settle()
+      expect(scrolled).toEqual([])
+    })
+
+    it('stays at the top when the block is not in this period', async () => {
+      getPeriods.mockResolvedValue(OPEN_PERIODS)
+      getCmv.mockResolvedValue(OPEN_CMV)
+      await comeBack('painel-insumos')
+      await settle()
+      expect(scrolled).toEqual([])
+    })
+  })
+
   it.each([
     ['closed', NOVEMBER_PERIODS, NOVEMBER_CMV, CLOSED],
     ['open', OPEN_PERIODS, OPEN_CMV, ['alert', 'summary', 'Estoque contado', 'Perdas', 'Pratos', 'Por que encareceu']],
