@@ -10,3 +10,4 @@ Backend e telas implementados (lotes 1 a 3); falta a revisão de UX e UI (lote 4
 4. [`ARQUITETURA.md`](./ARQUITETURA.md): como o módulo se organiza e conversa com os outros.
 5. [`PLANO-DOS-LOTES.md`](./PLANO-DOS-LOTES.md): o que cada lote entrega, a situação e as regras de trabalho da série.
 6. [Índice das specs](../../specs/dashboard/README.md): a ordem dos lotes 2 e 3, as rotas, as decisões do usuário e de onde vem cada dado da tela.
+7. [`REVISAO-UX-LOTE-4.md`](./REVISAO-UX-LOTE-4.md): a revisão de UX e UI das telas, com as propostas à espera da escolha do usuário.
