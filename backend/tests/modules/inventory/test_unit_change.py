@@ -1,12 +1,14 @@
 """The preview and the confirmation of the change of unit, with every module (Inventory 63 §10, 1 to 16)."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import datetime
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.modules.inventory.constants import REPLACED_NAME_TIMEZONE
 from src.modules.inventory.services.replacement import replacement_handlers
 from tests.item_replacement import confirm, preview
 from tests.modules.inventory.conftest import ADMIN_PASSWORD, ITEMS_URL, admin_password, error  # noqa: F401
@@ -34,7 +36,8 @@ async def test_what_was_checked_is_what_is_written(kitchen):  # noqa: F811
     cheese = world["cheese"]
     assert len(await kitchen.still_pointing_to(cheese)) == 6
     checked = await kitchen.checked(cheese, **UNITS)
-    today = datetime.now(UTC).astimezone().strftime("%Y")
+    # The day in the name is the one of the restaurant: near midnight the server is already in the next one
+    today = datetime.now(ZoneInfo(REPLACED_NAME_TIMEZONE)).strftime("%d/%m/%Y")
     assert checked["item"] == {
         "id": cheese, "name": "Queijo", "unit": "kg", "stock": "10.000", "average_cost": "50.0000", "stock_value": "500.00",
     }  # fmt: skip
