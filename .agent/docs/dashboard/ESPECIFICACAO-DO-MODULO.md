@@ -6,6 +6,8 @@ _2026-12-26 · O que o módulo entrega ao cliente. É a base para o design. Não
 
 > **Revisão 3 (2026-12-31):** trechos vencidos pela união com a `develop` e pela conferência com o código, sem mudar decisão do usuário. O grupo se chama "Preparos" (§4.1, §4.7 e §10; a parte do caminho continua "Produção"). As vendas do ciclo seguem o dia confirmado em cada contagem, com os motivos de falta que a Contagem já usa (§5 e §9). Grupo fora do CMV mostra só as compras (§4.1). Item de revenda pode ficar sem preço (§4.3). Somar ciclos do CMV % usa só os de vendas confiáveis (§2.2). "Dias sem vendas" já existe (§9). As decisões A, B e C do lote 2, tomadas pelo usuário em 2026-12-31, entraram na §4.2 ("Vencida"), na §4.3 (ciclos com vendas confiáveis) e na [visão](./VISAO-DE-NEGOCIO.md) (23 a 25).
 
+> **Revisão 4 (2026-12-31):** o CMV % entrou no cartão do CMV (§1 e §3.2), pela decisão 27 da [visão](./VISAO-DE-NEGOCIO.md).
+
 Motivos e alternativas de cada decisão: [`VISAO-DE-NEGOCIO.md`](./VISAO-DE-NEGOCIO.md).
 
 ## 1. O que é
@@ -14,7 +16,7 @@ O Dashboard mostra ao dono como o restaurante foi em um período e onde ele perd
 
 | Pergunta do cliente | Onde está a resposta |
 |---------------------|----------------------|
-| Quanto gastei com insumos, e isso foi bom ou ruim? | CMV do período (§3). O CMV % aparece por ciclo, em Resultado por ciclo (§4.6) |
+| Quanto gastei com insumos, e isso foi bom ou ruim? | CMV do período (§3). O CMV % aparece no cartão do CMV e, por ciclo, em Resultado por ciclo (§4.6) |
 | Quanto gastei além do que deveria? | Gasto acima do previsto, por ciclo (§4.6), e o não explicado (§4.2) |
 | Quanto tenho parado em estoque, e em quais grupos? | Estoque contado, por grupo (§3 e §4.1) |
 | Quais grupos e insumos pesam mais? | Grupos e insumos (§4.1) |
@@ -80,7 +82,7 @@ Não usar na tela: "teórico", "mal aproveitado", "desvio", "p.p." e "impacto". 
 
 ### 3.2. O que cada número mostra
 
-Quatro números no topo, simples, sem comparação.
+Quatro números no topo, simples, sem comparação. Com todas as vendas do período lançadas, o CMV do período diz também quanto foi do faturamento ("32,0% do faturamento").
 
 | Dado | O que mostra | Como é calculado | Leva a |
 |------|--------------|------------------|--------|
@@ -91,7 +93,7 @@ Quatro números no topo, simples, sem comparação.
 
 Os totais de CMV, estoque e compras usam só os grupos que contam no CMV.
 
-Dois dados aparecem só por ciclo, em Resultado por ciclo (§4.6):
+Dois dados aparecem por ciclo, em Resultado por ciclo (§4.6):
 
 - **CMV %**: CMV do ciclo ÷ vendas dos mesmos dias.
 - **Gasto acima do previsto**: CMV do ciclo − o que as fichas previam para o que foi vendido, em % do CMV. Se for negativo, o nome vira **Gasto abaixo do previsto**.

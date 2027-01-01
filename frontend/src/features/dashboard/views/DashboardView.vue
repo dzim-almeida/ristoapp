@@ -19,7 +19,7 @@ import { useCmv } from '../composables/useCmv'
 import { usePeriod } from '../composables/usePeriod'
 import { usePeriods } from '../composables/usePeriods'
 import { usePurchases } from '../composables/usePurchases'
-import { nothingToShow } from '../utils'
+import { cmvOfRevenue, nothingToShow } from '../utils'
 
 const { period, select, dropRefused } = usePeriod()
 const periods = usePeriods(period)
@@ -66,7 +66,7 @@ function retryAll(): void {
         <!-- /cmv feeds several blocks: one error, in place of the first -->
         <BlockError v-if="cmvFailed" :retrying="cmv.isFetching.value" @retry="cmv.refetch()" />
         <template v-else>
-          <SummaryNumbers :summary="cmv.data.value?.summary" />
+          <SummaryNumbers :summary="cmv.data.value?.summary" :cmv-percent="cmv.data.value && cmvOfRevenue(cmv.data.value)" />
           <section class="flex flex-col gap-3.5">
             <SectionTitle title="Estoque contado" description="Onde está o dinheiro parado, por grupo de insumos" />
             <StockBlock :stock="cmv.data.value?.stock" />

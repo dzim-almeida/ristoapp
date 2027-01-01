@@ -9,7 +9,7 @@ export type CycleResult = Results['cycles'][number]
 type SumResult = Results['total']
 type Period = SelectedPeriod['period']
 
-const MONTHS_IN_TABLE = 5
+const MONTHS_IN_TABLE = 12
 const DAY = 86_400_000
 
 const isCycle = (row: CycleResult | Results['months'][number]): row is CycleResult => 'count' in row
@@ -229,10 +229,23 @@ export function resultLines(results: Results, period?: Period): ResultLine[] {
   ]
 }
 
+/**
+ * The CMV % of the whole period, for the card of the CMV. With sales missing the API still sums the cycles that have
+ * them: beside the CMV of every cycle that number would be wrong, so there is none.
+ */
+export function cmvOfRevenue({ results, sales }: Pick<Cmv, 'results' | 'sales'>): string | null {
+  if (!results || sales?.status !== 'complete') return null
+  const { cycles, cycles_with_revenue: compared, cmv_percent: value } = results.total
+  return compared === cycles && value !== null && compareDecimal(value, '0') >= 0 ? value : null
+}
+
 /** Under the table, each one only when it is true (§7). */
-export function resultNotes({ chart_unit: unit, total }: Results, sales: Cmv['sales']): string[] {
-  if (unit === 'money') return []
+export function resultNotes({ chart_by: by, chart_unit: unit, months, total }: Results, sales: Cmv['sales']): string[] {
   const notes: string[] = []
+  if (by === 'month' && months.filter(({ previous }) => !previous).length > MONTHS_IN_TABLE) {
+    notes.push(`A tabela mostra os ${MONTHS_IN_TABLE} meses mais novos. O total soma todos.`)
+  }
+  if (unit === 'money') return notes
   if (total.cycles_with_revenue > 0 && total.cycles_with_revenue < total.cycles) {
     notes.push(`CMV % com as vendas de ${total.cycles_with_revenue} de ${plural(total.cycles, 'ciclo', 'ciclos')}.`)
   }

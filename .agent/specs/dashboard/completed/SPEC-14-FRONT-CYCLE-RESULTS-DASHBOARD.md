@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-12-31, Dashboard 15):** a linha que liga os dois valores vale também para o ponto sem vizinho desenhado (entre dois ciclos sem CMV %), que antes não mostrava a diferença. Com colunas estreitas, o rótulo se afasta do ponto só o que a linha sobe ou desce embaixo dele; nos frames 1 a 3 e 13 nada muda. O story de 12 ciclos tem doze ciclos diferentes, de junho a novembro.
 
+> **Revisão 3 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** item 14: muda a D3. A tabela por mês mostra até 12 meses; acima disso, a nota "A tabela mostra os 12 meses mais novos. O total soma todos.". Item 16: o subtítulo é "Em % do faturamento de cada ciclo" ("de cada mês").
+
 ---
 
 ## 1. Objetivo

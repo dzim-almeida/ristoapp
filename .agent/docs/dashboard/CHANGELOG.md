@@ -2,6 +2,11 @@
 
 ## 2026-12-31 — Lote 4: ajustes de UX e UI (backend e frontend)
 **Módulos afetados:** dashboard. Itens 1 a 21 da [revisão](./REVISAO-UX-LOTE-4.md), aprovados pelo usuário.
+### Adicionado
+- O cartão do CMV diz quanto ele foi do faturamento, quando todas as vendas do período estão lançadas (decisão 27).
+### Alterado
+- Resultado por mês lista até 12 meses, e as linhas fecham com o total (decisão 28).
+- Nomes iguais aos do resto do sistema: "Saúde" na lista de pratos, "Em % do faturamento" em Resultado por ciclo, "Por ciclo" e "Por mês" no campo do período. O título da página tem 24 px.
 ### Corrigido
 - O aviso de vendas diz quais dias faltam, e o botão abre Lançar vendas já com eles.
 - Preço dos insumos: sem nada para comparar, a frase deixou de dizer que nenhum preço mudou.

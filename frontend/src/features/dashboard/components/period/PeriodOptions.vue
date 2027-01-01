@@ -70,7 +70,7 @@ const label = 'px-3 pt-1.5 pb-0.5 text-2xs font-semibold tracking-[0.55px] text-
     <PeriodOption v-if="noCount" title="Desde o início do uso" selected />
     <template v-else>
       <div v-if="hasCycles || canCustomize" role="group" :aria-labelledby="`${id}-cycles`">
-        <p :id="`${id}-cycles`" data-part="period-label" :class="label">Ciclos</p>
+        <p :id="`${id}-cycles`" data-part="period-label" :class="label">Por ciclo</p>
         <PeriodOption
           v-if="periods.last_cycle"
           title="Último ciclo"

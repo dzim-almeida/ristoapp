@@ -54,7 +54,7 @@ const arrow =
 <template>
   <div>
     <div class="flex items-center justify-between py-1 pr-2 pl-3">
-      <p :id="labelId" data-part="period-label" class="text-2xs font-semibold tracking-[0.55px] text-text-muted uppercase">Meses</p>
+      <p :id="labelId" data-part="period-label" class="text-2xs font-semibold tracking-[0.55px] text-text-muted uppercase">Por mês</p>
       <div class="flex items-center gap-2.5">
         <button type="button" :class="arrow" aria-label="Ano anterior" :aria-disabled="!canGoBack" @click="canGoBack && year--">
           <ChevronLeft class="size-4" aria-hidden="true" />

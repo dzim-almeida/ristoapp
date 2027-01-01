@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-12-31, implementação):** o campo mantém o botão na página enquanto outro período carrega, com o esqueleto dentro dele: trocar o botão pelo esqueleto perderia o foco. "Voltar para a lista" e "Cancelar" levam o foco à opção "Personalizado", porque a lista não tem título próprio. Sem nenhum mês com ciclo (primeira contagem), a parte de meses não aparece. Sem as duas contagens marcadas, o resumo diz "Escolha a primeira e a última contagem.". O botão, a opção e as setas do teclado ficaram em `PeriodButton.vue`, `PeriodOption.vue` e `arrow-keys.ts`. Os rótulos "CICLOS" e "MESES" seguem esta spec; os frames dizem "POR CICLO" e "POR MÊS".
 
+> **Revisão 2 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** item 17: os rótulos são "Por ciclo" e "Por mês", como nos frames.
+
 ---
 
 ## 1. Objetivo

@@ -37,7 +37,7 @@ const title = computed(() => (monthly.value ? 'Resultado por mês' : 'Resultado 
 const description = computed(() => {
   if (!results) return undefined
   const each = monthly.value ? 'mês' : 'ciclo'
-  return money.value ? `CMV de cada ${each}, em R$. Os ciclos têm durações diferentes.` : `Em % das vendas de cada ${each}`
+  return money.value ? `CMV de cada ${each}, em R$. Os ciclos têm durações diferentes.` : `Em % do faturamento de cada ${each}`
 })
 const columns = computed(() => (results ? resultColumns(results) : []))
 // A month is under its own column: there is nothing to name over it

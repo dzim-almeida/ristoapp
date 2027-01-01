@@ -45,10 +45,22 @@ A seção tem seis partes: Tela principal e períodos, Quando faltam dados, Filt
 - **Fornecedores** em anel, com o total no centro e a legenda ao lado (27/12).
 - **Sem comparação com outros períodos**, menos em "Como evoluiu" e em "Preço dos insumos".
 - **CMV do período por caminho** é o nome do quadro em todas as telas. Nenhuma parte tem destaque, e só aparece o valor em R$.
-- CMV %, gasto acima do previsto e vendas aparecem só em "Como evoluiu".
+- Gasto acima do previsto e vendas aparecem só em "Como evoluiu". O CMV % aparece lá e no cartão do CMV (ver a seção abaixo).
 - **Com vendas incompletas**, a linha Vendas fica sem valor, e o que saiu por elas entra em "Saída sem registro" (27/12).
 - **Sem nenhuma contagem completa**, o período é "Desde o início do uso" (27/12).
 - A nota sobre Limpeza no card de estoque foi retirada pelo usuário e não volta.
+
+## Onde a tela difere do desenho, por decisão do usuário
+
+Aprovado em 2026-12-31, na [revisão do lote 4](../REVISAO-UX-LOTE-4.md). **Não corrigir de volta.** Os frames não mudaram.
+
+| Item | No desenho | Na tela |
+|------|------------|---------|
+| 6 | Cartão do CMV só com o valor em R$ | Com "32,0% do faturamento" embaixo, quando todas as vendas do período estão lançadas |
+| 14 | Resultado por mês com 5 meses na tabela | Até 12 meses |
+| 15 | Lista de pratos com a coluna "Situação" | "Saúde", como em Fichas Técnicas |
+| 16 | "Em % das vendas de cada ciclo" | "Em % do faturamento de cada ciclo" |
+| 21 | Título da página com 28 px | 24 px, como nas outras telas |
 
 ## Regras por bloco: quantos, em que ordem e para onde vai
 
@@ -62,7 +74,7 @@ A seção tem seis partes: Tela principal e períodos, Quando faltam dados, Filt
 | Pratos | Todos os pratos ativos com custo e preço. Itens de revenda, só quando vendidos | Posição no gráfico | Linha com a quantidade de pratos fora do gráfico | "Ver todos os pratos"; "Ver quais" abre a mesma lista só com os que faltam |
 | Preço dos insumos | 5 | Maior diferença paga | — | Página "Ver todos" |
 | Fornecedores | 5 | Maior compra | "Outros N" e "Sem fornecedor", sempre no fim | Página "Ver todos" |
-| Como evoluiu | Até 12 pontos por ciclo. Acima disso, um ponto por mês | Do mais antigo ao mais novo; a tabela, do mais novo ao mais antigo | Agrupado por mês, a tabela mostra os 5 meses mais novos e o total | CMV por período (`/contagem/cmv`); a linha abre o ciclo (`/contagem/cmv/ciclos/:executionId`) |
+| Como evoluiu | Até 12 pontos por ciclo. Acima disso, um ponto por mês | Do mais antigo ao mais novo; a tabela, do mais novo ao mais antigo | Agrupado por mês, a tabela mostra até 12 meses e o total (o desenho mostra 5) | CMV por período (`/contagem/cmv`); a linha abre o ciclo (`/contagem/cmv/ciclos/:executionId`) |
 
 As quatro páginas "Ver todos" são novas e têm a mesma estrutura: voltar, período, busca, ordenação e 20 linhas por página. O período anterior só entra em "Como evoluiu" quando está completo e tem a mesma duração.
 

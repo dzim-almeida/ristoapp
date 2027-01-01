@@ -27,7 +27,7 @@ const columns = computed<TableColumn[]>(() => [
   { key: 'name', label: 'Prato' },
   { key: 'cost', label: 'Custo de um prato', align: 'end' },
   { key: 'cmv_percent', label: 'CMV % do prato', align: 'end' },
-  { key: 'status', label: 'Situação' },
+  { key: 'status', label: 'Saúde' },
   ...(sold ? [{ key: 'sold', label: 'Vendidos', align: 'end' as const }] : []),
 ])
 

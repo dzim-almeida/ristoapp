@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FOUR_CYCLES, NOVEMBER_CMV, NOVEMBER_CMV_WITHOUT_SALES, THREE_MONTHS } from '../test-support/fixtures'
-import { aboveForecast, cycleGap, type CycleResult, resultColumns, resultGroups, resultLines, resultNotes, type Results, resultSummary } from './results'
+import { aboveForecast, cmvOfRevenue, cycleGap, type CycleResult, resultColumns, resultGroups, resultLines, resultNotes, type Results, resultSummary } from './results'
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-10T12:00:00-03:00') })
@@ -102,11 +102,23 @@ describe('resultLines', () => {
     expect(line({ ...withoutSales('missing_value'), above_forecast_percent: '9.5' }).above).toEqual({ text: '9,5% do CMV', muted: false })
   })
 
-  it('lists the five newest months when the chart goes by month', () => {
+  it('lists every month when the chart goes by month, so the lines add up to the total', () => {
     const months = ['06', '07', '08', '09', '10', '11'].map((month) => ({ ...THREE_MONTHS.months[0]!, month: `2026-${month}` }))
     const results: Results = { ...THREE_MONTHS, chart_by: 'month', cycles: [], months }
 
-    expect(names(results, 'year')).toEqual(['Novembro | 2 ciclos', 'Outubro | 2 ciclos', 'Setembro | 2 ciclos', 'Agosto | 2 ciclos', 'Julho | 2 ciclos', 'Total do ano | 6 ciclos']) // prettier-ignore
+    expect(names(results, 'year')).toEqual(['Novembro | 2 ciclos', 'Outubro | 2 ciclos', 'Setembro | 2 ciclos', 'Agosto | 2 ciclos', 'Julho | 2 ciclos', 'Junho | 2 ciclos', 'Total do ano | 6 ciclos']) // prettier-ignore
+  })
+
+  it('stops at twelve months, and says so', () => {
+    const months = Array.from({ length: 14 }, (_, index) => ({ ...THREE_MONTHS.months[0]!, month: `${index < 2 ? 2025 : 2026}-${String(index < 2 ? index + 11 : index - 1).padStart(2, '0')}` }))
+    const results: Results = { ...THREE_MONTHS, chart_by: 'month', cycles: [], months }
+
+    expect(names(results)).toHaveLength(13)
+    expect(names(results)[11]).toBe('Janeiro | 2 ciclos')
+    const note = 'A tabela mostra os 12 meses mais novos. O total soma todos.'
+    expect(resultNotes(results, NOVEMBER_CMV.sales)).toEqual([note])
+    expect(resultNotes({ ...results, chart_unit: 'money' }, null)).toEqual([note])
+    expect(resultNotes({ ...results, months: months.slice(2) }, NOVEMBER_CMV.sales)).toEqual([])
   })
 })
 
@@ -138,6 +150,21 @@ describe('the chart in words', () => {
     expect(resultSummary(FOUR_CYCLES)).toBe('CMV % de 30,5% em 12/10 a 32,2% em 03/12.')
     expect(resultSummary({ ...FOUR_CYCLES, cycles: [LAST] })).toBe('CMV % de 32,2% em 03/12.')
     expect(resultSummary(NOVEMBER_CMV_WITHOUT_SALES.results!)).toBe('CMV de R$ 50 em 26/10 a R$ 27.200 em 03/12.')
+  })
+})
+
+describe('cmvOfRevenue', () => {
+  it('is the CMV % of the whole period, or nothing when some of its sales are missing', () => {
+    expect(cmvOfRevenue(NOVEMBER_CMV)).toBe('32.0')
+    const { sales, results } = NOVEMBER_CMV
+    // The total of the API still comes, with the cycles that have sales: here it would be a partial number
+    expect(cmvOfRevenue({ ...NOVEMBER_CMV, sales: { ...sales!, status: 'incomplete', reasons: ['missing_days'] } })).toBeNull()
+    // A cycle without revenue has its CMV in the card and is out of the percent
+    expect(cmvOfRevenue({ ...NOVEMBER_CMV, results: { ...results!, total: { ...results!.total, cycles_with_revenue: 1 } } })).toBeNull()
+    expect(cmvOfRevenue(NOVEMBER_CMV_WITHOUT_SALES)).toBeNull()
+    expect(cmvOfRevenue({ ...NOVEMBER_CMV, results: null })).toBeNull()
+    // Counted more than there was: a negative share of the revenue says nothing
+    expect(cmvOfRevenue({ ...NOVEMBER_CMV, results: { ...results!, total: { ...results!.total, cmv_percent: '-6.0' } } })).toBeNull()
   })
 })
 

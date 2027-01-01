@@ -35,6 +35,14 @@ describe('SummaryNumbers', () => {
     expect(classes({ cmv: null })).toContain('sm:grid-flow-col')
   })
 
+  it('says how much of the revenue the CMV was, only when it is known', () => {
+    const captions = (cmvPercent: string | null) =>
+      mount(SummaryNumbers, { props: { summary: NOVEMBER_CMV.summary, cmvPercent } }).findAll('[data-part="caption"]').map((each) => each.text())
+
+    expect(captions('32.0')).toEqual(['32,0% do faturamento'])
+    expect(captions(null)).toEqual([])
+  })
+
   it('keeps the four labels while loading', () => {
     expect(show()).toEqual([['CMV do período', ''], ['Estoque contado', ''], ['Compras recebidas', ''], ['Perdas registradas', '']])
   })

@@ -5,11 +5,13 @@ import { computed } from 'vue'
 import { BaseStatCard } from '@/shared/components'
 
 import type { Cmv } from '../types'
-import { wholeMoney } from '../utils'
+import { percent, wholeMoney } from '../utils'
 
-const { summary } = defineProps<{
+const { summary, cmvPercent = null } = defineProps<{
   /** undefined while it loads. */
   summary: Cmv['summary'] | undefined
+  /** How much of the revenue the CMV was: only when every sale of the period is posted. */
+  cmvPercent?: string | null
 }>()
 
 const CARDS = [
@@ -52,7 +54,9 @@ const row = computed(() => {
     >
       <li v-for="{ field, label, icon, tone, value } in cards" :key="field" class="min-w-0">
         <!-- Four in a row on a tablet: 14 px at the sides, or "Perdas registradas" is cut -->
-        <BaseStatCard class="sm:max-lg:px-3.5" size="lg" fit :label="label" :icon="icon" :tone="tone" :loading="!summary" :value="value" />
+        <BaseStatCard class="sm:max-lg:px-3.5" size="lg" fit :label="label" :icon="icon" :tone="tone" :loading="!summary" :value="value">
+          <template v-if="field === 'cmv' && cmvPercent !== null" #caption><span class="text-text-body">{{ percent(cmvPercent) }} do faturamento</span></template>
+        </BaseStatCard>
       </li>
     </ul>
   </div>

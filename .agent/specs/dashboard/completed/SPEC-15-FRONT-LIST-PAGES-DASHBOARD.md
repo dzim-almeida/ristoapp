@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** item 3: o texto da lista de preços vazia é o da Dashboard 13. Item 4: em "Grupos e insumos", por insumo e por grupo, os espaços entre colunas diminuem (`components/lists/gutters.ts`) para "% do CMV" nunca sair do cartão.
 
+> **Revisão 3 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** item 15: em Pratos, a coluna "Situação" passou a "Saúde", o nome de Fichas Técnicas. Item 21: o título tem 24/32.
+
 ---
 
 ## 1. Objetivo

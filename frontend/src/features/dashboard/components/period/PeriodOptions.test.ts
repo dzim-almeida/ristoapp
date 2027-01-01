@@ -40,7 +40,7 @@ describe('PeriodOptions', () => {
       ['Ano', '2026, até a última contagem completa'],
       ['Da última contagem até hoje', 'Desde 03/12, sem CMV'],
     ])
-    expect(wrapper.findAll('[data-part="period-label"]').map((label) => label.text())).toEqual(['Ciclos', 'Meses', 'Ciclo em aberto'])
+    expect(wrapper.findAll('[data-part="period-label"]').map((label) => label.text())).toEqual(['Por ciclo', 'Por mês', 'Ciclo em aberto'])
     expect(wrapper.findAll('[aria-pressed="true"]').map((option) => option.text())).toEqual(['Novembro2 ciclos'])
   })
 
@@ -81,7 +81,7 @@ describe('PeriodOptions', () => {
     }
     const { texts, wrapper } = render(single)
     expect(texts()).toEqual([['Da última contagem até hoje', 'Desde 03/12, sem CMV']])
-    expect(wrapper.text()).not.toContain('Meses')
+    expect(wrapper.text()).not.toContain('Por mês')
   })
 
   it('without a complete count there is nothing to choose', () => {

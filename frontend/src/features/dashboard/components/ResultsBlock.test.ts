@@ -34,7 +34,7 @@ describe('ResultsBlock', () => {
     // case 09
     const wrapper = show()
 
-    expect(wrapper.get('header').text()).toBe('Resultado por cicloEm % das vendas de cada cicloCMV %Previsto pelas fichasAcima do previsto')
+    expect(wrapper.get('header').text()).toBe('Resultado por cicloEm % do faturamento de cada cicloCMV %Previsto pelas fichasAcima do previsto')
     expect(headers(wrapper)).toEqual(['Contagem final', 'Ciclo', 'Estoque contado', 'CMV', 'CMV %', 'Acima do previsto'])
     expect(texts(wrapper, '[data-part="values"]')).toEqual(['30,5%28,1%', '31,1%28,4%', '31,7%29,1%', '32,2%28,8%'])
     expect(texts(wrapper, '[data-part="mark"]')).toEqual(['26%', '28%', '30%', '32%', '34%'])
@@ -67,7 +67,7 @@ describe('ResultsBlock', () => {
 
     expect(wrapper.get('h3').text()).toBe('Resultado por mês')
     expect(headers(wrapper).slice(0, 2)).toEqual(['Mês', 'Ciclos'])
-    expect(wrapper.findAll('[data-part="month"]')).toHaveLength(5)
+    expect(wrapper.findAll('[data-part="month"]')).toHaveLength(6)
     expect(wrapper.findAll('[data-part="total"]')).toHaveLength(1)
     expect(texts(wrapper, '[data-part="column"]')[0]).toBe('Jun2 ciclos')
     expect(wrapper.find('[data-part="group"]').exists()).toBe(false)

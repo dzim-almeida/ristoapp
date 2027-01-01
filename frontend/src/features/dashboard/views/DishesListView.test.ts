@@ -23,7 +23,7 @@ describe('DishesListView', () => {
     // case 08
     const { rows, texts, wrapper } = await openList(DishesListView, '/painel/pratos')
 
-    expect(texts('thead th')).toEqual(['Prato', 'Custo de um prato', 'CMV % do prato, ordem decrescente', 'Situação', 'Vendidos'])
+    expect(texts('thead th')).toEqual(['Prato', 'Custo de um prato', 'CMV % do prato, ordem decrescente', 'Saúde', 'Vendidos'])
     const status = Object.fromEntries(rows().map((row) => [row[0], row[3]]))
     expect(status).toMatchObject({
       'Picanha na chapa': 'Alerta CMV', 'Filé à parmegiana': 'Equilibrado', 'Salada Caesar': 'Lucrativo', 'Rodízio de massas': 'Sem preço próprio', 'Torta de limão': 'Ficha sem custo',

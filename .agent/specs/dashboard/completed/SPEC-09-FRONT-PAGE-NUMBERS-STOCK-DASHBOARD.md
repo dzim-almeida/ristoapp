@@ -14,6 +14,8 @@
 
 > **Revisão 3 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** item 1: o aviso diz os dias, "Faltam vendas de 4 dias: 10/11 a 13/11" (até 3 trechos e "e mais N períodos"), e o botão abre Lançar vendas já com eles (`de` e `ate`): "Lançar estes dias", "Lançar este dia" ou, com vários trechos, "Lançar 10/11 a 13/11", o primeiro. Item 5: abaixo de 768 px, os quatro números ficam dois a dois; com valor de sete dígitos ou mais, até 1024 px.
 
+> **Revisão 4 (2026-12-31, lote 4, itens do [`REVISAO-UX-LOTE-4.md`](../../../docs/dashboard/REVISAO-UX-LOTE-4.md)):** item 6: o cartão do CMV diz "32,0% do faturamento" embaixo do valor, só com todas as vendas do período lançadas e confiáveis (`sales.status = "complete"` e todos os ciclos com faturamento) e CMV não negativo. Sem isso, o cartão fica como antes. Muda a decisão 12 (agora, a 27). Item 21: o título tem 24/32 em qualquer largura, como nas outras telas.
+
 ---
 
 ## 1. Objetivo
