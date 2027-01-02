@@ -25,7 +25,7 @@ WHERE NOT EXISTS (SELECT 1 FROM company_members m WHERE m.company_id = c.id AND 
 ORDER BY c.created_at;
 ```
 
-Enquanto a empresa está nesta lista, ninguém altera admins nela.
+Enquanto a empresa está nesta lista, ninguém cadastra, promove nem altera admin nela.
 
 ## 3. Marcar o dono (escrita, depois de confirmar com o restaurante por um canal conhecido)
 

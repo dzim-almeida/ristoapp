@@ -15,7 +15,7 @@ O sistema só conhecia papéis (`admin`, `stockist`, `cook`). Quem cadastra o re
 
 1. O dono é um **marcador do vínculo**: `company_members.is_owner`. O papel dele continua `admin`.
 2. O banco garante as invariantes: no máximo um dono por empresa (índice único parcial) e dono sempre admin ativo (`CHECK`).
-3. Ninguém além do próprio dono altera o dono (`403 OWNER_PROTECTED`), e só o dono altera outro admin (`403 OWNER_ONLY_ACTION`).
+3. Ninguém além do próprio dono altera o dono (`403 OWNER_PROTECTED`), e só o dono cadastra, promove ou altera um admin (`403 OWNER_ONLY_ACTION`).
 4. Toda escrita do `team` confere **no banco** que quem chama é admin ativo; o papel do token deixa de bastar.
 5. `is_owner` não vai no JWT: a API o expõe para a tela (`AuthResponse.company.is_owner`, `TeamMemberOut.is_owner`), e a regra lê sempre o banco.
 
@@ -30,13 +30,12 @@ O sistema só conhecia papéis (`admin`, `stockist`, `cook`). Quem cadastra o re
 ## 4. Consequências
 
 - **Backfill:** o dono é o vínculo criado na mesma transação da empresa (`created_at` iguais), se ainda for admin ativo. Sem correspondência, a empresa fica **sem dono** e vai para revisão manual ([runbook](../RUNBOOK-DONO.md)); nada é adivinhado.
-- **Empresa sem dono:** nenhum admin altera outro admin até o dono ser marcado. É a escolha segura: sem dono conhecido, não há a quem dar esse poder.
+- **Empresa sem dono:** ninguém cadastra, promove nem altera admin nela até o dono ser marcado. É a escolha segura: sem dono conhecido, não há a quem dar esse poder.
 - Transferência de propriedade fica fora: hoje só pelo runbook.
 - **Como reverter:** remover as regras do `team` e, numa migração nova, a coluna com as constraints.
 
 ## 5. Decisões assumidas (aguardam o dono do produto)
 
-1. Admin não gerencia outro admin (cargo, status, dados, senha, exclusão).
+1. Admin não gerencia outro admin: não cadastra, não promove a admin e não altera (cargo, status, dados, senha, exclusão). Só o dono.
 2. Admin não edita nome nem telefone do dono.
 3. Um dono por empresa; transferência fora do escopo.
-4. Um admin que não é dono continua podendo **cadastrar ou promover** outro admin, como hoje; depois, só o dono o altera.

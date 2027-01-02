@@ -27,13 +27,13 @@ Uma sessão por spec, uma por vez; a coordenadora revisa cada entrega antes da p
 - **Melhoria 1, limite no login:** passos 6, 7, 8 e 10.
 - **Correções menores (lista fechada em cinco):** (a) logs sem `extra` → 4; (b) token revogado derruba sessões novas → 5; (c) conexão presa no Argon2 → 6; (d) código de recuperação cancelado por terceiros → 9; (e) teto absoluto da sessão → 5.
 
-## 3. Decisões assumidas (aguardam o dono do produto)
+## 3. Decisões assumidas, pendentes de confirmação do dono do produto
 
-1. Admin não gerencia outro admin; não edita nome nem telefone do dono; um dono por empresa; transferência fora.
-2. Qualquer admin continua podendo cadastrar ou promover outro admin.
-3. Empresa sem dono depois do backfill: ninguém altera admins nela até o runbook.
+1. Admin não gerencia outro admin, nem para cadastrar, promover ou alterar: só o dono. Admin também não age sobre o dono, nem edita nome nem telefone dele.
+2. Um dono por empresa; transferência de propriedade fora.
+3. Empresa sem dono depois do backfill: ninguém cadastra, promove nem altera admin nela até o runbook.
 4. Login: 10 erros em 15 min no aparelho desconhecido e 5 no confiável; reautenticação: 5 em 15 min por usuário; bloqueios de 1, 5, 15 e 60 min.
-5. Aparelho confiável ligado por padrão (`TRUSTED_DEVICE_ENABLED`), 180 dias, até 10 contas, sem efeito depois da troca de senha.
+5. Aparelho confiável ligado por padrão (`TRUSTED_DEVICE_ENABLED`), 180 dias (`TRUSTED_DEVICE_DAYS`), até 10 contas (`TRUSTED_DEVICE_MAX_ACCOUNTS`), tudo ajustável por variável de ambiente, sem efeito depois da troca de senha.
 6. Recuperação: 10 pedidos por hora por IP e 60 códigos por hora no total.
 7. Teto de 90 dias por sessão (`SESSION_ABSOLUTE_DAYS`).
 
