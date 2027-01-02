@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Auth 32 |
 | Bloqueia     | Auth 35 |
-| Referência   | [ADR-001](../../docs/auth/adr/ADR-001-ACESSO-POR-LINK-DE-EMAIL.md); [roteiro](./ROTEIRO-ACESSO-POR-LINK.md); Auth 15 e Auth 21 (padrão visual) |
+| Referência   | [ADR-001](../../docs/auth/adr/ADR-001-EMAIL-LINK-ACCESS.md); [roteiro](./ROTEIRO-EMAIL-LINK-ACCESS.md); Auth 15 e Auth 21 (padrão visual) |
 
 ## 1. Objetivo
 

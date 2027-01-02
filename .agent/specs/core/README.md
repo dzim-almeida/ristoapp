@@ -33,7 +33,7 @@ Ordem da série no [acordo do `auth`](../../docs/auth/ACORDO.md) §5.
 
 ### Série do acesso por link de e-mail do `auth` (planejada)
 
-Ordem no [roteiro](../auth/ROTEIRO-ACESSO-POR-LINK.md).
+Ordem no [roteiro](../auth/ROTEIRO-EMAIL-LINK-ACCESS.md).
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|

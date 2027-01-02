@@ -16,7 +16,7 @@
 >
 > **Revisão 4 (2026-09-24) — contrato `public.py` (decisão do usuário, após a conclusão):** outros módulos importam `SecurityContext`, `CurrentContext`, `AdminContext`, `get_security_context`, `require_roles` e `CompanyRole` de `src.modules.auth.public`, não de `dependencies.py` (§4.2); o `dependencies.py` continua sendo onde são implementadas. Regra em `rules/backend-architecture.md` §4, verificada por `tests/test_architecture.py`.
 
-> **Revisão (2027-01-02) — cadastro nunca confirmado ([ADR-001](../../../docs/auth/adr/ADR-001-ACESSO-POR-LINK-DE-EMAIL.md) §2, item 8):** exceção ao §5.1 (I2), a partir da Auth 33: um cadastro de empresa cujo e-mail nunca foi confirmado e cujo link venceu pode ser apagado por um novo cadastro. Ele nunca teve sessão, então não tem histórico; o `RESTRICT` (I1) continua barrando se houver.
+> **Revisão (2027-01-02) — cadastro nunca confirmado ([ADR-001](../../../docs/auth/adr/ADR-001-EMAIL-LINK-ACCESS.md) §2, item 8):** exceção ao §5.1 (I2), a partir da Auth 33: um cadastro de empresa cujo e-mail nunca foi confirmado e cujo link venceu pode ser apagado por um novo cadastro. Ele nunca teve sessão, então não tem histórico; o `RESTRICT` (I1) continua barrando se houver.
 
 ## 1. Objetivo
 

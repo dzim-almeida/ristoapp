@@ -18,7 +18,7 @@
 | Team 08 | [`SPEC-08-INVITE-ROUTES-TEAM.md`](./SPEC-08-INVITE-ROUTES-TEAM.md) | Backend | Backlog | Convite por e-mail e `POST /team/members/{member_id}/access-link` |
 | Team 09 | [`SPEC-09-FRONT-INVITE-TEAM.md`](./SPEC-09-FRONT-INVITE-TEAM.md) | Frontend | Backlog | Tela de equipe sem senha provisória, com "Reenviar link" |
 
-As Team 08 e 09 são da [série do acesso por link](../auth/ROTEIRO-ACESSO-POR-LINK.md) do `auth`. As 06 e 07 são da série de segurança do login e do dono da empresa (branch `feat/auth-seguranca-login-dono`).
+As Team 08 e 09 são da [série do acesso por link](../auth/ROTEIRO-EMAIL-LINK-ACCESS.md) do `auth`. As 06 e 07 são da série de segurança do login e do dono da empresa (branch `feat/auth-seguranca-login-dono`).
 
 Ordem de implementação da série inteira (auth, components e team): [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 

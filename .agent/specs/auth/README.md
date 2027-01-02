@@ -53,7 +53,7 @@ Specs do [acordo](../../docs/auth/ACORDO.md) fechado em 2026-12-11. Ordem: CORE-
 
 ### Série do acesso por link de e-mail (planejada)
 
-Decisão na [ADR-001 do auth](../../docs/auth/adr/ADR-001-ACESSO-POR-LINK-DE-EMAIL.md); ordem, dependências e verificação no [roteiro](./ROTEIRO-ACESSO-POR-LINK.md). Branch `feat/auth-email-senha-link`. Os números 22 a 30 são da série de segurança do login e do dono da empresa (branch `feat/auth-seguranca-login-dono`).
+Decisão na [ADR-001 do auth](../../docs/auth/adr/ADR-001-EMAIL-LINK-ACCESS.md); ordem, dependências e verificação no [roteiro](./ROTEIRO-EMAIL-LINK-ACCESS.md). Branch `feat/auth-email-password-link`. Os números 22 a 30 são da série de segurança do login e do dono da empresa (branch `feat/auth-seguranca-login-dono`).
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|

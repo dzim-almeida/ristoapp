@@ -1,6 +1,6 @@
 # Roteiro — Acesso por link de e-mail (CORE-06, Auth 31 a 36, Team 08 e 09)
 
-Decisão: [ADR-001 do auth](../../docs/auth/adr/ADR-001-ACESSO-POR-LINK-DE-EMAIL.md). Branch única: `feat/auth-email-senha-link`, um commit por spec concluída.
+Decisão: [ADR-001 do auth](../../docs/auth/adr/ADR-001-EMAIL-LINK-ACCESS.md). Branch única: `feat/auth-email-password-link`, um commit por spec concluída.
 
 | Passo | Spec | Camada | Depende de | Situação |
 |-------|------|--------|------------|----------|
@@ -35,7 +35,7 @@ Decisão: [ADR-001 do auth](../../docs/auth/adr/ADR-001-ACESSO-POR-LINK-DE-EMAIL
 
 ## Produção (ações do dono do produto)
 
-1. `APP_BASE_URL` cadastrada no Render **antes** do deploy.
-2. Rastreamento de cliques desligado no domínio do Resend.
+1. `APP_BASE_URL=https://appristo.com.br` cadastrada no Render **antes** do deploy (valor informado pelo dono do produto em 2027-01-02). Sem ela, a API não sobe.
+2. Conferir no painel do Resend que o rastreamento de cliques (*click tracking*) do domínio está desligado: ligado, o link com o token passaria pelo Resend.
 3. Backend e frontend no mesmo deploy.
 4. M3 (Auth 36) em release separada, pelo menos 7 dias depois.

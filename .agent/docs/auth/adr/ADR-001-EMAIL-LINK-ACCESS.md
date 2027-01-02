@@ -2,10 +2,10 @@
 
 | Campo | Valor |
 |-------|-------|
-| Status | Proposta (2027-01-02), adotada na branch `feat/auth-email-senha-link` com as decisões assumidas da §5; falta a aprovação do dono do produto |
+| Status | Aceita (2027-01-02), com as recomendações da §5 confirmadas pelo dono do produto |
 | Módulos | `auth`, `team`, `core` |
 | Substitui | A senha provisória da [ADR-001 do team](../../team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md) (§2, §4.1, §4.2) e, para este fluxo, as decisões 1.2 e 3.1 do [acordo do auth](../ACORDO.md) |
-| Specs | CORE-06, Auth 31 a 36, Team 08 e 09 ([roteiro](../../../specs/auth/ROTEIRO-ACESSO-POR-LINK.md)) |
+| Specs | CORE-06, Auth 31 a 36, Team 08 e 09 ([roteiro](../../../specs/auth/ROTEIRO-EMAIL-LINK-ACCESS.md)) |
 
 ## 1. Contexto
 
@@ -51,7 +51,7 @@
 | Confirmar o e-mail e manter a senha no cadastro | Quem cadastrasse o e-mail de outra pessoa deixaria uma senha conhecida esperando a confirmação dela |
 | `password_hash` nulo | Todo caminho que confere senha teria de tratar o nulo; um hash aleatório inutilizável não muda nada neles |
 
-## 5. Decisões assumidas (aguardam o dono do produto)
+## 5. Decisões confirmadas pelo dono do produto (2027-01-02)
 
 E-mail real obrigatório para funcionário; cadastro sem senha; resposta igual para e-mail existente; validades e limites do item 6; funcionário não recupera a senha sozinho; convite também substitui cadastro público vencido com o mesmo e-mail.
 

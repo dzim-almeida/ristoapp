@@ -9,7 +9,7 @@ Este documento registra tudo o que foi decidido no planejamento da feature `team
 
 ---
 
-> **Revisão (2027-01-02) — acesso por link de e-mail ([ADR-001 do auth](../../auth/adr/ADR-001-ACESSO-POR-LINK-DE-EMAIL.md), Auth 33, Team 08 e 09):** as decisões 2, 5, 9, 15, 16, 17, 19, 22, 25 e 26 descrevem a senha provisória, que dá lugar ao link. A 13 passa a valer para quem ainda não confirmou o e-mail. Valem como estão até essas specs serem concluídas, e o login com senha provisória já emitida vale até a Auth 36.
+> **Revisão (2027-01-02) — acesso por link de e-mail ([ADR-001 do auth](../../auth/adr/ADR-001-EMAIL-LINK-ACCESS.md), Auth 33, Team 08 e 09):** as decisões 2, 5, 9, 15, 16, 17, 19, 22, 25 e 26 descrevem a senha provisória, que dá lugar ao link. A 13 passa a valer para quem ainda não confirmou o e-mail. Valem como estão até essas specs serem concluídas, e o login com senha provisória já emitida vale até a Auth 36.
 
 ## 0. Mudança de 2026-10-01
 

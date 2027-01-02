@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) e Frontend (Vue 3 + TypeScript) |
 | Dependências | Auth 31 a 35, Team 08 e 09 **em produção há pelo menos 7 dias** |
 | Bloqueia     | — |
-| Referência   | [ADR-001](../../docs/auth/adr/ADR-001-ACESSO-POR-LINK-DE-EMAIL.md) §3; [roteiro](./ROTEIRO-ACESSO-POR-LINK.md) |
+| Referência   | [ADR-001](../../docs/auth/adr/ADR-001-EMAIL-LINK-ACCESS.md) §3; [roteiro](./ROTEIRO-EMAIL-LINK-ACCESS.md) |
 
 ## 1. Objetivo
 

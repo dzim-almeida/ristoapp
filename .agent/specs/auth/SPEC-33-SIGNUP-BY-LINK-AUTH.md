@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Auth 32 |
 | Bloqueia     | Auth 35, Team 08 |
-| Referência   | [ADR-001](../../docs/auth/adr/ADR-001-ACESSO-POR-LINK-DE-EMAIL.md); [roteiro](./ROTEIRO-ACESSO-POR-LINK.md) |
+| Referência   | [ADR-001](../../docs/auth/adr/ADR-001-EMAIL-LINK-ACCESS.md); [roteiro](./ROTEIRO-EMAIL-LINK-ACCESS.md) |
 
 ## 1. Objetivo
 
@@ -78,7 +78,7 @@ async def send_access_link(sender, invite: MemberInvite) -> bool
 ```
 
 - `MemberInvite(member: MemberInfo, expires_at: datetime, link: IssuedAccessLink = field(repr=False), company_name: str)`. O `team` nunca lê `link`: só passa o objeto de volta a `send_access_link`, depois do `commit`.
-- `invite_member`: descarta cadastro público vencido com o mesmo e-mail (assumida), cria o usuário não confirmado e emite `invite` de 72 h. E-mail ocupado → `EmailAlreadyInUseError`.
+- `invite_member`: descarta cadastro público vencido com o mesmo e-mail (ADR-001 §5), cria o usuário não confirmado e emite `invite` de 72 h. E-mail ocupado → `EmailAlreadyInUseError`.
 - `issue_member_access_link`: não confirmado → `invite` de 72 h; confirmado → `reset` de 24 h. A senha atual e as sessões não mudam aqui. Limite → `AccessLinkRateLimitedError` (exportada).
 - `send_access_link`: envia e devolve se o provedor aceitou. Falha vai ao log (`access_link_email_failed`, com `user_id`), sem exceção.
 - `MemberInfo` ganha `email_verified: bool`. Pendente passa a ser `must_change_password or not email_verified`, na lista, no filtro e em `delete_pending_member` (que continua exigindo `terms_accepted_at` nulo).
@@ -98,7 +98,7 @@ async def send_access_link(sender, invite: MemberInvite) -> bool
 - **D2.** Cadastro pendente e válido não é sobrescrito: outra pessoa trocaria os dados de quem ainda vai clicar.
 - **D3.** Risco residual do `409` de CNPJ: ADR-001 §3.
 - **D4.** Limite de 10 por hora por IP: cadastro é raro, e um restaurante tem um IP só.
-- **D5 (assumidas).** Sem senha no cadastro; resposta igual para e-mail existente; 24 h.
+- **D5 (confirmadas pelo dono do produto).** Sem senha no cadastro; resposta igual para e-mail existente; 24 h.
 
 ## 9. Ajustes em outras specs
 

@@ -6,7 +6,7 @@ Planeja duas funcionalidades do `auth`: **trocar a senha logado** ("Minha conta 
 
 > **Revisão 1 (2026-12-11) — código no lugar do link (decisão 3.1):** a recuperação usa um código de 6 dígitos enviado por e-mail, digitado na tela, em vez de um link. Mudou: a 2.1 (o código é guardado com HMAC-SHA256 e a `SECRET_KEY`, a tabela ganha `failed_attempts`, validade de 15 min, nome `password_reset_codes`), a 3.2 foi refeita (o `verify` troca e-mail + código por um token de etapa) e entrou a 3.5 (formato do código e limite de tentativas). As demais decisões foram revistas e mantidas.
 
-> **Revisão 2 (2027-01-02) — acesso por link de e-mail ([ADR-001](./adr/ADR-001-ACESSO-POR-LINK-DE-EMAIL.md)):** o cadastro de empresa e a criação de senha do funcionário passam a usar um link de uso único. Isso revê a 1.2 (o e-mail passa a ser confirmado), a 3.1 só para esse fluxo (o token vai no fragmento da URL, nunca em path ou query), a L2 (o funcionário pede um link, não uma senha provisória), a L5 (vale até a Auth 36) e o item de confirmação de e-mail do §7. **Não mudam:** a recuperação do admin por código de 6 dígitos e a regra 1.1 (funcionário não recupera a senha sozinho).
+> **Revisão 2 (2027-01-02) — acesso por link de e-mail ([ADR-001](./adr/ADR-001-EMAIL-LINK-ACCESS.md)):** o cadastro de empresa e a criação de senha do funcionário passam a usar um link de uso único. Isso revê a 1.2 (o e-mail passa a ser confirmado), a 3.1 só para esse fluxo (o token vai no fragmento da URL, nunca em path ou query), a L2 (o funcionário pede um link, não uma senha provisória), a L5 (vale até a Auth 36) e o item de confirmação de e-mail do §7. **Não mudam:** a recuperação do admin por código de 6 dígitos e a regra 1.1 (funcionário não recupera a senha sozinho).
 
 ---
 

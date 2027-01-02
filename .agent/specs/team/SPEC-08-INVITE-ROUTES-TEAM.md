@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Auth 33 |
 | Bloqueia     | Team 09 |
-| Referência   | [ADR-001 do auth](../../docs/auth/adr/ADR-001-ACESSO-POR-LINK-DE-EMAIL.md); [roteiro](../auth/ROTEIRO-ACESSO-POR-LINK.md) |
+| Referência   | [ADR-001 do auth](../../docs/auth/adr/ADR-001-EMAIL-LINK-ACCESS.md); [roteiro](../auth/ROTEIRO-EMAIL-LINK-ACCESS.md) |
 
 ## 1. Objetivo
 
@@ -54,7 +54,7 @@ O admin cadastra o funcionário e o sistema envia o convite. Nenhuma resposta tr
 - **D2.** Membro inativo não recebe link: ele não funcionaria.
 - **D3.** O link nunca é mostrado ao admin, nem quando o envio falha: voltaria o problema da senha provisória.
 - **D4.** A senha antiga e as sessões do membro continuam até ele criar a nova. Para cortar o acesso na hora, o admin desativa.
-- **D5 (assumidas).** E-mail real obrigatório; 72 h no convite; funcionário não recupera sozinho.
+- **D5 (confirmadas pelo dono do produto).** E-mail real obrigatório; 72 h no convite; funcionário não recupera sozinho.
 
 ## 7. Ajustes em outras specs
 

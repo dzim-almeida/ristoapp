@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | CORE-06, Auth 31 |
 | Bloqueia     | Auth 33, Auth 34 |
-| Referência   | [ADR-001](../../docs/auth/adr/ADR-001-ACESSO-POR-LINK-DE-EMAIL.md); [roteiro](./ROTEIRO-ACESSO-POR-LINK.md) |
+| Referência   | [ADR-001](../../docs/auth/adr/ADR-001-EMAIL-LINK-ACCESS.md); [roteiro](./ROTEIRO-EMAIL-LINK-ACCESS.md) |
 
 ## 1. Objetivo
 
@@ -91,7 +91,7 @@ Acha o link pelo hash e confere com a mesma função do `confirm`, sem travar e 
 
 - **D1.** O link não é JWT nem usa token de etapa: a própria linha travada garante o uso único.
 - **D2.** Sem aviso "sua senha foi alterada" ao fim: ele iria para a mesma caixa que recebeu o link.
-- **D3.** Quem já confirmou não recebe link por `request`: o admin usa o código, e o funcionário pede ao admin (assumida).
+- **D3.** Quem já confirmou não recebe link por `request`: o admin usa o código, e o funcionário pede ao admin (confirmada pelo dono do produto).
 - **D4.** O tempo de resposta do `request` difere em poucos ms entre os casos, como no `password-reset/request` (Auth 19). Mantido.
 
 ## 8. Ajustes em outras specs

@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Team 08 |
 | Bloqueia     | — |
-| Referência   | [ADR-001 do auth](../../docs/auth/adr/ADR-001-ACESSO-POR-LINK-DE-EMAIL.md); [roteiro](../auth/ROTEIRO-ACESSO-POR-LINK.md); [Team 05](./completed/) |
+| Referência   | [ADR-001 do auth](../../docs/auth/adr/ADR-001-EMAIL-LINK-ACCESS.md); [roteiro](../auth/ROTEIRO-EMAIL-LINK-ACCESS.md); [Team 05](./completed/) |
 
 ## 1. Objetivo
 

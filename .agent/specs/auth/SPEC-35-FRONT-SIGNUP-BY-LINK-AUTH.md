@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Auth 33, Auth 34 |
 | Bloqueia     | — |
-| Referência   | [ADR-001](../../docs/auth/adr/ADR-001-ACESSO-POR-LINK-DE-EMAIL.md); [roteiro](./ROTEIRO-ACESSO-POR-LINK.md); [SPEC-11](./completed/SPEC-11-FRONT-REGISTER-SCREEN-AUTH.md) |
+| Referência   | [ADR-001](../../docs/auth/adr/ADR-001-EMAIL-LINK-ACCESS.md); [roteiro](./ROTEIRO-EMAIL-LINK-ACCESS.md); [SPEC-11](./completed/SPEC-11-FRONT-REGISTER-SCREEN-AUTH.md) |
 
 ## 1. Objetivo
 

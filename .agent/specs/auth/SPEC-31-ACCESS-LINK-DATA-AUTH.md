@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Lote 1 mergeado na branch (a migração encadeia no head dele) |
 | Bloqueia     | Auth 32, Auth 33 |
-| Referência   | [ADR-001](../../docs/auth/adr/ADR-001-ACESSO-POR-LINK-DE-EMAIL.md) §2; [roteiro](./ROTEIRO-ACESSO-POR-LINK.md) |
+| Referência   | [ADR-001](../../docs/auth/adr/ADR-001-EMAIL-LINK-ACCESS.md) §2; [roteiro](./ROTEIRO-EMAIL-LINK-ACCESS.md) |
 
 ## 1. Objetivo
 
@@ -100,7 +100,7 @@ Leitura para a Auth 32: `get_access_link(token_hash)` sem trava e `get_access_li
 - **D1.** Ordem de travas em todo o fluxo: **usuário, depois link**. Emitir, confirmar e apagar seguem a mesma ordem.
 - **D2.** O limite conta links de todas as finalidades: o que se protege é a caixa de e-mail.
 - **D3.** O hash não é comparado em Python: a busca é pelo índice único do hash de 256 bits, sem vazamento útil de tempo.
-- **D4 (assumida).** Validades de 72 h e 24 h; 3 por hora com 60 s.
+- **D4 (confirmada pelo dono do produto).** Validades de 72 h e 24 h; 3 por hora com 60 s.
 
 ## 6. Critérios de aceite
 
