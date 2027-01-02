@@ -48,6 +48,10 @@ _Confirmação informada pela coordenação geral em 2027-01-02. Vale para as se
 - Limite por IP no login: segunda fase, depois de o `X-Forwarded-For` ser confiável.
 - Corrida do PIN (`operational/services/pins.py`): a conferência do bloqueio e a contagem não são atômicas, então uma rajada passa de 5 tentativas. Exige o cookie de um aparelho pareado e é limitada pelo pool de conexões (cerca de 15 por bloqueio). Não é grave; fica como pendência do `operational`.
 
+- **`logout` que cruza um `refresh` do mesmo token:** responde `204`, mas o token novo da rotação segue aberto até vencer. Exige os dois pedidos no mesmo instante, no mesmo aparelho. Anterior ao lote; fica como pendência do `auth`.
+- **Sessões encerradas antes do deploy** seguem só revogadas até vencer (no máximo 30 dias), e um aparelho antigo delas ainda pode ser lido como roubo.
+- **Eventos `info`** de `recipes`, `sales`, `purchasing`, `production`, `stock_count` e `operational` não chegam a nenhum log: esses módulos não têm logger configurado. Anterior ao lote.
+
 ## 5. Verificação final
 
 Uma vez, depois da última mudança de código: suíte completa do backend (`TEST_DB=local`), `npm run test`, `npm run lint`, `npx vue-tsc --noEmit -p tsconfig.app.json`, um head no Alembic e `check_harness.py`. `alembic downgrade` não é executado sem autorização. Nenhum critério pede navegador.
