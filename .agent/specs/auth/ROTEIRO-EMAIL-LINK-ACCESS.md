@@ -19,6 +19,8 @@ Decisão: [ADR-001 do auth](../../docs/auth/adr/ADR-001-EMAIL-LINK-ACCESS.md). B
 - **Lote 1** (`feat/auth-security-login-owner`: Auth 22 a 30, Team 06 e 07) mexe nos mesmos arquivos. Antes do passo 2: esperar o aviso do head final, fazer `git merge` da branch dele e **reler as specs 31 a 35, Team 08 e 09 contra o código mergeado**. O que mudar entra como "Revisão N".
 - Pontos do Lote 1 que estas specs usam: o dono da empresa (Auth 22), a regra "admin não gerencia outro admin" (Team 06), sessões apagadas em vez de revogadas (Auth 24) e `login_throttles` (Auth 25).
 - **`is_owner` na sessão:** o Lote 1 acrescenta esse campo obrigatório à resposta de sessão e aos dados de teste e stories de outras features. No merge, o campo fica; teste, story ou fixture novo com sessão (Auth 32, 34, 35 e Team 09) já nasce com ele.
+- **Logs (Auth 23):** os campos de `extra` passam a aparecer na linha. Os chamados `code`, `token`, `email`, `password`, `hash`, `document` etc., ou terminados em `_` mais um desses nomes, saem como `[redacted]`. Código de erro vai em `error`. Isso é a segunda barreira: nenhum log deste roteiro leva token, link, e-mail, nome ou CNPJ. Os campos previstos (`user_id`, `purpose`, `email_sent`) não são redigidos.
+- **Quem conta como admin que já entrou:** o Lote 1 filtra por `must_change_password`. Na Auth 33, todo filtro desses passa a exigir também o e-mail confirmado, senão um admin convidado que nunca entrou contaria como admin ativo.
 - Entre os passos 4 e 8 o frontend da branch não conversa com o backend. Nada vai para produção antes do passo 8.
 - M1 e M2 rodam juntas no deploy. A M3 nunca entra na mesma release.
 
