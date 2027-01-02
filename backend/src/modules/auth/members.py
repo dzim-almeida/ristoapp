@@ -258,6 +258,7 @@ async def delete_pending_member(session: AsyncSession, *, company_id: uuid.UUID,
 
 async def revoke_member_sessions(session: AsyncSession, *, user_id: uuid.UUID, company_id: uuid.UUID) -> None:
     """End the user's sessions in this company only."""
+    await repository.lock_user(session, user_id)
     await repository.delete_company_user_tokens(session, user_id, company_id)
 
 

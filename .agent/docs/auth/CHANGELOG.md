@@ -8,8 +8,9 @@
 - `SESSION_ABSOLUTE_DAYS` (padrão 90, de 30 a 365) e `refresh_tokens.session_started_at`, herdado na rotação. A validade do token e a do cookie respeitam o teto; depois dele, `SESSION_INVALID`. Migração `97bfa26ed333`: as sessões existentes contam a partir do `created_at` do token atual, ninguém é desconectado no deploy.
 ### Corrigido
 - Um aparelho antigo, cuja sessão foi encerrada de propósito, não derruba mais as sessões novas: desativar, `revoke_member_sessions`, nova senha provisória, primeiro acesso, reuso detectado e acesso encerrado no `refresh` **apagam** as linhas de `refresh_tokens`. Rotação, login sobre um cookie e logout continuam revogando.
+- Um `refresh` ou `login` em andamento no encerramento não deixa mais sessão aberta nem causa deadlock com a ação do admin: a linha do usuário é travada antes da linha do token (`FOR NO KEY UPDATE`).
 ### Pendente
-- Corrida anterior a esta spec: um `refresh` em andamento no encerramento pode deixar um token válido, ou dar deadlock com a ação do admin (Revisão 1 da Auth 24, com a correção proposta).
+- Anteriores a esta spec: um `login` em andamento numa desativação ainda abre a sessão (volta a valer na reativação), e um `logout` que cruza um `refresh` não encerra o token novo (Revisão 1 da Auth 24).
 - Tokens que uma desativação ou nova senha anteriores ao deploy só revogaram continuam revogados até vencer: se um deles voltar depois de o acesso ser devolvido, ainda é lido como reuso.
 - `alembic downgrade` não executado.
 

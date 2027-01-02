@@ -10,7 +10,19 @@
 
 > **Revisão 1 (2027-01-02), implementação:** (1) no `refresh`, o teto é conferido **antes** da validade do token: como a validade já é cortada pelo teto, a ordem inversa recusaria sem apagar a linha. Um token já revogado segue o caminho de reuso, como antes. (2) `tokens.session_deadline` devolve a data no fuso UTC do Python: o `expires` do cookie recusa o fuso que vem do banco (`500`). (3) Migração `97bfa26ed333`; `alembic downgrade` não executado. (4) Testes de apoio alterados além da §6: `tests/conftest.py` (fixa `SESSION_ABSOLUTE_DAYS`), `test_security.py` (assinatura nova) e `team/test_member_role_status.py` (“sessão intacta” passa a exigir que a linha exista).
 >
-> **Pendência (corrida anterior a esta spec):** um `refresh` em andamento no momento do encerramento pode deixar um token válido (reuso detectado e `revoke_member_sessions`) ou causar deadlock com a ação do admin (desativar, nova senha provisória). Igual ao código anterior, com `revoked_at`. Correção proposta, não feita: travar a linha do usuário antes da linha do token no `refresh` e em `revoke_member_sessions`.
+> **(5) Ordem das travas, pedida pela coordenação na revisão.** Um `refresh` em andamento no encerramento deixava um token válido (reuso, `revoke_member_sessions`) ou causava deadlock com o admin (desativar, nova senha provisória); o mesmo no `login` sobre um cookie. Regra única do `auth`: **`users` antes de `refresh_tokens`**. A trava é `FOR NO KEY UPDATE` (`repository.lock_user`), que não bloqueia inserções com FK para `users`. No `refresh`: lê o dono do token sem trava, trava o usuário, relê o token com `FOR UPDATE` e `populate_existing`, e decide só por essa leitura; token que sumiu no meio é `SESSION_INVALID`, sem alerta. `login` trava antes de escrever tokens, e `revoke_member_sessions` antes do `DELETE`. Testes com sessões reais em `test_session_locks.py`.
+>
+> | Caminho | Ordem |
+> |---------|-------|
+> | `register` | insere `users`, depois o token (linhas novas, sem trava) |
+> | `login` | `users` (`NO KEY UPDATE`), token do cookie, expirados, insere |
+> | `refresh` e reuso | `users` (`NO KEY UPDATE`), `refresh_tokens` |
+> | `logout` | só a linha do token; não pede mais nada depois, então não fecha ciclo |
+> | `change_password`, `change_own_password`, `confirm_password_reset` | `users` (`FOR UPDATE`), `refresh_tokens` |
+> | `set_member_active`, `reset_temporary_password`, `delete_pending_member` | vínculo e `users` (`FOR UPDATE`), `refresh_tokens` |
+> | `revoke_member_sessions` | `users` (`NO KEY UPDATE`), `refresh_tokens` |
+>
+> **Pendências (anteriores a esta spec, medidas, sem correção):** (a) um `login` em andamento numa desativação ou nova senha provisória já leu o vínculo e a senha antes da trava e ainda abre a sessão; ela não funciona enquanto o acesso está encerrado, mas volta a valer na reativação. (b) um `logout` que cruza um `refresh` do mesmo token não encontra o token novo, que continua válido.
 
 ## 1. Objetivo
 

@@ -255,6 +255,7 @@ async def login(
         user.password_hash = new_hash
 
     # 5. Session maintenance: the browser's previous session is replaced.
+    await repository.lock_user(session, user.id)  # before any token write
     if previous_refresh_token:
         await repository.revoke_refresh_token_by_hash(
             session, hash_refresh_token(previous_refresh_token)
@@ -533,8 +534,14 @@ async def refresh(
     if not raw_token:
         raise session_invalid()
 
-    token = await repository.get_refresh_token_for_update(session, hash_refresh_token(raw_token))
-    if token is None:
+    # The user is locked before the token, and every decision below reads the token again
+    token_hash = hash_refresh_token(raw_token)
+    user_id = await repository.get_refresh_token_owner(session, token_hash)
+    if user_id is None:
+        raise session_invalid()
+    await repository.lock_user(session, user_id)
+    token = await repository.get_refresh_token_for_update(session, token_hash)
+    if token is None:  # ended while waiting for the lock: not a theft
         raise session_invalid()
 
     now = datetime.now(UTC)

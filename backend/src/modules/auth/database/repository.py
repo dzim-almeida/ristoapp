@@ -102,13 +102,31 @@ async def delete_expired_refresh_tokens(session: AsyncSession, user_id: uuid.UUI
     )
 
 
+# --- lock order of auth: `users` before `refresh_tokens` (Auth 24) -------------------------------
+# Whoever opens, renews or ends sessions of a user locks the user row before touching its tokens.
+# So an ending waits for a request in flight and then deletes what that request inserted, and the
+# two never wait for each other.
+
+
+async def lock_user(session: AsyncSession, user_id: uuid.UUID) -> None:
+    # FOR NO KEY UPDATE: rows that reference the user can still be inserted
+    await session.execute(select(User.id).where(User.id == user_id).with_for_update(key_share=True))
+
+
+async def get_refresh_token_owner(session: AsyncSession, token_hash: str) -> uuid.UUID | None:
+    """Whose token it is, without locking: only to know which user to lock."""
+    return await session.scalar(
+        select(RefreshToken.user_id).where(RefreshToken.token_hash == token_hash)
+    )
+
+
 async def get_refresh_token_for_update(
     session: AsyncSession, token_hash: str
 ) -> RefreshToken | None:
-    # Row lock: a concurrent request with the same token waits for this
-    # transaction and then sees the token already revoked.
+    # Row lock: a logout or a login on the same token waits for this transaction.
+    # populate_existing: the row may have changed while waiting for the user lock
     stmt = select(RefreshToken).where(RefreshToken.token_hash == token_hash).with_for_update()
-    return await session.scalar(stmt)
+    return await session.scalar(stmt.execution_options(populate_existing=True))
 
 
 async def get_session_context(

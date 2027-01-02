@@ -8,6 +8,8 @@
 | Bloqueia     | Specs 06, 10                                              |
 | Referência   | RFC — Seção 4 (`POST /auth/login`); design "Login Administrativo (Light)" |
 
+> **Revisão (2027-01-02), ordem das travas ([Auth 24](./SPEC-24-SESSION-END-AUTH.md)):** antes de escrever em `refresh_tokens`, o `login` trava a linha do usuário (`FOR NO KEY UPDATE`).
+
 > **Revisão 1 (2026-09-24) — envelope ([CORE-01](../../core/completed/SPEC-01-API-RESPONSES-CORE.md)):** `POST /login` usa `response_model=SuccessResponse[AuthResponse]` e devolve `SuccessResponse(data=...)`. Os erros (`INVALID_CREDENTIALS`, `ACCOUNT_DISABLED`, `NO_ACTIVE_COMPANY`) saem em `{"success": false, "error": {...}}` e o `422` com `code = VALIDATION_ERROR`. Nos testes, ler `body["data"]` e `body["error"]["code"]`.
 >
 > **Revisão 2 (2026-09-24) — cookies no router (decisão do usuário):** o service **não** recebe `Request` nem `Response` (regra de backend §2). O router lê o cookie (`read_refresh_cookie`) e passa o valor cru; o service devolve um `IssuedSession` (`auth: AuthResponse`, `refresh_token`, `refresh_expires_at`, `persistent`) e o router grava (`set_refresh_cookie`) ou apaga (`clear_refresh_cookie`) o cookie. O contrato HTTP não muda; trechos desta spec que passam `request`/`response` ao service valem como comportamento, não assinatura.
