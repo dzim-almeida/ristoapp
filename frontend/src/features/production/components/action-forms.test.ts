@@ -22,7 +22,7 @@ function adminSession() {
     access_token: 't',
     token_type: 'bearer',
     user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
-    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Restaurante Bella Massa', role: 'admin' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Restaurante Bella Massa', role: 'admin', is_owner: false },
   })
 }
 

@@ -22,6 +22,7 @@ function member(overrides: Partial<TeamMember>): TeamMember {
     role: 'stockist',
     status: 'active',
     joined_at: '2024-08-20T12:00:00Z',
+    is_owner: false,
     ...overrides,
   }
 }
@@ -158,6 +159,68 @@ describe('MemberActionsMenu — new temporary password (Team 05)', () => {
     mountTable([member({ user_id: ME, name: 'Carlos André', role: 'admin' })])
 
     expect(row('Carlos André').querySelector('button[aria-label^="Ações para"]')).toBeNull()
+  })
+})
+
+describe('TeamMembersTable — owner and admins (Team 07)', () => {
+  const lock = (name: string, label: string) => row(name).querySelector(`button[aria-label="${label}"]`)
+  const menu = (name: string) => row(name).querySelector(`button[aria-label="Ações para ${name}"]`)
+
+  function mountTeam(currentUserIsOwner: boolean) {
+    mountTable(
+      [
+        member({ name: 'Helena Dona', role: 'admin', is_owner: true }),
+        member({ name: 'Beatriz Lima', role: 'admin' }),
+        member({ name: 'Mariana Costa', role: 'cook' }),
+      ],
+      { currentUserIsOwner },
+    )
+  }
+
+  it("shows the \"Dono\" badge on the owner's row only", () => {
+    // Team 07, case 09
+    mountTeam(false)
+
+    expect(row('Helena Dona').textContent).toContain('Dono')
+    expect(row('Beatriz Lima').textContent).not.toContain('Dono')
+    expect(row('Mariana Costa').textContent).not.toContain('Dono')
+  })
+
+  it('puts the "Dono" badge before "Você" on the own row of the owner', () => {
+    // Team 07 §4
+    mountTable([member({ user_id: ME, name: 'Helena Dona', role: 'admin', is_owner: true })], { currentUserIsOwner: true })
+
+    expect(row('Helena Dona').textContent).toMatch(/Dono\s*Você/)
+  })
+
+  it('locks another admin and the owner for a common admin, and keeps the menu of a cook', () => {
+    // Team 07, case 10
+    mountTeam(false)
+
+    expect(lock('Beatriz Lima', 'Só o dono do restaurante pode alterar outro administrador')).not.toBeNull()
+    expect(menu('Beatriz Lima')).toBeNull()
+    expect(lock('Helena Dona', 'Só o próprio dono pode alterar a conta dele')).not.toBeNull()
+    expect(menu('Helena Dona')).toBeNull()
+    expect(menu('Mariana Costa')).not.toBeNull()
+  })
+
+  it('keeps the menu of another admin for the owner', () => {
+    // Team 07, case 11
+    mountTable([member({ name: 'Beatriz Lima', role: 'admin' })], { currentUserIsOwner: true })
+
+    expect(menu('Beatriz Lima')).not.toBeNull()
+  })
+
+  it.each([
+    [false, ['Estoquista', 'Cozinheiro']],
+    [true, ['Administrador', 'Estoquista', 'Cozinheiro']],
+  ])('offers the roles of the menu when the viewer is the owner: %s', async (currentUserIsOwner, roles) => {
+    // Team 07, case 15
+    mountTable([member({ name: 'Mariana Costa', role: 'cook' })], { currentUserIsOwner })
+
+    await openMenu('Mariana Costa')
+
+    expect([...document.querySelectorAll('[role="menuitemradio"]')].map((item) => item.textContent?.trim())).toEqual(roles)
   })
 })
 

@@ -15,6 +15,9 @@ export const authCompanySchema = z.object({
   id: z.uuid(),
   trade_name: z.string().min(1),
   role: roleSchema,
+  // The default covers only the deploy window (new frontend, old backend): without
+  // it the refresh would fail the validation and drop every session (Team 07 §3)
+  is_owner: z.boolean().default(false),
 })
 
 export const authResponseSchema = z.object({

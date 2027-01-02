@@ -2,6 +2,7 @@
 import { ArrowLeft } from '@lucide/vue'
 import { onBeforeRouteLeave, RouterLink, useRouter } from 'vue-router'
 
+import { useAuthStore } from '@/features/auth/store'
 import { BaseButton } from '@/shared/components'
 
 import AddMemberForm from '../components/AddMemberForm.vue'
@@ -10,6 +11,7 @@ import { useAddMember } from '../composables/useAddMember'
 import { PASSWORD_SAFE_EXITS } from '../constants'
 
 const router = useRouter()
+const auth = useAuthStore()
 const { submit, finish, discard, issued, isPending } = useAddMember()
 
 // With the password on screen, "Back" and shortcuts do not leave the page; a dropped
@@ -43,7 +45,12 @@ function backToTeam(): void {
     </header>
 
     <!-- Cancel loses only what was typed: no confirmation (Team 05 §7.3) -->
-    <AddMemberForm :is-pending="isPending" :submit="submit" @cancel="backToTeam" />
+    <AddMemberForm
+      :is-pending="isPending"
+      :current-user-is-owner="auth.company?.is_owner ?? false"
+      :submit="submit"
+      @cancel="backToTeam"
+    />
 
     <TemporaryPasswordDialog
       :open="issued !== null"

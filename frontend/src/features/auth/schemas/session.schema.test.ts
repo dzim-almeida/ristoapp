@@ -14,6 +14,7 @@ const validResponse = {
     id: '7d9b6264-b522-4ef8-a28a-8141443f8c85',
     trade_name: 'RistoApp Matriz',
     role: 'admin',
+    is_owner: false,
   },
 }
 
@@ -21,6 +22,20 @@ describe('authResponseSchema', () => {
   it('accepts a valid login response', () => {
     // case 23
     expect(authResponseSchema.parse(validResponse)).toEqual(validResponse)
+  })
+
+  it('accepts is_owner', () => {
+    // Team 07, case 01
+    const response = { ...validResponse, company: { ...validResponse.company, is_owner: true } }
+
+    expect(authResponseSchema.parse(response).company.is_owner).toBe(true)
+  })
+
+  it('reads a response without is_owner as false', () => {
+    // Team 07, case 02: new frontend with the old backend must not drop the sessions
+    const { is_owner: _omitted, ...company } = validResponse.company
+
+    expect(authResponseSchema.parse({ ...validResponse, company }).company.is_owner).toBe(false)
   })
 
   it('drops unknown fields', () => {

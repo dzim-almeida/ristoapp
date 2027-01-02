@@ -1,5 +1,15 @@
 # Team — Histórico de alterações
 
+## 2027-01-02 — Team 07 Dono na tela de equipe
+**Módulos afetados:** team, auth (frontend)
+### Adicionado
+- Selo "Dono" na linha do dono do restaurante; `is_owner` na sessão (`company.is_owner`) e nos membros (ausente vale `false`, para a janela de deploy).
+### Alterado
+- A tela não oferece o que a API recusa: cadeado no dono e, para quem não é o dono, nos outros admins; o cargo "Administrador" só aparece para o dono, no menu de cargos e no cadastro.
+- `OWNER_PROTECTED` e `OWNER_ONLY_ACTION` (lista velha na tela) mostram a mensagem da API e recarregam a lista.
+### Corrigido
+- Um erro em "Reativar acesso" (que não abre diálogo) não aparecia em lugar nenhum. Agora vira um aviso de erro na tela.
+
 ## 2027-01-02 — Team 06 Proteção do dono e do admin
 **Módulos afetados:** team, auth (backend)
 
@@ -11,7 +21,6 @@
 ### Adicionado
 - `is_owner` nos membros da API (`TeamMemberOut`) e o log `team_member_change_refused` (só ids).
 ### Pendente
-- A tela ainda oferece as ações que a API recusa (Team 07).
 - Empresa sem dono: ninguém cadastra, promove nem altera admin até o [runbook](./RUNBOOK-OWNER.md).
 
 ## 2026-12-25 — Nova senha provisória não reabre a exclusão (correção)

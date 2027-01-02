@@ -41,7 +41,7 @@ describe('production lot routes', () => {
       access_token: 'a',
       token_type: 'bearer',
       user: { id: '3fa85f64-5717-4562-b3fc-2c963f66afa6', name: 'Ana Souza', email: 'ana@ristoapp.com.br' },
-      company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'cook' },
+      company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'cook', is_owner: false },
     })
     await router.push('/producao/lotes')
     expect(router.currentRoute.value.name).toBe(LOTS_ROUTE_NAME)
@@ -57,7 +57,7 @@ describe('production lot routes', () => {
         access_token: 'a',
         token_type: 'bearer',
         user: { id: '3fa85f64-5717-4562-b3fc-2c963f66afa6', name: 'Ana Souza', email: 'ana@ristoapp.com.br' },
-        company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role },
+        company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role, is_owner: false },
       })
     session('cook')
     await router.push('/producao/nova')
@@ -70,7 +70,7 @@ describe('production lot routes', () => {
       access_token: 'a',
       token_type: 'bearer',
       user: { id: '3fa85f64-5717-4562-b3fc-2c963f66afa6', name: 'Ana Souza', email: 'ana@ristoapp.com.br' },
-      company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'stockist' },
+      company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'stockist', is_owner: false },
     })
     await router.push('/producao/nova')
     expect(router.currentRoute.value.name).toBe(NEW_PRODUCTION_ROUTE_NAME)
@@ -82,7 +82,7 @@ describe('production lot routes', () => {
       access_token: 'a',
       token_type: 'bearer',
       user: { id: '3fa85f64-5717-4562-b3fc-2c963f66afa6', name: 'Ana Souza', email: 'ana@ristoapp.com.br' },
-      company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'cook' },
+      company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'cook', is_owner: false },
     })
     await router.push(`/l/${LOT_ID}?p=2&q=2L`)
 

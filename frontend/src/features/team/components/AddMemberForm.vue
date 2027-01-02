@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CircleAlert, Lock, Mail, Phone, Shield, UserPlus, UserRound } from '@lucide/vue'
 import { useForm } from '@tanstack/vue-form'
-import { nextTick, ref, useId, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useId, useTemplateRef } from 'vue'
 
 import {
   BaseAlert,
@@ -22,10 +22,16 @@ import { ADD_MEMBER_FIELD_ORDER } from '../constants'
 import { addMemberFormDefaults, addMemberFormSchema, type AddMemberFormValues } from '../schemas/add-member.schema'
 import type { MemberRole } from '../types'
 import EmailCheckStatus from './EmailCheckStatus.vue'
-import { ROLE_PRESENTATION, ROLES } from './role-presentation'
+import { assignableRoles, ROLE_PRESENTATION } from './role-presentation'
 
-const { isPending, submit } = defineProps<{
+const {
+  isPending,
+  submit,
+  currentUserIsOwner = false,
+} = defineProps<{
   isPending: boolean
+  /** Only the owner offers the admin role (Team 07 §4). */
+  currentUserIsOwner?: boolean
   submit: (values: AddMemberFormValues) => Promise<AddMemberFeedback | null>
 }>()
 
@@ -116,7 +122,7 @@ function onFieldInput<T>(field: { handleChange: (value: T) => void }, name: Fiel
 }
 
 const roleLegend = 'Cargo / Nível de Permissão'
-const roleOptions = ROLES.map((role) => ({ role, ...ROLE_PRESENTATION[role] }))
+const roleOptions = computed(() => assignableRoles(currentUserIsOwner).map((role) => ({ role, ...ROLE_PRESENTATION[role] })))
 </script>
 
 <template>
@@ -217,7 +223,7 @@ const roleOptions = ROLES.map((role) => ({ role, ...ROLE_PRESENTATION[role] }))
               <BaseOptionCardGroup
                 :model-value="field.state.value"
                 :legend="roleLegend"
-                :columns="3"
+                :columns="currentUserIsOwner ? 3 : 2"
                 required
                 :invalid="Boolean(fieldError(field, 'role'))"
                 :aria-describedby="fieldError(field, 'role') ? roleErrorId : undefined"

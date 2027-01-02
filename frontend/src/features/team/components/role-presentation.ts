@@ -45,6 +45,11 @@ export const STATUS_PRESENTATION: Record<MemberStatus, { label: string; tone: Ba
 
 export const ROLES: MemberRole[] = ['admin', 'stockist', 'cook']
 
+/** Roles the viewer may give: only the owner gives "admin" (ADR-002). The filters keep ROLES. */
+export function assignableRoles(isOwner: boolean): MemberRole[] {
+  return isOwner ? ROLES : ROLES.filter((role) => role !== 'admin')
+}
+
 export const ROLE_OPTIONS: SelectOption[] = [
   { value: null, label: 'Todos os Cargos' },
   ...ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] })),

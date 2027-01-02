@@ -28,7 +28,7 @@ beforeEach(() => {
     access_token: 't',
     token_type: 'bearer',
     user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
-    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'stockist' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'stockist', is_owner: false },
   })  // Transactions 23: the Entrada reads the suppliers of the chosen item
   vi.spyOn(movementsService, 'listItemSuppliers').mockResolvedValue([])
 })

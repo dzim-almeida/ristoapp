@@ -26,6 +26,7 @@ const ISSUED: IssuedPassword = {
     role: 'cook',
     status: 'pending',
     joined_at: '2026-10-01T12:00:00Z',
+    is_owner: false,
   },
   temporary_password: PASSWORD,
 }
@@ -79,7 +80,7 @@ beforeEach(() => {
     access_token: 't',
     token_type: 'bearer',
     user: { id: '99999999-9999-4999-8999-999999999999', name: 'Admin', email: 'admin@ristoapp.com' },
-    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'admin' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'admin', is_owner: false },
   })
 })
 
@@ -172,13 +173,22 @@ describe('useAddMember', () => {
     expect(feedback?.fields).toEqual({})
   })
 
+  it('shows OWNER_ONLY_ACTION above the form, with no field to blame', async () => {
+    // Team 07, case 17
+    vi.spyOn(teamService, 'createMember').mockRejectedValue(apiError(403, 'OWNER_ONLY_ACTION'))
+    const { api } = await setup()
+
+    expect(await api.submit({ ...VALUES, role: 'admin' })).toEqual({ alert: 'Mensagem de OWNER_ONLY_ACTION.', fields: {}, focus: null })
+    expect(api.issued.value).toBeNull()
+  })
+
   it('goes to "access denied" when the admin lost the role', async () => {
     vi.spyOn(teamService, 'createMember').mockRejectedValue(apiError(403, 'FORBIDDEN_ROLE'))
     vi.spyOn(authService, 'refresh').mockResolvedValue({
       access_token: 'access-2',
       token_type: 'bearer',
       user: { id: '99999999-9999-4999-8999-999999999999', name: 'Admin', email: 'admin@ristoapp.com' },
-      company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'cook' },
+      company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'cook', is_owner: false },
     })
     const { api } = await setup()
 

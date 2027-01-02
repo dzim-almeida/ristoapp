@@ -22,7 +22,7 @@ function signIn(): void {
     access_token: 'story',
     token_type: 'bearer',
     user: { ...SELF, email: 'iara.costa@seurestaurante.com' },
-    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Trattoria', role: 'cook' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Trattoria', role: 'cook', is_owner: false },
   })
 }
 

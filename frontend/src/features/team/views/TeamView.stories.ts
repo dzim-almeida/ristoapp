@@ -14,12 +14,12 @@ const ME = '3fa85f64-5717-4562-b3fc-2c963f66afa6'
 
 // Sample data shaped like the Figma list (225:2), with the three statuses and a long name
 const MEMBERS: TeamMember[] = [
-  { id: '00000000-0000-4000-8000-000000000001', user_id: ME, name: 'Carlos André Silveira', email: 'carlos@ristoapp.com', phone: '11987654321', role: 'admin', status: 'active', joined_at: '2023-01-10T12:00:00Z' },
-  { id: '00000000-0000-4000-8000-000000000002', user_id: '10000000-0000-4000-8000-000000000002', name: 'Beatriz Helena Lima', email: 'beatriz.lima@ristoapp.com', phone: null, role: 'admin', status: 'active', joined_at: '2024-06-15T12:00:00Z' },
-  { id: '00000000-0000-4000-8000-000000000003', user_id: '10000000-0000-4000-8000-000000000003', name: 'Marcos Silva', email: 'marcos.silva@ristoapp.com', phone: null, role: 'stockist', status: 'active', joined_at: '2024-08-20T12:00:00Z' },
-  { id: '00000000-0000-4000-8000-000000000004', user_id: '10000000-0000-4000-8000-000000000004', name: 'Mariana Costa', email: 'mariana.c@ristoapp.com', phone: null, role: 'cook', status: 'active', joined_at: '2024-11-05T12:00:00Z' },
-  { id: '00000000-0000-4000-8000-000000000005', user_id: '10000000-0000-4000-8000-000000000005', name: 'Fernanda Santos', email: 'fernanda.santos@exemplo.com', phone: null, role: 'cook', status: 'pending', joined_at: '2025-01-12T12:00:00Z' },
-  { id: '00000000-0000-4000-8000-000000000006', user_id: '10000000-0000-4000-8000-000000000006', name: 'Gabriel Toledo de Albuquerque Cavalcanti', email: 'gabriel.t@ristoapp.com', phone: null, role: 'stockist', status: 'inactive', joined_at: '2024-02-14T12:00:00Z' },
+  { id: '00000000-0000-4000-8000-000000000001', user_id: ME, name: 'Carlos André Silveira', email: 'carlos@ristoapp.com', phone: '11987654321', role: 'admin', status: 'active', joined_at: '2023-01-10T12:00:00Z', is_owner: true },
+  { id: '00000000-0000-4000-8000-000000000002', user_id: '10000000-0000-4000-8000-000000000002', name: 'Beatriz Helena Lima', email: 'beatriz.lima@ristoapp.com', phone: null, role: 'admin', status: 'active', joined_at: '2024-06-15T12:00:00Z', is_owner: false },
+  { id: '00000000-0000-4000-8000-000000000003', user_id: '10000000-0000-4000-8000-000000000003', name: 'Marcos Silva', email: 'marcos.silva@ristoapp.com', phone: null, role: 'stockist', status: 'active', joined_at: '2024-08-20T12:00:00Z', is_owner: false },
+  { id: '00000000-0000-4000-8000-000000000004', user_id: '10000000-0000-4000-8000-000000000004', name: 'Mariana Costa', email: 'mariana.c@ristoapp.com', phone: null, role: 'cook', status: 'active', joined_at: '2024-11-05T12:00:00Z', is_owner: false },
+  { id: '00000000-0000-4000-8000-000000000005', user_id: '10000000-0000-4000-8000-000000000005', name: 'Fernanda Santos', email: 'fernanda.santos@exemplo.com', phone: null, role: 'cook', status: 'pending', joined_at: '2025-01-12T12:00:00Z', is_owner: false },
+  { id: '00000000-0000-4000-8000-000000000006', user_id: '10000000-0000-4000-8000-000000000006', name: 'Gabriel Toledo de Albuquerque Cavalcanti', email: 'gabriel.t@ristoapp.com', phone: null, role: 'stockist', status: 'inactive', joined_at: '2024-02-14T12:00:00Z', is_owner: false },
 ]
 
 /** A query client already holding the data: the story never calls the API. */
@@ -42,7 +42,7 @@ function withSession(): void {
     access_token: 'story',
     token_type: 'bearer',
     user: { id: ME, name: 'Carlos André', email: 'carlos@ristoapp.com' },
-    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Trattoria', role: 'admin' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Trattoria', role: 'admin', is_owner: true },
   })
 }
 

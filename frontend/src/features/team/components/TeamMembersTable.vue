@@ -4,7 +4,7 @@ import { Lock } from '@lucide/vue'
 import { BaseAvatar, BaseBadge, BaseButton, BaseEmptyState, BaseIconButton, BaseTable, type TableColumn } from '@/shared/components'
 
 import type { MemberAction, TeamMember } from '../types'
-import { formatJoinedAt } from '../utils'
+import { formatJoinedAt, memberLockReason } from '../utils'
 import MemberActionsMenu from './MemberActionsMenu.vue'
 import MemberRoleBadge from './MemberRoleBadge.vue'
 import MemberStatusBadge from './MemberStatusBadge.vue'
@@ -12,6 +12,7 @@ import MemberStatusBadge from './MemberStatusBadge.vue'
 const {
   members,
   currentUserId,
+  currentUserIsOwner = false,
   loading = false,
   busy = false,
   actionsDisabled = false,
@@ -21,6 +22,8 @@ const {
   members: TeamMember[]
   /** user_id of the session: the "Você" row has no menu (team agreement, decision 11). */
   currentUserId: string | null
+  /** company.is_owner of the session: only the owner acts on another admin (Team 07 §4). */
+  currentUserIsOwner?: boolean
   /** First load: skeleton rows. */
   loading?: boolean
   /** A new page or filter is loading: the current rows stay, busy. */
@@ -47,6 +50,9 @@ const COLUMNS: TableColumn[] = [
 ]
 
 const isMe = (member: TeamMember) => member.user_id === currentUserId
+
+// The screen only avoids a useless click: the permission is decided by the API
+const lockReason = (member: TeamMember) => memberLockReason(member, { id: currentUserId, isOwner: currentUserIsOwner })
 </script>
 
 <template>
@@ -68,6 +74,7 @@ const isMe = (member: TeamMember) => member.user_id === currentUserId
           <div class="max-w-56 min-w-0">
             <p class="flex items-center gap-2">
               <span class="truncate font-semibold" :title="row.name" :class="row.status === 'inactive' ? 'text-text-body' : 'text-text'">{{ row.name }}</span>
+              <BaseBadge v-if="row.is_owner" size="sm">Dono</BaseBadge>
               <BaseBadge v-if="isMe(row)" size="sm">Você</BaseBadge>
             </p>
             <p class="truncate text-xs text-text-muted" :title="row.email">{{ row.email }}</p>
@@ -85,8 +92,14 @@ const isMe = (member: TeamMember) => member.user_id === currentUserId
       </template>
       <template #cell-actions="{ row }">
         <div class="flex justify-end">
-          <BaseIconButton v-if="isMe(row)" :icon="Lock" label="Seu próprio acesso não pode ser alterado aqui" disabled />
-          <MemberActionsMenu v-else :member="row" :disabled="actionsDisabled" @request="(action, member) => emit('request', action, member)" />
+          <BaseIconButton v-if="lockReason(row)" :icon="Lock" :label="lockReason(row)!" disabled />
+          <MemberActionsMenu
+            v-else
+            :member="row"
+            :current-user-is-owner="currentUserIsOwner"
+            :disabled="actionsDisabled"
+            @request="(action, member) => emit('request', action, member)"
+          />
         </div>
       </template>
       <template #empty>

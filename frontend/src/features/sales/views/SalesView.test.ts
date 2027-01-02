@@ -26,7 +26,7 @@ async function mountView(path = '/vendas', { postingRoute = false, newPostingRou
     access_token: 't',
     token_type: 'bearer',
     user: { id: '99999999-9999-4999-8999-999999999999', name: 'Carlos André', email: 'carlos@ristoapp.com.br' },
-    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'admin' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'admin', is_owner: false },
   })
   // Only /vendas unless a test asks for the upload or the posting route
   const stub = { render: () => null }

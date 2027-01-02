@@ -10,7 +10,7 @@ Faixas reservadas: Auth 22 a 30 e Team 06 e 07 são deste lote (a Auth 30 ficou 
 |---|------|--------|----------|------------|
 | 1 | [Auth 22](./completed/SPEC-22-OWNER-MARKER-AUTH.md) — marcador de dono | Backend | sim | — |
 | 2 | [Team 06](../team/completed/SPEC-06-OWNER-RULES-TEAM.md) — regras do dono | Backend | — | 1 |
-| 3 | [Team 07](../team/SPEC-07-FRONT-OWNER-TEAM.md) — tela de equipe | Frontend | — | 2 |
+| 3 | [Team 07](../team/completed/SPEC-07-FRONT-OWNER-TEAM.md) — tela de equipe | Frontend | — | 2 |
 | 4 | [Auth 23](./SPEC-23-LOG-EXTRA-AUTH.md) — campos nos logs | Backend | — | — |
 | 5 | [Auth 24](./SPEC-24-SESSION-END-AUTH.md) — fim das sessões | Backend | sim | 1 |
 | 6 | [Auth 25](./SPEC-25-LOGIN-THROTTLE-AUTH.md) — limite no login | Backend | sim | 4, 5 |

@@ -16,6 +16,8 @@ export const teamMemberSchema = z.object({
   role: memberRoleSchema,
   status: memberStatusSchema,
   joined_at: z.iso.datetime({ offset: true }),
+  // Default for the deploy window only, as in the session (Team 07 §3)
+  is_owner: z.boolean().default(false),
 })
 
 export const teamSummarySchema = z.object({

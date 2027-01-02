@@ -46,7 +46,7 @@ function setup(role: 'admin' | 'cook' = 'admin') {
     access_token: 't',
     token_type: 'bearer',
     user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
-    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role, is_owner: false },
   })
   vi.spyOn(auth, 'refresh').mockResolvedValue(undefined as never)
   let api!: ReturnType<typeof useItemSupplierActions>

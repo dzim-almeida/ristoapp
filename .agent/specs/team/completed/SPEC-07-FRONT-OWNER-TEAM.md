@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2027-01-02) — revisão 1 |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Auth 22, Team 06, Team 04, Team 05 |
 | Bloqueia     | — |
-| Referência   | [ADR-002](../../docs/team/adr/ADR-002-RESTAURANT-OWNER.md); sem frame no Figma: só componentes que a tela já usa |
+| Referência   | [ADR-002](../../../docs/team/adr/ADR-002-RESTAURANT-OWNER.md); sem frame no Figma: só componentes que a tela já usa |
+
+> **Revisão 1 (2027-01-02) — implementação:** (1) **Reativação recusada (decisão da coordenadora):** "Reativar acesso" não abre diálogo, e a mensagem da §4 ficaria sem onde aparecer. Qualquer erro da reativação vai para um aviso flutuante vermelho (`errorNotice` no `useMemberActions`, `BaseAlert tone="danger"` na `TeamView`), com o tempo do aviso de sucesso; há um aviso por vez e a ação seguinte o limpa. Isso inclui os erros que antes sumiam (último admin, rede). `MEMBER_NOT_FOUND` e a perda do cargo seguem como na Team 04. (2) `useAddMember.ts` não mudou: o `403 OWNER_ONLY_ACTION` vem sem `field`, e o caminho genérico já mostra a mensagem no alerta do formulário (o caso 17 passa sem código novo). (3) No cadastro, sem o cartão "Administrador" os dois restantes ocupam duas colunas. (4) Fora da lista: `is_owner` nas fixtures de sessão dos testes, stories e `stock-count/test-support` de outras features (acusadas pelo `vue-tsc`) e nas fixtures de `toEqual` de `auth/service.test.ts` e `team/schemas/add-member.schema.test.ts`; `features/team/README.md`. Nas stories de `team`, quem está na sessão é o dono. (5) Testes a mais: o selo "Dono" antes do "Você"; "Editar dados" recusado pelos dois códigos; a reativação recusada (composable e tela); o cadastro recusado na tela, com os campos preenchidos.
 
 ## 1. Objetivo
 
@@ -52,10 +54,10 @@ export function memberLockReason(member: TeamMember, currentUser: { id: string |
 
 ## 5. Critérios de aceite
 
-- [ ] Um admin comum não encontra a opção "Administrador" no cadastro nem no menu de cargos; o dono encontra.
-- [ ] O dono vê o menu em outros admins; um admin comum vê o cadeado neles e no dono.
-- [ ] Resposta sem `is_owner` é aceita e vale `false`.
-- [ ] `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` sem erros.
+- [x] Um admin comum não encontra a opção "Administrador" no cadastro nem no menu de cargos; o dono encontra.
+- [x] O dono vê o menu em outros admins; um admin comum vê o cadeado neles e no dono.
+- [x] Resposta sem `is_owner` é aceita e vale `false`.
+- [x] `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` sem erros.
 
 ## 6. Casos de teste
 

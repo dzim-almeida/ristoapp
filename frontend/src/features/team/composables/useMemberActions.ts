@@ -42,6 +42,7 @@ export function useMemberActions() {
   const dialogError = ref<string | null>(null)
   const profileErrors = ref<ProfileErrors>({})
   const notice = ref<string | null>(null)
+  const errorNotice = ref<string | null>(null)
   /** New temporary password, only while its dialog is open (Team 05 §9.3). */
   const issued = shallowRef<IssuedPassword | null>(null)
   /** Counts the deletions: the view moves the focus, a composable never touches the DOM. */
@@ -52,14 +53,19 @@ export function useMemberActions() {
   const mutation = useMutation({ mutationFn: (run: () => Promise<unknown>) => run(), gcTime: 0 })
   const busy = computed(() => mutation.isPending.value)
 
-  // --- success notice ----------------------------------------------------------------
+  // --- notices: success, or the refusal of an action without a dialog -------------------
   let noticeTimer: ReturnType<typeof setTimeout> | undefined
 
-  function say(message: string): void {
+  /** One notice at a time: each one replaces the other, with a single timer. */
+  function show(target: typeof notice, message: string): void {
     clearTimeout(noticeTimer)
-    notice.value = message
-    noticeTimer = setTimeout(() => (notice.value = null), NOTICE_MS)
+    notice.value = null
+    errorNotice.value = null
+    target.value = message
+    noticeTimer = setTimeout(() => (target.value = null), NOTICE_MS)
   }
+
+  const say = (message: string) => show(notice, message)
 
   onScopeDispose(() => clearTimeout(noticeTimer))
 
@@ -121,6 +127,11 @@ export function useMemberActions() {
         // The member did the first access meanwhile: the list shows them active again
         await reload()
         return error.message
+      case 'OWNER_PROTECTED':
+      case 'OWNER_ONLY_ACTION':
+        // The list on screen is older than the owner rules: reloaded, the row shows the lock
+        await reload()
+        return error.message
       case 'FORBIDDEN_ROLE':
         // The admin lost the role: a fresh session tells, and the guard shows access denied
         try {
@@ -158,6 +169,7 @@ export function useMemberActions() {
   function request(action: MemberAction, member: TeamMember): void {
     if (busy.value) return
     dialogError.value = null
+    errorNotice.value = null
     switch (action.kind) {
       case 'edit':
         profileErrors.value = {}
@@ -169,6 +181,10 @@ export function useMemberActions() {
           if (await run(() => teamService.changeStatus(member.id, true))) {
             say(`O acesso de ${member.name} foi reativado.`)
             await reload()
+          } else if (dialogError.value) {
+            // No dialog is open to show it (Team 07, revision 1)
+            show(errorNotice, dialogError.value)
+            dialogError.value = null
           }
         })()
         return
@@ -277,6 +293,7 @@ export function useMemberActions() {
     busy,
     dialogError,
     notice,
+    errorNotice,
     removals,
   }
 }

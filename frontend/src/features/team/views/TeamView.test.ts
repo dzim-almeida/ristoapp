@@ -1,6 +1,7 @@
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
+import { AxiosError } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
@@ -23,6 +24,7 @@ function page(names: string[], meta: Partial<Paginated<TeamMember>['meta']> = {}
       role: 'cook',
       status: 'active',
       joined_at: '2024-06-15T12:00:00Z',
+      is_owner: false,
     })),
     meta: { page: 1, page_size: 20, total_items: names.length, total_pages: 1, ...meta },
   }
@@ -53,7 +55,7 @@ beforeEach(() => {
     access_token: 't',
     token_type: 'bearer',
     user: { id: '99999999-9999-4999-8999-999999999999', name: 'Admin', email: 'admin@ristoapp.com' },
-    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'admin' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'admin', is_owner: false },
   })
   vi.spyOn(teamService, 'getSummary').mockResolvedValue({ total: 1, admin: 1, stockist: 0, cook: 0 })
 })
@@ -126,6 +128,40 @@ describe('TeamView', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.name).toBe('equipe-novo')
+  })
+
+  it.each([
+    [false, false],
+    [true, true],
+  ])('hands is_owner of the session to the table: %s', async (isOwner, hasMenu) => {
+    // Team 07, case 14
+    const auth = useAuthStore()
+    auth.company = { ...auth.company!, is_owner: isOwner }
+    const list = page(['Beatriz Lima'])
+    vi.spyOn(teamService, 'listMembers').mockResolvedValue({ ...list, data: [{ ...list.data[0]!, role: 'admin' }] })
+
+    await mountView('/configuracoes/equipe')
+
+    expect(document.querySelector('button[aria-label="Ações para Beatriz Lima"]') !== null).toBe(hasMenu)
+  })
+
+  it('shows why a reactivation was refused, although it opens no dialog', async () => {
+    // Team 07, revision 1
+    const list = page(['Marcos Silva'])
+    vi.spyOn(teamService, 'listMembers').mockResolvedValue({ ...list, data: [{ ...list.data[0]!, status: 'inactive' }] })
+    vi.spyOn(teamService, 'changeStatus').mockRejectedValue(new AxiosError('Network Error', 'ERR_NETWORK'))
+    await mountView('/configuracoes/equipe')
+
+    const trigger = document.querySelector<HTMLButtonElement>('button[aria-label="Ações para Marcos Silva"]')!
+    trigger.focus()
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    await flushPromises()
+    await nextTick()
+    const item = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((el) => el.textContent?.includes('Reativar acesso'))!
+    item.click()
+    await flushPromises()
+
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain('Não foi possível conectar')
   })
 
   it('shows the new password of a member in the reset dialog (Team 05)', async () => {

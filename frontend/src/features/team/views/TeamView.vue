@@ -94,6 +94,7 @@ const editOpen = computed({
     </header>
 
     <BaseAlert v-if="actions.notice.value" floating tone="success" live>{{ actions.notice.value }}</BaseAlert>
+    <BaseAlert v-if="actions.errorNotice.value" floating tone="danger" live>{{ actions.errorNotice.value }}</BaseAlert>
 
     <TeamSummaryCards
       :summary="summary.data.value ?? null"
@@ -115,6 +116,7 @@ const editOpen = computed({
       <TeamMembersTable
         :members="loadError ? [] : (page?.data ?? [])"
         :current-user-id="auth.user?.id ?? null"
+        :current-user-is-owner="auth.company?.is_owner ?? false"
         :loading="members.isPending.value"
         :busy="members.isPlaceholderData.value"
         :actions-disabled="actions.busy.value"

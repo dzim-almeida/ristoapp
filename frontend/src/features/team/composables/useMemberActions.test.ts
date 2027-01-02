@@ -7,6 +7,7 @@ import { defineComponent } from 'vue'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
+import { toApiError } from '@/shared/api/errors'
 
 import { teamService } from '../service'
 import type { TeamMember } from '../types'
@@ -21,6 +22,7 @@ const MARCOS: TeamMember = {
   role: 'stockist',
   status: 'active',
   joined_at: '2024-08-20T12:00:00Z',
+  is_owner: false,
 }
 
 function apiError(status: number, code: string, field?: string): AxiosError {
@@ -146,6 +148,32 @@ describe('useMemberActions', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['team'] })
   })
 
+  // Team 07, cases 12 and 13: the list on screen is older than the owner rules
+  it.each(['OWNER_PROTECTED', 'OWNER_ONLY_ACTION'])('shows %s in the dialog and reloads the list', async (code) => {
+    vi.spyOn(teamService, 'changeStatus').mockRejectedValue(apiError(403, code))
+    const { api, invalidate } = await setup()
+    api.request({ kind: 'deactivate' }, MARCOS)
+
+    await api.confirm()
+
+    expect(api.confirmOpen.value).toBe(true)
+    expect(api.dialogError.value).toBe(`Mensagem de ${code}.`)
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['team'] })
+  })
+
+  it.each(['OWNER_PROTECTED', 'OWNER_ONLY_ACTION'])('shows %s in "Editar dados" and reloads the list', async (code) => {
+    // Team 07, cases 12 and 13 on the other dialog
+    vi.spyOn(teamService, 'updateProfile').mockRejectedValue(apiError(403, code))
+    const { api, invalidate } = await setup()
+    api.request({ kind: 'edit' }, MARCOS)
+
+    await api.saveProfile({ name: 'Marcos Souza', phone: '' })
+
+    expect(api.editing.value).toEqual(MARCOS)
+    expect(api.dialogError.value).toBe(`Mensagem de ${code}.`)
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['team'] })
+  })
+
   it('closes the dialog and reloads on MEMBER_NOT_FOUND', async () => {
     // case 42
     vi.spyOn(teamService, 'changeStatus').mockRejectedValue(apiError(404, 'MEMBER_NOT_FOUND'))
@@ -165,7 +193,7 @@ describe('useMemberActions', () => {
     const { api } = await setup()
     const auth = useAuthStore()
     vi.spyOn(auth, 'refresh').mockImplementation(async () => {
-      auth.company = { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'cook' }
+      auth.company = { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'cook', is_owner: false }
       return 'token'
     })
     api.request({ kind: 'deactivate' }, MARCOS)
@@ -204,6 +232,84 @@ describe('useMemberActions', () => {
     await vi.advanceTimersByTimeAsync(6000)
 
     expect(api.notice.value).toBeNull()
+  })
+})
+
+// Team 07, revision 1: "Reativar acesso" opens no dialog, so its refusal is a notice
+describe('useMemberActions — refused reactivation', () => {
+  const INACTIVE: TeamMember = { ...MARCOS, status: 'inactive' }
+  const NETWORK = new AxiosError('Network Error', 'ERR_NETWORK')
+
+  async function reactivate(api: ReturnType<typeof useMemberActions>): Promise<void> {
+    api.request({ kind: 'reactivate' }, INACTIVE)
+    await flushPromises()
+  }
+
+  it.each(['OWNER_PROTECTED', 'OWNER_ONLY_ACTION'])('says the %s message and reloads the list', async (code) => {
+    vi.spyOn(teamService, 'changeStatus').mockRejectedValue(apiError(403, code))
+    const { api, invalidate } = await setup()
+
+    await reactivate(api)
+
+    expect(api.errorNotice.value).toBe(`Mensagem de ${code}.`)
+    expect(api.notice.value).toBeNull()
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['team'] })
+  })
+
+  it('says a network failure', async () => {
+    vi.spyOn(teamService, 'changeStatus').mockRejectedValue(NETWORK)
+    const { api } = await setup()
+
+    await reactivate(api)
+
+    expect(api.errorNotice.value).toBe(toApiError(NETWORK).message)
+  })
+
+  it('clears the error on the next action', async () => {
+    vi.spyOn(teamService, 'changeStatus').mockRejectedValue(NETWORK)
+    const { api } = await setup()
+    await reactivate(api)
+
+    api.request({ kind: 'deactivate' }, MARCOS)
+
+    expect(api.errorNotice.value).toBeNull()
+  })
+
+  it('shows one notice at a time', async () => {
+    const change = vi.spyOn(teamService, 'changeStatus').mockResolvedValue(MARCOS)
+    const { api } = await setup()
+    await reactivate(api)
+    expect(api.notice.value).not.toBeNull()
+
+    change.mockRejectedValue(NETWORK)
+    await reactivate(api)
+    expect(api.notice.value).toBeNull()
+
+    // A notice that is not an action of the table (the registration) also replaces it
+    api.announce('Cadastro concluído.')
+    expect(api.errorNotice.value).toBeNull()
+  })
+
+  it('hides the error after 6 seconds', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(teamService, 'changeStatus').mockRejectedValue(NETWORK)
+    const { api } = await setup()
+    await reactivate(api)
+    expect(api.errorNotice.value).not.toBeNull()
+
+    await vi.advanceTimersByTimeAsync(6000)
+
+    expect(api.errorNotice.value).toBeNull()
+  })
+
+  it('keeps the usual notice for a member who left the team', async () => {
+    vi.spyOn(teamService, 'changeStatus').mockRejectedValue(apiError(404, 'MEMBER_NOT_FOUND'))
+    const { api } = await setup()
+
+    await reactivate(api)
+
+    expect(api.errorNotice.value).toBeNull()
+    expect(api.notice.value).toBe('Este colaborador não está mais na equipe. A lista foi atualizada.')
   })
 })
 

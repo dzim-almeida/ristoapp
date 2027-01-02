@@ -12,13 +12,13 @@ Telas do admin em Configurações: tabela com filtros e cartões de resumo, cada
 |---------|------------------|
 | `route.ts` | `teamRoutes`: páginas de Configurações, com o papel exigido |
 | `views/` | `TeamView` e `AddMemberView` |
-| `components/` | Tabela, filtros, cartões de resumo, formulário de cadastro, verificação de e-mail, menu de ações, diálogos de edição e de senha provisória, selos de papel e status (`role-presentation.ts` guarda os textos) |
+| `components/` | Tabela, filtros, cartões de resumo, formulário de cadastro, verificação de e-mail, menu de ações, diálogos de edição e de senha provisória, selos de papel e status (`role-presentation.ts` guarda os textos e os cargos que cada um pode dar) |
 | `composables/` | `useTeamMembers`, `useTeamSummary`, `useTeamFilters`, `useAddMember`, `useEmailCheck` e `useMemberActions` |
 | `service.ts` | `teamService`: chamadas de `/team/members` |
 | `schemas/` | Schemas zod de cadastro, filtros, membro e perfil |
 | `types.ts` | `MemberRole`, `MemberStatus`, `TeamMember`, `TeamSummary`... |
 | `constants.ts` | Tamanho de página, debounce, chaves de cache e rótulos de papel e status |
-| `utils.ts` | `formatJoinedAt` e `membersNoun` |
+| `utils.ts` | `formatJoinedAt`, `membersNoun` e `memberLockReason` (por que a linha não tem menu de ações) |
 
 ## Dependências
 

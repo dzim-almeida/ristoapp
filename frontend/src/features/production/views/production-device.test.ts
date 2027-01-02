@@ -413,7 +413,7 @@ describe('production on the device', () => {
       access_token: 't',
       token_type: 'bearer',
       user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
-      company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'cook' },
+      company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'cook', is_owner: false },
     })
     vi.mocked(productionService.listOrders).mockResolvedValue(page([PENDING]))
     vi.spyOn(productionService, 'getSummary').mockResolvedValue({ pending_count: 1, completed_count: 0, cancelled_count: 0 })

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { EllipsisVertical, KeyRound, Pencil, Trash2, UserCheck, UserX } from '@lucide/vue'
+import { computed } from 'vue'
 
 import {
   BaseDropdownMenu,
@@ -11,16 +12,24 @@ import {
 } from '@/shared/components'
 
 import type { MemberAction, MemberRole, TeamMember } from '../types'
-import { ROLE_PRESENTATION, ROLES } from './role-presentation'
+import { assignableRoles, ROLE_PRESENTATION } from './role-presentation'
 
-const { member, disabled = false } = defineProps<{
+const {
+  member,
+  currentUserIsOwner = false,
+  disabled = false,
+} = defineProps<{
   member: TeamMember
+  /** Only the owner offers the admin role (Team 07 §4). */
+  currentUserIsOwner?: boolean
   /** Another action is running (Team 04 §10). */
   disabled?: boolean
 }>()
 
 // The menu only asks: the screen confirms and calls the API (rule §2)
 const emit = defineEmits<{ request: [action: MemberAction, member: TeamMember] }>()
+
+const roles = computed(() => assignableRoles(currentUserIsOwner))
 
 function changeRole(role: string | undefined): void {
   if (role && role !== member.role) emit('request', { kind: 'change-role', role: role as MemberRole }, member)
@@ -43,7 +52,7 @@ function changeRole(role: string | undefined): void {
     <template v-if="member.status !== 'inactive'">
       <BaseDropdownMenuSeparator />
       <BaseDropdownMenuRadioGroup label="Cargo" :model-value="member.role" @update:model-value="changeRole">
-        <BaseDropdownMenuRadioItem v-for="role in ROLES" :key="role" :value="role" :icon="ROLE_PRESENTATION[role].icon">
+        <BaseDropdownMenuRadioItem v-for="role in roles" :key="role" :value="role" :icon="ROLE_PRESENTATION[role].icon">
           {{ ROLE_PRESENTATION[role].label }}
         </BaseDropdownMenuRadioItem>
       </BaseDropdownMenuRadioGroup>

@@ -16,6 +16,7 @@ const ISSUED = {
     role: 'cook',
     status: 'pending',
     joined_at: '2026-10-01T12:00:00Z',
+    is_owner: false,
   },
   temporary_password: 'K7QM-9XRT-4HWZ',
 }

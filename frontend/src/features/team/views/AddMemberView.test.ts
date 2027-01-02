@@ -25,6 +25,7 @@ const ISSUED: IssuedPassword = {
     role: 'cook',
     status: 'pending',
     joined_at: '2026-10-01T12:00:00Z',
+    is_owner: false,
   },
   temporary_password: PASSWORD,
 }
@@ -106,7 +107,7 @@ beforeEach(() => {
     access_token: 't',
     token_type: 'bearer',
     user: { id: '99999999-9999-4999-8999-999999999999', name: 'Admin', email: 'admin@ristoapp.com' },
-    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'admin' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'admin', is_owner: false },
   })
 })
 
@@ -125,6 +126,38 @@ describe('AddMemberView', () => {
     expect(input('email').placeholder).toBe('rafael.souza@seurestaurante.com')
     expect(input('name').placeholder).toBe('Ex: Rafael Souza')
     expect(input('phone').placeholder).toBe('(11) 91234-5678')
+  })
+
+  it.each([
+    [false, ['Estoquista', 'Cozinheiro']],
+    [true, ['Administrador', 'Estoquista', 'Cozinheiro']],
+  ])('offers the role cards when the viewer is the owner: %s', async (isOwner, roles) => {
+    // Team 07, case 16
+    const auth = useAuthStore()
+    auth.company = { ...auth.company!, is_owner: isOwner }
+
+    await mountView()
+
+    const cards = [...document.querySelectorAll('[role="radio"]')].map((card) => card.textContent ?? '')
+    expect(cards).toHaveLength(roles.length)
+    roles.forEach((role, index) => expect(cards[index]).toContain(role))
+    // No empty column where the admin card would be
+    expect(document.querySelector('[role="radiogroup"]')!.className).toContain(isOwner ? 'md:grid-cols-3' : 'md:grid-cols-2')
+  })
+
+  it('keeps what was typed when only the owner may do it', async () => {
+    // Team 07, case 17 on the screen: the session changed with the page open
+    vi.spyOn(teamService, 'checkEmail').mockResolvedValue('available')
+    vi.spyOn(teamService, 'createMember').mockRejectedValue(apiError(403, 'OWNER_ONLY_ACTION'))
+    await mountView()
+
+    await fillValid()
+    await submit()
+
+    expect(document.querySelector('[role="alert"]')!.textContent).toContain('Mensagem de OWNER_ONLY_ACTION.')
+    expect(input('email').value).toBe('fernanda.santos@exemplo.com')
+    expect(input('name').value).toBe('Fernanda Santos')
+    expect(document.querySelector('[role="radio"][aria-checked="true"]')!.textContent).toContain('Cozinheiro')
   })
 
   it('shows the green notice for a new e-mail after a pause, with one request', async () => {

@@ -18,6 +18,7 @@ const MEMBER = {
   role: 'admin',
   status: 'active',
   joined_at: '2024-06-15T12:00:00Z',
+  is_owner: false,
 }
 
 describe('teamMemberSchema', () => {
@@ -37,6 +38,14 @@ describe('teamMemberSchema', () => {
   it('refuses an unknown status', () => {
     // case 03
     expect(teamMemberSchema.safeParse({ ...MEMBER, status: 'deleted' }).success).toBe(false)
+  })
+
+  it('accepts is_owner and reads a member without it as false', () => {
+    // Team 07, case 03
+    const { is_owner: _omitted, ...old } = MEMBER
+
+    expect(teamMemberSchema.parse({ ...MEMBER, is_owner: true }).is_owner).toBe(true)
+    expect(teamMemberSchema.parse(old).is_owner).toBe(false)
   })
 
   it('has the same roles as the auth feature', () => {

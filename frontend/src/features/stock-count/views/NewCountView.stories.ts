@@ -38,7 +38,7 @@ function signIn(role: Role): void {
     access_token: 'story',
     token_type: 'bearer',
     user: { id: RESPONSIBLES[2]!.id, name: 'Carla Lima', email: 'carla@seurestaurante.com' },
-    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Trattoria', role },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Trattoria', role, is_owner: false },
   })
 }
 
