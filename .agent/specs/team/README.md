@@ -15,6 +15,10 @@
 | Team 03 | [`SPEC-03-MEMBER-LIFECYCLE-TEAM.md`](./completed/SPEC-03-MEMBER-LIFECYCLE-TEAM.md) | Backend | Concluída | Cargo, status, edição de nome e telefone, nova senha, exclusão de pendente |
 | Team 04 | [`SPEC-04-FRONT-LIST-TEAM.md`](./completed/SPEC-04-FRONT-LIST-TEAM.md) | Frontend | Concluída | Tela de equipe: contadores, filtros, lista e ações |
 | Team 05 | [`SPEC-05-FRONT-ADD-MEMBER-TEAM.md`](./completed/SPEC-05-FRONT-ADD-MEMBER-TEAM.md) | Frontend | Concluída | Cadastro na tela e diálogo da senha provisória |
+| Team 06 | [`SPEC-06-OWNER-RULES-TEAM.md`](./SPEC-06-OWNER-RULES-TEAM.md) | Backend | Backlog | `OWNER_PROTECTED`, `OWNER_ONLY_ACTION` e conferência de quem chama no banco ([ADR-002](../../docs/team/adr/ADR-002-DONO-DO-RESTAURANTE.md)) |
+| Team 07 | [`SPEC-07-FRONT-OWNER-TEAM.md`](./SPEC-07-FRONT-OWNER-TEAM.md) | Frontend | Backlog | Selo "Dono" e ações só para quem pode |
+
+Team 06 e 07 seguem o [roteiro da segurança do login e do dono](../auth/ROTEIRO-SEGURANCA-LOGIN-DONO.md). Team 08 e 09 estão reservadas ao Lote 2.
 
 Ordem de implementação da série inteira (auth, components e team): [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 

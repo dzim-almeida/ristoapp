@@ -51,6 +51,21 @@ Specs do [acordo](../../docs/auth/ACORDO.md) fechado em 2026-12-11. Ordem: CORE-
 | 20 | [`SPEC-20-FRONT-OWN-PASSWORD-CHANGE-AUTH.md`](./completed/SPEC-20-FRONT-OWN-PASSWORD-CHANGE-AUTH.md) | Frontend | Concluída (verificação no navegador pendente) | Página "Alterar senha" (`/minha-conta/senha`) para todos os papéis; rota-mãe "Minha conta" no `router.ts` |
 | 21 | [`SPEC-21-FRONT-PASSWORD-RESET-AUTH.md`](./completed/SPEC-21-FRONT-PASSWORD-RESET-AUTH.md) | Frontend | Concluída (verificação no navegador pendente) | Fluxo `/recuperar-senha` em três passos, link "Esqueci minha senha" do login e saída do `VITE_PASSWORD_HELP_URL` |
 
+### Série da segurança do login e do dono (Lote 1)
+
+Ordem, decisões assumidas e o que fica fora: [roteiro](./ROTEIRO-SEGURANCA-LOGIN-DONO.md). Inclui a [Team 06 e a Team 07](../team/README.md). Numeração: Auth 22 a 30 reservadas a esta série (a 30 está livre); Auth 31 a 36 são do Lote 2.
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| 22 | [`SPEC-22-OWNER-MARKER-AUTH.md`](./SPEC-22-OWNER-MARKER-AUTH.md) | Backend | Backlog | `company_members.is_owner`, backfill e `company.is_owner` nas respostas de sessão |
+| 23 | [`SPEC-23-LOG-EXTRA-AUTH.md`](./SPEC-23-LOG-EXTRA-AUTH.md) | Backend | Backlog | Campos `extra` nos logs, com segredos mascarados |
+| 24 | [`SPEC-24-SESSION-END-AUTH.md`](./SPEC-24-SESSION-END-AUTH.md) | Backend | Backlog | Sessões encerradas por exclusão e teto absoluto de 90 dias |
+| 25 | [`SPEC-25-LOGIN-THROTTLE-AUTH.md`](./SPEC-25-LOGIN-THROTTLE-AUTH.md) | Backend | Backlog | `login_throttles`, `423 LOGIN_BLOCKED` e conexão liberada durante o Argon2 |
+| 26 | [`SPEC-26-REAUTH-THROTTLE-AUTH.md`](./SPEC-26-REAUTH-THROTTLE-AUTH.md) | Backend | Backlog | `423 REAUTH_BLOCKED` em toda rota que pede a senha de novo |
+| 27 | [`SPEC-27-TRUSTED-DEVICE-AUTH.md`](./SPEC-27-TRUSTED-DEVICE-AUTH.md) | Backend | Backlog | Cookie assinado de aparelho confiável, com balde próprio |
+| 28 | [`SPEC-28-PASSWORD-RESET-LIMITS-AUTH.md`](./SPEC-28-PASSWORD-RESET-LIMITS-AUTH.md) | Backend | Backlog | Código de recuperação não é cancelado por pedido novo; limites por IP e geral |
+| 29 | [`SPEC-29-FRONT-BLOCKED-AUTH.md`](./SPEC-29-FRONT-BLOCKED-AUTH.md) | Frontend | Backlog | Mensagem de bloqueio nas telas que pedem senha |
+
 ## 2. Dependências e ordem de implementação
 
 ```mermaid
