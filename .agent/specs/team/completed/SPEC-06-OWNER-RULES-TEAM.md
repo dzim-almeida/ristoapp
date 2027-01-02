@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2027-01-02) — revisão 1 |
 | Camada       | Backend (FastAPI) |
 | Dependências | Auth 22, Team 03 |
 | Bloqueia     | Team 07 |
-| Referência   | [ADR-002](../../docs/team/adr/ADR-002-DONO-DO-RESTAURANTE.md); [roteiro](../auth/ROTEIRO-SEGURANCA-LOGIN-DONO.md) |
+| Referência   | [ADR-002](../../../docs/team/adr/ADR-002-DONO-DO-RESTAURANTE.md); [roteiro](../../auth/ROTEIRO-SEGURANCA-LOGIN-DONO.md) |
+
+> **Revisão 1 (2027-01-02) — implementação:** (1) **Própria linha:** as regras 5 e 6 da §5 não valem quando o alvo é quem chama (só o `PATCH /{member_id}` chega até ali); aplicadas ao pé da letra, o dono e o admin comum não editariam o próprio nome (casos 17 e 18). (2) `get_active_member_by_user` ganhou `populate_existing`, o "se" da §5: o caso 28 carrega os membros na sessão antes da trava e, sem ele, as cinco escritas passam. Os casos 22 e 25 também falham sem ele. O caso 28 falha ainda com quem chama lido antes da trava e sem o `FOR UPDATE` dos admins. (3) O caso 28 roda nas cinco rotas. (4) Testes da Team 03 ajustados: os casos 11 e 18 deram lugar ao 29, e o "admin não se exclui" não põe mais o admin como pendente (um admin pendente agora recebe `403 FORBIDDEN_ROLE`). O caso 13 da Team 02 passou a esperar `is_owner`.
 
 ## 1. Objetivo
 
@@ -79,11 +81,11 @@ Log: cada recusa por `OWNER_PROTECTED` ou `OWNER_ONLY_ACTION` registra `team_mem
 
 ## 7. Critérios de aceite
 
-- [ ] Nenhuma das cinco rotas altera o dono quando quem chama é outro admin, e nenhuma senha provisória do dono é emitida.
-- [ ] Um admin que não é o dono não consegue criar outro admin por nenhuma rota.
-- [ ] Admin rebaixado, desativado ou com senha provisória pendente não escreve, mesmo com token válido.
-- [ ] Toda recusa deixa o banco igual (papel, status, hash da senha e sessões do alvo).
-- [ ] Membro de outra empresa continua `404`, inclusive se for dono lá.
+- [x] Nenhuma das cinco rotas altera o dono quando quem chama é outro admin, e nenhuma senha provisória do dono é emitida.
+- [x] Um admin que não é o dono não consegue criar outro admin por nenhuma rota.
+- [x] Admin rebaixado, desativado ou com senha provisória pendente não escreve, mesmo com token válido.
+- [x] Toda recusa deixa o banco igual (papel, status, hash da senha e sessões do alvo).
+- [x] Membro de outra empresa continua `404`, inclusive se for dono lá.
 
 ## 8. Casos de teste
 

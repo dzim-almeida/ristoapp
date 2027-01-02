@@ -40,6 +40,7 @@ class TeamMemberOut(BaseModel):
     email: str
     phone: str | None
     role: CompanyRole
+    is_owner: bool
     status: MemberStatus
     joined_at: datetime
 

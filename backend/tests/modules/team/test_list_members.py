@@ -82,9 +82,21 @@ async def test_member_item_fields(client, as_admin, make_member, company_a):
         "email": user.email,
         "phone": "11987654321",
         "role": "stockist",
+        "is_owner": False,
         "status": "active",
         "joined_at": "2024-02-01T00:00:00Z",
     }
+
+
+async def test_members_say_who_the_owner_is(client, as_admin, make_member, company_a):
+    """Team 06 · case 31."""
+    await make_member(company_a, name="Outro Admin", role="admin")
+    await make_member(company_a, name="Cozinheiro")
+
+    response = await client.get(URL, headers=as_admin)
+
+    owners = {item["name"]: item["is_owner"] for item in response.json()["data"]}
+    assert owners == {"Admin A": True, "Outro Admin": False, "Cozinheiro": False}
 
 
 async def test_member_status_is_derived(client, as_admin, make_member, company_a):

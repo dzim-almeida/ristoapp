@@ -429,6 +429,28 @@ async def test_lock_active_admins_makes_a_second_transaction_wait(committed_db):
         await two.rollback()
 
 
+async def test_lock_active_admins_returns_only_who_can_act(committed_db):
+    """Team 06 · case 30: a pending admin and a disabled account are locked but not counted."""
+    factory, users, companies = committed_db
+    async with factory() as session:
+        company = await make_company(session, "Travas")
+        done_user, done = await make_member(session, company, role="admin")
+        pending_user, pending = await make_member(session, company, role="admin", pending=True)
+        disabled_user, disabled = await make_member(session, company, role="admin")
+        disabled_user.is_active = False
+        await session.commit()
+    companies.append(company.id)
+    users.extend([done_user.id, pending_user.id, disabled_user.id])
+
+    async with factory() as one, factory() as two:
+        assert await auth.lock_active_admins(one, company_id=company.id) == [done.id]
+        free = select(CompanyMember.id).where(CompanyMember.company_id == company.id)
+        skipped = await two.scalars(free.with_for_update(skip_locked=True))
+        assert list(skipped) == []  # the three admin rows are held by the first transaction
+        await one.rollback()
+        await two.rollback()
+
+
 # --- update_member_role, set_member_active, update_member_profile ----------------------------
 
 

@@ -6,8 +6,11 @@ from datetime import UTC, datetime
 import pytest
 from sqlalchemy import func, select
 
+from src.core.errors import AppError
+from src.modules.auth import public as auth
 from src.modules.auth.database.model import CompanyMember, RefreshToken
 from src.modules.auth.security.tokens import decode_access_token
+from src.modules.team import service
 from tests.modules.team.conftest import bearer, create_session_token, error, issue_refresh_token
 
 pytestmark = pytest.mark.anyio
@@ -169,21 +172,6 @@ async def test_demote_another_admin(client, as_admin, make_member, company_a):
     assert response.json()["data"]["role"] == "stockist"
 
 
-async def test_demoting_the_only_active_admin_is_refused(
-    client, db_session, as_admin, admin_a, make_member, company_a
-):
-    """Team 03 · case 11: A's token is still an admin token, but A was demoted in the database."""
-    admin_a[1].role = "cook"
-    await db_session.flush()
-    _, admin_b = await make_member(company_a, role="admin")
-
-    response = await change_role(client, as_admin, admin_b.id, "stockist")
-
-    assert response.status_code == 409
-    assert error(response)["code"] == "LAST_ADMIN_CANNOT_BE_REMOVED"
-    assert (await row(db_session, admin_b.id)).role == "admin"
-
-
 async def test_demote_an_inactive_admin(client, as_admin, make_member, company_a):
     """Team 03 · case 12."""
     _, inactive = await make_member(company_a, role="admin", is_active=False)
@@ -201,6 +189,21 @@ async def test_promote_to_admin(client, as_admin, make_member, company_a):
 
     assert response.status_code == 200
     assert response.json()["data"]["role"] == "admin"
+
+
+async def test_guard_last_admin(db_session, make_member, company_a, admin_a):
+    """Team 06 · case 29, in place of Team 03 cases 11 and 18: with the owner rules the API no
+    longer reaches the guard, so it is exercised directly."""
+    _, pending = await make_member(company_a, role="admin", pending=True)
+    admins = await auth.lock_active_admins(db_session, company_id=company_a.id)
+    only = await auth.get_member(db_session, company_id=company_a.id, member_id=admin_a[1].id)
+    waiting = await auth.get_member(db_session, company_id=company_a.id, member_id=pending.id)
+
+    with pytest.raises(AppError) as refused:
+        service._guard_last_admin(only, admins)
+    service._guard_last_admin(waiting, admins)
+
+    assert refused.value.code == "LAST_ADMIN_CANNOT_BE_REMOVED"
 
 
 # --- status ----------------------------------------------------------------------------------
@@ -246,21 +249,6 @@ async def test_admin_cannot_deactivate_self(client, as_admin, admin_a):
 
     assert response.status_code == 403
     assert error(response)["code"] == "CANNOT_MODIFY_SELF"
-
-
-async def test_deactivating_the_only_active_admin_is_refused(
-    client, db_session, as_admin, admin_a, make_member, company_a
-):
-    """Team 03 · case 18: A was already deactivated in the database."""
-    admin_a[1].is_active = False
-    await db_session.flush()
-    _, admin_b = await make_member(company_a, role="admin")
-
-    response = await change_status(client, as_admin, admin_b.id, False)
-
-    assert response.status_code == 409
-    assert error(response)["code"] == "LAST_ADMIN_CANNOT_BE_REMOVED"
-    assert (await row(db_session, admin_b.id)).is_active is True
 
 
 async def test_reactivate_creates_no_session(client, db_session, as_admin, make_member, company_a):

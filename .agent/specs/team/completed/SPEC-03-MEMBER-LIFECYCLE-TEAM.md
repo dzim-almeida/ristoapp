@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-12-25) — correção:** `must_change_password` não basta para saber se o membro nunca acessou, porque a nova senha provisória (§6.4) liga a marca de novo. A exclusão também recusa quem tem `terms_accepted_at` (gravado no primeiro acesso e nunca apagado), com o mesmo `409 MEMBER_ALREADY_VERIFIED`. A checagem fica no `delete_pending_member` (`auth/members.py`).
 
+> **Revisão 3 (2027-01-02) — regras do dono ([Team 06](./SPEC-06-OWNER-RULES-TEAM.md), ADR-002):** mudam a §4.3, a §4.4 e a §6 desta spec. Só o dono altera um admin (`403 OWNER_ONLY_ACTION`), ninguém além dele altera o dono (`403 OWNER_PROTECTED`) e quem chama é conferido no banco (`403 FORBIDDEN_ROLE`). A ordem das checagens passou a ser a da Team 06 §5. Toda rota trava os admins antes do membro (o `lock_admins` saiu), e admin pendente ou com a conta desativada não conta como último admin (muda a D2). Os casos 11, 18 e 43 a 45 foram substituídos pelos casos 28 e 29 da Team 06.
+
 ---
 
 ## 1. Objetivo

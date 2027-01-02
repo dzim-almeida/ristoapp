@@ -168,14 +168,9 @@ async def test_delete_a_pending_admin(client, as_admin, make_member, company_a):
     assert (await remove(client, as_admin, member.id)).status_code == 204
 
 
-async def test_admin_cannot_delete_self(client, db_session, as_admin, admin_a):
-    """Team 03 · case 01 rule applied to deletion (decision 11)."""
-    user = admin_a[0]
-    user.must_change_password = True
-    user.temporary_password_expires_at = user.created_at
-    user.temporary_password_issued_at = user.created_at
-    await db_session.flush()
-
+async def test_admin_cannot_delete_self(client, as_admin, admin_a):
+    """Team 03 · case 01 rule applied to deletion (decision 11). It comes before the 409 of a
+    member who already did the first access, as every acting admin has (Team 06)."""
     response = await remove(client, as_admin, admin_a[1].id)
 
     assert response.status_code == 403

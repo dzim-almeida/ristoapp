@@ -64,7 +64,10 @@ async def test_create_member_returns_the_member_and_the_password(client, as_admi
     assert member["phone"] == "11984529011"
     assert member["role"] == "stockist"
     assert member["status"] == "pending"
-    assert set(member) == {"id", "user_id", "name", "email", "phone", "role", "status", "joined_at"}
+    assert member["is_owner"] is False
+    assert set(member) == {
+        "id", "user_id", "name", "email", "phone", "role", "is_owner", "status", "joined_at"
+    }
     assert FORMAT.match(data["temporary_password"])
 
 

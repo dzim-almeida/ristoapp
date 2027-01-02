@@ -42,6 +42,30 @@ def last_admin_cannot_be_removed() -> AppError:
     )
 
 
+# --- owner and admin protection (Team 06, ADR-002) --------------------------------------------
+
+
+def owner_protected() -> AppError:
+    return ForbiddenError(
+        code="OWNER_PROTECTED",
+        message="Só o próprio dono do restaurante pode alterar a conta dele.",
+    )
+
+
+def owner_only_action() -> AppError:
+    return ForbiddenError(
+        code="OWNER_ONLY_ACTION",
+        message="Só o dono do restaurante pode cadastrar, promover ou alterar administradores.",
+    )
+
+
+def forbidden_role() -> AppError:
+    # Same code and text as the auth refusal by the token role: here the database refuses
+    return ForbiddenError(
+        code="FORBIDDEN_ROLE", message="Operação não autorizada para o seu perfil de acesso."
+    )
+
+
 def member_already_verified() -> AppError:
     return ConflictError(
         code="MEMBER_ALREADY_VERIFIED",

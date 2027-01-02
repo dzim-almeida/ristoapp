@@ -165,7 +165,8 @@ async def count_active_members_by_role(
 
 
 async def lock_active_admins(session: AsyncSession, *, company_id: uuid.UUID) -> list[uuid.UUID]:
-    """SELECT ... FOR UPDATE on the active admin memberships; returns their member ids."""
+    """SELECT ... FOR UPDATE on the active admin memberships; returns the ids of the admins who
+    can act (account active, first access done). The pending ones are locked, not returned."""
     return await repository.lock_active_admins(session, company_id)
 
 

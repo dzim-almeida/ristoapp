@@ -1,4 +1,4 @@
-"""Team 03: last admin rule and pending deletion under real concurrency (decision 10).
+"""Team 06 and Team 03: team writes under real concurrency (decision 10).
 
 Real sessions and commits; the first request holds its locks for a moment, so the
 second one always arrives while the first transaction is still open.
@@ -15,7 +15,7 @@ from src.core.database.session import get_db
 from src.main import app
 from src.modules.auth import public as auth
 from src.modules.auth.database.model import Company, CompanyMember, User
-from tests.modules.team.conftest import bearer, create_company, create_member
+from tests.modules.team.conftest import bearer, create_company, create_member, snapshot
 
 pytestmark = pytest.mark.anyio
 
@@ -32,8 +32,12 @@ async def two_admins(db_engine):
 
     async with factory() as session:
         company = await create_company(session, "Dois Admins")
-        a_user, a_member = await create_member(session, company, name="Admin A", role="admin")
+        a_user, a_member = await create_member(
+            session, company, name="Admin A", role="admin", is_owner=True
+        )
         b_user, b_member = await create_member(session, company, name="Admin B", role="admin")
+        # Pending: every write of an admin would accept this member
+        cook_user, cook_member = await create_member(session, company, name="Cozinheiro", pending=True)
         await session.commit()
     app.dependency_overrides[get_db] = get_real_db
     try:
@@ -42,43 +46,41 @@ async def two_admins(db_engine):
             "company": company,
             "a": (bearer(a_user, company, "admin"), a_member),
             "b": (bearer(b_user, company, "admin"), b_member),
+            "cook": (cook_user, cook_member),
         }
     finally:
         app.dependency_overrides.pop(get_db, None)
         async with factory() as session:
-            await session.execute(delete(User).where(User.id.in_([a_user.id, b_user.id])))
+            await session.execute(delete(User).where(User.id.in_([a_user.id, b_user.id, cook_user.id])))
             await session.execute(delete(Company).where(Company.id == company.id))
             await session.commit()
 
 
 @pytest.fixture
 def slow_first_lock(monkeypatch):
-    """The first request to lock the admins keeps the lock for 0.3 s."""
+    """The first request to lock the admins keeps the lock for 0.3 s. The second one already has
+    the members of the company loaded when it reaches the lock, as any earlier read of the request
+    would leave them: what it decides after the wait must not come from those copies."""
     original = auth.lock_active_admins
     calls = 0
+    loaded = []  # strong references keep the rows in the identity map of the request session
 
-    async def slow(*args, **kwargs):
+    async def slow(session, *, company_id):
         nonlocal calls
         calls += 1
-        locked = await original(*args, **kwargs)
+        if calls == 2:
+            rows = await session.execute(
+                select(CompanyMember, User)
+                .join(User, User.id == CompanyMember.user_id)
+                .where(CompanyMember.company_id == company_id)
+            )
+            loaded.extend(rows.all())
+        locked = await original(session, company_id=company_id)
         if calls == 1:
             await asyncio.sleep(0.3)
         return locked
 
     monkeypatch.setattr(auth, "lock_active_admins", slow)
-
-
-async def active_admins(factory, company) -> int:
-    async with factory() as session:
-        return await session.scalar(
-            select(func.count())
-            .select_from(CompanyMember)
-            .where(
-                CompanyMember.company_id == company.id,
-                CompanyMember.role == "admin",
-                CompanyMember.is_active.is_(True),
-            )
-        )
 
 
 async def race(first, second):
@@ -89,33 +91,38 @@ async def race(first, second):
         return await asyncio.gather(one, two)
 
 
-def demote(headers, member):
-    return lambda client: client.patch(f"{BASE}/{member.id}/role", headers=headers, json={"role": "cook"})
-
-
-def deactivate(headers, member):
-    return lambda client: client.patch(f"{BASE}/{member.id}/status", headers=headers, json={"is_active": False})
-
-
 @pytest.mark.parametrize(
-    ("first", "second"),
+    ("method", "suffix", "json"),
     [
-        pytest.param(demote, demote, id="case-43-demote-each-other"),
-        pytest.param(deactivate, deactivate, id="case-44-deactivate-each-other"),
-        pytest.param(demote, deactivate, id="case-45-demote-and-deactivate"),
+        pytest.param("PATCH", "/role", {"role": "stockist"}, id="role"),
+        pytest.param("PATCH", "/status", {"is_active": False}, id="status"),
+        pytest.param("PATCH", "", {"name": "Nome Trocado", "phone": None}, id="profile"),
+        pytest.param("POST", "/temporary-password", None, id="temporary-password"),
+        pytest.param("DELETE", "", None, id="delete"),
     ],
 )
-async def test_two_admins_never_remove_each_other(two_admins, slow_first_lock, first, second):
-    """Team 03 · cases 43, 44 and 45."""
-    a_headers, a_member = two_admins["a"]
+async def test_admin_demoted_while_writing(two_admins, slow_first_lock, method, suffix, json):
+    """Team 06 · case 28, in place of Team 03 cases 43 to 45 (two admins who are not the owner can
+    no longer remove each other): B's write waits for the demotion of B and is refused."""
+    factory = two_admins["factory"]
+    a_headers, _ = two_admins["a"]
     b_headers, b_member = two_admins["b"]
+    cook_user, cook_member = two_admins["cook"]
+    async with factory() as session:
+        before = await snapshot(session, cook_user.id)
 
-    responses = await race(first(a_headers, b_member), second(b_headers, a_member))
+    demotion, write = await race(
+        lambda client: client.patch(f"{BASE}/{b_member.id}/role", headers=a_headers, json={"role": "cook"}),
+        lambda client: client.request(
+            method, f"{BASE}/{cook_member.id}{suffix}", headers=b_headers, json=json
+        ),
+    )
 
-    assert sorted(r.status_code for r in responses) == [200, 409]
-    conflict = next(r for r in responses if r.status_code == 409)
-    assert conflict.json()["error"]["code"] == "LAST_ADMIN_CANNOT_BE_REMOVED"
-    assert await active_admins(two_admins["factory"], two_admins["company"]) == 1
+    assert demotion.status_code == 200
+    assert write.status_code == 403
+    assert write.json()["error"]["code"] == "FORBIDDEN_ROLE"
+    async with factory() as session:
+        assert await snapshot(session, cook_user.id) == before
 
 
 async def test_deletion_while_the_member_changes_the_password(two_admins, monkeypatch):

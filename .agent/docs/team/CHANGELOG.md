@@ -1,5 +1,17 @@
 # Team — Histórico de alterações
 
+## 2027-01-02 — Team 06 Proteção do dono e do admin
+**Módulos afetados:** team, auth (backend)
+### Corrigido
+- Um admin convidado podia rebaixar o dono ou gerar uma senha provisória para ele e ficar com o restaurante. Agora ninguém além do próprio dono altera o dono (`403 OWNER_PROTECTED`), e só o dono cadastra, promove ou altera um admin (`403 OWNER_ONLY_ACTION`).
+- Admin rebaixado, desativado ou com senha provisória pendente ainda escrevia na equipe por até 15 minutos. Toda escrita confere no banco quem chama (`403 FORBIDDEN_ROLE`).
+- Admin pendente ou com a conta desativada não conta mais na regra do último admin.
+### Adicionado
+- `is_owner` nos membros da API (`TeamMemberOut`) e o log `team_member_change_refused` (só ids).
+### Pendente
+- A tela ainda oferece as ações que a API recusa (Team 07).
+- Empresa sem dono: ninguém cadastra, promove nem altera admin até o [runbook](./RUNBOOK-DONO.md).
+
 ## 2026-12-25 — Nova senha provisória não reabre a exclusão (correção)
 **Módulos afetados:** team, auth (backend)
 ### Corrigido

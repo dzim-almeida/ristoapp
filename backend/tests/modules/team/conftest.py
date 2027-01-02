@@ -10,6 +10,7 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.database.model import Company, CompanyMember, CompanyRole, RefreshToken, User
@@ -115,9 +116,14 @@ async def company_b(db_session) -> Company:
 
 @pytest.fixture
 async def admin_a(db_session, company_a) -> tuple[User, CompanyMember]:
-    """Admin A: the one making the requests in the team tests."""
+    """Admin A, the owner of company A: the one making the requests in the team tests."""
     return await create_member(
-        db_session, company_a, name="Admin A", role="admin", joined_at=datetime(2024, 1, 1, tzinfo=UTC)
+        db_session,
+        company_a,
+        name="Admin A",
+        role="admin",
+        is_owner=True,
+        joined_at=datetime(2024, 1, 1, tzinfo=UTC),
     )
 
 
@@ -128,6 +134,39 @@ def as_admin(admin_a, company_a) -> dict[str, str]:
 
 def error(response) -> dict:
     return response.json()["error"]
+
+
+async def snapshot(session: AsyncSession, user_id: uuid.UUID) -> tuple:
+    """Everything a team write can change for one person. Columns only: never the identity map."""
+    link = select(CompanyMember.role, CompanyMember.is_active, CompanyMember.is_owner).where(
+        CompanyMember.user_id == user_id
+    )
+    account = select(
+        User.name,
+        User.phone,
+        User.password_hash,
+        User.must_change_password,
+        User.temporary_password_expires_at,
+        User.temporary_password_issued_at,
+        User.temporary_password_issued_by,
+    ).where(User.id == user_id)
+    sessions = (
+        select(RefreshToken.id, RefreshToken.revoked_at)
+        .where(RefreshToken.user_id == user_id)
+        .order_by(RefreshToken.id)
+    )
+    return tuple([(await session.execute(query)).all() for query in (link, account, sessions)])
+
+
+@pytest.fixture
+def no_temporary_password(monkeypatch):
+    """A refusal comes before any temporary password and any Argon2 hash."""
+
+    def refuse(*args, **kwargs):
+        raise AssertionError("a refused request must not issue or hash a password")
+
+    monkeypatch.setattr("src.modules.auth.members.generate_temporary_password", refuse)
+    monkeypatch.setattr("src.modules.auth.members.hash_password", refuse)
 
 
 @pytest.fixture

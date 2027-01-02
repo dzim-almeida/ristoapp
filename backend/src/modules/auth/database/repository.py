@@ -215,7 +215,9 @@ async def get_active_member_by_user(
             Company.is_active.is_(True),
         )
     )
-    row = (await session.execute(stmt)).first()
+    # populate_existing: the caller decides permissions with this row, so a copy already in the
+    # session must not outlive a change committed by another request (Team 06)
+    row = (await session.execute(stmt.execution_options(populate_existing=True))).first()
     return (row[0], row[1]) if row else None
 
 
@@ -270,18 +272,22 @@ async def count_active_members_by_role(
 
 
 async def lock_active_admins(session: AsyncSession, company_id: uuid.UUID) -> list[uuid.UUID]:
+    # Every active admin link is locked, but only who can act is returned: an admin who never
+    # did the first access, or with a disabled account, does not keep the company managed.
     # Ordered by id: concurrent transactions take the locks in the same order
+    can_act = and_(User.is_active.is_(True), User.must_change_password.is_(False))
     stmt = (
-        select(CompanyMember.id)
+        select(CompanyMember.id, can_act)
+        .join(User, User.id == CompanyMember.user_id)
         .where(
             CompanyMember.company_id == company_id,
             CompanyMember.role == CompanyRole.ADMIN.value,
             CompanyMember.is_active.is_(True),
         )
         .order_by(CompanyMember.id)
-        .with_for_update()
+        .with_for_update(of=CompanyMember)
     )
-    return list(await session.scalars(stmt))
+    return [member_id for member_id, acts in (await session.execute(stmt)).all() if acts]
 
 
 async def revoke_company_user_tokens(
