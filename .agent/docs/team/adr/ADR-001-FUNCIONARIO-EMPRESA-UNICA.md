@@ -12,6 +12,8 @@
 
 > **Nota (2026-10-01):** o arquivo `docs/team/claude/archive/MEMORY-2026-09-30.md` citado aqui nunca foi versionado e não existe no repositório nem nas pastas locais. O modelo multiempresa daquele planejamento continua descrito no plano original do time ([`docs/team/archive/PLANO-ORIGINAL.md`](../archive/PLANO-ORIGINAL.md), §7, §8, §18, §19, §28 e §29) e o efeito sobre cada decisão está no [acordo](../claude/MEMORY.md), §0.
 
+> **Revisão (2027-01-02) — acesso por link de e-mail ([ADR-001 do auth](../../auth/adr/ADR-001-ACESSO-POR-LINK-DE-EMAIL.md)):** a senha provisória (§2, §4.1 e §4.2) será substituída por um link enviado ao e-mail do funcionário, que cria a própria senha. O vínculo único por funcionário não muda. Vale a partir da Auth 33 e da Team 08; até lá, e para senhas provisórias já emitidas, o texto abaixo continua valendo. Decisões assumidas pela coordenação, a confirmar pelo dono do produto.
+
 ## 1. Contexto
 
 O plano original do módulo `team` (`docs/team/archive/PLANO-ORIGINAL.md`) trata o usuário como uma **identidade global** que pode ter vínculos com **várias empresas** ao mesmo tempo, cada uma com um cargo diferente. Isso exigia, no planejamento de 2026-09-30:

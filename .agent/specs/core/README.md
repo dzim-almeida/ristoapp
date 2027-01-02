@@ -31,6 +31,14 @@ Ordem da série no [acordo do `auth`](../../docs/auth/ACORDO.md) §5.
 |------|---------|--------|----------|---------------|
 | CORE-05 | [`SPEC-05-PING-CORE.md`](./completed/SPEC-05-PING-CORE.md) | Backend | Concluída | `GET /ping`, sem banco, para o agendador que mantém a API acordada; não substitui o `/health` |
 
+### Série do acesso por link de e-mail do `auth` (planejada)
+
+Ordem no [roteiro](../auth/ROTEIRO-ACESSO-POR-LINK.md).
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| CORE-06 | [`SPEC-06-PUBLIC-URL-EMAIL-BUTTON-CORE.md`](./SPEC-06-PUBLIC-URL-EMAIL-BUTTON-CORE.md) | Backend | Backlog | `APP_BASE_URL`, `app_url()` e bloco `Button` no layout de e-mail |
+
 ## 2. Dependências
 
 CORE-01 não depende de nada. Ela **altera** o formato de resposta das specs de auth 04 a 09 (notas de revisão nessas specs).

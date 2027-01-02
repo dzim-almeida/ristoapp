@@ -14,7 +14,7 @@ Se esta regra e uma spec divergirem, a spec ativa vence. Nesse caso, pare e perg
 2. Recursos no **plural** e em **kebab-case**: `/team/members`, `/members/{member_id}/temporary-password`.
 3. Id no path tipado como `uuid.UUID` e nomeado `{recurso}_id` (`member_id`), nunca `id` solto.
 4. Rotas estáticas (`/members/summary`) são declaradas **antes** das rotas com `/{member_id}` no mesmo router. Senão o FastAPI tenta ler `summary` como UUID.
-5. **Dado pessoal ou sensível nunca vai em path nem em query string** (e-mail, telefone, senha, token). Ele aparece em logs de acesso e no histórico do navegador. Use `POST` com o dado no corpo, como `POST /team/members/check-email` (acordo do `team`, decisão 7).
+5. **Dado pessoal ou sensível nunca vai em path nem em query string** (e-mail, telefone, senha, token). Ele aparece em logs de acesso e no histórico do navegador. Use `POST` com o dado no corpo, como `POST /team/members/check-email` (acordo do `team`, decisão 7). Exceção única: o token do acesso por link vai no **fragmento** (`#token=`) de uma URL do **frontend**, que o navegador não envia a servidor nenhum; nunca em path, query ou URL da API ([ADR-001 do auth](../docs/auth/adr/ADR-001-ACESSO-POR-LINK-DE-EMAIL.md)).
 6. Campos JSON e parâmetros de query em **snake_case** nos dois sentidos (`is_active`, `page_size`). O frontend não converte para camelCase.
 
 ## 2. Métodos e códigos de sucesso

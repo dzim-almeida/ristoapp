@@ -15,6 +15,10 @@
 | Team 03 | [`SPEC-03-MEMBER-LIFECYCLE-TEAM.md`](./completed/SPEC-03-MEMBER-LIFECYCLE-TEAM.md) | Backend | Concluída | Cargo, status, edição de nome e telefone, nova senha, exclusão de pendente |
 | Team 04 | [`SPEC-04-FRONT-LIST-TEAM.md`](./completed/SPEC-04-FRONT-LIST-TEAM.md) | Frontend | Concluída | Tela de equipe: contadores, filtros, lista e ações |
 | Team 05 | [`SPEC-05-FRONT-ADD-MEMBER-TEAM.md`](./completed/SPEC-05-FRONT-ADD-MEMBER-TEAM.md) | Frontend | Concluída | Cadastro na tela e diálogo da senha provisória |
+| Team 08 | [`SPEC-08-INVITE-ROUTES-TEAM.md`](./SPEC-08-INVITE-ROUTES-TEAM.md) | Backend | Backlog | Convite por e-mail e `POST /team/members/{member_id}/access-link` |
+| Team 09 | [`SPEC-09-FRONT-INVITE-TEAM.md`](./SPEC-09-FRONT-INVITE-TEAM.md) | Frontend | Backlog | Tela de equipe sem senha provisória, com "Reenviar link" |
+
+As Team 08 e 09 são da [série do acesso por link](../auth/ROTEIRO-ACESSO-POR-LINK.md) do `auth`. As 06 e 07 são da série de segurança do login e do dono da empresa (branch `feat/auth-seguranca-login-dono`).
 
 Ordem de implementação da série inteira (auth, components e team): [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 

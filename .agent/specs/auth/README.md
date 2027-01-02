@@ -51,6 +51,20 @@ Specs do [acordo](../../docs/auth/ACORDO.md) fechado em 2026-12-11. Ordem: CORE-
 | 20 | [`SPEC-20-FRONT-OWN-PASSWORD-CHANGE-AUTH.md`](./completed/SPEC-20-FRONT-OWN-PASSWORD-CHANGE-AUTH.md) | Frontend | Concluída (verificação no navegador pendente) | Página "Alterar senha" (`/minha-conta/senha`) para todos os papéis; rota-mãe "Minha conta" no `router.ts` |
 | 21 | [`SPEC-21-FRONT-PASSWORD-RESET-AUTH.md`](./completed/SPEC-21-FRONT-PASSWORD-RESET-AUTH.md) | Frontend | Concluída (verificação no navegador pendente) | Fluxo `/recuperar-senha` em três passos, link "Esqueci minha senha" do login e saída do `VITE_PASSWORD_HELP_URL` |
 
+### Série do acesso por link de e-mail (planejada)
+
+Decisão na [ADR-001 do auth](../../docs/auth/adr/ADR-001-ACESSO-POR-LINK-DE-EMAIL.md); ordem, dependências e verificação no [roteiro](./ROTEIRO-ACESSO-POR-LINK.md). Branch `feat/auth-email-senha-link`. Os números 22 a 30 são da série de segurança do login e do dono da empresa (branch `feat/auth-seguranca-login-dono`).
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| [CORE-06](../core/SPEC-06-PUBLIC-URL-EMAIL-BUTTON-CORE.md) | — | Backend | Backlog | `APP_BASE_URL` e botão no e-mail |
+| 31 | [`SPEC-31-ACCESS-LINK-DATA-AUTH.md`](./SPEC-31-ACCESS-LINK-DATA-AUTH.md) | Backend | Backlog | `email_verified_at`, `password_setup_tokens` (M1), emissão do link |
+| 32 | [`SPEC-32-PASSWORD-SETUP-ROUTES-AUTH.md`](./SPEC-32-PASSWORD-SETUP-ROUTES-AUTH.md) | Backend | Backlog | `POST /auth/password-setup/{request,verify,confirm}`, e-mails, sem sessão para quem não confirmou |
+| 33 | [`SPEC-33-SIGNUP-BY-LINK-AUTH.md`](./SPEC-33-SIGNUP-BY-LINK-AUTH.md) | Backend | Backlog | Cadastro sem senha (`202`), contrato de membros, M2 |
+| 34 | [`SPEC-34-FRONT-PASSWORD-SETUP-AUTH.md`](./SPEC-34-FRONT-PASSWORD-SETUP-AUTH.md) | Frontend | Backlog | Tela `/definir-senha` e pedido de link |
+| 35 | [`SPEC-35-FRONT-SIGNUP-BY-LINK-AUTH.md`](./SPEC-35-FRONT-SIGNUP-BY-LINK-AUTH.md) | Frontend | Backlog | Cadastro sem senha e "Verifique seu e-mail" |
+| 36 | [`SPEC-36-DROP-TEMPORARY-PASSWORD-AUTH.md`](./SPEC-36-DROP-TEMPORARY-PASSWORD-AUTH.md) | Backend e frontend | Backlog (release seguinte) | Remoção da senha provisória (M3) |
+
 ## 2. Dependências e ordem de implementação
 
 ```mermaid
