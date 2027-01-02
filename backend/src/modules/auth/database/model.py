@@ -127,6 +127,11 @@ class CompanyMember(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         # multi-company model, still guarded by the composite constraint above
         UniqueConstraint("user_id", name="uq_company_members_user_id"),
         CheckConstraint(f"role IN ({ROLE_VALUES})", name="role_valid"),
+        CheckConstraint(
+            "NOT is_owner OR (role = 'admin' AND is_active)", name="owner_is_active_admin"
+        ),
+        # At most one owner per company (ADR-002)
+        Index("uq_company_members_owner", "company_id", unique=True, postgresql_where=text("is_owner")),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -141,6 +146,10 @@ class CompanyMember(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     role: Mapped[str] = mapped_column(String(20), nullable=False)
     is_active: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default=true(), nullable=False
+    )
+    # The person the restaurant belongs to (ADR-002). Still an admin: a marker, not a role
+    is_owner: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
     )
     # Hiring date (business data), distinct from created_at
     joined_at: Mapped[datetime] = mapped_column(

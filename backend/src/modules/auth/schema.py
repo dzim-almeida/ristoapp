@@ -45,6 +45,7 @@ class AuthCompany(BaseModel):
     id: uuid.UUID
     trade_name: str
     role: CompanyRole
+    is_owner: bool
 
 
 class AuthResponse(BaseModel):

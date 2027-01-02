@@ -44,6 +44,7 @@ async def make_member(
     joined_at: datetime | None = None,
     password_hash: str = "hash",
     phone: str | None = None,
+    is_owner: bool = False,
 ) -> tuple[User, CompanyMember]:
     now = datetime.now(UTC)
     user = User(
@@ -57,7 +58,9 @@ async def make_member(
     )
     session.add(user)
     await session.flush()
-    member = CompanyMember(user_id=user.id, company_id=company.id, role=role, is_active=is_active)
+    member = CompanyMember(
+        user_id=user.id, company_id=company.id, role=role, is_active=is_active, is_owner=is_owner
+    )
     if joined_at:
         member.joined_at = joined_at
     session.add(member)
@@ -262,6 +265,31 @@ async def test_get_member_returns_the_member_info(db_session, company):
     assert info.role is auth.CompanyRole.COOK
     assert info.is_active is True
     assert info.must_change_password is False
+
+
+async def test_members_carry_the_owner_marker(db_session, company):
+    """Auth 22 · case 14."""
+    _, owner = await make_member(db_session, company, name="Dona", role="admin", is_owner=True, joined_at=OLD)
+    await make_member(db_session, company, name="Outro Admin", role="admin", joined_at=NEW)
+
+    info = await auth.get_member(db_session, company_id=company.id, member_id=owner.id)
+    items, _ = await auth.list_members(
+        db_session, company_id=company.id, filters=auth.MemberFilters(), params=PAGE
+    )
+
+    assert info.is_owner is True
+    assert [(item.name, item.is_owner) for item in items] == [("Dona", True), ("Outro Admin", False)]
+
+
+async def test_created_member_is_never_the_owner(db_session, company, admin):
+    """Auth 22 · case 14."""
+    issued = await create(db_session, company, admin[0], role=auth.CompanyRole.ADMIN)
+
+    stored = await db_session.scalar(
+        select(CompanyMember.is_owner).where(CompanyMember.id == issued.member.member_id)
+    )
+    assert issued.member.is_owner is False
+    assert stored is False
 
 
 async def names(session, company, **filters) -> list[str]:

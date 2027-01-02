@@ -36,7 +36,7 @@ class SeedInput(BaseModel):
 
 
 async def seed(session: AsyncSession, data: SeedInput) -> bool:
-    """Create company, user and admin link in one transaction.
+    """Create company, user and the owner's admin link in one transaction.
 
     Return False, creating nothing, when the e-mail is already registered.
     """
@@ -53,7 +53,9 @@ async def seed(session: AsyncSession, data: SeedInput) -> bool:
     session.add_all([company, user])
     await session.flush()
     session.add(
-        CompanyMember(user_id=user.id, company_id=company.id, role=CompanyRole.ADMIN.value)
+        CompanyMember(
+            user_id=user.id, company_id=company.id, role=CompanyRole.ADMIN.value, is_owner=True
+        )
     )
     await session.commit()
     return True

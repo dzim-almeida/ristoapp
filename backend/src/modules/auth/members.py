@@ -32,6 +32,7 @@ class MemberInfo:
     email: str
     phone: str | None
     role: CompanyRole
+    is_owner: bool  # the person the restaurant belongs to (ADR-002)
     is_active: bool  # company_members.is_active
     must_change_password: bool  # pending first access
     joined_at: datetime
@@ -267,6 +268,7 @@ def _to_info(member: CompanyMember, user: User) -> MemberInfo:
         email=user.email,
         phone=user.phone,
         role=CompanyRole(member.role),
+        is_owner=member.is_owner,
         is_active=member.is_active,
         must_change_password=user.must_change_password,
         joined_at=member.joined_at,

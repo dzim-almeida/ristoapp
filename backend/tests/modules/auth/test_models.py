@@ -267,6 +267,57 @@ async def test_same_user_in_two_companies_is_rejected(db_session):
     )
 
 
+# --- the owner of the company (Auth 22, ADR-002) ---------------------------
+
+
+async def test_second_owner_in_the_same_company_is_rejected(db_session):
+    """Auth 22 · case 01."""
+    first, second, company = make_user(), make_user(), make_company()
+    await add(db_session, first, second, company)
+    await add(db_session, CompanyMember(user_id=first.id, company_id=company.id, role="admin", is_owner=True))
+
+    await assert_violates(
+        db_session,
+        "uq_company_members_owner",
+        CompanyMember(user_id=second.id, company_id=company.id, role="admin", is_owner=True),
+    )
+
+
+async def test_each_company_has_its_own_owner(db_session):
+    """Auth 22 · case 02."""
+    first, second, trattoria, bistro = make_user(), make_user(), make_company(), make_company()
+    await add(db_session, first, second, trattoria, bistro)
+
+    await add(
+        db_session,
+        CompanyMember(user_id=first.id, company_id=trattoria.id, role="admin", is_owner=True),
+        CompanyMember(user_id=second.id, company_id=bistro.id, role="admin", is_owner=True),
+    )
+
+    assert await count(db_session, CompanyMember, company_id=trattoria.id, is_owner=True) == 1
+    assert await count(db_session, CompanyMember, company_id=bistro.id, is_owner=True) == 1
+
+
+@pytest.mark.parametrize(
+    ("role", "is_active"),
+    [
+        ("cook", True),  # case 03
+        ("stockist", True),  # case 03
+        ("admin", False),  # case 04
+    ],
+)
+async def test_owner_must_be_an_active_admin(db_session, role, is_active):
+    """Auth 22 · cases 03 and 04."""
+    user, company = make_user(), make_company()
+    await add(db_session, user, company)
+
+    await assert_violates(
+        db_session,
+        "ck_company_members_owner_is_active_admin",
+        CompanyMember(user_id=user.id, company_id=company.id, role=role, is_active=is_active, is_owner=True),
+    )
+
+
 # --- refresh_tokens --------------------------------------------------------
 
 

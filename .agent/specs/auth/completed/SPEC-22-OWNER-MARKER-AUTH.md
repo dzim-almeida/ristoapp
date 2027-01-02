@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2027-01-02) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Auth 13 (contrato de membros) |
 | Bloqueia     | Team 06, Team 07 |
-| Referência   | [ADR-002](../../docs/team/adr/ADR-002-DONO-DO-RESTAURANTE.md); [runbook](../../docs/team/RUNBOOK-DONO.md); [roteiro](./ROTEIRO-SEGURANCA-LOGIN-DONO.md) |
+| Referência   | [ADR-002](../../../docs/team/adr/ADR-002-DONO-DO-RESTAURANTE.md); [runbook](../../../docs/team/RUNBOOK-DONO.md); [roteiro](../ROTEIRO-SEGURANCA-LOGIN-DONO.md) |
 
 ## 1. Objetivo
 
@@ -73,11 +73,11 @@ WHERE c.id = m.company_id
 
 ## 7. Critérios de aceite
 
-- [ ] `uv run alembic heads` mostra um só head e `uv run alembic check` não acusa diferença.
-- [ ] Cadastro e seed criam um dono; funcionário criado pelo `team` nunca é dono.
-- [ ] O banco recusa dois donos na mesma empresa, dono que não é admin e dono inativo.
-- [ ] As quatro rotas devolvem `company.is_owner` correto.
-- [ ] `alembic downgrade` **não** é executado (pede autorização): fica registrado como não verificado.
+- [x] `uv run alembic heads` mostra um só head e `uv run alembic check` não acusa diferença.
+- [x] Cadastro e seed criam um dono; funcionário criado pelo `team` nunca é dono.
+- [x] O banco recusa dois donos na mesma empresa, dono que não é admin e dono inativo.
+- [x] As quatro rotas devolvem `company.is_owner` correto.
+- [x] `alembic downgrade` **não** é executado (pede autorização): fica registrado como não verificado. **Não verificado:** o `downgrade` não foi executado.
 
 ## 8. Casos de teste
 

@@ -115,8 +115,23 @@ async def test_login_returns_auth_response_and_cookie(client, account):
     data = response.json()["data"]
     assert data["next_step"] == "session"
     assert data["user"] == {"id": str(user.id), "name": "Carlos Almeida", "email": EMAIL}
-    assert data["company"] == {"id": str(company.id), "trade_name": "RistoApp Matriz", "role": "admin"}
+    assert data["company"] == {
+        "id": str(company.id), "trade_name": "RistoApp Matriz", "role": "admin", "is_owner": False
+    }
     assert response.headers["set-cookie"].startswith("refresh_token=")
+
+
+async def test_login_tells_the_owner_apart_from_another_admin(client, make_user, make_company, link):
+    """Auth 22 · case 11."""
+    company = await make_company()
+    await link(await make_user(), company, is_owner=True)
+    await link(await make_user(email="outro.admin@ristoapp.com"), company)
+
+    owner = await login(client)
+    other = await login(client, email="outro.admin@ristoapp.com")
+
+    assert owner.json()["data"]["company"]["is_owner"] is True
+    assert other.json()["data"]["company"]["is_owner"] is False
 
 
 async def test_remember_me_sets_persistent_cookie_and_token(client, db_session, account):

@@ -110,8 +110,28 @@ async def test_change_password_opens_the_session(client, pending):
     data = response.json()["data"]
     assert data["next_step"] == "session"
     assert data["user"]["email"] == EMAIL
-    assert data["company"] == {"id": str(company.id), "trade_name": "Trattoria", "role": "cook"}
+    assert data["company"] == {"id": str(company.id), "trade_name": "Trattoria", "role": "cook", "is_owner": False}
     assert response.headers["set-cookie"].startswith("refresh_token=")
+
+
+@pytest.mark.parametrize("is_owner", [False, True])
+async def test_change_password_returns_the_owner_marker_of_the_membership(
+    client, db_session, pending, is_owner
+):
+    """Auth 22 · case 13: an employee is never the owner; the owner with a temporary password still is."""
+    company, admin, issued = pending
+    if is_owner:
+        member = await db_session.scalar(
+            select(CompanyMember).where(CompanyMember.id == issued.member.member_id)
+        )
+        member.role = "admin"
+        member.is_owner = True
+        await db_session.flush()
+    token = await start_step(client, issued.temporary_password)
+
+    response = await change(client, token)
+
+    assert response.json()["data"]["company"]["is_owner"] is is_owner
 
 
 async def test_change_password_stores_password_and_terms(client, db_session, pending):

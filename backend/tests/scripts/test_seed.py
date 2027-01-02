@@ -60,6 +60,16 @@ async def test_seed_creates_company_user_and_admin_link(db_session):
 
 
 @pytest.mark.anyio
+async def test_seeded_admin_is_the_owner(db_session):
+    """Auth 22 · case 15."""
+    await seed(db_session, seed_input())
+
+    user = await created_user(db_session)
+    member = await db_session.scalar(select(CompanyMember).where(CompanyMember.user_id == user.id))
+    assert member.is_owner is True
+
+
+@pytest.mark.anyio
 async def test_seed_is_idempotent_for_the_same_email(db_session):
     """Spec 03 · case 44."""
     await seed(db_session, seed_input())

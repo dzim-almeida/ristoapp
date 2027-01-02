@@ -1,3 +1,5 @@
+import uuid
+
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import func, select
@@ -75,6 +77,7 @@ async def test_register_returns_201_with_auth_response_and_cookie(client):
         "id": data["company"]["id"],
         "trade_name": "Bistrô & Trattoria Bella",
         "role": "admin",
+        "is_owner": True,
     }
     assert response.headers["set-cookie"].startswith("refresh_token=")
 
@@ -91,6 +94,18 @@ async def test_register_creates_user_company_admin_link_and_token(client, db_ses
     assert str(member.user_id) == data["user"]["id"]
     assert str(member.company_id) == data["company"]["id"]
     assert member.role == "admin"
+
+
+async def test_register_marks_who_signs_up_as_the_owner(client, db_session):
+    """Auth 22 · case 10."""
+    response = await register(client)
+
+    data = response.json()["data"]
+    assert data["company"]["is_owner"] is True
+    member = await db_session.scalar(
+        select(CompanyMember).where(CompanyMember.user_id == uuid.UUID(data["user"]["id"]))
+    )
+    assert member.is_owner is True
 
 
 async def test_register_normalizes_email_phone_and_cnpj(client, db_session):

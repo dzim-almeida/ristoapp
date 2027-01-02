@@ -98,6 +98,7 @@ async def start_session(
     user: User,
     company: Company,
     role: CompanyRole,
+    is_owner: bool,
     persistent: bool,
     device_info: str | None,
 ) -> IssuedSession:
@@ -122,7 +123,7 @@ async def start_session(
             user_id=user.id, company_id=company.id, role=role, name=user.name
         ),
         user=AuthUser(id=user.id, name=user.name, email=user.email),
-        company=AuthCompany(id=company.id, trade_name=company.trade_name, role=role),
+        company=AuthCompany(id=company.id, trade_name=company.trade_name, role=role, is_owner=is_owner),
     )
     return IssuedSession(
         auth=auth, refresh_token=raw, refresh_expires_at=expires_at, persistent=persistent
@@ -157,9 +158,12 @@ async def register(
         company = await repository.add_company(
             session, Company(trade_name=data.trade_name, document=data.cnpj)
         )
+        # Who signs up the restaurant owns it (ADR-002)
         await repository.add_member(
             session,
-            CompanyMember(user_id=user.id, company_id=company.id, role=CompanyRole.ADMIN.value),
+            CompanyMember(
+                user_id=user.id, company_id=company.id, role=CompanyRole.ADMIN.value, is_owner=True
+            ),
         )
         # The registration screen has no "remember me": safest behavior
         issued = await start_session(
@@ -167,6 +171,7 @@ async def register(
             user=user,
             company=company,
             role=CompanyRole.ADMIN,
+            is_owner=True,
             persistent=False,
             device_info=device_info,
         )
@@ -253,6 +258,7 @@ async def login(
         user=user,
         company=company,
         role=CompanyRole(member.role),
+        is_owner=member.is_owner,
         persistent=data.remember_me,
         device_info=device_info,
     )
@@ -315,6 +321,7 @@ async def change_password(
         user=user,
         company=company,
         role=CompanyRole(member.role),
+        is_owner=member.is_owner,
         persistent=claims.remember_me,
         device_info=device_info,
     )
@@ -554,6 +561,7 @@ async def refresh(
         user=user,
         company=company,
         role=CompanyRole(member.role),
+        is_owner=member.is_owner,
         persistent=token.is_persistent,
         device_info=device_info,
     )

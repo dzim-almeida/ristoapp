@@ -8,7 +8,7 @@ Faixas reservadas: Auth 22 a 30 e Team 06 e 07 são deste lote (a Auth 30 ficou 
 
 | # | Spec | Camada | Migração | Depende de |
 |---|------|--------|----------|------------|
-| 1 | [Auth 22](./SPEC-22-OWNER-MARKER-AUTH.md) — marcador de dono | Backend | sim | — |
+| 1 | [Auth 22](./completed/SPEC-22-OWNER-MARKER-AUTH.md) — marcador de dono | Backend | sim | — |
 | 2 | [Team 06](../team/SPEC-06-OWNER-RULES-TEAM.md) — regras do dono | Backend | — | 1 |
 | 3 | [Team 07](../team/SPEC-07-FRONT-OWNER-TEAM.md) — tela de equipe | Frontend | — | 2 |
 | 4 | [Auth 23](./SPEC-23-LOG-EXTRA-AUTH.md) — campos nos logs | Backend | — | — |

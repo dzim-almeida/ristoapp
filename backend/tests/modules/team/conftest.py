@@ -37,6 +37,7 @@ async def create_member(
     joined_at: datetime | None = None,
     phone: str | None = None,
     password_hash: str = "hash",
+    is_owner: bool = False,
 ) -> tuple[User, CompanyMember]:
     now = datetime.now(UTC)
     user = User(
@@ -50,7 +51,9 @@ async def create_member(
     )
     session.add(user)
     await session.flush()
-    member = CompanyMember(user_id=user.id, company_id=company.id, role=role, is_active=is_active)
+    member = CompanyMember(
+        user_id=user.id, company_id=company.id, role=role, is_active=is_active, is_owner=is_owner
+    )
     if joined_at:
         member.joined_at = joined_at
     session.add(member)

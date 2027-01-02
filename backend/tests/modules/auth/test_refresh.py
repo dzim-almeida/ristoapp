@@ -113,7 +113,9 @@ async def test_refresh_rotates_the_token(client, db_session, account):
     assert response.status_code == 200
     data = response.json()["data"]
     assert data["user"]["id"] == str(user.id)
-    assert data["company"] == {"id": str(company.id), "trade_name": "RistoApp Matriz", "role": "admin"}
+    assert data["company"] == {
+        "id": str(company.id), "trade_name": "RistoApp Matriz", "role": "admin", "is_owner": False
+    }
     new_raw = response.cookies["refresh_token"]
     assert new_raw != old_raw
     assert (await token_by_raw(db_session, old_raw)).revoked_at is not None
@@ -133,6 +135,24 @@ async def test_new_token_inherits_persistence(client, db_session, account, persi
     new_token = await token_by_raw(db_session, response.cookies["refresh_token"])
     assert new_token.is_persistent is persistent
     assert ("max-age" in cookie_attributes(response)) is persistent
+
+
+async def test_refresh_tells_the_owner_apart_from_another_admin(client, db_session, account):
+    """Auth 22 · case 12: read from the membership on every rotation."""
+    owner, company, member = account
+    member.is_owner = True
+    other = User(name="Outro Admin", email="outro.admin@ristoapp.com", password_hash="not-used-here")
+    db_session.add(other)
+    await db_session.flush()
+    db_session.add(CompanyMember(user_id=other.id, company_id=company.id, role="admin"))
+    owner_raw = await issue_token(db_session, owner, company)
+    other_raw = await issue_token(db_session, other, company)
+
+    owner_data = (await refresh(client, owner_raw)).json()["data"]
+    other_data = (await refresh(client, other_raw)).json()["data"]
+
+    assert owner_data["company"]["is_owner"] is True
+    assert other_data["company"]["is_owner"] is False
 
 
 async def test_refresh_uses_the_current_role(client, db_session, account):
