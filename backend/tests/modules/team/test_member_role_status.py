@@ -53,8 +53,10 @@ async def active_tokens(db_session, user_id) -> int:
     )
 
 
-async def revoked_at(db_session, token: RefreshToken):
-    return await db_session.scalar(select(RefreshToken.revoked_at).where(RefreshToken.id == token.id))
+async def is_open(db_session, token: RefreshToken) -> bool:
+    """The row is still there and was not revoked: an ended session is deleted (Auth 24)."""
+    stmt = select(RefreshToken.id).where(RefreshToken.id == token.id, RefreshToken.revoked_at.is_(None))
+    return await db_session.scalar(stmt) is not None
 
 
 async def refresh(client, raw: str):
@@ -92,7 +94,7 @@ async def test_member_of_another_company_is_not_found(
     assert error(response)["code"] == "MEMBER_NOT_FOUND"
     after = await row(db_session, target.id)
     assert (after.role, after.is_active) == ("admin", True)
-    assert await revoked_at(db_session, token) is None
+    assert await is_open(db_session, token)
 
 
 @pytest.mark.parametrize(("method", "suffix", "json"), ROUTES)
@@ -240,7 +242,7 @@ async def test_deactivating_an_inactive_member_writes_nothing(
 
     assert response.status_code == 200
     assert (await row(db_session, target.id)).updated_at == PAST
-    assert await revoked_at(db_session, token) is None
+    assert await is_open(db_session, token)
 
 
 async def test_admin_cannot_deactivate_self(client, as_admin, admin_a):

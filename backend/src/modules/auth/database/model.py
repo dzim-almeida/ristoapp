@@ -184,6 +184,11 @@ class RefreshToken(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     is_persistent: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false(), nullable=False
     )
+    # When the password was last asked. The rotated token inherits it: the base of the
+    # absolute cap of the session (Auth 24)
+    session_started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
 
     @property
     def is_revoked(self) -> bool:

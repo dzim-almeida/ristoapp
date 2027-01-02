@@ -77,6 +77,7 @@ from src.modules.auth.security.tokens import (
     generate_refresh_token,
     hash_refresh_token,
     refresh_token_expires_at,
+    session_deadline,
 )
 
 logger = logging.getLogger(__name__)
@@ -101,10 +102,17 @@ async def start_session(
     is_owner: bool,
     persistent: bool,
     device_info: str | None,
+    started_at: datetime | None = None,
 ) -> IssuedSession:
-    """Store a new refresh token and build the auth response. Does not commit."""
+    """Store a new refresh token and build the auth response. Does not commit.
+
+    `started_at` is the start of the session being renewed; None starts a new one.
+    """
     raw, token_hash = generate_refresh_token()
-    expires_at = refresh_token_expires_at(persistent=persistent)
+    session_started_at = started_at or datetime.now(UTC)
+    expires_at = refresh_token_expires_at(
+        persistent=persistent, session_started_at=session_started_at
+    )
 
     await repository.add_refresh_token(
         session,
@@ -115,6 +123,7 @@ async def start_session(
             device_info=device_info,
             expires_at=expires_at,
             is_persistent=persistent,
+            session_started_at=session_started_at,
         ),
     )
 
@@ -315,7 +324,7 @@ async def change_password(
     user.terms_version = TERMS_VERSION
 
     # 6. Old sessions out, new session in.
-    await repository.revoke_all_user_tokens(session, user.id)
+    await repository.delete_user_tokens_except(session, user.id, None)
     issued = await start_session(
         session,
         user=user,
@@ -533,13 +542,20 @@ async def refresh(
     # Already revoked: another tab has just rotated it, or it was stolen
     if token.revoked_at is not None:
         # ...unless the access itself ended (member deactivated, account or company
-        # disabled, new temporary password): the revocation was on purpose, not a race
-        # nor a theft (Spec 06 revisions 4 and 5)
+        # disabled, new temporary password): then it is not a race nor a theft
+        # (Spec 06 revisions 4 and 5)
         if await repository.get_session_context(session, token.user_id, token.company_id) is None:
             raise session_invalid()
         if now - token.revoked_at <= timedelta(seconds=REFRESH_REUSE_GRACE_SECONDS):
             raise refresh_race()
         await _handle_reuse(session, token, client_ip)
+        raise session_invalid()
+
+    # Absolute cap, checked before the expiry so the row goes too. It also ends tokens
+    # issued before the cap existed or was lowered (Auth 24)
+    if session_deadline(token.session_started_at) <= now:
+        await session.delete(token)
+        await session.commit()
         raise session_invalid()
 
     if token.expires_at <= now:
@@ -548,7 +564,8 @@ async def refresh(
     # The session stays in the company stored in the token, re-validated now
     context = await repository.get_session_context(session, token.user_id, token.company_id)
     if context is None:
-        token.revoked_at = now
+        # Deleted, not revoked: if the access comes back, this device is only signed out
+        await session.delete(token)
         await session.commit()
         raise session_invalid()
     user, member, company = context
@@ -564,6 +581,7 @@ async def refresh(
         is_owner=member.is_owner,
         persistent=token.is_persistent,
         device_info=device_info,
+        started_at=token.session_started_at,
     )
     await session.commit()
     return issued
@@ -571,8 +589,9 @@ async def refresh(
 
 async def _handle_reuse(session: AsyncSession, token: RefreshToken, client_ip: str | None) -> None:
     """A revoked token came back: end every session of the user, everywhere."""
-    await repository.revoke_all_user_tokens(session, token.user_id)
-    # Commit before the error is raised, or the revocation is rolled back with it
+    # Deleted: another old device must not take down the next login (Auth 24)
+    await repository.delete_user_tokens_except(session, token.user_id, None)
+    # Commit before the error is raised, or the deletion is rolled back with it
     await session.commit()
     # The only signal of a possibly stolen token. Never log the token or its hash.
     logger.warning(

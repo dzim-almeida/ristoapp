@@ -196,7 +196,7 @@ def test_refresh_token_expiration_depends_on_remember_me(persistent, days):
     """Spec 03 · cases 17, 18."""
     expected = datetime.now(UTC) + timedelta(days=days)
 
-    expires_at = refresh_token_expires_at(persistent=persistent)
+    expires_at = refresh_token_expires_at(persistent=persistent, session_started_at=datetime.now(UTC))
 
     assert abs(expires_at - expected) < timedelta(seconds=5)
 
@@ -220,7 +220,7 @@ def test_persistent_cookie_has_max_age():
     response = Response()
 
     set_refresh_cookie(
-        response, "raw", persistent=True, expires_at=refresh_token_expires_at(persistent=True)
+        response, "raw", persistent=True, expires_at=refresh_token_expires_at(persistent=True, session_started_at=datetime.now(UTC))
     )
 
     header = _set_cookie_header(response)
@@ -238,7 +238,7 @@ def test_session_cookie_has_no_max_age_nor_expires():
     response = Response()
 
     set_refresh_cookie(
-        response, "raw", persistent=False, expires_at=refresh_token_expires_at(persistent=False)
+        response, "raw", persistent=False, expires_at=refresh_token_expires_at(persistent=False, session_started_at=datetime.now(UTC))
     )
 
     attributes = _attributes(_set_cookie_header(response))
@@ -251,7 +251,7 @@ def test_clear_refresh_cookie_expires_it_with_the_same_attributes():
     """Spec 03 · case 21."""
     written, cleared = Response(), Response()
     set_refresh_cookie(
-        written, "raw", persistent=True, expires_at=refresh_token_expires_at(persistent=True)
+        written, "raw", persistent=True, expires_at=refresh_token_expires_at(persistent=True, session_started_at=datetime.now(UTC))
     )
 
     clear_refresh_cookie(cleared)

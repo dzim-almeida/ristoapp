@@ -186,7 +186,7 @@ async def update_member_role(
 async def set_member_active(
     session: AsyncSession, *, company_id: uuid.UUID, member_id: uuid.UUID, is_active: bool
 ) -> MemberInfo | None:
-    """Deactivating revokes the user's sessions in this company; reactivating creates none."""
+    """Deactivating ends the user's sessions in this company; reactivating creates none."""
     row = await repository.get_member(session, company_id, member_id, for_update=True)
     if row is None:
         return None
@@ -194,7 +194,7 @@ async def set_member_active(
     member.is_active = is_active
     await session.flush()
     if not is_active:
-        await repository.revoke_company_user_tokens(session, user.id, company_id)
+        await repository.delete_company_user_tokens(session, user.id, company_id)
     return _to_info(member, user)
 
 
@@ -230,7 +230,7 @@ async def reset_temporary_password(
     user.temporary_password_issued_by = issued_by
     await session.flush()
     # Everywhere, not only in this company: the old credential must stop working (D6)
-    await repository.revoke_all_user_tokens(session, user.id)
+    await repository.delete_user_tokens_except(session, user.id, None)
     return IssuedTemporaryPassword(member=_to_info(member, user), temporary_password=temporary_password)
 
 
@@ -257,8 +257,8 @@ async def delete_pending_member(session: AsyncSession, *, company_id: uuid.UUID,
 
 
 async def revoke_member_sessions(session: AsyncSession, *, user_id: uuid.UUID, company_id: uuid.UUID) -> None:
-    """Revoke the user's refresh tokens in this company only."""
-    await repository.revoke_company_user_tokens(session, user_id, company_id)
+    """End the user's sessions in this company only."""
+    await repository.delete_company_user_tokens(session, user_id, company_id)
 
 
 def _to_info(member: CompanyMember, user: User) -> MemberInfo:

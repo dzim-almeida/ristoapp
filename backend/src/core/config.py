@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=15, ge=15, le=30)
     REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=7, ge=7, le=30)
     REFRESH_TOKEN_REMEMBER_DAYS: int = Field(default=30, ge=7, le=30)
+    # Hard limit of a session, however often it is renewed (Auth 24)
+    SESSION_ABSOLUTE_DAYS: int = Field(default=90, ge=30, le=365)
 
     CORS_ORIGINS: str
 

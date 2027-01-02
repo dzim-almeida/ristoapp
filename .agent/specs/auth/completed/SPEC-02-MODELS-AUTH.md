@@ -8,6 +8,8 @@
 | Bloqueia     | Specs 03 a 08                              |
 | Referência   | RFC — Seção 2 (Modelagem Relacional)       |
 
+> **Revisão 8 (2027-01-02), teto da sessão ([Auth 24](./SPEC-24-SESSION-END-AUTH.md)):** `refresh_tokens.session_started_at` (`timestamptz NOT NULL`, default `now()`), migração `97bfa26ed333`, preenchida com o `created_at` nas linhas que já existiam.
+
 > **Revisão 7 (2026-12-12) — recuperação de senha ([Auth 19](./SPEC-19-PASSWORD-RESET-AUTH.md)):** a "tabela de tokens de verificação" prevista no §2 (fora do escopo) nasceu como `password_reset_codes` (código de 6 dígitos em HMAC, sem `company_id`), migração `1af3ac05cf25`. A confirmação de e-mail (`users.email_verified_at`) continua fora do escopo.
 >
 > **Revisão 6 (2026-10-01) — um vínculo por usuário ([Spec 13](./SPEC-13-MEMBERS-CONTRACT-AUTH.md), [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md)):** `company_members` ganha `UNIQUE(user_id)` (`uq_company_members_user_id`). O caso 10 (mesmo usuário em duas empresas, aceito) passa a ser o caso 05 da Spec 13 (rejeitado). A constraint composta `uq_company_members_user_company` continua. Decisão do usuário.

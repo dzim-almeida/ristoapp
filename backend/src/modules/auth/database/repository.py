@@ -137,23 +137,16 @@ async def get_session_context(
     return (row[0], row[1], row[2]) if row else None
 
 
-async def revoke_all_user_tokens(session: AsyncSession, user_id: uuid.UUID) -> None:
-    await session.execute(
-        update(RefreshToken)
-        .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
-        .values(revoked_at=func.now(), updated_at=func.now())
-    )
-
-
 async def delete_user_tokens_except(
     session: AsyncSession, user_id: uuid.UUID, keep_token_hash: str | None
 ) -> None:
-    """Ends every session of the user but the one of this cookie, by deleting the rows (Auth 18).
+    """Ends every session of the user but the one of this cookie, by deleting the rows (Auth 18
+    and 24).
 
     Not `revoked_at`: a revoked token that comes back after the grace period is read as a theft
-    (Spec 06) and ends every session of the user, the one that was meant to stay included. An
-    unknown token is just an invalid session. Without a cookie, `keep_token_hash` is None and
-    every session goes."""
+    (Spec 06) and ends every session of the user, the ones opened later included. An unknown
+    token is just an invalid session. Without a cookie, `keep_token_hash` is None and every
+    session goes."""
     stmt = delete(RefreshToken).where(RefreshToken.user_id == user_id)
     if keep_token_hash is not None:
         stmt = stmt.where(RefreshToken.token_hash != keep_token_hash)
@@ -290,17 +283,15 @@ async def lock_active_admins(session: AsyncSession, company_id: uuid.UUID) -> li
     return [member_id for member_id, acts in (await session.execute(stmt)).all() if acts]
 
 
-async def revoke_company_user_tokens(
+async def delete_company_user_tokens(
     session: AsyncSession, user_id: uuid.UUID, company_id: uuid.UUID
 ) -> None:
+    """Ends the user's sessions in this company only, by deleting the rows (see
+    delete_user_tokens_except)."""
     await session.execute(
-        update(RefreshToken)
-        .where(
-            RefreshToken.user_id == user_id,
-            RefreshToken.company_id == company_id,
-            RefreshToken.revoked_at.is_(None),
+        delete(RefreshToken).where(
+            RefreshToken.user_id == user_id, RefreshToken.company_id == company_id
         )
-        .values(revoked_at=func.now(), updated_at=func.now())
     )
 
 

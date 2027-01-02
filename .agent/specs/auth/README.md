@@ -59,7 +59,7 @@ Ordem, decisões confirmadas e o que fica fora: [roteiro](./ROADMAP-LOGIN-SECURI
 |------|---------|--------|----------|---------------|
 | 22 | [`SPEC-22-OWNER-MARKER-AUTH.md`](./completed/SPEC-22-OWNER-MARKER-AUTH.md) | Backend | Concluída (2027-01-02) | `company_members.is_owner`, backfill e `company.is_owner` nas respostas de sessão |
 | 23 | [`SPEC-23-LOG-EXTRA-AUTH.md`](./completed/SPEC-23-LOG-EXTRA-AUTH.md) | Backend | Concluída (2027-01-02) | Campos `extra` nos logs, com segredos mascarados |
-| 24 | [`SPEC-24-SESSION-END-AUTH.md`](./SPEC-24-SESSION-END-AUTH.md) | Backend | Backlog | Sessões encerradas por exclusão e teto absoluto de 90 dias |
+| 24 | [`SPEC-24-SESSION-END-AUTH.md`](./completed/SPEC-24-SESSION-END-AUTH.md) | Backend | Concluída (2027-01-02) | Sessões encerradas por exclusão e teto absoluto de 90 dias |
 | 25 | [`SPEC-25-LOGIN-THROTTLE-AUTH.md`](./SPEC-25-LOGIN-THROTTLE-AUTH.md) | Backend | Backlog | `login_throttles`, `423 LOGIN_BLOCKED` e conexão liberada durante o Argon2 |
 | 26 | [`SPEC-26-REAUTH-THROTTLE-AUTH.md`](./SPEC-26-REAUTH-THROTTLE-AUTH.md) | Backend | Backlog | `423 REAUTH_BLOCKED` em toda rota que pede a senha de novo |
 | 27 | [`SPEC-27-TRUSTED-DEVICE-AUTH.md`](./SPEC-27-TRUSTED-DEVICE-AUTH.md) | Backend | Backlog | Cookie assinado de aparelho confiável, com balde próprio |
@@ -273,6 +273,7 @@ Formato de todos os erros: `{ "success": false, "error": { "code", "message", "f
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `15` | 15 a 30 |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | `7` | Sessão sem "Lembrar de mim" |
 | `REFRESH_TOKEN_REMEMBER_DAYS` | `30` | Sessão com "Lembrar de mim" |
+| `SESSION_ABSOLUTE_DAYS` | `90` | 30 a 365; teto de uma sessão, por mais que seja renovada (24) |
 | `CORS_ORIGINS` | — | Obrigatória; nunca `*` |
 | `REFRESH_COOKIE_NAME` / `_PATH` / `_SECURE` / `_SAMESITE` / `_DOMAIN` | ver 01 §5 | Dependem da decisão de domínio (01 §7) |
 

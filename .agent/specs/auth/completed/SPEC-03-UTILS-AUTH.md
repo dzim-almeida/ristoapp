@@ -8,6 +8,8 @@
 | Bloqueia     | Specs 04 a 08                                          |
 | Referência   | RFC — Seções 2.1 (`password_hash`), 3 (Duplo Token)    |
 
+> **Revisão 2 (2027-01-02), teto da sessão ([Auth 24](./SPEC-24-SESSION-END-AUTH.md)):** `refresh_token_expires_at(*, persistent, session_started_at)` devolve o menor entre a validade deslizante e `session_deadline(session_started_at)`.
+
 > **Revisão 1 (2026-09-24) — decisões do usuário na implementação:** (1) `PASSWORD_MIN_LENGTH`/`MAX` vão para `src/core/validators/password.py` (a regra de backend §3.2 proíbe `core` importar de `modules`); `auth/security/password.py` os importa de lá; (2) casos 37–42 em `tests/core/validators/test_types.py` e 43–47 em `tests/scripts/test_seed.py`; (3) o `docker-compose.yml` monta `./backend/scripts:/app/scripts` (seed no container). Mensagens de exceções internas, docstrings e saída do seed em inglês (`AGENT.md` §7); só as mensagens dos validadores Pydantic (vão ao `error.details` exibido na tela) ficam em PT-BR. O seed recebe a sessão por parâmetro (testável) e usa `SelectorEventLoop` no Windows. Erros de validação do seed são impressos sem o valor digitado (`include_input=False`), para não repetir a senha. O exemplo da §10 passou de `admin@ristoapp.local` para `admin@ristoapp.com.br` (aprovado): o `NormalizedEmail` recusa domínios de uso especial (`.local`, `.test`, `localhost`).
 
 ## 1. Objetivo

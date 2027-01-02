@@ -94,13 +94,21 @@ def hash_refresh_token(raw: str) -> str:
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
-def refresh_token_expires_at(*, persistent: bool) -> datetime:
+def session_deadline(session_started_at: datetime) -> datetime:
+    """End of a session, however often it is renewed (Auth 24)."""
+    deadline = session_started_at + timedelta(days=settings.SESSION_ABSOLUTE_DAYS)
+    # It may end up as the cookie's "expires", which only accepts the UTC timezone itself
+    return deadline.astimezone(UTC)
+
+
+def refresh_token_expires_at(*, persistent: bool, session_started_at: datetime) -> datetime:
+    """Sliding validity of a new token, never past the end of the session."""
     days = (
         settings.REFRESH_TOKEN_REMEMBER_DAYS
         if persistent
         else settings.REFRESH_TOKEN_EXPIRE_DAYS
     )
-    return datetime.now(UTC) + timedelta(days=days)
+    return min(datetime.now(UTC) + timedelta(days=days), session_deadline(session_started_at))
 
 
 # ---------------------------------------------------------------------------

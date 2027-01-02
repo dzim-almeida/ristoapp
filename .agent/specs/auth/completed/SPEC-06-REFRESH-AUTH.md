@@ -8,6 +8,8 @@
 | Bloqueia     | Specs 07, 09, 12                                          |
 | Referência   | RFC — Seções 3.2 (RTR), 4 (`POST /auth/refresh`), 7 (F5 e concorrência) |
 
+> **Revisão 6 (2027-01-02), apagar e teto ([Auth 24](./SPEC-24-SESSION-END-AUTH.md)):** muda a §6 e os casos 10 a 15. (1) O reuso detectado **apaga** todas as sessões do usuário (`delete_user_tokens_except`), em vez de revogar. (2) Um token válido com o acesso encerrado é **apagado**. (3) A sessão renovada tem teto de `SESSION_ABSOLUTE_DAYS`: passado ele, `SESSION_INVALID` e o token é apagado. A rotação segue revogando o token trocado, e é isso que a detecção de reuso usa.
+
 > **Revisão 1 (2026-09-24) — envelope ([CORE-01](../../core/completed/SPEC-01-API-RESPONSES-CORE.md)):** `POST /refresh` usa `response_model=SuccessResponse[AuthResponse]` e devolve `SuccessResponse(data=...)`. Os erros (`SESSION_INVALID`, `REFRESH_RACE`, `ORIGIN_NOT_ALLOWED`) saem em `{"success": false, "error": {...}}`. A chamada direta a `app_error_handler(request, exc)` da §6.8 continua válida (mesmo nome e assinatura em `src/core/errors.py`). Nos testes, ler `body["data"]` e `body["error"]["code"]`.
 >
 > **Revisão 2 (2026-09-24) — cookies no router (decisão do usuário):** o service **não** recebe `Request` nem `Response` (regra de backend §2). O router lê o cookie (`read_refresh_cookie`) e passa o valor cru; o service devolve um `IssuedSession` (`auth: AuthResponse`, `refresh_token`, `refresh_expires_at`, `persistent`) e o router grava (`set_refresh_cookie`) ou apaga (`clear_refresh_cookie`) o cookie. O contrato HTTP não muda; trechos que passam `request`/`response` ao service valem como comportamento, não assinatura.

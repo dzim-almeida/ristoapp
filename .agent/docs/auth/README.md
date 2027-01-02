@@ -120,6 +120,8 @@ A sessão usa dois tokens com responsabilidades diferentes, para proteger contra
 
 Toda vez que `/auth/refresh` é chamado, o refresh token atual é **revogado** e um novo é emitido. Se um token já revogado for usado de novo (possível roubo), **todas as sessões do usuário são invalidadas**.
 
+Uma sessão renovada tem um teto absoluto (`SESSION_ABSOLUTE_DAYS`, 90 dias): depois dele, a senha é pedida de novo. Sessões encerradas de propósito (acesso desativado, nova senha, reuso) são **apagadas**, para um aparelho antigo não ser lido como roubo (Auth 24).
+
 ---
 
 ## 4. Endpoints

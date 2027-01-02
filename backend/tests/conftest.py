@@ -42,6 +42,7 @@ os.environ.update(
         "ACCESS_TOKEN_EXPIRE_MINUTES": "15",
         "REFRESH_TOKEN_EXPIRE_DAYS": "7",
         "REFRESH_TOKEN_REMEMBER_DAYS": "30",
+        "SESSION_ABSOLUTE_DAYS": "90",
         "CORS_ORIGINS": "http://localhost:5173",
         "REFRESH_COOKIE_NAME": "refresh_token",
         "REFRESH_COOKIE_PATH": "/api/v1/auth",

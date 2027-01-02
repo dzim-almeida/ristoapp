@@ -16,7 +16,7 @@ O módulo `team` cuida dos funcionários de um restaurante: o admin cadastra, ed
 | Primeiro acesso (§10, §20, §26) | Token de etapa no login; a sessão começa depois de `POST /api/v1/auth/change-password`, na tela "Crie sua senha" (Auth 14 e 15). |
 | Lista (§14) | Filtros `role`, `status` (`active`, `pending`, `inactive`) e `search`; ativos primeiro (Team 01). |
 | Ações do admin (§15, §16, §21) | Editar nome e telefone, cargo, status, nova senha provisória e excluir pendente. `403 CANNOT_MODIFY_SELF`; último admin ativo protegido com `SELECT … FOR UPDATE` (Team 03). |
-| Sessões (§23) | Desativar e gerar nova senha revogam os refresh tokens; o access token emitido vale até expirar (acordo, decisão 3). |
+| Sessões (§23) | Desativar e gerar nova senha apagam os refresh tokens (Auth 24); o access token emitido vale até expirar (acordo, decisão 3). |
 | Telas | `/configuracoes/equipe` e `/configuracoes/equipe/novo`, só para admin (Team 04 e 05). |
 
 ## Onde está cada coisa

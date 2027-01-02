@@ -80,9 +80,15 @@ async def make_token(session: AsyncSession, user: User, company: Company) -> Ref
     return token
 
 
-async def revoked(session: AsyncSession, token: RefreshToken) -> bool:
-    value = await session.scalar(select(RefreshToken.revoked_at).where(RefreshToken.id == token.id))
-    return value is not None
+async def is_open(session: AsyncSession, token: RefreshToken) -> bool:
+    """The row is still there and was not revoked: an ended session is deleted (Auth 24)."""
+    stmt = select(RefreshToken.id).where(RefreshToken.id == token.id, RefreshToken.revoked_at.is_(None))
+    return await session.scalar(stmt) is not None
+
+
+async def exists_in_database(session: AsyncSession, token: RefreshToken) -> bool:
+    stmt = select(RefreshToken.id).where(RefreshToken.id == token.id)
+    return await session.scalar(stmt) is not None
 
 
 async def user_row(session: AsyncSession, user_id: uuid.UUID) -> User | None:
@@ -464,23 +470,33 @@ async def test_update_member_role_keeps_sessions(db_session, company):
     )
 
     assert info.role is auth.CompanyRole.STOCKIST
-    assert await revoked(db_session, token) is False
+    assert await is_open(db_session, token)
 
 
-async def test_deactivating_revokes_only_this_users_sessions(db_session, company):
-    """Spec 13 · case 28."""
+@pytest.mark.parametrize("ending", ["deactivation", "revoke_member_sessions"])
+async def test_ending_deletes_only_this_users_sessions_of_this_company(
+    db_session, company, other_company, ending
+):
+    """Spec 13 · case 28; Auth 24 · case 11."""
     user, member = await make_member(db_session, company)
     colleague, _ = await make_member(db_session, company)
     sessions = [await make_token(db_session, user, company) for _ in range(2)]
-    other = await make_token(db_session, colleague, company)
+    sessions[0].revoked_at = datetime.now(UTC)  # a rotated one goes too
+    await db_session.flush()
+    elsewhere = await make_token(db_session, user, other_company)
+    of_colleague = await make_token(db_session, colleague, company)
 
-    info = await auth.set_member_active(
-        db_session, company_id=company.id, member_id=member.id, is_active=False
-    )
+    if ending == "deactivation":
+        info = await auth.set_member_active(
+            db_session, company_id=company.id, member_id=member.id, is_active=False
+        )
+        assert info.is_active is False
+    else:
+        await auth.revoke_member_sessions(db_session, user_id=user.id, company_id=company.id)
 
-    assert info.is_active is False
-    assert [await revoked(db_session, t) for t in sessions] == [True, True]
-    assert await revoked(db_session, other) is False
+    assert [await exists_in_database(db_session, t) for t in sessions] == [False, False]
+    assert await is_open(db_session, elsewhere)
+    assert await is_open(db_session, of_colleague)
 
 
 async def test_reactivating_creates_no_session(db_session, company):
@@ -514,13 +530,15 @@ async def test_update_member_profile_changes_name_and_phone(db_session, company)
 # --- reset_temporary_password -----------------------------------------------------------------
 
 
-async def test_reset_temporary_password_of_a_verified_member(db_session, company, admin):
-    """Spec 13 · cases 31 and 32."""
+async def test_reset_temporary_password_of_a_verified_member(db_session, company, other_company, admin):
+    """Spec 13 · cases 31 and 32; Auth 24 · case 12."""
     old_password = "SenhaAntiga123!"
     user, member = await make_member(
         db_session, company, password_hash=await hash_password(old_password)
     )
     sessions = [await make_token(db_session, user, company) for _ in range(2)]
+    sessions.append(await make_token(db_session, user, other_company))  # everywhere
+    of_admin = await make_token(db_session, admin[0], company)
     before = datetime.now(UTC)
 
     issued = await auth.reset_temporary_password(
@@ -535,7 +553,8 @@ async def test_reset_temporary_password_of_a_verified_member(db_session, company
     assert row.temporary_password_expires_at == row.temporary_password_issued_at + timedelta(days=7)
     assert (await verify_password(issued.temporary_password, row.password_hash))[0] is True
     assert (await verify_password(old_password, row.password_hash))[0] is False
-    assert [await revoked(db_session, t) for t in sessions] == [True, True]
+    assert [await exists_in_database(db_session, t) for t in sessions] == [False, False, False]
+    assert await is_open(db_session, of_admin)
 
 
 # --- delete_pending_member --------------------------------------------------------------------
@@ -647,7 +666,7 @@ async def test_member_of_another_company_is_never_touched(
     assert (after.name, after.password_hash, after.temporary_password_issued_at) == snapshot
     row = await db_session.scalar(select(CompanyMember).where(CompanyMember.id == member.id))
     assert (row.role, row.is_active) == ("cook", True)
-    assert await revoked(db_session, token) is False
+    assert await is_open(db_session, token)
 
 
 async def test_no_contract_function_commits(db_session, company, admin, monkeypatch):

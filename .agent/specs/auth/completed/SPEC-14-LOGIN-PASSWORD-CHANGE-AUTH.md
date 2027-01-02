@@ -8,6 +8,8 @@
 | Bloqueia     | Spec 15, Team 02 |
 | Referência   | [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../../docs/team/claude/MEMORY.md) decisões 5, 16, 17, 19; Spec 05 (login) |
 
+> **Revisão 2 (2027-01-02), sessões apagadas ([Auth 24](./SPEC-24-SESSION-END-AUTH.md)):** o passo 6 da troca **apaga** as sessões antigas (`delete_user_tokens_except(..., None)`), em vez de revogar (caso 38).
+
 > **Revisão 1 (2026-10-01) — implementação:** (1) a nota da §8 entrou na Spec 05 como **Revisão 4** (a R3 ficou com a mudança de testes da Spec 13); (2) o router ganhou o auxiliar `_login_session_response`, usado pelo `/login` e pelo `/change-password`, ao lado do `_session_response` do cadastro (que continua sem `next_step`, §5); (3) no caso 27, o teste recua em 1 minuto a emissão da primeira senha, porque o `tpi` tem resolução de segundos e o teste emite as duas senhas no mesmo segundo.
 
 ## 1. Objetivo

@@ -13,3 +13,5 @@ O `refresh` de um token já revogado, passado o prazo de 30 s, é tratado como r
 
 ## Como aplicar
 Para encerrar sessões de quem continua com acesso (troca de senha, recuperação), **apague** as linhas de `refresh_tokens` (`delete_user_tokens_except`): o token vira "desconhecido" (`SESSION_INVALID`), sem alarme. Teste com o outro aparelho renovando e confira que a sessão mantida segue viva; o teste unitário de `revoked_at` não vê isso.
+
+> **Atualização (2027-01-02, Auth 24):** vale para **todo** encerramento de propósito, não só de quem continua com acesso: quem perde o acesso pode recuperá-lo (reativação, primeiro acesso refeito) e o aparelho antigo volta. Desativar, nova senha provisória, primeiro acesso, reuso detectado e acesso encerrado no `refresh` apagam. `revoked_at` fica só para o token trocado na rotação, o do cookie substituído no login e o do logout. Num teste, “a sessão não foi tocada” precisa conferir que a linha **existe**: `revoked_at IS NULL` também é verdade para uma linha apagada.

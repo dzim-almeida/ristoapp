@@ -243,3 +243,23 @@ def test_settings_reads_empty_reply_to_and_logo_url_as_unset(monkeypatch, value)
 
     assert settings.EMAIL_REPLY_TO is None
     assert settings.EMAIL_LOGO_URL is None
+
+
+def test_settings_caps_a_session_at_90_days_by_default(monkeypatch):
+    """Auth 24 · case 13."""
+    monkeypatch.delenv("SESSION_ABSOLUTE_DAYS", raising=False)
+
+    assert build().SESSION_ABSOLUTE_DAYS == 90
+
+
+@pytest.mark.parametrize("days", [30, 365])
+def test_settings_accepts_the_limits_of_the_session_cap(days):
+    """Auth 24 · case 13."""
+    assert build(SESSION_ABSOLUTE_DAYS=days).SESSION_ABSOLUTE_DAYS == days
+
+
+@pytest.mark.parametrize("days", [29, 366])
+def test_settings_rejects_session_cap_out_of_range(days):
+    """Auth 24 · case 13."""
+    with pytest.raises(ValidationError):
+        build(SESSION_ABSOLUTE_DAYS=days)

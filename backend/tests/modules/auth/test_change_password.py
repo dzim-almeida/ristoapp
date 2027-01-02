@@ -9,7 +9,7 @@ import jwt
 import pytest
 from httpx import ASGITransport, AsyncClient
 from pwdlib import PasswordHash
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from src.core.config import get_settings
@@ -19,11 +19,13 @@ from src.modules.auth import public as auth
 from src.modules.auth.constants import TERMS_VERSION
 from src.modules.auth.database.model import Company, CompanyMember, RefreshToken, User
 from src.modules.auth.security.password import verify_password
+from src.modules.auth.security.tokens import generate_refresh_token, hash_refresh_token
 
 pytestmark = pytest.mark.anyio
 
 LOGIN = "/api/v1/auth/login"
 URL = "/api/v1/auth/change-password"
+REFRESH = "/api/v1/auth/refresh"
 EMAIL = "funcionario@ristoapp.com.br"
 NEW_PASSWORD = "MinhaSenhaNova123!"
 
@@ -361,24 +363,37 @@ async def test_invalid_body_is_a_validation_error(client, pending, overrides):
 # --- sessions, concurrency, headers and logs -------------------------------------------------
 
 
-async def test_old_sessions_are_revoked(client, db_session, pending):
-    """Spec 14 · case 38."""
+async def test_old_sessions_are_deleted_and_never_end_the_new_one(client, db_session, pending):
+    """Spec 14 · case 38; Auth 24 · case 10: deleted, so an old device renewing later is not a theft."""
     company, _, issued = pending
+    old_raw, old_hash = generate_refresh_token()
     old = RefreshToken(
         user_id=issued.member.user_id,
         company_id=company.id,
-        token_hash=uuid.uuid4().hex,
+        token_hash=old_hash,
         expires_at=datetime.now(UTC) + timedelta(days=7),
     )
     db_session.add(old)
     await db_session.flush()
     old_id = old.id
 
-    await change(client, await start_step(client, issued.temporary_password))
+    done = await change(client, await start_step(client, issued.temporary_password))
 
-    tokens = {t.id: t for t in await tokens_of(db_session, issued.member.user_id)}
-    assert tokens[old_id].revoked_at is not None
-    assert [t for t in tokens.values() if t.revoked_at is None] != []
+    new_raw = done.cookies["refresh_token"]
+    tokens = await tokens_of(db_session, issued.member.user_id)
+    assert old_id not in [t.id for t in tokens]
+    assert [t.token_hash for t in tokens] == [hash_refresh_token(new_raw)]
+
+    # Long after the reuse tolerance, had the old one been revoked instead of deleted
+    await db_session.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == issued.member.user_id, RefreshToken.revoked_at.is_not(None))
+        .values(revoked_at=datetime.now(UTC) - timedelta(minutes=5))
+    )
+    for raw, status in ((old_raw, 401), (new_raw, 200)):
+        client.cookies.clear()
+        response = await client.post(REFRESH, headers={"Cookie": f"refresh_token={raw}"})
+        assert response.status_code == status
 
 
 @pytest.fixture

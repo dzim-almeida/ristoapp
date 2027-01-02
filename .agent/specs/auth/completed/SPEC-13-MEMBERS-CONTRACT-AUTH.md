@@ -8,6 +8,8 @@
 | Bloqueia     | Spec 14, Team 01, Team 02, Team 03 |
 | Referência   | [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../../docs/team/claude/MEMORY.md) decisões 1, 2, 3, 9, 12, 13, 15, 16, 29; [preocupações operacionais](../../../docs/team/PREOCUPACOES-OPERACIONAIS.md) §4 |
 
+> **Revisão 2 (2027-01-02), sessões apagadas ([Auth 24](./SPEC-24-SESSION-END-AUTH.md)):** `set_member_active(False)` e `revoke_member_sessions` **apagam** as sessões do usuário naquela empresa; `reset_temporary_password` apaga todas. Onde esta spec diz “revoga”, as linhas de `refresh_tokens` deixam de existir (casos 28 e 31).
+
 > **Revisão 1 (2026-10-01) — implementação:** (1) implementação em `members.py`, com o `public.py` só reexportando (opção recomendada na §3). (2) A `uq_company_members_user_id` tornou impossíveis três testes existentes que esta spec não listava: o caso 10 da Spec 02 (dois vínculos aceitos) foi invertido e virou o caso 05 desta spec; os casos 13 e 14 da Spec 05 (vínculo mais antigo) continuam rodando com a fixture `multi_company`, que remove a constraint dentro da transação do teste; por isso o critério "login continua passando sem mudança" vale com essa ressalva. Decisão do usuário. (3) Funções internas novas no repository: `get_email_company_link`, `get_member`, `list_members`, `count_active_members_by_role`, `lock_active_admins`, `revoke_company_user_tokens` e `delete_user`.
 
 ## 1. Objetivo

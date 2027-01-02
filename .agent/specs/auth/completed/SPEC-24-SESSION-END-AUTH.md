@@ -2,11 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2027-01-02) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Auth 22 (ordem das migrações), Auth 06, Auth 13, Auth 14, Auth 18 |
 | Bloqueia     | Auth 25 (ordem das migrações) |
-| Referência   | [roteiro](./ROADMAP-LOGIN-SECURITY-OWNER.md), correções (b) e (e); [aprendizado](../../docs/auth/learn/2026-12-12-revoked-session-reuse-kills-kept-session.md) |
+| Referência   | [roteiro](../ROADMAP-LOGIN-SECURITY-OWNER.md), correções (b) e (e); [aprendizado](../../../docs/auth/learn/2026-12-12-revoked-session-reuse-kills-kept-session.md) |
+
+> **Revisão 1 (2027-01-02), implementação:** (1) no `refresh`, o teto é conferido **antes** da validade do token: como a validade já é cortada pelo teto, a ordem inversa recusaria sem apagar a linha. Um token já revogado segue o caminho de reuso, como antes. (2) `tokens.session_deadline` devolve a data no fuso UTC do Python: o `expires` do cookie recusa o fuso que vem do banco (`500`). (3) Migração `97bfa26ed333`; `alembic downgrade` não executado. (4) Testes de apoio alterados além da §6: `tests/conftest.py` (fixa `SESSION_ABSOLUTE_DAYS`), `test_security.py` (assinatura nova) e `team/test_member_role_status.py` (“sessão intacta” passa a exigir que a linha exista).
+>
+> **Pendência (corrida anterior a esta spec):** um `refresh` em andamento no momento do encerramento pode deixar um token válido (reuso detectado e `revoke_member_sessions`) ou causar deadlock com a ação do admin (desativar, nova senha provisória). Igual ao código anterior, com `revoked_at`. Correção proposta, não feita: travar a linha do usuário antes da linha do token no `refresh` e em `revoke_member_sessions`.
 
 ## 1. Objetivo
 
@@ -54,10 +58,10 @@ Continuam **revogados**, porque a detecção de roubo depende deles: o token tro
 
 ## 5. Critérios de aceite
 
-- [ ] Cada linha da §3.1 tem um teste em que o aparelho antigo renova **depois** de 30 s e a sessão nova continua viva.
-- [ ] O reuso de um token da rotação continua encerrando todas as sessões e registrando `refresh_token_reuse_detected`.
-- [ ] Uma sessão com "lembrar de mim" renovada todo dia termina no 90º dia.
-- [ ] `uv run alembic check` sem diferença; um só head.
+- [x] Cada linha da §3.1 tem um teste em que o aparelho antigo renova **depois** de 30 s e a sessão nova continua viva.
+- [x] O reuso de um token da rotação continua encerrando todas as sessões e registrando `refresh_token_reuse_detected`.
+- [x] Uma sessão com "lembrar de mim" renovada todo dia termina no 90º dia.
+- [x] `uv run alembic check` sem diferença; um só head.
 
 ## 6. Casos de teste
 
