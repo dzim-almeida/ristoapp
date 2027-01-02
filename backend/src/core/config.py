@@ -169,7 +169,13 @@ class Settings(BaseSettings):
         return self
 
     def _check_app_base_url(self) -> None:
-        url = urlsplit(self.APP_BASE_URL)
+        try:
+            url = urlsplit(self.APP_BASE_URL)
+            url.port  # noqa: B018 - urlsplit only checks the port when it is read
+        except ValueError:
+            raise ValueError("APP_BASE_URL is not a valid URL.") from None
+        if any(char.isspace() for char in self.APP_BASE_URL):
+            raise ValueError("APP_BASE_URL must not have spaces.")
         if url.scheme not in ("http", "https") or not url.hostname:
             raise ValueError("APP_BASE_URL must be an http or https URL with a host.")
         # "?" and "#" are checked in the text: urlsplit reads a bare one as an empty part

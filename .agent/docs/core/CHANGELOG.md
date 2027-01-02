@@ -3,7 +3,7 @@
 ## 2027-01-02 — CORE-06 URL pública do app e botão no e-mail
 **Módulos afetados:** core, infraestrutura (`.env.example`, `docker-compose.yml`)
 ### Adicionado
-- `Settings.APP_BASE_URL` (padrão `http://localhost:5173`, linha vazia vale o padrão, sem espaços nas pontas nem barra no fim): só esquema e host; recusa usuário, senha, caminho, query e fragmento. Em produção exige `https` e recusa `localhost`, `127.0.0.1` e `[::1]`.
+- `Settings.APP_BASE_URL` (padrão `http://localhost:5173`, linha vazia vale o padrão, sem espaços nas pontas nem barra no fim): só esquema e host; recusa usuário, senha, caminho, query, fragmento, porta inválida e espaço no meio. Em produção exige `https` e recusa `localhost`, `127.0.0.1` e `[::1]`.
 - `app_url(path, fragment=...)` em `core/email`: endereço absoluto de uma tela. Segredo só no fragmento (ADR-001 do auth).
 - Bloco `Button(label, url)` no layout: link em botão, o endereço em texto abaixo e, na versão em texto, sozinho numa linha. Só `http` e `https`, e a recusa não repete o endereço, que pode levar um token.
 - Casos 01 a 11 em `tests/core/test_config.py` e `test_email_layout.py`.

@@ -286,6 +286,9 @@ def test_settings_trims_the_app_base_url(value):
         # A bare "?" or "#" parses as empty, but would swallow the path of every link
         "https://x.com?",
         "https://x.com#",
+        "https://x.com:abc",
+        "https://x .com",
+        "https://[abc",
     ],
 )
 def test_settings_rejects_an_app_base_url_that_is_not_an_origin(value):

@@ -6,9 +6,11 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | CORE-03, CORE-04 |
 | Bloqueia     | Auth 32, Auth 33, Team 08 |
-| Referência   | [ADR-001 do auth](../../../docs/auth/adr/ADR-001-ACESSO-POR-LINK-DE-EMAIL.md); [roteiro](../../auth/ROTEIRO-ACESSO-POR-LINK.md) |
+| Referência   | [ADR-001 do auth](../../../docs/auth/adr/ADR-001-EMAIL-LINK-ACCESS.md); [roteiro](../../auth/ROTEIRO-EMAIL-LINK-ACCESS.md) |
 
 > **Revisão 1 (2027-01-02) — implementação:** sem desvios do contrato. Dois detalhes que o texto não fixava: a checagem de esquema do `Button` ignora maiúsculas (um `APP_BASE_URL` com `HTTPS://` é aceito, e o link montado com ele precisa passar), e o `APP_BASE_URL` recusa também `?` e `#` soltos, que o `urlsplit` lê como vazios e que engoliriam o caminho dos links. O `docker-compose.yml` lista as variáveis uma a uma, então ganhou `APP_BASE_URL` (padrão na porta do `FRONTEND_PORT`, como o `CORS_ORIGINS`). Fora da lista (apoio): `specs/auth/README.md` (link e situação da spec).
+>
+> **Revisão 2 (2027-01-02) — revisão da coordenação:** `APP_BASE_URL` recusa também porta inválida e espaço no meio, com o nome da variável na mensagem (antes, `https://x.com:abc` passava e quebraria todos os links). Valor de produção definido pelo dono do produto: ver "Produção" no [roteiro](../../auth/ROTEIRO-EMAIL-LINK-ACCESS.md), com a conferência do rastreamento de cliques do Resend. Os dois são pré-requisitos do deploy.
 
 ## 1. Objetivo
 
@@ -74,7 +76,7 @@ def app_url(path: str, *, fragment: str | None = None) -> str:
 - **D1.** Obrigatória em produção: link para `localhost` num e-mail real é pior do que um deploy que não sobe, e o Render mantém a versão anterior no ar.
 - **D2.** Não derivar de `CORS_ORIGINS`: é uma lista e serve a outro fim.
 - **D3.** Rastreamento de cliques: no Resend é por domínio, e alterar o domínio de produção está fora do escopo. Fica na lista de produção do roteiro.
-- **D4 (assumida).** O valor de produção foi perguntado à coordenação em 2027-01-02. Ele não entra no código nem na spec: é variável do Render.
+- **D4.** O valor de produção não entra no código: é variável do Render, registrada no roteiro como pré-requisito do deploy.
 
 ## 6. Critérios de aceite
 
