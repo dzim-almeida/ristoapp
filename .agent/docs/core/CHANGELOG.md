@@ -1,5 +1,10 @@
 # Core — Histórico de alterações
 
+## 2027-01-02 — Campos `extra` nos logs (Auth 23)
+**Módulos afetados:** core
+### Alterado
+- `ExtraFormatter` nos dois formatos de `src/core/logging.py`: escreve os campos `extra` na linha, antes do traceback, com chaves sensíveis mascaradas ([Auth 23](../../specs/auth/completed/SPEC-23-LOG-EXTRA-AUTH.md)).
+
 ## 2026-12-29 — CORE-05 Rota `/ping`
 **Módulos afetados:** core, regras (`api-contract` §1.1, `backend-architecture`)
 ### Adicionado

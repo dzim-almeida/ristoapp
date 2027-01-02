@@ -58,7 +58,7 @@ Ordem, decisões confirmadas e o que fica fora: [roteiro](./ROADMAP-LOGIN-SECURI
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
 | 22 | [`SPEC-22-OWNER-MARKER-AUTH.md`](./completed/SPEC-22-OWNER-MARKER-AUTH.md) | Backend | Concluída (2027-01-02) | `company_members.is_owner`, backfill e `company.is_owner` nas respostas de sessão |
-| 23 | [`SPEC-23-LOG-EXTRA-AUTH.md`](./SPEC-23-LOG-EXTRA-AUTH.md) | Backend | Backlog | Campos `extra` nos logs, com segredos mascarados |
+| 23 | [`SPEC-23-LOG-EXTRA-AUTH.md`](./completed/SPEC-23-LOG-EXTRA-AUTH.md) | Backend | Concluída (2027-01-02) | Campos `extra` nos logs, com segredos mascarados |
 | 24 | [`SPEC-24-SESSION-END-AUTH.md`](./SPEC-24-SESSION-END-AUTH.md) | Backend | Backlog | Sessões encerradas por exclusão e teto absoluto de 90 dias |
 | 25 | [`SPEC-25-LOGIN-THROTTLE-AUTH.md`](./SPEC-25-LOGIN-THROTTLE-AUTH.md) | Backend | Backlog | `login_throttles`, `423 LOGIN_BLOCKED` e conexão liberada durante o Argon2 |
 | 26 | [`SPEC-26-REAUTH-THROTTLE-AUTH.md`](./SPEC-26-REAUTH-THROTTLE-AUTH.md) | Backend | Backlog | `423 REAUTH_BLOCKED` em toda rota que pede a senha de novo |

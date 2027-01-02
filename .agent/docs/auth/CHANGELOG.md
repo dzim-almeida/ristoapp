@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-12-03: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2027-01-02 — Auth 23: campos `extra` nos logs
+**Módulos afetados:** core (vale para todos os módulos)
+### Corrigido
+- Os campos de `extra={...}` passam a sair na linha do log, em ordem alfabética (`| chave=valor`): `refresh_token_reuse_detected` com usuário, token, aparelho e IP, e `team_member_change_refused` com os ids.
+### Decisões
+- Valor em JSON, cortado em 300 caracteres: quebra de linha e caractere de controle vindos do cliente não criam linha. Chave sensível (`password`, `token`, `code`, `hash`, `email`..., sozinha ou como sufixo) sai como `"[redacted]"`; a regra continua sendo não passar isso no `extra`.
+
 ## 2027-01-02 — Auth 22: marcador de dono no vínculo
 **Módulos afetados:** auth (backend, migração)
 ### Adicionado

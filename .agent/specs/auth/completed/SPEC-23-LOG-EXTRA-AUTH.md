@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2027-01-02) |
 | Camada       | Backend (`core/logging.py`) |
 | Dependências | — |
 | Bloqueia     | Auth 25, Auth 26 (auditoria dos bloqueios) |
-| Referência   | [roteiro](./ROADMAP-LOGIN-SECURITY-OWNER.md), correção (a) |
+| Referência   | [roteiro](../ROADMAP-LOGIN-SECURITY-OWNER.md), correção (a) |
 
 ## 1. Objetivo
 
@@ -38,10 +38,17 @@ Nenhum `logger.*` dos módulos muda.
 
 ## 5. Critérios de aceite
 
-- [ ] `refresh_token_reuse_detected` sai com `user_id`, `token_id` e `client_ip` na linha.
-- [ ] Nenhum valor de chave sensível aparece.
-- [ ] Uma quebra de linha num valor não cria outra linha no log.
+- [x] `refresh_token_reuse_detected` sai com `user_id`, `token_id` e `client_ip` na linha.
+- [x] Nenhum valor de chave sensível aparece.
+- [x] Uma quebra de linha num valor não cria outra linha no log.
 
 ## 6. Casos de teste
 
 `test_logging.py`: **01** campos em ordem, depois da mensagem; **02** sem `extra`, linha igual à de antes; **03** (parametrizado) cada chave sensível e uma com prefixo (`reset_code`) → `[redacted]`; **04** `token_id`, `user_id` e `attempts` passam; **05** `"a\nb"` fica numa linha só; **06** valor de 1000 caracteres é cortado; **07** `uuid.UUID` e `datetime` não quebram; **08** com exceção, os campos vêm antes do traceback; **09** os handlers de `LOGGING_CONFIG` usam o `ExtraFormatter` depois de `setup_logging()`.
+
+## 7. Notas da implementação (2027-01-02)
+
+- **Valor que não serializa** (estrutura circular, chave de dicionário que não é texto, `__str__` que falha): sai como `"[unserializable]"` e o resto da linha é escrito. Sem isso o `logging` perderia a linha inteira.
+- **Dicionário ou lista em `extra`:** a máscara olha só o nome do campo, não o que há dentro. Nenhum `logger.*` passa hoje chave sensível aninhada (o único dicionário é `moved`, em `inventory_item_unit_changed`, com contagens por tipo de registro).
+- **`file_hash`** (`recipes_import_confirmed`) termina em `_hash` e sai mascarado, pela regra da §3.
+- Fora da lista: `backend/src/core/README.md` — a linha do `logging.py` cita o `ExtraFormatter`.

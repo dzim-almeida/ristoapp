@@ -16,7 +16,7 @@ Tudo aqui vale para o backend inteiro e não conhece nenhum módulo de negócio.
 | `email/` | Envio de e-mail sem acoplar ao provedor: `EmailMessage` (com `reply_to`), `EmailSender`, `EmailSendError`, `get_email_sender()` e os motores `console`, `memory` e `resend` (CORE-03); layout único dos e-mails em `layout.py` (`compose_email`, blocos `Paragraph` e `Highlight`, `EmailBrand`), com logo, rodapé e pré-cabeçalho (CORE-04) |
 | `errors.py` | `AppError` e subclasses (`NotFoundError`, `ConflictError`...) e os handlers globais que renderizam o envelope de erro |
 | `health.py` | `GET /health` (confere o banco) e `GET /ping` (sem banco, para o agendador; CORE-05), fora do envelope |
-| `logging.py` | `setup_logging`: configuração de logging, com um logger por módulo |
+| `logging.py` | `setup_logging`: configuração de logging, com um logger por módulo; `ExtraFormatter` escreve os campos `extra` na linha, com chaves sensíveis mascaradas |
 | `schemas.py` | Envelopes genéricos: `SuccessResponse`, `PaginatedResponse`, `ErrorResponse` e `PaginationParams` |
 | `tabular.py` | Leitura limitada de CSV e XLSX compartilhada pelas importações, sem regras de negócio |
 | `validators/` | Normalização e validação de CNPJ, decimal, senha e telefone, e os tipos Pydantic que as aplicam (`types.py`) |
