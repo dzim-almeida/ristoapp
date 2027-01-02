@@ -10,7 +10,7 @@
 
 ## 1. Objetivo
 
-Impedir que um admin altere o dono ou outro admin, e que um admin já removido continue escrevendo na equipe com um token velho.
+Impedir que um admin altere o dono, ou que cadastre, promova ou altere outro admin, e que um admin já removido continue escrevendo na equipe com um token velho.
 
 ## 2. Escopo
 
@@ -32,13 +32,13 @@ Impedir que um admin altere o dono ou outro admin, e que um admin já removido c
 
 | Rota | Erros novos |
 |------|-------------|
-| `POST /members` | `403 FORBIDDEN_ROLE` quando quem chama não é mais admin ativo no banco |
+| `POST /members` | `403 FORBIDDEN_ROLE` quando quem chama não é mais admin ativo no banco; `403 OWNER_ONLY_ACTION` com `role = admin` quando quem chama não é o dono |
 | `PATCH …/role`, `PATCH …/status`, `PATCH …/{member_id}`, `POST …/temporary-password`, `DELETE …/{member_id}` | `403 FORBIDDEN_ROLE`, `403 OWNER_PROTECTED`, `403 OWNER_ONLY_ACTION` |
 
 | Código | Mensagem |
 |--------|----------|
 | `OWNER_PROTECTED` | "Só o próprio dono do restaurante pode alterar a conta dele." |
-| `OWNER_ONLY_ACTION` | "Só o dono do restaurante pode alterar outro administrador." |
+| `OWNER_ONLY_ACTION` | "Só o dono do restaurante pode cadastrar, promover ou alterar administradores." |
 | `FORBIDDEN_ROLE` | "Operação não autorizada para o seu perfil de acesso." (mesmo código e texto do `auth`) |
 
 `TeamMemberOut` ganha `is_owner` (acréscimo).
@@ -52,7 +52,7 @@ Ordem em toda escrita com `{member_id}`:
 3. membro existe na empresa → senão `404`;
 4. não é a própria conta → `403 CANNOT_MODIFY_SELF` (menos em `update_profile`, que segue permitido na própria linha);
 5. alvo é o dono → `403 OWNER_PROTECTED`;
-6. alvo é admin (qualquer situação) e quem chama não é o dono → `403 OWNER_ONLY_ACTION`;
+6. quem chama não é o dono, e o alvo é admin (em qualquer situação) **ou** o cargo pedido no `PATCH …/role` é `admin` → `403 OWNER_ONLY_ACTION`;
 7. regras de `409` de hoje.
 
 ```python
@@ -64,29 +64,30 @@ async def _require_acting_admin(session, ctx) -> auth.MemberInfo:
     return actor
 ```
 
-`get_active_member_by_user` já confere usuário, vínculo e empresa ativos. Ele é chamado **depois** da trava, para ler a linha já confirmada por uma transação concorrente; se a leitura vier do identity map, acrescente `populate_existing` no repository. `create_member` chama `_require_acting_admin` antes do `get_email_status`, sem trava (criar antes ou depois de um rebaixamento concorrente são duas ordens válidas).
+`get_active_member_by_user` já confere usuário, vínculo e empresa ativos. Ele é chamado **depois** da trava, para ler a linha já confirmada por uma transação concorrente; se a leitura vier do identity map, acrescente `populate_existing` no repository. `create_member` chama `_require_acting_admin` e, com `role = admin`, exige `actor.is_owner`, os dois antes do `get_email_status` e do Argon2; sem trava (criar antes ou depois de um rebaixamento concorrente são duas ordens válidas).
 
 `repository.lock_active_admins`: trava todos os vínculos de admin ativos (`with_for_update(of=CompanyMember)`, `ORDER BY id`) e devolve só os ids de quem tem `users.is_active` e `NOT must_change_password`.
 
-Log: cada recusa por `OWNER_PROTECTED` ou `OWNER_ONLY_ACTION` registra `team_member_change_refused` em `warning`, com `company_id`, `member_id`, `actor_id` e `code`. Só ids.
+Log: cada recusa por `OWNER_PROTECTED` ou `OWNER_ONLY_ACTION` registra `team_member_change_refused` em `warning`, com `company_id`, `member_id` (ausente no cadastro), `actor_id` e `error` (o código; `code` seria mascarado pela Auth 23). Só ids.
 
 ## 6. Decisões desta spec
 
 1. `_guard_last_admin` continua como segunda barreira. Com as regras novas ela não é alcançável pela API (o dono é sempre admin ativo, e empresa sem dono não altera admins); o teste dela passa a ser direto na função.
 2. Empresa sem dono: a regra 6 vale para todos os admins dela (ADR-002 §4).
-3. Cadastrar ou promover a admin continua permitido a qualquer admin (ADR-002 §5, item 4).
+3. Só o dono cria admin, por cadastro ou por promoção. **Assumida, pendente de confirmação do dono do produto** (ADR-002 §5, item 1): hoje qualquer admin pode.
 4. A promoção de quem já é admin inativo (reativar) é ação sobre admin: só o dono.
 
 ## 7. Critérios de aceite
 
 - [ ] Nenhuma das cinco rotas altera o dono quando quem chama é outro admin, e nenhuma senha provisória do dono é emitida.
+- [ ] Um admin que não é o dono não consegue criar outro admin por nenhuma rota.
 - [ ] Admin rebaixado, desativado ou com senha provisória pendente não escreve, mesmo com token válido.
 - [ ] Toda recusa deixa o banco igual (papel, status, hash da senha e sessões do alvo).
 - [ ] Membro de outra empresa continua `404`, inclusive se for dono lá.
 
 ## 8. Casos de teste
 
-`test_owner_rules.py`: **01–05** admin comum sobre o dono, uma por rota → `403 OWNER_PROTECTED`, banco igual; **06–10** admin comum sobre outro admin, uma por rota → `403 OWNER_ONLY_ACTION`; **11** admin inativo: reativar por admin comum → `OWNER_ONLY_ACTION`; **12–16** o dono faz as cinco ações sobre outro admin (o `DELETE` num admin pendente) → sucesso; **17** o dono edita o próprio nome → `200`; **18** admin comum edita o próprio nome → `200`; **19** admin comum cuida de cozinheiro e estoquista → sucesso; **20** admin comum promove um estoquista e depois não consegue rebaixá-lo; **21** empresa sem dono: admin sobre admin → `OWNER_ONLY_ACTION`.
+`test_owner_rules.py`: **01–05** admin comum sobre o dono, uma por rota → `403 OWNER_PROTECTED`, banco igual; **06–10** admin comum sobre outro admin, uma por rota → `403 OWNER_ONLY_ACTION`; **11** admin inativo: reativar por admin comum → `OWNER_ONLY_ACTION`; **12–16** o dono faz as cinco ações sobre outro admin (o `DELETE` num admin pendente) → sucesso; **17** o dono edita o próprio nome → `200`; **18** admin comum edita o próprio nome → `200`; **19** admin comum cuida de cozinheiro e estoquista → sucesso; **20** admin comum promove um estoquista a admin → `OWNER_ONLY_ACTION`, cargo igual; **21** empresa sem dono: admin sobre admin, promoção e cadastro de admin → `OWNER_ONLY_ACTION`; **33** admin comum cadastra com `role = admin` → `OWNER_ONLY_ACTION`, nenhum usuário criado, a mesma resposta com e-mail livre ou já em uso e sem gastar Argon2; **34** o dono cadastra e promove a admin → sucesso, e o novo admin nasce com `is_owner = false`; **35** admin comum cadastra cozinheiro e estoquista → `201`.
 `test_acting_admin.py`: **22** token de admin com vínculo rebaixado, **23** desativado, **24** conta desativada, **25** senha provisória pendente, **26** empresa desativada → `403 FORBIDDEN_ROLE` nas seis escritas, banco igual; **27** dono de outra empresa como alvo → `404`.
 `test_last_admin_concurrency.py` (sessões reais): **28** o dono rebaixa B enquanto B altera um cozinheiro: a escrita de B, que espera a trava, recebe `FORBIDDEN_ROLE`. Substitui os casos 43 a 45 da Team 03, que passam a ser impossíveis; o caso 46 fica.
 `test_member_role_status.py`: **29** `_guard_last_admin` recusa com um só admin e libera quando o alvo é pendente. `test_members_contract.py`: **30** `lock_active_admins` não devolve admin pendente nem conta desativada.
