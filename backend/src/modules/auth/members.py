@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.schemas import PaginationParams
+from src.modules.auth import throttle
 from src.modules.auth.database import repository
 from src.modules.auth.database.model import CompanyMember, CompanyRole, User
 from src.modules.auth.security.password import (
@@ -231,6 +232,7 @@ async def reset_temporary_password(
     await session.flush()
     # Everywhere, not only in this company: the old credential must stop working (D6)
     await repository.delete_user_tokens_except(session, user.id, None)
+    await throttle.clear_account(session, user_id=user.id, email=user.email)
     return IssuedTemporaryPassword(member=_to_info(member, user), temporary_password=temporary_password)
 
 

@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.errors import AppError
+from src.modules.auth import throttle
 from src.modules.auth.constants import (
     CHALLENGE_TOKEN_TTL_MINUTES,
     PASSWORD_RESET_CODE_TTL_MINUTES,
@@ -32,6 +33,7 @@ from src.modules.auth.errors import (
     email_already_registered,
     invalid_credentials,
     invalid_current_password,
+    login_blocked,
     no_active_company,
     password_reused,
     password_same_as_current,
@@ -56,6 +58,7 @@ from src.modules.auth.schema import (
     PasswordResetVerifyRequest,
     RegisterRequest,
 )
+from src.modules.auth.security import throttle_keys
 from src.modules.auth.security.password import (
     hash_password,
     verify_dummy_password,
@@ -209,21 +212,54 @@ async def login(
     data: LoginRequest,
     device_info: str | None,
     previous_refresh_token: str | None,
+    client_ip: str | None,
 ) -> IssuedSession | LoginChallengeResponse:
     user = await repository.get_user_by_email(session, data.email)
+    # Nothing was written: the connection goes back to the pool before the counter and Argon2
+    await session.commit()
 
-    # 1. Unknown e-mail: spend the time of a real verification, so response
-    #    time does not reveal which e-mails are registered.
+    # 1. The attempt is counted before the password is checked (Auth 25). The same steps for an
+    #    unknown e-mail, up to the block.
+    subject_hash = throttle_keys.email_subject(data.email)
+    reservation = await throttle.reserve(
+        throttle.LOGIN, key_hash=throttle_keys.login_key(data.email), subject_hash=subject_hash
+    )
+    attempt = {
+        "user_id": str(user.id) if user else None,
+        "account": subject_hash[:12],  # tells one account from another without the e-mail
+        "attempts": reservation.attempts,
+        "client_ip": client_ip,
+    }
+    if not reservation.allowed:
+        logger.warning("login_blocked", extra=attempt)
+        raise login_blocked(reservation.locked_until)
+
+    # 2. Unknown e-mail: spend the time of a real verification, so response time does not
+    #    reveal which e-mails are registered. Wrong password: same response.
     if user is None:
         await verify_dummy_password(data.password)
-        raise invalid_credentials()
-
-    # 2. Wrong password: same response as step 1.
-    ok, new_hash = await verify_password(data.password, user.password_hash)
+        ok, new_hash = False, None
+    else:
+        ok, new_hash = await verify_password(data.password, user.password_hash)
     if not ok:
+        logger.info("login_failed", extra=attempt)
+        if reservation.locked_until:  # this attempt started a block
+            raise login_blocked(reservation.locked_until)
         raise invalid_credentials()
 
-    # 3. Account state is revealed only after the right password.
+    # 3. Right password: the count starts over, and old counters leave the table.
+    await throttle.release(reservation)
+    await throttle.purge_stale()
+    user, new_hash = await _lock_checked_user(
+        session,
+        user_id=user.id,
+        password=data.password,
+        checked_hash=user.password_hash,
+        new_hash=new_hash,
+    )
+
+    # 4. Account state is revealed only after the right password. It is read after the lock: a
+    #    deactivation either is already visible here or waits and ends this session.
     if not user.is_active:
         raise account_disabled()
 
@@ -255,7 +291,6 @@ async def login(
         user.password_hash = new_hash
 
     # 5. Session maintenance: the browser's previous session is replaced.
-    await repository.lock_user(session, user.id)  # before any token write
     if previous_refresh_token:
         await repository.revoke_refresh_token_by_hash(
             session, hash_refresh_token(previous_refresh_token)
@@ -274,6 +309,33 @@ async def login(
     )
     await session.commit()
     return issued
+
+
+async def _lock_checked_user(
+    session: AsyncSession,
+    *,
+    user_id: uuid.UUID,
+    password: str,
+    checked_hash: str,
+    new_hash: str | None,
+) -> tuple[User, str | None]:
+    """The user, locked, with the password that was just checked still in force (Auth 25).
+
+    Argon2 ran with no lock, so a password changed meanwhile must not open a session. A different
+    hash is also what a rehash by another login of the same user leaves (new Argon2 parameters):
+    only a new check tells the two apart, again with no lock nor connection held.
+    """
+    user = await repository.get_user_for_login(session, user_id)
+    if user is not None and user.password_hash != checked_hash:
+        checked_hash = user.password_hash
+        await session.commit()
+        ok, new_hash = await verify_password(password, checked_hash)
+        if not ok:
+            raise invalid_credentials()
+        user = await repository.get_user_for_login(session, user_id)
+    if user is None or user.password_hash != checked_hash:
+        raise invalid_credentials()
+    return user, new_hash
 
 
 async def change_password(
@@ -323,6 +385,7 @@ async def change_password(
     user.temporary_password_expires_at = None
     user.terms_accepted_at = now
     user.terms_version = TERMS_VERSION
+    await throttle.clear_account(session, user_id=user.id, email=user.email)
 
     # 6. Old sessions out, new session in.
     await repository.delete_user_tokens_except(session, user.id, None)
@@ -382,6 +445,7 @@ async def change_own_password(
     await repository.revoke_open_reset_codes(session, user.id)  # L6 (Auth 19)
     keep = hash_refresh_token(raw_refresh_token) if raw_refresh_token else None
     await repository.delete_user_tokens_except(session, user.id, keep)
+    await throttle.clear_account(session, user_id=user.id, email=user.email)
 
     await session.commit()
     logger.info("password_changed", extra={"user_id": str(user.id)})
@@ -519,6 +583,7 @@ async def confirm_password_reset(
     await repository.revoke_open_reset_codes(session, user.id)
     # Deleted, not revoked: see delete_user_tokens_except
     await repository.delete_user_tokens_except(session, user.id, None)
+    await throttle.clear_account(session, user_id=user.id, email=user.email)
     await session.commit()
     logger.info("password_reset_completed", extra={"user_id": str(user.id)})
     return PasswordResetCompleted(user_id=user.id, name=user.name, email=user.email, changed_at=now)

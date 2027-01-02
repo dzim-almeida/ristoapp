@@ -1,8 +1,12 @@
 # Error codes of the auth module. Codes are stable (the frontend relies on
 # them); messages are shown to the end user, hence PT-BR.
+from datetime import UTC, datetime
+from math import ceil
+
 from fastapi import status
 
 from src.core.errors import AppError, ConflictError, ForbiddenError, UnauthorizedError
+from src.core.schemas import ErrorDetail
 
 
 def email_already_registered() -> AppError:
@@ -24,6 +28,19 @@ def cnpj_already_registered() -> AppError:
 def invalid_credentials() -> AppError:
     # field stays null on purpose: pointing at e-mail or password would reveal which one is wrong
     return UnauthorizedError(code="INVALID_CREDENTIALS", message="E-mail ou senha incorretos.")
+
+
+def login_blocked(locked_until: datetime) -> AppError:
+    # Same body for an existing and an unknown e-mail: nothing here depends on the account
+    until = locked_until.astimezone(UTC)  # read from the database, it may have another offset
+    minutes = max(1, ceil((until - datetime.now(UTC)).total_seconds() / 60))
+    unit = "minuto" if minutes == 1 else "minutos"
+    return AppError(
+        status_code=status.HTTP_423_LOCKED,
+        code="LOGIN_BLOCKED",
+        message=f"Muitas tentativas com senha incorreta. Tente de novo em {minutes} {unit}.",
+        details=[ErrorDetail(field="locked_until", message=until.isoformat())],
+    )
 
 
 def account_disabled() -> AppError:

@@ -13,7 +13,7 @@ Faixas reservadas: Auth 22 a 30 e Team 06 e 07 são deste lote (a Auth 30 ficou 
 | 3 | [Team 07](../team/completed/SPEC-07-FRONT-OWNER-TEAM.md) — tela de equipe | Frontend | — | 2 |
 | 4 | [Auth 23](./completed/SPEC-23-LOG-EXTRA-AUTH.md) — campos nos logs | Backend | — | — |
 | 5 | [Auth 24](./completed/SPEC-24-SESSION-END-AUTH.md) — fim das sessões | Backend | sim | 1 |
-| 6 | [Auth 25](./SPEC-25-LOGIN-THROTTLE-AUTH.md) — limite no login | Backend | sim | 4, 5 |
+| 6 | [Auth 25](./completed/SPEC-25-LOGIN-THROTTLE-AUTH.md) — limite no login | Backend | sim | 4, 5 |
 | 7 | [Auth 26](./SPEC-26-REAUTH-THROTTLE-AUTH.md) — limite na reautenticação | Backend | — | 6 |
 | 8 | [Auth 27](./SPEC-27-TRUSTED-DEVICE-AUTH.md) — aparelho confiável | Backend | — | 7 |
 | 9 | [Auth 28](./SPEC-28-PASSWORD-RESET-LIMITS-AUTH.md) — limites da recuperação | Backend | — | 6 |

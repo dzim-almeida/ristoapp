@@ -2,11 +2,22 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2027-01-02) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Auth 05, Auth 23 (campos no log), Auth 24 (ordem das migrações) |
 | Bloqueia     | Auth 26, Auth 27, Auth 28, Auth 29 |
-| Referência   | [roteiro](./ROADMAP-LOGIN-SECURITY-OWNER.md), melhoria 1 e correção (c); `api-contract.md` §5.3 (`423`) |
+| Referência   | [roteiro](../ROADMAP-LOGIN-SECURITY-OWNER.md), melhoria 1 e correção (c); `api-contract.md` §5.3 (`423`) |
+
+> **Revisão 1 (2027-01-02), da implementação:**
+> - **§5.4, passo 5** (aprovado pela coordenadora do lote): hash diferente do conferido também é o que o rehash de outro login do mesmo usuário deixa (parâmetros novos do Argon2), e o texto literal responderia `401` à senha certa. Nesse caso o login confere **uma** vez a senha contra o hash atual:
+>   1. sem laço: se na segunda trava o hash mudou outra vez, `401 INVALID_CREDENTIALS`;
+>   2. sem novo `reserve` (é a senha do mesmo pedido, não um palpite novo), com a trava e a conexão soltas durante o Argon2;
+>   3. depois da segunda trava, `is_active`, `must_change_password`, validade da senha provisória e vínculo vêm do usuário relido;
+>   4. o hash novo gravado é o da conferência que valeu: se outro login já fez o rehash, nada é regravado.
+>
+>   Senha de fato trocada → a segunda conferência falha → `401`. Custa um Argon2 a mais, só nessa corrida.
+> - **§5.2:** `lock_level` para no último degrau, para o `SmallInteger` não estourar num ataque longo. O bloqueio não muda. `purge_stale` roda logo depois da senha aceita, antes da trava, sem sessão criada pela metade se ele falhar.
+> - **Fora da lista da §3:** `router.py` (passa o `client_ip`, pedido pela §5.4).
 
 ## 1. Objetivo
 
@@ -106,7 +117,7 @@ class Reservation:
 5. certa → `release`; trava e relê o usuário com `SELECT ... FOR NO KEY UPDATE` (`with_for_update(key_share=True)`, `populate_existing`), no lugar do `lock_user` que o login ganhou na Auth 24; se ele sumiu ou o `password_hash` mudou durante a conferência → `invalid_credentials`. Sem isso, uma troca de senha no meio do login deixaria nascer uma sessão com a senha antiga;
 6. lê o vínculo e a empresa **depois** da trava, com dado fresco (`populate_existing`), e segue como hoje (conta desativada, sem empresa, etapa da senha provisória, sessão). Fecha a pendência da Auth 24: um login em andamento durante uma desativação já tinha lido o vínculo e abria uma sessão que voltava a valer na reativação. Quem chega depois da desativação é recusado; quem chegou antes tem a sessão apagada por ela.
 
-`FOR NO KEY UPDATE` e não `FOR UPDATE`: o `refresh` segura a linha do token e insere outra com FK para `users` (`KEY SHARE`), e as duas ordens dariam deadlock. A ordem é sempre `users` antes de `refresh_tokens` ([aprendizado](../../docs/auth/learn/2027-01-02-session-lock-order-users-before-refresh-tokens.md)).
+`FOR NO KEY UPDATE` e não `FOR UPDATE`: o `refresh` segura a linha do token e insere outra com FK para `users` (`KEY SHARE`), e as duas ordens dariam deadlock. A ordem é sempre `users` antes de `refresh_tokens` ([aprendizado](../../../docs/auth/learn/2027-01-02-session-lock-order-users-before-refresh-tokens.md)).
 
 Logs (`info` no erro, `warning` no bloqueio): `user_id` ou nulo, `account` (12 primeiros caracteres do `subject_hash`), `attempts`, `client_ip`. Nunca senha nem e-mail. `login` recebe `client_ip` do router.
 
@@ -127,12 +138,12 @@ Logs (`info` no erro, `warning` no bloqueio): `user_id` ou nulo, `account` (12 p
 
 ## 7. Critérios de aceite
 
-- [ ] E-mail existente e inexistente recebem as mesmas respostas, na mesma ordem, do 1º ao 11º erro.
-- [ ] Bloqueado, nenhuma função de Argon2 é chamada.
-- [ ] 30 tentativas simultâneas conferem no máximo 10 senhas.
-- [ ] Nenhuma conexão do pool fica presa durante o Argon2 do login.
-- [ ] O contador sobrevive ao erro da requisição.
-- [ ] Nenhum log tem senha nem e-mail. `uv run alembic check` sem diferença; um só head.
+- [x] E-mail existente e inexistente recebem as mesmas respostas, na mesma ordem, do 1º ao 11º erro.
+- [x] Bloqueado, nenhuma função de Argon2 é chamada.
+- [x] 30 tentativas simultâneas conferem no máximo 10 senhas.
+- [x] Nenhuma conexão do pool fica presa durante o Argon2 do login.
+- [x] O contador sobrevive ao erro da requisição.
+- [x] Nenhum log tem senha nem e-mail. `uv run alembic check` sem diferença; um só head.
 
 ## 8. Casos de teste
 

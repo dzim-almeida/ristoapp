@@ -1,3 +1,4 @@
+from datetime import timedelta
 from enum import StrEnum
 
 # Version of the Terms of Use and Privacy Policy in force. Change it whenever
@@ -27,6 +28,14 @@ PASSWORD_RESET_CODE_LENGTH = 6
 PASSWORD_RESET_CODE_TTL_MINUTES = 15
 PASSWORD_RESET_MAX_FAILED_ATTEMPTS = 5  # mirrored by ck_password_reset_codes_failed_attempts_range
 PASSWORD_RESET_MAX_CODES_PER_HOUR = 3
+
+# Attempt limit of the login (Auth 25). A bucket allows LOGIN_MAX_ATTEMPTS inside LOGIN_WINDOW;
+# the one that reaches the limit starts a block, longer each time.
+LOGIN_MAX_ATTEMPTS = 10
+LOGIN_WINDOW = timedelta(minutes=15)
+LOCK_DURATIONS = tuple(timedelta(minutes=minutes) for minutes in (1, 5, 15, 60))  # the last repeats
+LOCK_LEVEL_RESET = timedelta(hours=24)  # without an attempt: back to the first duration
+THROTTLE_PURGE_BATCH = 100  # old buckets removed after each accepted password
 
 
 class LoginStep(StrEnum):

@@ -2,12 +2,14 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import Select, and_, delete, exists, func, or_, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.database.model import (
     Company,
     CompanyMember,
     CompanyRole,
+    LoginThrottle,
     PasswordResetCode,
     RefreshToken,
     User,
@@ -59,6 +61,15 @@ async def get_user_for_update(session: AsyncSession, user_id: uuid.UUID) -> User
     return await session.scalar(stmt.execution_options(populate_existing=True))
 
 
+async def get_user_for_login(session: AsyncSession, user_id: uuid.UUID) -> User | None:
+    """Lock the user at the end of the password check (the login version of lock_user).
+
+    populate_existing: the copy read before Argon2 may be stale.
+    """
+    stmt = select(User).where(User.id == user_id).with_for_update(key_share=True)
+    return await session.scalar(stmt.execution_options(populate_existing=True))
+
+
 async def get_first_active_membership(
     session: AsyncSession, user_id: uuid.UUID
 ) -> tuple[CompanyMember, Company] | None:
@@ -77,7 +88,8 @@ async def get_first_active_membership(
         .order_by(CompanyMember.joined_at, CompanyMember.id)
         .limit(1)
     )
-    row = (await session.execute(stmt)).first()
+    # populate_existing: the link is read again under the user lock (Auth 25)
+    row = (await session.execute(stmt.execution_options(populate_existing=True))).first()
     return (row[0], row[1]) if row else None
 
 
@@ -388,3 +400,56 @@ async def get_open_reset_code_for_update(session: AsyncSession, user_id: uuid.UU
 async def get_reset_code_for_update(session: AsyncSession, reset_id: uuid.UUID) -> PasswordResetCode | None:
     stmt = select(PasswordResetCode).where(PasswordResetCode.id == reset_id).with_for_update()
     return await session.scalar(stmt.execution_options(populate_existing=True))
+
+
+# --- attempt limit (Auth 25) -------------------------------------------------------------------
+# A throttle row is always the last lock a transaction takes, so no one waits in a circle.
+
+
+async def upsert_login_throttle(
+    session: AsyncSession, *, scope: str, key_hash: str, subject_hash: str, now: datetime
+) -> LoginThrottle:
+    """Creates or locks the bucket in one statement; the row stays locked until the commit."""
+    stmt = (
+        insert(LoginThrottle)
+        .values(
+            scope=scope,
+            key_hash=key_hash,
+            subject_hash=subject_hash,
+            window_started_at=now,
+            last_attempt_at=now,
+        )
+        .on_conflict_do_update(
+            index_elements=[LoginThrottle.key_hash], set_={"updated_at": func.now()}
+        )
+        .returning(LoginThrottle)
+    )
+    return (await session.scalars(stmt.execution_options(populate_existing=True))).one()
+
+
+async def delete_login_throttle(session: AsyncSession, key_hash: str) -> None:
+    await session.execute(delete(LoginThrottle).where(LoginThrottle.key_hash == key_hash))
+
+
+async def delete_login_throttles_of(session: AsyncSession, subject_hashes: list[str]) -> None:
+    await session.execute(
+        delete(LoginThrottle).where(LoginThrottle.subject_hash.in_(subject_hashes))
+    )
+
+
+async def delete_stale_login_throttles(
+    session: AsyncSession, *, idle_since: datetime, now: datetime, limit: int
+) -> None:
+    """Rows in use by another transaction are left for the next time (SKIP LOCKED)."""
+    stale = (
+        select(LoginThrottle.id)
+        .where(
+            LoginThrottle.last_attempt_at < idle_since,
+            or_(LoginThrottle.locked_until.is_(None), LoginThrottle.locked_until <= now),
+        )
+        .limit(limit)
+        .with_for_update(skip_locked=True)
+    )
+    ids = list(await session.scalars(stale))
+    if ids:
+        await session.execute(delete(LoginThrottle).where(LoginThrottle.id.in_(ids)))

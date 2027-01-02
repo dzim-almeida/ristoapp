@@ -93,7 +93,11 @@ async def login(
     session: AsyncSession = Depends(get_db),
 ) -> SuccessResponse[LoginResponse]:
     result = await service.login(
-        session, data, get_device_info(request), read_refresh_cookie(request)
+        session,
+        data,
+        get_device_info(request),
+        read_refresh_cookie(request),
+        get_client_ip(request),
     )
     if isinstance(result, IssuedSession):
         return _login_session_response(response, result)

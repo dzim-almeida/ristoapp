@@ -17,7 +17,12 @@ from alembic import command
 from alembic.config import Config
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.engine import make_url
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 
 if TYPE_CHECKING:
     from src.core.email import EmailMessage
@@ -132,10 +137,16 @@ def test_database_url() -> Iterator[str]:
 
 @pytest.fixture(scope="session")
 async def db_engine(test_database_url: str) -> AsyncIterator[AsyncEngine]:
+    from src.modules.auth import throttle
+
     engine = create_async_engine(
         test_database_url, connect_args={"prepare_threshold": None, "connect_timeout": 10}
     )
+    # The attempt counter opens sessions of its own (Auth 25): never on the app's factory
+    app_factory = throttle._session_factory
+    throttle._session_factory = async_sessionmaker(engine, expire_on_commit=False)
     yield engine
+    throttle._session_factory = app_factory
     await engine.dispose()
 
 
@@ -146,14 +157,19 @@ async def db_session(db_engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
     Commits made by the code under test only release a savepoint, so nothing
     persists between tests.
     """
+    from src.modules.auth import throttle
+
     async with db_engine.connect() as conn:
         transaction = await conn.begin()
-        session = AsyncSession(
-            bind=conn, join_transaction_mode="create_savepoint", expire_on_commit=False
-        )
+        join = {"bind": conn, "join_transaction_mode": "create_savepoint", "expire_on_commit": False}
+        session = AsyncSession(**join)
+        # Same connection for the attempt counter (Auth 25): its commits are rolled back too
+        committed_factory = throttle._session_factory
+        throttle._session_factory = async_sessionmaker(**join)
         try:
             yield session
         finally:
+            throttle._session_factory = committed_factory
             await session.close()
             await transaction.rollback()
 

@@ -1,10 +1,10 @@
 # `backend/src/modules/auth/` — Autenticação, sessão e papéis
 
-> Login, cadastro, sessão com refresh e o `SecurityContext` que isola cada empresa.
+> Login com limite de tentativas, cadastro, sessão com refresh e o `SecurityContext` que isola cada empresa.
 
 ## Propósito
 
-Dono das tabelas de usuário, empresa, vínculo e refresh token. Entrega aos outros módulos o `SecurityContext` (usuário, `company_id` e papel), a regra `require_roles` e as funções de membros que o `team` usa. Cada usuário pertence a uma única empresa (ADR-001 do `team`).
+Dono das tabelas de usuário, empresa, vínculo, refresh token, código de recuperação e contador de tentativas. Entrega aos outros módulos o `SecurityContext` (usuário, `company_id` e papel), a regra `require_roles` e as funções de membros que o `team` usa. Cada usuário pertence a uma única empresa (ADR-001 do `team`).
 
 ## Arquivos
 
@@ -18,10 +18,11 @@ Dono das tabelas de usuário, empresa, vínculo e refresh token. Entrega aos out
 | `credentials.py` | `verify_user_password`: confere a senha de quem está logado, para ações que pedem a senha de novo |
 | `emails.py` | E-mails do módulo (aviso de senha alterada e código de recuperação) e o envio em background que só registra a falha no log |
 | `members.py` | Funções de membros do contrato público, usadas pelo `team` |
+| `throttle.py` | Limite de tentativas do login: conta antes da senha, em sessão própria; zera na senha certa e na senha nova |
 | `constants.py` | `LoginStep`: etapas do login |
 | `errors.py` | Fábricas dos erros do módulo (`invalid_credentials`, `session_invalid`...) |
-| `security/` | `password.py` (Argon2id), `tokens.py` (tokens de acesso, de refresh e de etapa), `reset_codes.py` (código de recuperação em HMAC) e `cookies.py` (cookie de refresh) |
-| `database/` | Models `User`, `Company`, `CompanyMember`, `RefreshToken`, `PasswordResetCode` e o repository |
+| `security/` | `password.py` (Argon2id), `tokens.py` (tokens de acesso, de refresh e de etapa), `reset_codes.py` (código de recuperação em HMAC), `throttle_keys.py` (chaves HMAC do contador) e `cookies.py` (cookie de refresh) |
+| `database/` | Models `User`, `Company`, `CompanyMember`, `RefreshToken`, `PasswordResetCode`, `LoginThrottle` e o repository |
 
 ## Dependências
 

@@ -2,6 +2,21 @@
 
 > Entradas anteriores a 2026-12-03: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2027-01-02 — Auth 25: limite de tentativas no login
+**Módulos afetados:** auth (backend, migração)
+### Adicionado
+- `POST /auth/login` responde `423 LOGIN_BLOCKED`, com `locked_until` em `details`: a 10ª senha errada em 15 min bloqueia o e-mail por 1, 5, 15 e 60 min (o último se repete; 24 h sem tentativa volta ao primeiro). Mesmas respostas, consultas e Argon2 para e-mail existente e inexistente; bloqueado, a senha não é conferida. Senha certa ou senha nova (primeiro acesso, troca própria, recuperação, nova senha provisória) zera.
+- Tabela `login_throttles` (só HMACs, sem `company_id`), migração `83eba6c1fd4e`. Linhas paradas há mais de 24 h saem a cada senha aceita, até 100 por vez.
+- Logs `login_failed` e `login_blocked`, sem e-mail nem senha.
+### Corrigido
+- O login não segura conexão do banco durante o Argon2, e uma senha trocada durante a conferência não abre sessão.
+- Um login em andamento durante uma desativação não abre mais sessão (pendência da Auth 24): o vínculo é lido depois da trava do usuário.
+### Decisões
+- Hash diferente depois do Argon2 é conferido de novo, sem trava: o rehash feito por outro login do mesmo usuário não vira `401` (Revisão 1 da Auth 25).
+### Pendente
+- `alembic downgrade` não executado. A tela de bloqueio é a Auth 29; até lá o login mostra a mensagem do servidor.
+- Quem sabe o e-mail consegue bloquear a conta por alguns minutos: o aparelho confiável é a Auth 27.
+
 ## 2027-01-02 — Auth 24: sessões apagadas e teto de 90 dias
 **Módulos afetados:** auth (backend, migração), team (comportamento e testes)
 ### Adicionado

@@ -81,7 +81,7 @@ Se esta regra e uma spec divergirem, a spec ativa vence. Nesse caso, pare e perg
 | `403` | Autenticado, mas sem permissão para a ação (papel, regra de acesso) | `FORBIDDEN`, `CANNOT_MODIFY_SELF` |
 | `404` | Recurso não existe **ou é de outra empresa** (nunca `403` nesse caso: não revela que existe) | `MEMBER_NOT_FOUND` |
 | `409` | Conflito com o estado atual: duplicidade, regra de estado | `MEMBER_ALREADY_EXISTS`, `LAST_ADMIN_CANNOT_BE_REMOVED` |
-| `423` | Bloqueio temporário por excesso de tentativas. `details` traz `{ "field": "locked_until", "message": "<ISO 8601>" }` | `PAIRING_BLOCKED`, `OPERATOR_BLOCKED`, `DEVICE_BLOCKED` (Modo Operacional) |
+| `423` | Bloqueio temporário por excesso de tentativas. `details` traz `{ "field": "locked_until", "message": "<ISO 8601>" }` | `LOGIN_BLOCKED` (login, Auth 25), `PAIRING_BLOCKED`, `OPERATOR_BLOCKED`, `DEVICE_BLOCKED` (Modo Operacional) |
 | `422` | Entrada inválida. O FastAPI gera `VALIDATION_ERROR` sozinho. Regra de negócio ligada a **um campo** também usa `422`, com código próprio e `field` | `VALIDATION_ERROR`, `PASSWORD_REUSED` |
 | `500` | Falha inesperada. Nunca lançado de propósito | `INTERNAL_ERROR` |
 
