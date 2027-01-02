@@ -90,19 +90,25 @@ async def test_admin_cannot_touch_the_owner(
         pytest.param("/status", {"is_active": False}, id="deactivate"),
     ],
 )
-async def test_removing_the_owner_never_reaches_the_database_check(
-    client, db_session, admin_a, as_admin, as_admin_b, suffix, json
+@pytest.mark.parametrize(
+    ("caller", "code"),
+    [
+        pytest.param("admin", "OWNER_PROTECTED", id="by-another-admin"),
+        pytest.param("owner", "CANNOT_MODIFY_SELF", id="by-the-owner"),
+    ],
+)
+async def test_owner_is_never_demoted_nor_deactivated(
+    client, db_session, admin_a, as_admin, as_admin_b, caller, code, suffix, json
 ):
-    """Team 06 · case 36: a 403 from the rules, never a 500 from the constraint (Auth 22)."""
+    """Team 06 · case 36: a clean 403, never the 500 of the owner_is_active_admin constraint."""
     owner, link = admin_a
     before = await snapshot(db_session, owner.id)
+    headers = as_admin if caller == "owner" else as_admin_b
 
-    by_admin = await call(client, as_admin_b, "PATCH", link.id, suffix, json)
-    by_owner = await call(client, as_admin, "PATCH", link.id, suffix, json)
+    response = await call(client, headers, "PATCH", link.id, suffix, json)
 
-    assert_refused(by_admin, "OWNER_PROTECTED", OWNER_PROTECTED)
-    assert by_owner.status_code == 403
-    assert error(by_owner)["code"] == "CANNOT_MODIFY_SELF"
+    assert response.status_code == 403
+    assert error(response)["code"] == code
     assert await snapshot(db_session, owner.id) == before
 
 
