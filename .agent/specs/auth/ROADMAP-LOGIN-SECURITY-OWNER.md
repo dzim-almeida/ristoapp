@@ -52,6 +52,8 @@ _Confirmação informada pela coordenação geral em 2027-01-02. Vale para as se
 - **Sessões encerradas antes do deploy** seguem só revogadas até vencer (no máximo 30 dias), e um aparelho antigo delas ainda pode ser lido como roubo.
 - **Eventos `info`** de `recipes`, `sales`, `purchasing`, `production`, `stock_count` e `operational` não chegam a nenhum log: esses módulos não têm logger configurado. Anterior ao lote.
 
+- **Contador do PIN no mesmo pool do pedido** (`operational/dependencies.py`): abre a segunda conexão no pool principal, com o mesmo risco de parar a API medido na Auth 26 (§4.1). A correção é trocar a fábrica por `SideSessionLocal`. Anterior ao lote, de outro módulo: pendência do `operational`.
+
 ## 5. Verificação final
 
 Uma vez, depois da última mudança de código: suíte completa do backend (`TEST_DB=local`), `npm run test`, `npm run lint`, `npx vue-tsc --noEmit -p tsconfig.app.json`, um head no Alembic e `check_harness.py`. `alembic downgrade` não é executado sem autorização. Nenhum critério pede navegador.
