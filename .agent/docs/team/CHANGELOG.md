@@ -10,7 +10,8 @@
 - `is_owner` nos membros da API (`TeamMemberOut`) e o log `team_member_change_refused` (só ids).
 ### Pendente
 - A tela ainda oferece as ações que a API recusa (Team 07).
-- Empresa sem dono: ninguém cadastra, promove nem altera admin até o [runbook](./RUNBOOK-DONO.md).
+- **Integração:** a Auth 22 e a Team 06 só podem ir juntas para um merge ou deploy.
+- Empresa sem dono: ninguém cadastra, promove nem altera admin até o [runbook](./RUNBOOK-OWNER.md).
 
 ## 2026-12-25 — Nova senha provisória não reabre a exclusão (correção)
 **Módulos afetados:** team, auth (backend)

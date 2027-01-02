@@ -1,6 +1,6 @@
 # Roteiro — segurança do login e proteção do dono (Lote 1)
 
-_Criado em 2027-01-02. Branch: `feat/auth-seguranca-login-dono`, a partir de `develop`. Um commit por spec; sem PR nesta série (decisão da coordenação geral)._
+_Criado em 2027-01-02. Branch: `feat/auth-security-login-owner` (até a Team 06, `feat/auth-seguranca-login-dono`), a partir de `develop`. Um commit por spec; sem PR nesta série (decisão da coordenação geral)._
 
 Faixas reservadas: Auth 22 a 30 e Team 06 e 07 são deste lote (a Auth 30 ficou livre). O Lote 2 usa CORE-06, Auth 31 a 36 e Team 08 e 09.
 
@@ -19,15 +19,21 @@ Faixas reservadas: Auth 22 a 30 e Team 06 e 07 são deste lote (a Auth 30 ficou 
 | 9 | [Auth 28](./SPEC-28-PASSWORD-RESET-LIMITS-AUTH.md) — limites da recuperação | Backend | — | 6 |
 | 10 | [Auth 29](./SPEC-29-FRONT-BLOCKED-AUTH.md) — telas de bloqueio | Frontend | — | 7 |
 
+**Integração:** a Auth 22 e a Team 06 só entram juntas num merge ou deploy. Sem a Team 06, rebaixar ou desativar o dono esbarra no CHECK do banco e responde `500`.
+
+**Nomes:** identificadores, arquivos de código, testes, logs, migrações, branch e commits em inglês; docs e texto da tela em PT-BR (`AGENT.md` §7). Arquivos de spec e ADR com slug em inglês.
+
 Uma sessão por spec, uma por vez; a coordenadora revisa cada entrega antes da próxima.
 
 ## 2. Origem
 
-- **Melhoria 2 (crítica), admin alterando o dono:** passos 1 a 3. Decisão em [ADR-002](../../docs/team/adr/ADR-002-DONO-DO-RESTAURANTE.md); dados de produção no [runbook](../../docs/team/RUNBOOK-DONO.md).
+- **Melhoria 2 (crítica), admin alterando o dono:** passos 1 a 3. Decisão em [ADR-002](../../docs/team/adr/ADR-002-RESTAURANT-OWNER.md); dados de produção no [runbook](../../docs/team/RUNBOOK-OWNER.md).
 - **Melhoria 1, limite no login:** passos 6, 7, 8 e 10.
 - **Correções menores (lista fechada em cinco):** (a) logs sem `extra` → 4; (b) token revogado derruba sessões novas → 5; (c) conexão presa no Argon2 → 6; (d) código de recuperação cancelado por terceiros → 9; (e) teto absoluto da sessão → 5.
 
-## 3. Decisões assumidas, pendentes de confirmação do dono do produto
+## 3. Decisões confirmadas pelo dono do produto
+
+_Confirmação informada pela coordenação geral em 2027-01-02. Vale para as sete._
 
 1. Admin não gerencia outro admin, nem para cadastrar, promover ou alterar: só o dono. Admin também não age sobre o dono, nem edita nome nem telefone dele.
 2. Um dono por empresa; transferência de propriedade fora.

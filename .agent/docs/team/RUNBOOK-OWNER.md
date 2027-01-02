@@ -1,6 +1,6 @@
 # Runbook — dono do restaurante em produção
 
-Consultas **para uma pessoa executar**. O agente não roda nada disto em produção (`AGENT.md` §6.3). Contexto: [ADR-002](./adr/ADR-002-DONO-DO-RESTAURANTE.md).
+Consultas **para uma pessoa executar**. O agente não roda nada disto em produção (`AGENT.md` §6.3). Contexto: [ADR-002](./adr/ADR-002-RESTAURANT-OWNER.md).
 
 ## 1. Antes do deploy: donos já rebaixados ou desativados (só leitura)
 

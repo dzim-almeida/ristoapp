@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |-------|-------|
-| Status | Aceita com decisões assumidas (2027-01-02); pendente de confirmação do dono do produto (§5) |
+| Status | Aceita (2027-01-02); decisões da §5 confirmadas pelo dono do produto |
 | Módulos | `auth`, `team` |
 | Afeta | `company_members`, `AuthResponse`, rotas de escrita de `/api/v1/team` |
 | Mantém | [ADR-001](./ADR-001-FUNCIONARIO-EMPRESA-UNICA.md) sem mudança: um vínculo por funcionário |
@@ -29,12 +29,14 @@ O sistema só conhecia papéis (`admin`, `stockist`, `cook`). Quem cadastra o re
 
 ## 4. Consequências
 
-- **Backfill:** o dono é o vínculo criado na mesma transação da empresa (`created_at` iguais), se ainda for admin ativo. Sem correspondência, a empresa fica **sem dono** e vai para revisão manual ([runbook](../RUNBOOK-DONO.md)); nada é adivinhado.
+- **Backfill:** o dono é o vínculo criado na mesma transação da empresa (`created_at` iguais), se ainda for admin ativo. Sem correspondência, a empresa fica **sem dono** e vai para revisão manual ([runbook](../RUNBOOK-OWNER.md)); nada é adivinhado.
 - **Empresa sem dono:** ninguém cadastra, promove nem altera admin nela até o dono ser marcado. É a escolha segura: sem dono conhecido, não há a quem dar esse poder.
 - Transferência de propriedade fica fora: hoje só pelo runbook.
 - **Como reverter:** remover as regras do `team` e, numa migração nova, a coluna com as constraints.
 
-## 5. Decisões assumidas (aguardam o dono do produto)
+## 5. Decisões confirmadas pelo dono do produto
+
+_Confirmação informada pela coordenação geral em 2027-01-02._
 
 1. Admin não gerencia outro admin: não cadastra, não promove a admin e não altera (cargo, status, dados, senha, exclusão). Só o dono.
 2. Admin não edita nome nem telefone do dono.

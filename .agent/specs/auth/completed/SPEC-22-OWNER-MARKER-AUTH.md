@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Auth 13 (contrato de membros) |
 | Bloqueia     | Team 06, Team 07 |
-| Referência   | [ADR-002](../../../docs/team/adr/ADR-002-DONO-DO-RESTAURANTE.md); [runbook](../../../docs/team/RUNBOOK-DONO.md); [roteiro](../ROTEIRO-SEGURANCA-LOGIN-DONO.md) |
+| Referência   | [ADR-002](../../../docs/team/adr/ADR-002-RESTAURANT-OWNER.md); [runbook](../../../docs/team/RUNBOOK-OWNER.md); [roteiro](../ROADMAP-LOGIN-SECURITY-OWNER.md) |
 
 ## 1. Objetivo
 

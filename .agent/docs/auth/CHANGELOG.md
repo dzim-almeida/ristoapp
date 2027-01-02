@@ -5,7 +5,7 @@
 ## 2027-01-02 — Auth 22: marcador de dono no vínculo
 **Módulos afetados:** auth (backend, migração)
 ### Adicionado
-- `company_members.is_owner` ([ADR-002](../team/adr/ADR-002-DONO-DO-RESTAURANTE.md)): o banco aceita no máximo um dono por empresa (`uq_company_members_owner`) e só admin ativo (`ck_company_members_owner_is_active_admin`). Migração `39023720fef9`, com backfill: é dono o vínculo criado na mesma transação da empresa, se ainda for admin ativo; sem correspondência única, a empresa fica sem dono ([runbook](../team/RUNBOOK-DONO.md)).
+- `company_members.is_owner` ([ADR-002](../team/adr/ADR-002-RESTAURANT-OWNER.md)): o banco aceita no máximo um dono por empresa (`uq_company_members_owner`) e só admin ativo (`ck_company_members_owner_is_active_admin`). Migração `39023720fef9`, com backfill: é dono o vínculo criado na mesma transação da empresa, se ainda for admin ativo; sem correspondência única, a empresa fica sem dono ([runbook](../team/RUNBOOK-OWNER.md)).
 - `data.company.is_owner` em `register`, `login`, `change-password` e `refresh`, lido do vínculo (não vai no JWT). `MemberInfo.is_owner` no contrato de membros.
 ### Alterado
 - Cadastro e seed criam o dono; `create_member_user` nunca. `start_session` passa a exigir `is_owner`.

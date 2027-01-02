@@ -53,7 +53,7 @@ Specs do [acordo](../../docs/auth/ACORDO.md) fechado em 2026-12-11. Ordem: CORE-
 
 ### Série da segurança do login e do dono (Lote 1)
 
-Ordem, decisões assumidas e o que fica fora: [roteiro](./ROTEIRO-SEGURANCA-LOGIN-DONO.md). Inclui a [Team 06 e a Team 07](../team/README.md). Numeração: Auth 22 a 30 reservadas a esta série (a 30 está livre); Auth 31 a 36 são do Lote 2.
+Ordem, decisões confirmadas e o que fica fora: [roteiro](./ROADMAP-LOGIN-SECURITY-OWNER.md). Inclui a [Team 06 e a Team 07](../team/README.md). Numeração: Auth 22 a 30 reservadas a esta série (a 30 está livre); Auth 31 a 36 são do Lote 2.
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|

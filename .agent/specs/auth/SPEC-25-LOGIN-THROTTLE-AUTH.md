@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Auth 05, Auth 23 (campos no log), Auth 24 (ordem das migrações) |
 | Bloqueia     | Auth 26, Auth 27, Auth 28, Auth 29 |
-| Referência   | [roteiro](./ROTEIRO-SEGURANCA-LOGIN-DONO.md), melhoria 1 e correção (c); `api-contract.md` §5.3 (`423`) |
+| Referência   | [roteiro](./ROADMAP-LOGIN-SECURITY-OWNER.md), melhoria 1 e correção (c); `api-contract.md` §5.3 (`423`) |
 
 ## 1. Objetivo
 

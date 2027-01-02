@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Auth 22 (ordem das migrações), Auth 06, Auth 13, Auth 14, Auth 18 |
 | Bloqueia     | Auth 25 (ordem das migrações) |
-| Referência   | [roteiro](./ROTEIRO-SEGURANCA-LOGIN-DONO.md), correções (b) e (e); [aprendizado](../../docs/auth/learn/2026-12-12-revoked-session-reuse-kills-kept-session.md) |
+| Referência   | [roteiro](./ROADMAP-LOGIN-SECURITY-OWNER.md), correções (b) e (e); [aprendizado](../../docs/auth/learn/2026-12-12-revoked-session-reuse-kills-kept-session.md) |
 
 ## 1. Objetivo
 

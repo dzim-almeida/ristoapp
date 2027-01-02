@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Auth 22, Team 06, Team 04, Team 05 |
 | Bloqueia     | — |
-| Referência   | [ADR-002](../../docs/team/adr/ADR-002-DONO-DO-RESTAURANTE.md); sem frame no Figma: só componentes que a tela já usa |
+| Referência   | [ADR-002](../../docs/team/adr/ADR-002-RESTAURANT-OWNER.md); sem frame no Figma: só componentes que a tela já usa |
 
 ## 1. Objetivo
 

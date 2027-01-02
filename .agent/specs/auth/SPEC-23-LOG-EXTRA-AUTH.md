@@ -6,7 +6,7 @@
 | Camada       | Backend (`core/logging.py`) |
 | Dependências | — |
 | Bloqueia     | Auth 25, Auth 26 (auditoria dos bloqueios) |
-| Referência   | [roteiro](./ROTEIRO-SEGURANCA-LOGIN-DONO.md), correção (a) |
+| Referência   | [roteiro](./ROADMAP-LOGIN-SECURITY-OWNER.md), correção (a) |
 
 ## 1. Objetivo
 

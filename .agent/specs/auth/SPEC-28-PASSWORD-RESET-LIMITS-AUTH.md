@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Auth 19, Auth 25 |
 | Bloqueia     | — |
-| Referência   | [roteiro](./ROTEIRO-SEGURANCA-LOGIN-DONO.md), correção (d) |
+| Referência   | [roteiro](./ROADMAP-LOGIN-SECURITY-OWNER.md), correção (d) |
 
 ## 1. Objetivo
 

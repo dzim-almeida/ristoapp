@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Auth 25, Auth 26 |
 | Bloqueia     | — |
-| Referência   | [roteiro](./ROTEIRO-SEGURANCA-LOGIN-DONO.md); sem frame no Figma: usa os alertas que cada tela já tem |
+| Referência   | [roteiro](./ROADMAP-LOGIN-SECURITY-OWNER.md); sem frame no Figma: usa os alertas que cada tela já tem |
 
 ## 1. Objetivo
 
