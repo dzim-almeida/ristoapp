@@ -57,7 +57,7 @@ Decisão na [ADR-001 do auth](../../docs/auth/adr/ADR-001-ACESSO-POR-LINK-DE-EMA
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| [CORE-06](../core/SPEC-06-PUBLIC-URL-EMAIL-BUTTON-CORE.md) | — | Backend | Backlog | `APP_BASE_URL` e botão no e-mail |
+| [CORE-06](../core/completed/SPEC-06-PUBLIC-URL-EMAIL-BUTTON-CORE.md) | — | Backend | Concluída | `APP_BASE_URL` e botão no e-mail |
 | 31 | [`SPEC-31-ACCESS-LINK-DATA-AUTH.md`](./SPEC-31-ACCESS-LINK-DATA-AUTH.md) | Backend | Backlog | `email_verified_at`, `password_setup_tokens` (M1), emissão do link |
 | 32 | [`SPEC-32-PASSWORD-SETUP-ROUTES-AUTH.md`](./SPEC-32-PASSWORD-SETUP-ROUTES-AUTH.md) | Backend | Backlog | `POST /auth/password-setup/{request,verify,confirm}`, e-mails, sem sessão para quem não confirmou |
 | 33 | [`SPEC-33-SIGNUP-BY-LINK-AUTH.md`](./SPEC-33-SIGNUP-BY-LINK-AUTH.md) | Backend | Backlog | Cadastro sem senha (`202`), contrato de membros, M2 |

@@ -1,10 +1,14 @@
 from email.utils import parseaddr
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+
+_LOCAL_APP_BASE_URL = "http://localhost:5173"
+_LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "::1")
 
 # Development and test only: production refuses to start without OPERATIONAL_PAIRING_SECRET
 _LOCAL_PAIRING_SECRET = b"ristoapp-local-only-pairing-secret-not-for-production"
@@ -25,6 +29,9 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_REMEMBER_DAYS: int = Field(default=30, ge=7, le=30)
 
     CORS_ORIGINS: str
+    # Public address of the frontend, used by the links in e-mails (CORE-06). Its own setting,
+    # not CORS_ORIGINS, which is a list with another purpose. Required in production.
+    APP_BASE_URL: str = _LOCAL_APP_BASE_URL
 
     REFRESH_COOKIE_NAME: str = "refresh_token"
     REFRESH_COOKIE_PATH: str = "/api/v1/auth"
@@ -96,6 +103,15 @@ class Settings(BaseSettings):
         # An empty line in .env arrives as "": treat it as "not set" (CORE-04)
         return None if isinstance(value, str) and not value.strip() else value
 
+    @field_validator("APP_BASE_URL", mode="before")
+    @classmethod
+    def _normalize_app_base_url(cls, value: object) -> object:
+        if not isinstance(value, str):
+            return value
+        if not value.strip():
+            return _LOCAL_APP_BASE_URL  # an empty line in .env means "not set" (CORE-06)
+        return value.strip().rstrip("/")
+
     @model_validator(mode="after")
     def validate_security(self) -> "Settings":
         self.REFRESH_COOKIE_SAMESITE = self.REFRESH_COOKIE_SAMESITE.lower()
@@ -148,7 +164,23 @@ class Settings(BaseSettings):
             # Mail clients block or warn about images over plain http
             raise ValueError("EMAIL_LOGO_URL must be an https URL.")
 
+        self._check_app_base_url()
+
         return self
+
+    def _check_app_base_url(self) -> None:
+        url = urlsplit(self.APP_BASE_URL)
+        if url.scheme not in ("http", "https") or not url.hostname:
+            raise ValueError("APP_BASE_URL must be an http or https URL with a host.")
+        # "?" and "#" are checked in the text: urlsplit reads a bare one as an empty part
+        if "@" in url.netloc or url.path or "?" in self.APP_BASE_URL or "#" in self.APP_BASE_URL:
+            raise ValueError(
+                "APP_BASE_URL must be only the address of the app, e.g. https://app.example.com: "
+                "no user, password, path, query or fragment."
+            )
+        # A localhost link in a real e-mail is worse than a deploy that does not start
+        if self.is_production and (url.scheme != "https" or url.hostname in _LOOPBACK_HOSTS):
+            raise ValueError("APP_BASE_URL must be the public https address of the app in production.")
 
 
 @lru_cache

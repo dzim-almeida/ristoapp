@@ -43,6 +43,7 @@ os.environ.update(
         "REFRESH_TOKEN_EXPIRE_DAYS": "7",
         "REFRESH_TOKEN_REMEMBER_DAYS": "30",
         "CORS_ORIGINS": "http://localhost:5173",
+        "APP_BASE_URL": "http://localhost:5173",
         "REFRESH_COOKIE_NAME": "refresh_token",
         "REFRESH_COOKIE_PATH": "/api/v1/auth",
         "REFRESH_COOKIE_SECURE": "false",

@@ -159,6 +159,7 @@ PRODUCTION = {
     "EMAIL_BACKEND": "resend",
     "RESEND_API_KEY": "re_test_key_not_real_0123456789",
     "EMAIL_FROM": "RistoApp <nao-responda@mail.exemplo.com.br>",
+    "APP_BASE_URL": "https://app.exemplo.com.br",  # CORE-06: localhost is refused in production
 }
 
 
@@ -243,3 +244,79 @@ def test_settings_reads_empty_reply_to_and_logo_url_as_unset(monkeypatch, value)
 
     assert settings.EMAIL_REPLY_TO is None
     assert settings.EMAIL_LOGO_URL is None
+
+
+DEFAULT_APP_BASE_URL = "http://localhost:5173"
+
+
+def test_settings_defaults_the_app_base_url_in_development(monkeypatch):
+    """CORE-06 · case 01."""
+    monkeypatch.delenv("APP_BASE_URL", raising=False)
+
+    assert build().APP_BASE_URL == DEFAULT_APP_BASE_URL
+
+
+@pytest.mark.parametrize("value", ["", "   "])
+def test_settings_reads_an_empty_app_base_url_as_the_default(monkeypatch, value):
+    """CORE-06 · case 02 (an empty line in .env arrives as "")."""
+    monkeypatch.setenv("APP_BASE_URL", value)
+
+    assert Settings(_env_file=None, **VALID).APP_BASE_URL == DEFAULT_APP_BASE_URL
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["https://app.exemplo.com/", "  https://app.exemplo.com  ", " https://app.exemplo.com/ "],
+)
+def test_settings_trims_the_app_base_url(value):
+    """CORE-06 · case 03."""
+    assert build(APP_BASE_URL=value).APP_BASE_URL == "https://app.exemplo.com"
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "ftp://x",
+        "app.com",
+        "https://",
+        "https://u:p@x.com",
+        "https://x.com/a",
+        "https://x.com?a=1",
+        "https://x.com#a",
+        # A bare "?" or "#" parses as empty, but would swallow the path of every link
+        "https://x.com?",
+        "https://x.com#",
+    ],
+)
+def test_settings_rejects_an_app_base_url_that_is_not_an_origin(value):
+    """CORE-06 · case 04."""
+    with pytest.raises(ValidationError, match="APP_BASE_URL"):
+        build(APP_BASE_URL=value)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        None,  # not set: the default is localhost
+        "http://app.exemplo.com",
+        "https://localhost",
+        "https://LOCALHOST:5173",
+        "https://127.0.0.1",
+        "https://[::1]:5173",
+    ],
+)
+def test_settings_rejects_a_local_or_plain_http_app_base_url_in_production(monkeypatch, value):
+    """CORE-06 · case 05."""
+    monkeypatch.delenv("APP_BASE_URL", raising=False)
+    overrides = {} if value is None else {"APP_BASE_URL": value}
+    production = {k: v for k, v in PRODUCTION.items() if k != "APP_BASE_URL"}
+
+    with pytest.raises(ValidationError, match="APP_BASE_URL must be the public https address"):
+        build(**{**production, **overrides})
+
+
+def test_settings_accepts_a_public_https_app_base_url_in_production():
+    """CORE-06 · case 06."""
+    settings = build(**{**PRODUCTION, "APP_BASE_URL": "https://app.exemplo.com.br"})
+
+    assert settings.APP_BASE_URL == "https://app.exemplo.com.br"

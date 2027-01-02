@@ -14,6 +14,7 @@ from src.core.email.layout import (
     compose_email,
     get_email_brand,
 )
+from src.core.email import Button, app_url
 
 RECIPIENT = "helena@restaurante-exemplo.com"
 SUBJECT = "Código para redefinir sua senha — RistoApp"
@@ -209,3 +210,88 @@ def test_without_brand_the_settings_are_used(fresh_brand):
     assert message.html is not None
     assert "<img" not in message.html
     assert FOOTER_NO_REPLY in message.text
+
+
+def test_app_url_joins_the_public_address_the_path_and_the_fragment(fresh_brand):
+    """CORE-06 · case 11 (test settings: http://localhost:5173)."""
+    assert app_url("/definir-senha", fragment="token=abc") == (
+        "http://localhost:5173/definir-senha#token=abc"
+    )
+    assert app_url("/definir-senha") == "http://localhost:5173/definir-senha"
+
+
+LINK = "http://localhost:5173/definir-senha#token=abc"
+FALLBACK = "Se o botão não funcionar, copie este endereço e cole no navegador:"
+
+
+def test_button_is_a_link_with_the_label_and_the_address_below_in_plain_text():
+    """CORE-06 · case 07."""
+    message = _compose([Button("Definir senha", LINK)])
+
+    assert message.html is not None
+    anchor = re.search(r'<a href="([^"]*)" style="([^"]*)">Definir senha</a>', message.html)
+    assert anchor is not None
+    assert anchor.group(1) == LINK
+    for declaration in (
+        f"background-color:{BRAND_COLOR}",
+        "color:#ffffff",
+        "font-size:16px",
+        "font-weight:700",
+        "padding:14px 28px",
+        "border-radius:8px",
+        "text-decoration:none",
+    ):
+        assert declaration in anchor.group(2)
+    fallback = re.search(
+        rf'<p style="([^"]*)">{FALLBACK}<br><span style="([^"]*)">([^<]*)</span></p>', message.html
+    )
+    assert fallback is not None
+    assert f"color:{MUTED_COLOR}" in fallback.group(1)
+    assert "word-break:break-all" in fallback.group(2)
+    assert fallback.group(3) == LINK
+
+
+def test_button_address_is_alone_on_its_line_in_the_text():
+    """CORE-06 · case 08."""
+    message = _compose([Paragraph("Olá."), Button("Definir senha", LINK), Paragraph("Depois.")])
+
+    assert f"\n\nDefinir senha:\n{LINK}\n\n" in message.text
+    assert LINK in message.text.splitlines()
+
+
+def test_button_label_and_address_are_escaped_in_the_html():
+    """CORE-06 · case 09."""
+    url = 'https://app.exemplo.com/x?a=1&b="<c>'
+    message = _compose([Button('Abrir "<agora>" & já', url)])
+
+    escaped_url = "https://app.exemplo.com/x?a=1&amp;b=&quot;&lt;c&gt;"
+    assert message.html is not None
+    assert f'href="{escaped_url}"' in message.html
+    assert ">Abrir &quot;&lt;agora&gt;&quot; &amp; já</a>" in message.html
+    assert f">{escaped_url}</span>" in message.html
+    assert url in message.text.splitlines()
+
+
+@pytest.mark.parametrize("url", ["http://app.exemplo.com/x", "HTTPS://app.exemplo.com/x"])
+def test_button_accepts_web_addresses(url):
+    """CORE-06 · case 10 (complement: the scheme is case-insensitive)."""
+    assert Button("Abrir", url).url == url
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "javascript:alert('segredo')",
+        "data:text/html,segredo",
+        "//app.exemplo.com/segredo",
+        "/definir-senha#token=segredo",
+        " https://app.exemplo.com/segredo",
+    ],
+)
+def test_button_rejects_other_addresses_without_repeating_them(url):
+    """CORE-06 · case 10 (the address may carry a token: never in the message)."""
+    with pytest.raises(ValueError) as error:
+        Button("Abrir", url)
+
+    assert str(error.value) == "Button url must start with http:// or https://."
+    assert "segredo" not in repr(error.value)

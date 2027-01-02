@@ -4,7 +4,7 @@ Decisão: [ADR-001 do auth](../../docs/auth/adr/ADR-001-ACESSO-POR-LINK-DE-EMAIL
 
 | Passo | Spec | Camada | Depende de | Situação |
 |-------|------|--------|------------|----------|
-| 1 | [CORE-06](../core/SPEC-06-PUBLIC-URL-EMAIL-BUTTON-CORE.md) URL pública e botão no e-mail | Backend | — | Backlog |
+| 1 | [CORE-06](../core/completed/SPEC-06-PUBLIC-URL-EMAIL-BUTTON-CORE.md) URL pública e botão no e-mail | Backend | — | Concluída (2027-01-02) |
 | 2 | [Auth 31](./SPEC-31-ACCESS-LINK-DATA-AUTH.md) dados, M1 e geração do token | Backend | Lote 1 mergeado | Backlog |
 | 3 | [Auth 32](./SPEC-32-PASSWORD-SETUP-ROUTES-AUTH.md) rotas, e-mails e bloqueio sem confirmação | Backend | 1, 2 | Backlog |
 | 4 | [Auth 33](./SPEC-33-SIGNUP-BY-LINK-AUTH.md) cadastro sem senha, contrato de membros e M2 | Backend | 3 | Backlog |

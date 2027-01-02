@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2027-01-02) |
 | Camada       | Backend (FastAPI) |
 | Dependências | CORE-03, CORE-04 |
 | Bloqueia     | Auth 32, Auth 33, Team 08 |
-| Referência   | [ADR-001 do auth](../../docs/auth/adr/ADR-001-ACESSO-POR-LINK-DE-EMAIL.md); [roteiro](../auth/ROTEIRO-ACESSO-POR-LINK.md) |
+| Referência   | [ADR-001 do auth](../../../docs/auth/adr/ADR-001-ACESSO-POR-LINK-DE-EMAIL.md); [roteiro](../../auth/ROTEIRO-ACESSO-POR-LINK.md) |
+
+> **Revisão 1 (2027-01-02) — implementação:** sem desvios do contrato. Dois detalhes que o texto não fixava: a checagem de esquema do `Button` ignora maiúsculas (um `APP_BASE_URL` com `HTTPS://` é aceito, e o link montado com ele precisa passar), e o `APP_BASE_URL` recusa também `?` e `#` soltos, que o `urlsplit` lê como vazios e que engoliriam o caminho dos links. O `docker-compose.yml` lista as variáveis uma a uma, então ganhou `APP_BASE_URL` (padrão na porta do `FRONTEND_PORT`, como o `CORS_ORIGINS`). Fora da lista (apoio): `specs/auth/README.md` (link e situação da spec).
 
 ## 1. Objetivo
 
@@ -76,11 +78,11 @@ def app_url(path: str, *, fragment: str | None = None) -> str:
 
 ## 6. Critérios de aceite
 
-- [ ] Produção sem `APP_BASE_URL`, ou com `http`, `localhost` ou caminho, não sobe, com erro claro em inglês.
-- [ ] Desenvolvimento e testes sobem sem a variável.
-- [ ] Um e-mail com `Button` traz a URL no `href`, em texto no HTML e sozinha numa linha na versão em texto.
-- [ ] E-mails atuais saem byte a byte iguais (os testes existentes de `layout` e `auth_emails` passam sem edição).
-- [ ] Suíte completa do backend verde.
+- [x] Produção sem `APP_BASE_URL`, ou com `http`, `localhost` ou caminho, não sobe, com erro claro em inglês.
+- [x] Desenvolvimento e testes sobem sem a variável.
+- [x] Um e-mail com `Button` traz a URL no `href`, em texto no HTML e sozinha numa linha na versão em texto.
+- [x] E-mails atuais saem byte a byte iguais (os testes existentes de `layout` e `auth_emails` passam sem edição).
+- [x] Suíte completa do backend verde.
 
 ## 7. Casos de teste
 

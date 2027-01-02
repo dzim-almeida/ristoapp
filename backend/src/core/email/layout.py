@@ -21,6 +21,7 @@ LOGO_WIDTH = 166  # px on screen; the PNG is 2x (frontend/public/email/logo.png)
 
 FOOTER_TAGLINE = "RistoApp — gestão de estoque e CMV para restaurantes."
 FOOTER_NO_REPLY = "Este é um e-mail automático. Não responda."
+BUTTON_FALLBACK = "Se o botão não funcionar, copie este endereço e cole no navegador:"
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,7 +37,21 @@ class Highlight:
     text: str
 
 
-EmailBlock = Paragraph | Highlight
+@dataclass(frozen=True, slots=True)
+class Button:
+    """A link shown as a button. The address also goes below it in plain text, for mail
+    clients that drop the style, and alone on its own line in the text version."""
+
+    label: str
+    url: str
+
+    def __post_init__(self) -> None:
+        if not self.url.lower().startswith(("http://", "https://")):
+            # Never repeat the address: it may carry a token
+            raise ValueError("Button url must start with http:// or https://.")
+
+
+EmailBlock = Paragraph | Highlight | Button
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,6 +64,13 @@ class EmailBrand:
 def get_email_brand() -> EmailBrand:
     settings = get_settings()
     return EmailBrand(reply_to=settings.EMAIL_REPLY_TO, logo_url=settings.EMAIL_LOGO_URL)
+
+
+def app_url(path: str, *, fragment: str | None = None) -> str:
+    """Absolute address of a screen. A secret goes only in the fragment: browsers never send
+    it to a server (auth ADR-001). `path` starts with "/"."""
+    url = f"{get_settings().APP_BASE_URL}{path}"
+    return url if fragment is None else f"{url}#{fragment}"
 
 
 def compose_email(
@@ -81,8 +103,16 @@ def _footer_lines(brand: EmailBrand) -> list[str]:
 def _text(blocks: list[EmailBlock], footer: list[str]) -> str:
     # The preheader stays out: the text starts with the content, and the auth tests find
     # the code as the first six-digit sequence
-    body = "\n\n".join(block.text for block in blocks)
+    body = "\n\n".join(_block_text(block) for block in blocks)
     return f"{body}\n\n--\n" + "\n".join(footer)
+
+
+def _block_text(block: EmailBlock) -> str:
+    match block:
+        case Button(label=label, url=url):
+            return f"{label}:\n{url}"
+        case Highlight(text=text) | Paragraph(text=text):
+            return text
 
 
 def _escape(value: str) -> str:
@@ -91,6 +121,16 @@ def _escape(value: str) -> str:
 
 def _block_html(block: EmailBlock) -> str:
     match block:
+        case Button(label=label, url=url):
+            return (
+                '<p style="margin:0 0 16px;text-align:center;">'
+                f'<a href="{_escape(url)}" style="display:inline-block;padding:14px 28px;'
+                f"background-color:{BRAND_COLOR};border-radius:8px;color:#ffffff;"
+                f'font-size:16px;font-weight:700;text-decoration:none;">{_escape(label)}</a></p>'
+                f'<p style="margin:0 0 16px;font-size:14px;line-height:20px;color:{MUTED_COLOR};">'
+                f"{BUTTON_FALLBACK}<br>"
+                f'<span style="word-break:break-all;">{_escape(url)}</span></p>'
+            )
         case Highlight(text=text):
             return (
                 '<p style="margin:0 0 16px;text-align:center;">'

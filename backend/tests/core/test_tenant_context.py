@@ -79,6 +79,7 @@ def test_settings_requires_pairing_secret_in_production():
         EMAIL_BACKEND="resend",  # CORE-03: production refuses any other backend
         RESEND_API_KEY="re_test_key_not_real_0123456789",
         EMAIL_FROM="RistoApp <nao-responda@mail.exemplo.com.br>",
+        APP_BASE_URL="https://app.exemplo.com.br",  # CORE-06
     ).operational_pairing_secret
 
 
