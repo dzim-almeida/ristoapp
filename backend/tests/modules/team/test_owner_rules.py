@@ -82,6 +82,30 @@ async def test_admin_cannot_touch_the_owner(
     assert await snapshot(db_session, owner.id) == before
 
 
+@pytest.mark.parametrize(
+    ("suffix", "json"),
+    [
+        pytest.param("/role", {"role": "cook"}, id="demote-to-cook"),
+        pytest.param("/role", {"role": "stockist"}, id="demote-to-stockist"),
+        pytest.param("/status", {"is_active": False}, id="deactivate"),
+    ],
+)
+async def test_removing_the_owner_never_reaches_the_database_check(
+    client, db_session, admin_a, as_admin, as_admin_b, suffix, json
+):
+    """Team 06 · case 36: a 403 from the rules, never a 500 from the constraint (Auth 22)."""
+    owner, link = admin_a
+    before = await snapshot(db_session, owner.id)
+
+    by_admin = await call(client, as_admin_b, "PATCH", link.id, suffix, json)
+    by_owner = await call(client, as_admin, "PATCH", link.id, suffix, json)
+
+    assert_refused(by_admin, "OWNER_PROTECTED", OWNER_PROTECTED)
+    assert by_owner.status_code == 403
+    assert error(by_owner)["code"] == "CANNOT_MODIFY_SELF"
+    assert await snapshot(db_session, owner.id) == before
+
+
 # --- another admin -------------------------------------------------------------------------------
 
 
