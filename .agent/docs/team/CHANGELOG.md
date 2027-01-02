@@ -2,6 +2,8 @@
 
 ## 2027-01-02 — Team 06 Proteção do dono e do admin
 **Módulos afetados:** team, auth (backend)
+
+**Integração:** a Auth 22 e a Team 06 só podem ser integradas juntas. Com a Auth 22 sozinha, rebaixar ou desativar o dono bate no `CHECK` do banco e responde `500`.
 ### Corrigido
 - Um admin convidado podia rebaixar o dono ou gerar uma senha provisória para ele e ficar com o restaurante. Agora ninguém além do próprio dono altera o dono (`403 OWNER_PROTECTED`), e só o dono cadastra, promove ou altera um admin (`403 OWNER_ONLY_ACTION`).
 - Admin rebaixado, desativado ou com senha provisória pendente ainda escrevia na equipe por até 15 minutos. Toda escrita confere no banco quem chama (`403 FORBIDDEN_ROLE`).
