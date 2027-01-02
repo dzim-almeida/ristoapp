@@ -21,6 +21,8 @@ Faixas reservadas: Auth 22 a 30 e Team 06 e 07 são deste lote (a Auth 30 ficou 
 
 **Integração:** a Auth 22 e a Team 06 só entram juntas num merge ou deploy. Sem a Team 06, rebaixar ou desativar o dono esbarra no CHECK do banco e responde `500`.
 
+**Ordem de deploy:** a Auth 25 não vai para produção sozinha. Ela sobe junto com a Auth 27 (aparelho confiável) e a Auth 29 (tela de bloqueio). Sem elas, quem sabe o e-mail de alguém bloqueia o login dessa pessoa por até 60 min de cada vez, sem saída para o aparelho dela. O caminho recomendado é publicar o lote inteiro de uma vez, com as migrações até `83eba6c1fd4e` antes do código.
+
 **Nomes:** identificadores, arquivos de código, testes, logs, migrações, branch e commits em inglês; docs e texto da tela em PT-BR (`AGENT.md` §7). Arquivos de spec e ADR com slug em inglês.
 
 Uma sessão por spec, uma por vez; a coordenadora revisa cada entrega antes da próxima.
@@ -52,7 +54,7 @@ _Confirmação informada pela coordenação geral em 2027-01-02. Vale para as se
 - **Sessões encerradas antes do deploy** seguem só revogadas até vencer (no máximo 30 dias), e um aparelho antigo delas ainda pode ser lido como roubo.
 - **Eventos `info`** de `recipes`, `sales`, `purchasing`, `production`, `stock_count` e `operational` não chegam a nenhum log: esses módulos não têm logger configurado. Anterior ao lote.
 
-- **Contador do PIN no mesmo pool do pedido** (`operational/dependencies.py`): abre a segunda conexão no pool principal, com o mesmo risco de parar a API medido na Auth 26 (§4.1). A correção é trocar a fábrica por `SideSessionLocal`. Anterior ao lote, de outro módulo: pendência do `operational`.
+- **Contador do PIN no mesmo pool do pedido** (`operational/dependencies.py`): abre a segunda conexão no pool principal, com o mesmo risco de parar a API medido na Auth 26 (§4.1). Simulação com o pool da API (5 + 10 = 15 conexões), em que cada pedido segura uma conexão e pede outra: 10 pedidos simultâneos, nenhuma falha; 20 pedidos, 17 falhas por falta de conexão (em produção, 30 s de espera antes do erro). É uma simulação do padrão, não um teste da rota do PIN. Correção proposta: `get_counter_session` usar `SideSessionLocal` (criada na Auth 26), com um teste. Anterior ao lote e de outro módulo: a coordenação geral deixou fora deste lote e leva a decisão ao dono do produto.
 
 ## 5. Verificação final
 
