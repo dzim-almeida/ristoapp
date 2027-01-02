@@ -281,11 +281,11 @@ def test_button_accepts_web_addresses(url):
 @pytest.mark.parametrize(
     "url",
     [
-        "javascript:alert('segredo')",
-        "data:text/html,segredo",
-        "//app.exemplo.com/segredo",
-        "/definir-senha#token=segredo",
-        " https://app.exemplo.com/segredo",
+        "javascript:alert('secret')",
+        "data:text/html,secret",
+        "//app.exemplo.com/secret",
+        "/definir-senha#token=secret",
+        " https://app.exemplo.com/secret",
     ],
 )
 def test_button_rejects_other_addresses_without_repeating_them(url):
@@ -294,4 +294,4 @@ def test_button_rejects_other_addresses_without_repeating_them(url):
         Button("Abrir", url)
 
     assert str(error.value) == "Button url must start with http:// or https://."
-    assert "segredo" not in repr(error.value)
+    assert "secret" not in repr(error.value)
